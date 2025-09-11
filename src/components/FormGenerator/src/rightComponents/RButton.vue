@@ -3,7 +3,7 @@
     <a-input v-model:value="activeData.buttonText" placeholder="请输入" />
   </a-form-item>
   <a-form-item label="对齐方式">
-    <jnpf-radio v-model:value="activeData.align" :options="alignOptions" optionType="button" button-style="solid" class="right-radio" />
+    <zhpt-radio v-model:value="activeData.align" :options="alignOptions" optionType="button" button-style="solid" class="right-radio" />
   </a-form-item>
   <a-form-item label="按钮类型">
     <a-select v-model:value="activeData.type">

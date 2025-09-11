@@ -1,7 +1,7 @@
 <template>
   <div class="h-full" @click.stop="handleClick(item)">
-    <component :is="layouts" v-bind="getBindValue" v-if="item.jnpfKey !== 'card' && item.jnpfKey !== 'tab'" />
-    <template v-if="item.jnpfKey === 'card'">
+    <component :is="layouts" v-bind="getBindValue" v-if="item.zhptKey !== 'card' && item.zhptKey !== 'tab'" />
+    <template v-if="item.zhptKey === 'card'">
       <a-card class="portal-card-box">
         <template #title v-if="item.title">
           <CardHeader :title="item.title" :card="item.card" />
@@ -24,7 +24,7 @@
         </div>
       </a-card>
     </template>
-    <template v-if="item.jnpfKey === 'tab'">
+    <template v-if="item.zhptKey === 'tab'">
       <a-tabs
         v-model:activeKey="item.active"
         :tabPosition="item.tabPosition"
@@ -66,12 +66,12 @@
   const allModules = import.meta.glob('../../Portal/H*/index.vue');
   let layouts = ref<any>(null);
   const emitter: any = inject('emitter');
-  if (props.item.jnpfKey !== 'card') layouts.value = markRaw(defineAsyncComponent(() => getComponents(props.item.jnpfKey)));
+  if (props.item.zhptKey !== 'card') layouts.value = markRaw(defineAsyncComponent(() => getComponents(props.item.zhptKey)));
   const useNeedKeyList = ['todo', 'commonFunc', 'dataBoard', 'notice', 'tableList', 'text', 'image', 'carousel', 'video', 'schedule'];
 
   const getBindValue = computed(() => ({
     activeData: props.item,
-    key: useNeedKeyList.includes(props.item.jnpfKey) ? props.item.renderKey : '',
+    key: useNeedKeyList.includes(props.item.zhptKey) ? props.item.renderKey : '',
   }));
 
   function getComponents(e: string): Promise<any> {

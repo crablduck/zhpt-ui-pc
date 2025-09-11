@@ -5,7 +5,7 @@ import { useGlobSetting } from '/@/hooks/setting';
 import { getToken } from '/@/utils/auth';
 import { isDevMode } from '/@/utils/env';
 import ReconnectingWebSocket from 'reconnecting-websocket';
-import { getJnpfAppId } from '/@/utils/jnpf';
+import { getZhptAppId } from '/@/utils/zhpt';
 
 const userStore = useUserStore();
 const userInfo = userStore.getUserInfo;
@@ -37,7 +37,7 @@ export function useWebSocket() {
     ws.onmessage = onMessage;
 
     function onOpen() {
-      const onConnection = { method: 'OnConnection', mobileDevice: false, systemId: userInfo.systemId, isSeparate: !!getJnpfAppId() };
+      const onConnection = { method: 'OnConnection', mobileDevice: false, systemId: userInfo.systemId, isSeparate: !!getZhptAppId() };
       sendWsMsg(JSON.stringify(onConnection));
     }
 

@@ -3,7 +3,7 @@
     <a-input v-model:value="activeData.popupTitle" placeholder="请输入" />
   </a-form-item>
   <a-form-item label="弹窗类型" v-if="showType === 'pc'">
-    <jnpf-select v-model:value="activeData.popupType" placeholder="请选择" :options="popupTypeOptions" />
+    <zhpt-select v-model:value="activeData.popupType" placeholder="请选择" :options="popupTypeOptions" />
   </a-form-item>
   <a-form-item label="弹窗宽度" v-if="showType === 'pc'">
     <a-select v-model:value="activeData.popupWidth" placeholder="请选择">
@@ -11,10 +11,10 @@
     </a-select>
   </a-form-item>
   <a-form-item label="关联功能">
-    <JnpfTreeSelect v-model:value="activeData.modelId" :options="treeData" placeholder="请选择" lastLevel allowClear @change="onModeIdChange" />
+    <ZhptTreeSelect v-model:value="activeData.modelId" :options="treeData" placeholder="请选择" lastLevel allowClear @change="onModeIdChange" />
   </a-form-item>
   <a-form-item label="显示字段">
-    <jnpf-select v-model:value="activeData.relationField" placeholder="请选择" :options="fieldOptions" showSearch @dropdownVisibleChange="visibleChange" />
+    <zhpt-select v-model:value="activeData.relationField" placeholder="请选择" :options="fieldOptions" showSearch @dropdownVisibleChange="visibleChange" />
   </a-form-item>
   <a-form-item v-if="modelType == 1 || modelType == 6">
     <template #label> 填充字段<BasicHelp text="选择数据后，将关联表单的字段值填充到当前表单字段。" /> </template>
@@ -28,7 +28,7 @@
           <div class="select-line-icon option-drag">
             <i class="icon-ym icon-ym-darg" />
           </div>
-          <jnpf-select
+          <zhpt-select
             v-model:value="element.value"
             placeholder="请选择"
             :options="fieldOptions"
@@ -50,7 +50,7 @@
     <a-switch v-model:checked="activeData.hasPage" />
   </a-form-item>
   <a-form-item label="分页条数" v-if="activeData.hasPage">
-    <jnpf-radio v-model:value="activeData.pageSize" :options="pageSizeOptions" optionType="button" button-style="solid" class="right-radio" />
+    <zhpt-radio v-model:value="activeData.pageSize" :options="pageSizeOptions" optionType="button" button-style="solid" class="right-radio" />
   </a-form-item>
   <a-divider></a-divider>
   <a-form-item label="能否清空">

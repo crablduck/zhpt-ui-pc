@@ -7,7 +7,7 @@
           <a @click="handleDetail(record.templateId)">{{ record.msgTemplateName }}</a>
         </template>
         <template v-if="column.key === 'toUser'">
-          <JnpfUserSelect v-model:value="record.toUser" multiple placeholder="请选择" v-if="record.messageType != 'webhook'" />
+          <ZhptUserSelect v-model:value="record.toUser" multiple placeholder="请选择" v-if="record.messageType != 'webhook'" />
         </template>
         <template v-if="column.key === 'parameter'">
           <div class="parameter-box" v-for="(item, index) in record.paramJson" :key="index"> {{ item.field }}({{ item.fieldName }}) </div>

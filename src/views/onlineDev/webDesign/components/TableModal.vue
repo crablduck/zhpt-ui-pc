@@ -1,6 +1,6 @@
 <template>
-  <BasicModal v-bind="$attrs" @register="registerModal" title="数据选择" @ok="handleSubmit" :width="800" class="jnpf-list-modal">
-    <BasicTable :searchInfo="searchInfo" @register="registerTable" class="jnpf-sub-table"></BasicTable>
+  <BasicModal v-bind="$attrs" @register="registerModal" title="数据选择" @ok="handleSubmit" :width="800" class="zhpt-list-modal">
+    <BasicTable :searchInfo="searchInfo" @register="registerTable" class="zhpt-sub-table"></BasicTable>
   </BasicModal>
 </template>
 <script lang="ts" setup>

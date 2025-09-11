@@ -1,6 +1,6 @@
 <template>
-  <div class="jnpf-content-wrapper">
-    <div class="jnpf-content-wrapper-left">
+  <div class="zhpt-content-wrapper">
+    <div class="zhpt-content-wrapper-left">
       <BasicLeftTree
         title="项目分类"
         ref="leftTreeRef"
@@ -10,8 +10,8 @@
         @select="handleTreeSelect"
         showToolbar />
     </div>
-    <div class="jnpf-content-wrapper-center">
-      <div class="jnpf-content-wrapper-content">
+    <div class="zhpt-content-wrapper-center">
+      <div class="zhpt-content-wrapper-content">
         <BasicTable @register="registerTable" />
       </div>
     </div>

@@ -1,5 +1,5 @@
 <template>
-  <div class="jnpf-content-wrapper" v-loading="loading">
+  <div class="zhpt-content-wrapper" v-loading="loading">
     <template v-if="!ajaxing">
       <template v-if="portalId">
         <PortalLayout :layout="layout" :enabledLock="enabledLock" v-if="type === 0" @layoutUpdatedEvent="layoutUpdatedEvent" />
@@ -9,7 +9,7 @@
         </div>
       </template>
       <div class="portal-layout-nodata" v-else>
-        <jnpf-empty :image="emptyImage" />
+        <zhpt-empty :image="emptyImage" />
       </div>
     </template>
   </div>

@@ -45,7 +45,7 @@
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useUserStore } from '/@/store/modules/user';
   import dayjs from 'dayjs';
-  import { getDateTimeUnit } from '/@/utils/jnpf';
+  import { getDateTimeUnit } from '/@/utils/zhpt';
 
   interface State {
     formConf: any;
@@ -88,34 +88,34 @@
         let item = list[i];
         if (item.__vModel__) {
           if (item.__config__.defaultCurrent) {
-            if (item.__config__.jnpfKey === 'datePicker') {
+            if (item.__config__.zhptKey === 'datePicker') {
               item.__config__.defaultValue = dayjs(currDate).startOf(getDateTimeUnit(item.format)).valueOf();
             }
-            if (item.__config__.jnpfKey === 'timePicker') {
+            if (item.__config__.zhptKey === 'timePicker') {
               item.__config__.defaultValue = dayjs(currDate).format(item.format || 'HH:mm:ss');
             }
-            if (item.__config__.jnpfKey === 'organizeSelect' && userInfo.organizeIdList?.length) {
+            if (item.__config__.zhptKey === 'organizeSelect' && userInfo.organizeIdList?.length) {
               item.__config__.defaultValue = item.multiple ? [userInfo.organizeIdList] : userInfo.organizeIdList;
             }
-            if (item.__config__.jnpfKey === 'depSelect' && userInfo.departmentId) {
+            if (item.__config__.zhptKey === 'depSelect' && userInfo.departmentId) {
               item.__config__.defaultValue = item.multiple ? [userInfo.departmentId] : userInfo.departmentId;
             }
-            if (item.__config__.jnpfKey === 'userSelect' && userInfo.userId) {
+            if (item.__config__.zhptKey === 'userSelect' && userInfo.userId) {
               item.__config__.defaultValue = item.multiple ? [userInfo.userId] : userInfo.userId;
             }
-            if (item.__config__.jnpfKey === 'usersSelect' && userInfo.userId) {
+            if (item.__config__.zhptKey === 'usersSelect' && userInfo.userId) {
               item.__config__.defaultValue = item.multiple ? [userInfo.userId + '--user'] : userInfo.userId + '--user';
             }
-            if (item.__config__.jnpfKey === 'posSelect' && userInfo.positionIds?.length) {
+            if (item.__config__.zhptKey === 'posSelect' && userInfo.positionIds?.length) {
               item.__config__.defaultValue = item.multiple ? userInfo.positionIds.map(o => o.id) : userInfo.positionIds[0].id;
             }
-            if (item.__config__.jnpfKey === 'roleSelect' && userInfo.roleIds?.length) {
+            if (item.__config__.zhptKey === 'roleSelect' && userInfo.roleIds?.length) {
               item.__config__.defaultValue = item.multiple ? userInfo.roleIds : userInfo.roleIds[0];
             }
-            if (item.__config__.jnpfKey === 'groupSelect' && userInfo.groupIds?.length) {
+            if (item.__config__.zhptKey === 'groupSelect' && userInfo.groupIds?.length) {
               item.__config__.defaultValue = item.multiple ? userInfo.groupIds : userInfo.groupIds[0];
             }
-            if (item.__config__.jnpfKey === 'sign' && userInfo.signImg) {
+            if (item.__config__.zhptKey === 'sign' && userInfo.signImg) {
               item.__config__.defaultValue = userInfo.signImg;
             }
           }

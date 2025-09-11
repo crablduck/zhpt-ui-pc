@@ -5,10 +5,10 @@
         <a-input v-model:value="record.field" placeholder="请输入" allowClear @change="onTableChange(record, index)" />
       </template>
       <template v-if="column.key === 'dataType'">
-        <jnpf-select v-model:value="record.dataType" :options="typeList" placeholder="请选择" @change="onTableChange(record, index)" />
+        <zhpt-select v-model:value="record.dataType" :options="typeList" placeholder="请选择" @change="onTableChange(record, index)" />
       </template>
       <template v-if="column.key === 'source'">
-        <jnpf-select
+        <zhpt-select
           v-model:value="record.source"
           :options="getSourceList"
           placeholder="请选择"
@@ -16,7 +16,7 @@
           @change="onTableChange(record, index, 'source')" />
       </template>
       <template v-if="column.key === 'defaultValue'">
-        <jnpf-select
+        <zhpt-select
           v-if="record.source === 1 || record.source == 4 || record.source == 5"
           v-model:value="record.defaultValue"
           :options="record.source === 1 ? parameterJson : record.source === 4 ? pageParameters : echoParameters"
@@ -24,7 +24,7 @@
           :placeholder="record.source === 1 ? '请选择' : '请选择'"
           allowClear
           @change="onTableChange(record, index)" />
-        <jnpf-tree-select
+        <zhpt-tree-select
           v-else-if="record.source === 2"
           v-model:value="record.defaultValue"
           :options="fieldTreeData"

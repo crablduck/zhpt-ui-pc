@@ -1,9 +1,9 @@
 <template>
   <BasicPopup v-bind="$attrs" @register="registerPopup" :title="title" class="full-popup" destroy-on-close>
-    <div class="jnpf-content-wrapper-search-box ml-10px mt-10px">
+    <div class="zhpt-content-wrapper-search-box ml-10px mt-10px">
       <BasicForm class="search-form" @register="registerSearchForm" @submit="handleSubmit" @reset="handleReset" />
     </div>
-    <a-tabs v-model:activeKey="listQuery.platform" type="card" class="jnpf-content-table-tabs" destroyInactiveTabPane>
+    <a-tabs v-model:activeKey="listQuery.platform" type="card" class="zhpt-content-table-tabs" destroyInactiveTabPane>
       <a-tab-pane key="Web" tab="Web门户">
         <BasicTable @register="registerWebTable" :columns="menuTableColumns" :searchInfo="getSearchInfo">
           <template #tableTitle>

@@ -45,9 +45,9 @@
     for (let i = 0; i < data.fieldsOptions.length; i++) {
       const e = data.fieldsOptions[i];
       const required = e.__config__.required;
-      const jnpfKey = e.__config__.jnpfKey;
-      const disabled = systemComponentsList.includes(jnpfKey) || required;
-      if (!noUploadList.includes(jnpfKey)) {
+      const zhptKey = e.__config__.zhptKey;
+      const disabled = systemComponentsList.includes(zhptKey) || required;
+      if (!noUploadList.includes(zhptKey)) {
         columnList.value.push({ id: e.id, fullName: e.fullName, disabled });
         if (disabled) {
           checkedList.value.push(e.id);

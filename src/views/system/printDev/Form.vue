@@ -6,12 +6,12 @@
     :footer="null"
     :closable="false"
     :keyboard="false"
-    class="jnpf-full-modal full-modal"
+    class="zhpt-full-modal full-modal"
     destroyOnClose>
     <template #title>
-      <div class="jnpf-full-modal-header">
+      <div class="zhpt-full-modal-header">
         <div class="header-title">
-          <img src="../../../assets/images/jnpf.png" class="header-logo" />
+          <img src="../../../assets/images/zhpt.png" class="header-logo" />
           <p class="header-txt"> · 打印模板</p>
         </div>
         <a-steps v-model:current="activeStep" type="navigation" size="small">
@@ -31,8 +31,8 @@
         <a-col :span="12" :xxl="10" class="basic-form">
           <BasicForm @register="registerForm">
             <template #tips>
-              <JnpfGroupTitle content="数据来源" class="mb-10px" />
-              <JnpfAlert message="默认打印的时候必须传业务主键@formId给SQL语句里面作为Where查询条件" type="warning" show-icon />
+              <ZhptGroupTitle content="数据来源" class="mb-10px" />
+              <ZhptAlert message="默认打印的时候必须传业务主键@formId给SQL语句里面作为Where查询条件" type="warning" show-icon />
             </template>
             <template #sqlTemplate>
               <a-form-item-rest>

@@ -1,13 +1,13 @@
 <template>
-  <div class="jnpf-content-wrapper jnpf-content-wrapper-form">
-    <div class="jnpf-common-page-header">
+  <div class="zhpt-content-wrapper zhpt-content-wrapper-form">
+    <div class="zhpt-common-page-header">
       <BasicTitle>表单示例</BasicTitle>
       <a-space>
         <a-button type="primary" :loading="btnLoading" @click="handleSubmit">{{ t('common.okText') }}</a-button>
         <a-button @click="resetFields">{{ t('common.resetText') }}</a-button>
       </a-space>
     </div>
-    <div class="jnpf-content-wrapper-form-body">
+    <div class="zhpt-content-wrapper-form-body">
       <ScrollContainer v-loading="loading">
         <div class="p-10px">
           <BasicForm @register="registerForm" />

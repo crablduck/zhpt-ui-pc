@@ -1,5 +1,5 @@
 <template>
-  <div class="jnpf-content-wrapper profile-wrapper bg-white">
+  <div class="zhpt-content-wrapper profile-wrapper bg-white">
     <a-tabs v-model:activeKey="activeKey" tab-position="left" class="common-left-tabs profile-left-tabs" destroyInactiveTabPane>
       <a-tab-pane key="user" tab="个人资料">
         <UserInfo :user="user" @updateInfo="getInfo" />
@@ -12,7 +12,7 @@
       </a-tab-pane>
       <a-tab-pane key="line" disabled></a-tab-pane>
       <a-tab-pane key="organize" tab="我的组织">
-        <jnpf-group-title content="我的组织" helpMessage="用户可以自行切换组织信息，我的组织默认只能进行单选" />
+        <zhpt-group-title content="我的组织" helpMessage="用户可以自行切换组织信息，我的组织默认只能进行单选" />
         <div class="organize-list">
           <a-row :gutter="80" v-if="state.organizeList.length">
             <a-col :span="12" class="organize-item" v-for="(item, i) in state.organizeList" :key="i">
@@ -26,11 +26,11 @@
               </div>
             </a-col>
           </a-row>
-          <jnpf-empty v-else />
+          <zhpt-empty v-else />
         </div>
       </a-tab-pane>
       <a-tab-pane key="position" tab="我的岗位">
-        <jnpf-group-title content="我的岗位" helpMessage="用户可以自行切换我的组织内的岗位信息，我的岗位默认只能进行单选" />
+        <zhpt-group-title content="我的岗位" helpMessage="用户可以自行切换我的组织内的岗位信息，我的岗位默认只能进行单选" />
         <div class="organize-list">
           <a-row :gutter="80" v-if="state.positionList.length">
             <a-col :span="12" class="organize-item" v-for="(item, i) in state.positionList" :key="i">
@@ -44,11 +44,11 @@
               </div>
             </a-col>
           </a-row>
-          <jnpf-empty v-else />
+          <zhpt-empty v-else />
         </div>
       </a-tab-pane>
       <a-tab-pane key="subordinate" tab="我的下属">
-        <jnpf-group-title content="我的下属" />
+        <zhpt-group-title content="我的下属" />
         <div class="subordinate-list">
           <BasicTree ref="subTreeRef" :treeData="state.subordinateList" :load-data="loadData">
             <template #title="item">

@@ -9,14 +9,14 @@
       </a-form-item>
       <template v-if="eventType !== 'suspend'">
         <a-form-item :label="`${label}节点`" name="taskNodeId" :rules="[{ required: true, message: '必填', trigger: 'change' }]">
-          <jnpf-select v-model:value="dataForm.taskNodeId" placeholder="请选择" :options="state.nodeList" showSearch />
+          <zhpt-select v-model:value="dataForm.taskNodeId" placeholder="请选择" :options="state.nodeList" showSearch />
         </a-form-item>
       </template>
       <a-form-item :label="`${label}原因`" name="handleOpinion">
-        <jnpf-textarea v-model:value="dataForm.handleOpinion" placeholder="请输入" />
+        <zhpt-textarea v-model:value="dataForm.handleOpinion" placeholder="请输入" />
       </a-form-item>
       <a-form-item :label="`${label}附件`" name="fileList">
-        <jnpf-upload-file v-model:value="dataForm.fileList" type="workFlow" :limit="3" />
+        <zhpt-upload-file v-model:value="dataForm.fileList" type="workFlow" :limit="3" />
       </a-form-item>
     </a-form>
   </BasicModal>

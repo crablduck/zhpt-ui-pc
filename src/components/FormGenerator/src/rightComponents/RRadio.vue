@@ -1,6 +1,6 @@
 <template>
   <a-form-item label="默认值">
-    <jnpf-select
+    <zhpt-select
       v-model:value="activeData.__config__.defaultValue"
       placeholder="请选择"
       :options="activeData.options"
@@ -8,11 +8,11 @@
       allowClear />
   </a-form-item>
   <a-form-item label="排列方式">
-    <jnpf-radio v-model:value="activeData.direction" :options="directionOptions" optionType="button" buttonStyle="solid" />
+    <zhpt-radio v-model:value="activeData.direction" :options="directionOptions" optionType="button" buttonStyle="solid" />
   </a-form-item>
   <a-divider>数据选项</a-divider>
   <a-form-item label=" " :labelCol="{ style: { width: '30px' } }">
-    <jnpf-radio v-model:value="activeData.__config__.dataType" :options="dataTypeOptions" optionType="button" buttonStyle="solid" @change="onDataTypeChange" />
+    <zhpt-radio v-model:value="activeData.__config__.dataType" :options="dataTypeOptions" optionType="button" buttonStyle="solid" @change="onDataTypeChange" />
   </a-form-item>
   <div class="options-list" v-if="activeData.__config__.dataType === 'static'">
     <draggable v-model="activeData.options" :animation="300" group="selectItem" handle=".option-drag" itemKey="uuid">
@@ -37,7 +37,7 @@
   </div>
   <div v-if="activeData.__config__.dataType === 'dictionary'">
     <a-form-item label="数据字典">
-      <jnpf-tree-select
+      <zhpt-tree-select
         :options="dicOptions"
         v-model:value="activeData.__config__.dictionaryType"
         placeholder="请选择"
@@ -46,7 +46,7 @@
         @change="onDictionaryTypeChange" />
     </a-form-item>
     <a-form-item label="存储字段">
-      <jnpf-select v-model:value="activeData.props.value" placeholder="请选择" :options="valueOptions" />
+      <zhpt-select v-model:value="activeData.props.value" placeholder="请选择" :options="valueOptions" />
     </a-form-item>
   </div>
   <div v-if="activeData.__config__.dataType === 'dynamic'">
@@ -81,7 +81,7 @@
           {{ record.field }}{{ record.fieldName ? '(' + record.fieldName + ')' : '' }}
         </template>
         <template v-if="column.key === 'relationField'">
-          <jnpf-select
+          <zhpt-select
             v-model:value="record.relationField"
             placeholder="请选择"
             :options="formFieldsOptions"
@@ -97,10 +97,10 @@
   <a-divider></a-divider>
   <template v-if="showType === 'pc'">
     <a-form-item label="选项样式">
-      <jnpf-radio v-model:value="activeData.optionType" :options="optionTypeOptions" optionType="button" buttonStyle="solid" />
+      <zhpt-radio v-model:value="activeData.optionType" :options="optionTypeOptions" optionType="button" buttonStyle="solid" />
     </a-form-item>
     <a-form-item v-if="activeData.optionType === 'button'" label="组件尺寸">
-      <jnpf-radio v-model:value="activeData.size" :options="sizeOptions" optionType="button" buttonStyle="solid" />
+      <zhpt-radio v-model:value="activeData.size" :options="sizeOptions" optionType="button" buttonStyle="solid" />
     </a-form-item>
   </template>
   <BatchOperate @register="registerBatchOperate" @confirm="onBatchOperateConfirm" />

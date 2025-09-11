@@ -1,18 +1,18 @@
 <template>
   <a-form-item label="实点颜色">
-    <jnpf-color-picker v-model:value="activeData.colorDark" size="small" />
+    <zhpt-color-picker v-model:value="activeData.colorDark" size="small" />
   </a-form-item>
   <a-form-item label="尺寸">
     <a-input-number v-model:value="activeData.width" placeholder="请输入" :min="0" :precision="0" />
   </a-form-item>
   <a-form-item label="默认值">
-    <jnpf-select v-model:value="activeData.dataType" :options="dataTypeOptions" />
+    <zhpt-select v-model:value="activeData.dataType" :options="dataTypeOptions" />
   </a-form-item>
   <a-form-item label="固定值" v-if="activeData.dataType === 'static'">
     <a-input v-model:value="activeData.staticText" placeholder="请输入" allowClear />
   </a-form-item>
   <a-form-item label="选择组件" v-if="activeData.dataType === 'relation'">
-    <jnpf-select v-model:value="activeData.relationField" :options="drawingOptions" allowClear showSearch />
+    <zhpt-select v-model:value="activeData.relationField" :options="drawingOptions" allowClear showSearch />
   </a-form-item>
 </template>
 <script lang="ts" setup>

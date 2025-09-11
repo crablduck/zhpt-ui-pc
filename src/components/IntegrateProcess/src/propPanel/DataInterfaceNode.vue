@@ -18,7 +18,7 @@
                 {{ record.field }}{{ record.fieldName ? '(' + record.fieldName + ')' : '' }}
               </template>
               <template v-if="column.key === 'sourceType'">
-                <jnpf-select
+                <zhpt-select
                   v-model:value="record.sourceType"
                   :options="record.required ? noNullOptions : interfaceSourceTypeOptions"
                   placeholder="请选择"
@@ -26,7 +26,7 @@
                   @change="onSourceTypeChange($event, record)" />
               </template>
               <template v-if="column.key === 'relationField'">
-                <jnpf-select
+                <zhpt-select
                   v-model:value="record.relationField"
                   placeholder="请选择"
                   :options="formFieldsOptions"
@@ -38,8 +38,8 @@
                   @change="onRelationFieldChange($event, record)"
                   v-if="record.sourceType === 1" />
                 <template v-if="record.sourceType === 2">
-                  <jnpf-input-number v-if="['int', 'decimal'].includes(record.dataType)" v-model:value="record.relationField" placeholder="请输入" clearable />
-                  <jnpf-date-picker
+                  <zhpt-input-number v-if="['int', 'decimal'].includes(record.dataType)" v-model:value="record.relationField" placeholder="请输入" clearable />
+                  <zhpt-date-picker
                     v-else-if="record.dataType == 'datetime'"
                     class="!w-full"
                     v-model:value="record.relationField"

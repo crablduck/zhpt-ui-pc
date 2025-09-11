@@ -1,11 +1,11 @@
 <template>
-  <div class="jnpf-content-wrapper">
-    <div class="jnpf-content-wrapper-center">
-      <div class="jnpf-content-wrapper-search-box">
+  <div class="zhpt-content-wrapper">
+    <div class="zhpt-content-wrapper-center">
+      <div class="zhpt-content-wrapper-search-box">
         <BasicForm class="search-form" @register="registerSearchForm" @submit="handleSubmit" @reset="handleReset"></BasicForm>
       </div>
-      <div class="jnpf-content-wrapper-content bg-white">
-        <a-tabs v-model:activeKey="activeKey" type="card" class="jnpf-content-wrapper-tabs" destroyInactiveTabPane @tabClick="onTabClick">
+      <div class="zhpt-content-wrapper-content bg-white">
+        <a-tabs v-model:activeKey="activeKey" type="card" class="zhpt-content-wrapper-tabs" destroyInactiveTabPane @tabClick="onTabClick">
           <a-tab-pane key="0" tab="委托发起">
             <BasicTable @register="registerLaunchTable" :searchInfo="getSearchInfo">
               <template #tableTitle>

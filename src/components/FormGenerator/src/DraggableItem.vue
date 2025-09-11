@@ -169,9 +169,9 @@
             const labelWidth = (config.labelWidth || globalLabelWidth) + 'px';
             labelCol = { style: { width: labelWidth } };
           }
-          if (config.jnpfKey == 'location') element.useAutoLocation = false;
+          if (config.zhptKey == 'location') element.useAutoLocation = false;
           const Item =
-            props.showType === 'app' && !useCompList.includes(config.jnpfKey) ? (
+            props.showType === 'app' && !useCompList.includes(config.zhptKey) ? (
               <span>{element.__vModel__}</span>
             ) : (
               <render
@@ -219,7 +219,7 @@
           const config = element.__config__;
           const className = props.activeId === config.formId ? 'drawing-row-item active-from-item' : 'drawing-row-item';
 
-          if (config.jnpfKey === 'tab') {
+          if (config.zhptKey === 'tab') {
             return (
               <a-col
                 span={props.showType === 'app' ? 24 : config.span}
@@ -273,7 +273,7 @@
             );
           }
 
-          if (config.jnpfKey === 'collapse') {
+          if (config.zhptKey === 'collapse') {
             return (
               <a-col
                 span={props.showType === 'app' ? 24 : config.span}
@@ -322,7 +322,7 @@
             );
           }
 
-          if (element.__config__.jnpfKey === 'tableGrid') {
+          if (element.__config__.zhptKey === 'tableGrid') {
             if (props.showType === 'app') {
               return (
                 <a-col span={24} data-draggable={true} draggable={false}>
@@ -415,7 +415,7 @@
             tip = <div class="row-tip">请将组件拖到此区域(可拖多个组件)</div>;
           }
 
-          if (config.jnpfKey === 'row' || (props.showType === 'app' && config.jnpfKey === 'card')) {
+          if (config.zhptKey === 'row' || (props.showType === 'app' && config.zhptKey === 'card')) {
             return (
               <a-col
                 span={props.showType === 'app' ? 24 : config.span}
@@ -426,7 +426,7 @@
                   event.stopPropagation();
                 }}>
                 <a-row class={className + ' drawing-row-item-row'}>
-                  <span class="component-name">{config.jnpfKey === 'card' ? config.label : config.componentName}</span>
+                  <span class="component-name">{config.zhptKey === 'card' ? config.label : config.componentName}</span>
                   <a-col>
                     <a-row gutter={props.formConf.gutter || 15} class="child-drawing-row">
                       {tip}
@@ -447,7 +447,7 @@
             );
           }
 
-          if (config.jnpfKey === 'table') {
+          if (config.zhptKey === 'table') {
             let basicHelp: any = null;
             if (config.label && config.tipLabel) basicHelp = <BasicHelp text={config.tipLabel} />;
             return (
@@ -485,7 +485,7 @@
             );
           }
 
-          if (config.jnpfKey === 'card') {
+          if (config.zhptKey === 'card') {
             let basicHelp: any = null;
             if (config.tipLabel) basicHelp = <BasicHelp text={config.tipLabel} />;
             const cardSlots = {

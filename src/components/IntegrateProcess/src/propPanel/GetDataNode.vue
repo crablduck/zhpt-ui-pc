@@ -23,7 +23,7 @@
               <template #bodyCell="{ column, record }">
                 <template v-if="column.key === 'field'"> {{ record.field }}{{ record.fieldName ? '(' + record.fieldName + ')' : '' }} </template>
                 <template v-if="column.key === 'sourceType'">
-                  <jnpf-select
+                  <zhpt-select
                     v-model:value="record.sourceType"
                     :options="interfaceSourceTypeOptions"
                     class="!w-84px"
@@ -31,12 +31,12 @@
                 </template>
                 <template v-if="column.key === 'relationField'">
                   <template v-if="record.sourceType === 2">
-                    <jnpf-input-number
+                    <zhpt-input-number
                       v-if="['int', 'decimal'].includes(record.dataType)"
                       v-model:value="record.relationField"
                       placeholder="请输入"
                       clearable />
-                    <jnpf-date-picker
+                    <zhpt-date-picker
                       v-else-if="record.dataType == 'datetime'"
                       class="!w-full"
                       v-model:value="record.relationField"

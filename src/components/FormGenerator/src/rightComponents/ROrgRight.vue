@@ -1,28 +1,28 @@
 <template>
   <a-form-item label="可选范围">
-    <jnpf-select v-model:value="activeData.selectType" :options="jnpfKey === 'userSelect' ? userSelectTypeOptions : selectTypeOptions" @change="onTypeChange" />
+    <zhpt-select v-model:value="activeData.selectType" :options="zhptKey === 'userSelect' ? userSelectTypeOptions : selectTypeOptions" @change="onTypeChange" />
     <template v-if="activeData.selectType === 'custom'">
-      <template v-if="jnpfKey === 'organizeSelect'">
-        <JnpfOrganizeSelect v-model:value="activeData.ableIds" modalTitle="添加组织" buttonType="button" multiple hasSys class="!mt-10px" @change="onChange" />
+      <template v-if="zhptKey === 'organizeSelect'">
+        <ZhptOrganizeSelect v-model:value="activeData.ableIds" modalTitle="添加组织" buttonType="button" multiple hasSys class="!mt-10px" @change="onChange" />
       </template>
-      <template v-if="jnpfKey === 'depSelect'">
-        <JnpfDepSelect v-model:value="activeData.ableIds" modalTitle="添加部门" buttonType="button" multiple hasSys class="!mt-10px" @change="onChange" />
+      <template v-if="zhptKey === 'depSelect'">
+        <ZhptDepSelect v-model:value="activeData.ableIds" modalTitle="添加部门" buttonType="button" multiple hasSys class="!mt-10px" @change="onChange" />
       </template>
-      <template v-if="jnpfKey === 'posSelect'">
-        <JnpfPosSelect v-model:value="activeData.ableIds" modalTitle="添加岗位" buttonType="button" multiple hasSys class="!mt-10px" @change="onChange" />
+      <template v-if="zhptKey === 'posSelect'">
+        <ZhptPosSelect v-model:value="activeData.ableIds" modalTitle="添加岗位" buttonType="button" multiple hasSys class="!mt-10px" @change="onChange" />
       </template>
-      <template v-if="jnpfKey === 'roleSelect'">
-        <JnpfRoleSelect v-model:value="activeData.ableIds" modalTitle="添加角色" buttonType="button" multiple hasSys class="!mt-10px" @change="onChange" />
+      <template v-if="zhptKey === 'roleSelect'">
+        <ZhptRoleSelect v-model:value="activeData.ableIds" modalTitle="添加角色" buttonType="button" multiple hasSys class="!mt-10px" @change="onChange" />
       </template>
-      <template v-if="jnpfKey === 'groupSelect'">
-        <JnpfGroupSelect v-model:value="activeData.ableIds" modalTitle="添加分组" buttonType="button" multiple hasSys class="!mt-10px" @change="onChange" />
+      <template v-if="zhptKey === 'groupSelect'">
+        <ZhptGroupSelect v-model:value="activeData.ableIds" modalTitle="添加分组" buttonType="button" multiple hasSys class="!mt-10px" @change="onChange" />
       </template>
-      <template v-if="['usersSelect', 'userSelect'].includes(jnpfKey)">
-        <JnpfUsersSelect v-model:value="activeData.ableIds" modalTitle="添加用户" buttonType="button" multiple hasSys class="!mt-10px" @change="onChange" />
+      <template v-if="['usersSelect', 'userSelect'].includes(zhptKey)">
+        <ZhptUsersSelect v-model:value="activeData.ableIds" modalTitle="添加用户" buttonType="button" multiple hasSys class="!mt-10px" @change="onChange" />
       </template>
     </template>
-    <template v-if="jnpfKey === 'userSelect' && ['dep', 'pos', 'role', 'group'].includes(activeData.selectType)">
-      <jnpf-radio v-model:value="activeData.relationField" :options="formFieldsOptions" class="relation-radio" />
+    <template v-if="zhptKey === 'userSelect' && ['dep', 'pos', 'role', 'group'].includes(activeData.selectType)">
+      <zhpt-radio v-model:value="activeData.relationField" :options="formFieldsOptions" class="relation-radio" />
     </template>
   </a-form-item>
   <a-form-item label="默认值">
@@ -34,7 +34,7 @@
       :ableIds="activeData.ableIds"
       :disabled="activeData.__config__.defaultCurrent" />
     <a-checkbox v-model:checked="activeData.__config__.defaultCurrent" class="!mt-8px" :disabled="activeData.selectType !== 'all'" @change="onChange">
-      默认为当前登录{{ getLabel(activeData.__config__.jnpfKey) }}
+      默认为当前登录{{ getLabel(activeData.__config__.zhptKey) }}
     </a-checkbox>
   </a-form-item>
   <a-form-item label="能否清空">
@@ -62,7 +62,7 @@
     { id: 'group', fullName: '分组组件联动' },
   ];
 
-  const jnpfKey = computed(() => unref(props.activeData).__config__?.jnpfKey);
+  const zhptKey = computed(() => unref(props.activeData).__config__?.zhptKey);
   const formFieldsOptions = computed(() => {
     if (props.activeData.selectType === 'all' || props.activeData.selectType === 'custom') return [];
     let list: any[] = [];
@@ -72,8 +72,8 @@
         loop(data.__config__.children, data);
       }
       if (Array.isArray(data)) data.forEach(d => loop(d, parent));
-      if (data.__vModel__ && data.__config__.jnpfKey === `${props.activeData.selectType}Select` && data.__vModel__ !== props.activeData.__vModel__) {
-        const isTableChild = parent && parent.__config__ && parent.__config__.jnpfKey === 'table';
+      if (data.__vModel__ && data.__config__.zhptKey === `${props.activeData.selectType}Select` && data.__vModel__ !== props.activeData.__vModel__) {
+        const isTableChild = parent && parent.__config__ && parent.__config__.zhptKey === 'table';
         list.push({
           id: isTableChild ? parent.__vModel__ + '-' + data.__vModel__ : data.__vModel__,
           fullName: isTableChild ? parent.__config__.label + '-' + data.__config__.label : data.__config__.label,
@@ -86,18 +86,18 @@
   });
 
   function isIncludesTable(data) {
-    if ((!data.__config__.layout || data.__config__.layout === 'rowFormItem') && data.__config__.jnpfKey !== 'table') return true;
+    if ((!data.__config__.layout || data.__config__.layout === 'rowFormItem') && data.__config__.zhptKey !== 'table') return true;
     if (props.activeData.__config__.isSubTable) return props.activeData.__config__.parentVModel === data.__vModel__;
-    return data.__config__.jnpfKey !== 'table';
+    return data.__config__.zhptKey !== 'table';
   }
   function onTypeChange() {
     onChange();
     props.activeData.ableIds = [];
     props.activeData.__config__.defaultCurrent = false;
-    if (props.activeData.__config__.jnpfKey === 'userSelect') props.activeData.relationField = '';
+    if (props.activeData.__config__.zhptKey === 'userSelect') props.activeData.relationField = '';
   }
   function onChange() {
-    props.activeData.__config__.defaultValue = props.activeData.multiple || unref(jnpfKey) === 'organizeSelect' ? [] : '';
+    props.activeData.__config__.defaultValue = props.activeData.multiple || unref(zhptKey) === 'organizeSelect' ? [] : '';
   }
   function getLabel(key) {
     if (key === 'organizeSelect') return '组织';

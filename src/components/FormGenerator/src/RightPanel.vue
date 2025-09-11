@@ -5,20 +5,20 @@
       <a-tab-pane key="style" tab="组件样式"></a-tab-pane>
       <a-tab-pane key="form" tab="表单属性"></a-tab-pane>
     </a-tabs>
-    <div class="field-box" v-if="activeData?.__config__ && activeData.__config__.jnpfKey">
+    <div class="field-box" v-if="activeData?.__config__ && activeData.__config__.zhptKey">
       <ScrollContainer>
         <a-form :colon="false" labelAlign="left" :labelCol="{ style: { width: '90px' } }" v-show="activeKey === 'field'" class="right-board-form">
-          <a-form-item label="控件类型" v-if="!['tableGridTr', 'tableGridTd'].includes(activeData.__config__.jnpfKey)">
+          <a-form-item label="控件类型" v-if="!['tableGridTr', 'tableGridTd'].includes(activeData.__config__.zhptKey)">
             <a-input v-model:value="getCompName" disabled />
           </a-form-item>
-          <a-form-item label="控件用途" v-if="jnpfKey == 'calculate'">
-            <jnpf-select v-model:value="activeData.isStorage" :options="storageTypeOptions" @change="onStorageChange" />
+          <a-form-item label="控件用途" v-if="zhptKey == 'calculate'">
+            <zhpt-select v-model:value="activeData.isStorage" :options="storageTypeOptions" @change="onStorageChange" />
           </a-form-item>
-          <div v-if="(activeData.__vModel__ !== undefined && !noVModelList.includes(jnpfKey)) || activeData.isStorage">
+          <div v-if="(activeData.__vModel__ !== undefined && !noVModelList.includes(zhptKey)) || activeData.isStorage">
             <div v-if="getHasTable">
               <div v-if="!config.isSubTable">
-                <a-form-item label="数据库表" v-if="jnpfKey !== 'table'">
-                  <jnpf-select
+                <a-form-item label="数据库表" v-if="zhptKey !== 'table'">
+                  <zhpt-select
                     v-model:value="activeData.__config__.tableName"
                     placeholder="请选择"
                     showSearch
@@ -30,10 +30,10 @@
                       <span class="custom-option-left"> {{ fullName }}</span>
                       <span class="custom-option-right">{{ typeId == '1' ? '主表' : '从表' }}</span>
                     </template>
-                  </jnpf-select>
+                  </zhpt-select>
                 </a-form-item>
                 <a-form-item label="控件字段">
-                  <jnpf-select
+                  <zhpt-select
                     v-model:value="activeData.__vModel__"
                     ref="fieldSelectRef"
                     placeholder="请输入数据库字段"
@@ -41,8 +41,8 @@
                     :dropdownMatchSelectWidth="false"
                     showSearch
                     allowClear
-                    :disabled="jnpfKey === 'table'"
-                    :showArrow="jnpfKey !== 'table'"
+                    :disabled="zhptKey === 'table'"
+                    :showArrow="zhptKey !== 'table'"
                     :fieldNames="{ value: 'realField' }"
                     @change="onFieldChange($event, config.formId)">
                     <template #dropdownRender="{ menuNode: menu }">
@@ -52,22 +52,22 @@
                         <a-button type="link" preIcon="icon-ym icon-ym-btn-add">添加字段</a-button>
                       </div>
                     </template>
-                  </jnpf-select>
+                  </zhpt-select>
                 </a-form-item>
               </div>
               <div v-else>
                 <a-form-item label="数据库表">
-                  <jnpf-select
+                  <zhpt-select
                     v-model:value="activeData.__config__.relationTable"
                     placeholder="请选择"
                     :options="getAllTable.map(o => ({ ...o, fullName: o.tableName ? o.table + '(' + o.tableName + ')' : o.table }))"
                     :fieldNames="{ value: 'table' }"
                     showSearch
                     disabled>
-                  </jnpf-select>
+                  </zhpt-select>
                 </a-form-item>
                 <a-form-item label="控件字段">
-                  <jnpf-select
+                  <zhpt-select
                     v-model:value="activeData.__vModel__"
                     ref="childFieldSelectRef"
                     placeholder="请输入数据库字段"
@@ -84,41 +84,41 @@
                         <a-button type="link" preIcon="icon-ym icon-ym-btn-add">添加字段</a-button>
                       </div>
                     </template>
-                  </jnpf-select>
+                  </zhpt-select>
                 </a-form-item>
               </div>
             </div>
             <div v-else>
               <a-form-item label="控件字段">
-                <jnpf-input
+                <zhpt-input
                   v-model:value="activeData.__vModel__"
                   placeholder="请输入数据库字段"
-                  :disabled="jnpfKey === 'table'"
+                  :disabled="zhptKey === 'table'"
                   @change="onInputFieldChange($event, config.formId, config.parentVModel)" />
               </a-form-item>
             </div>
           </div>
-          <a-form-item label="控件标题" v-if="!layoutList.includes(jnpfKey) || jnpfKey === 'table'">
+          <a-form-item label="控件标题" v-if="!layoutList.includes(zhptKey) || zhptKey === 'table'">
             <a-input v-model:value="activeData.__config__.label" placeholder="请输入" />
           </a-form-item>
-          <a-form-item label="显示标题" v-if="!layoutList.includes(jnpfKey)">
+          <a-form-item label="显示标题" v-if="!layoutList.includes(zhptKey)">
             <a-switch v-model:checked="activeData.__config__.showLabel" />
           </a-form-item>
-          <a-form-item label="显示标题" v-if="jnpfKey === 'table'">
+          <a-form-item label="显示标题" v-if="zhptKey === 'table'">
             <a-switch v-model:checked="activeData.__config__.showTitle" />
           </a-form-item>
-          <a-form-item label="卡片标题" v-if="jnpfKey === 'card'">
+          <a-form-item label="卡片标题" v-if="zhptKey === 'card'">
             <a-input v-model:value="activeData.header" placeholder="请输入" />
           </a-form-item>
-          <a-form-item label="标题提示" v-if="hasTipLabel(jnpfKey)">
-            <jnpf-textarea v-model:value="activeData.__config__.tipLabel" placeholder="请输入" :rows="2" />
+          <a-form-item label="标题提示" v-if="hasTipLabel(zhptKey)">
+            <zhpt-textarea v-model:value="activeData.__config__.tipLabel" placeholder="请输入" :rows="2" />
           </a-form-item>
-          <a-form-item label="占位提示" v-if="activeData.placeholder !== undefined && !systemList.includes(jnpfKey)">
+          <a-form-item label="占位提示" v-if="activeData.placeholder !== undefined && !systemList.includes(zhptKey)">
             <a-input v-model:value="activeData.placeholder" placeholder="请输入" />
           </a-form-item>
-          <div v-if="jnpfKey === 'table'">
+          <div v-if="zhptKey === 'table'">
             <a-form-item label="关联子表" v-if="getHasTable">
-              <jnpf-select
+              <zhpt-select
                 v-model:value="activeData.__config__.tableName"
                 placeholder="请选择"
                 showSearch
@@ -130,31 +130,31 @@
                   <span class="custom-option-left"> {{ fullName }}</span>
                   <span class="custom-option-right">{{ typeId == '1' ? '主表' : '从表' }}</span>
                 </template>
-              </jnpf-select>
+              </zhpt-select>
             </a-form-item>
           </div>
           <component :is="getRightComp" v-bind="getRightCompBind" :key="activeData.__config__.renderKey" />
-          <a-form-item label="单据模板" v-if="jnpfKey === 'billRule'">
+          <a-form-item label="单据模板" v-if="zhptKey === 'billRule'">
             <BillRuleModal :value="activeData.__config__.rule" :title="activeData.__config__.ruleName" @change="onRuleChange" />
           </a-form-item>
-          <a-form-item label="显示内容" v-if="jnpfKey === 'currOrganize'">
+          <a-form-item label="显示内容" v-if="zhptKey === 'currOrganize'">
             <a-select v-model:value="activeData.showLevel" placeholder="请选择">
               <a-select-option value="all">显示组织</a-select-option>
               <a-select-option value="last">显示部门</a-select-option>
             </a-select>
           </a-form-item>
-          <div v-if="![...layoutList, ...noVModelList].includes(jnpfKey) && jnpfKey !== 'input'">
-            <a-form-item label="是否禁用" v-if="!systemList.includes(jnpfKey)">
+          <div v-if="![...layoutList, ...noVModelList].includes(zhptKey) && zhptKey !== 'input'">
+            <a-form-item label="是否禁用" v-if="!systemList.includes(zhptKey)">
               <a-switch v-model:checked="activeData.disabled" />
             </a-form-item>
-            <a-form-item label="是否必填" v-if="!systemList.includes(jnpfKey)">
+            <a-form-item label="是否必填" v-if="!systemList.includes(zhptKey)">
               <a-switch v-model:checked="activeData.__config__.required" />
             </a-form-item>
             <a-form-item label="是否隐藏">
               <a-switch v-model:checked="activeData.__config__.noShow" />
             </a-form-item>
           </div>
-          <a-form-item label="是否隐藏" v-if="['relationFormAttr', 'popupAttr', 'calculate'].includes(jnpfKey) && activeData.isStorage">
+          <a-form-item label="是否隐藏" v-if="['relationFormAttr', 'popupAttr', 'calculate'].includes(zhptKey) && activeData.isStorage">
             <a-switch v-model:checked="activeData.__config__.noShow" />
           </a-form-item>
           <div v-if="activeData.on && (modelType == 1 || modelType == 6)">
@@ -218,19 +218,19 @@
   const { activeKey, fieldOptions, printTplOptions } = toRefs(state);
   const getBindValue = computed(() => ({ ...props }));
   const config = computed<ItemCfg>(() => unref(props.activeData).__config__);
-  const jnpfKey = computed(() => unref(props.activeData).__config__?.jnpfKey);
+  const zhptKey = computed(() => unref(props.activeData).__config__?.zhptKey);
   const modelType = computed(() => unref(props.formInfo).type);
   const getCompName = computed(() => {
     const allComps = [...inputComponents, ...selectComponents, ...systemComponents, ...layoutComponents, calculateItem, ...onlinePeculiarList];
-    const comp = allComps.filter(o => o.__config__.jnpfKey === unref(jnpfKey));
+    const comp = allComps.filter(o => o.__config__.zhptKey === unref(zhptKey));
     if (!comp.length) return '';
     return comp[0].__config__.label;
   });
   const getRightComp = computed(() => {
-    if (!unref(jnpfKey)) return null;
-    if (orgList.includes(unref(jnpfKey))) return RightComp.ROrgRight;
-    if (unref(jnpfKey) === 'popupTableSelect') return RightComp.RPopupSelect;
-    return RightComp['R' + upperFirst(unref(jnpfKey))];
+    if (!unref(zhptKey)) return null;
+    if (orgList.includes(unref(zhptKey))) return RightComp.ROrgRight;
+    if (unref(zhptKey) === 'popupTableSelect') return RightComp.RPopupSelect;
+    return RightComp['R' + upperFirst(unref(zhptKey))];
   });
   const getRightCompBind = computed(() => ({
     activeData: props.activeData,
@@ -245,11 +245,11 @@
     let list: any[] = [];
     const loop = (data, parent?) => {
       if (!data) return;
-      if (data.__config__ && data.__config__.jnpfKey !== 'table' && data.__config__.children && Array.isArray(data.__config__.children)) {
+      if (data.__config__ && data.__config__.zhptKey !== 'table' && data.__config__.children && Array.isArray(data.__config__.children)) {
         loop(data.__config__.children, data);
       }
       if (Array.isArray(data)) data.forEach(d => loop(d, parent));
-      if (data.__vModel__ && data.__config__.jnpfKey !== 'table') {
+      if (data.__vModel__ && data.__config__.zhptKey !== 'table') {
         list.push({ id: data.__vModel__, fullName: data.__config__.label });
       }
     };
@@ -301,7 +301,7 @@
     () => unref(props.activeData),
     val => {
       if (!val || !val.__config__) return;
-      if (!val.__config__.tableName && val.__config__.jnpfKey !== 'table') {
+      if (!val.__config__.tableName && val.__config__.zhptKey !== 'table') {
         val.__config__.tableName = unref(getMainTable);
       }
       setDefaultOptions();
@@ -326,7 +326,7 @@
       for (let i = 0; i < list.length; i++) {
         const e = list[i];
         const config = e.__config__;
-        if (config.jnpfKey === 'table' && config.tableName === props.activeData.__config__.relationTable) {
+        if (config.zhptKey === 'table' && config.tableName === props.activeData.__config__.relationTable) {
           for (let j = 0; j < config.children.length; j++) {
             const child = config.children[j];
             if (child.__vModel__ === val && child.__config__.formId !== formId) {
@@ -335,7 +335,7 @@
             }
           }
         }
-        if (config && config.jnpfKey != 'table' && config.children && Array.isArray(config.children)) {
+        if (config && config.zhptKey != 'table' && config.children && Array.isArray(config.children)) {
           loop(config.children);
         }
       }
@@ -365,7 +365,7 @@
           boo = true;
           break;
         }
-        if (config && config.jnpfKey != 'table' && config.children && Array.isArray(config.children)) {
+        if (config && config.zhptKey != 'table' && config.children && Array.isArray(config.children)) {
           loop(config.children);
         }
       }
@@ -399,7 +399,7 @@
           loop(data.__config__.children, data);
         }
         if (Array.isArray(data)) data.forEach(d => loop(d, parent));
-        if (parent?.__config__?.jnpfKey == 'table') {
+        if (parent?.__config__?.zhptKey == 'table') {
           if (
             data.__vModel__ &&
             data.__vModel__.toLowerCase() === val.toLowerCase() &&
@@ -415,7 +415,7 @@
     } else {
       const loop = (data, parent?) => {
         if (!data) return;
-        if (data.__config__?.jnpfKey !== 'table' && data.__config__?.children && Array.isArray(data.__config__.children)) {
+        if (data.__config__?.zhptKey !== 'table' && data.__config__?.children && Array.isArray(data.__config__.children)) {
           loop(data.__config__.children, data);
         }
         if (Array.isArray(data)) data.forEach(d => loop(d, parent));
@@ -454,12 +454,12 @@
       props.activeData.__config__.noShow = false;
     } else {
       if (!unref(getHasTable)) {
-        props.activeData.__vModel__ = toggleVmodelCase(`${props.activeData.__config__.jnpfKey}Field${props.activeData.__config__.formId}`);
+        props.activeData.__vModel__ = toggleVmodelCase(`${props.activeData.__config__.zhptKey}Field${props.activeData.__config__.formId}`);
       } else {
         if (props.activeData.__config__.isSubTable && !props.activeData.__config__.relationTable) {
           const loop = (data, parent?) => {
             if (!data) return;
-            if (data.__config__ && data.__config__.jnpfKey !== 'table' && data.__config__.children && Array.isArray(data.__config__.children)) {
+            if (data.__config__ && data.__config__.zhptKey !== 'table' && data.__config__.children && Array.isArray(data.__config__.children)) {
               loop(data.__config__.children, data);
             }
             if (Array.isArray(data)) data.forEach(d => loop(d, parent));
@@ -486,11 +486,11 @@
       for (let i = 0; i < list.length; i++) {
         const e = list[i];
         const config = e.__config__;
-        if (config.jnpfKey === 'table' && config.tableName === tableName && config.formId !== formId) {
+        if (config.zhptKey === 'table' && config.tableName === tableName && config.formId !== formId) {
           boo = true;
           break;
         }
-        if (config && config.jnpfKey != 'table' && config.children && Array.isArray(config.children)) {
+        if (config && config.zhptKey != 'table' && config.children && Array.isArray(config.children)) {
           loop(config.children);
         }
       }
@@ -512,7 +512,7 @@
   function setDefaultOptions() {
     if (!unref(getHasTable)) return;
     let fieldOptions: any[] = [];
-    if ((props.activeData.__vModel__ === undefined && props.activeData.isStorage != 1) || props.activeData.__config__.jnpfKey === 'table') return;
+    if ((props.activeData.__vModel__ === undefined && props.activeData.isStorage != 1) || props.activeData.__config__.zhptKey === 'table') return;
     if (!props.activeData.__config__.tableName || props.activeData.__config__.tableName === unref(getMainTable)) {
       fieldOptions = getFormItemList.value.map(o => ({ ...o, realField: o.field }));
     } else {
@@ -525,7 +525,7 @@
         let item = list[0];
         let options = item.fields.map(o => ({
           ...o,
-          realField: 'jnpf_' + props.activeData.__config__.tableName + '_jnpf_' + o.field,
+          realField: 'zhpt_' + props.activeData.__config__.tableName + '_zhpt_' + o.field,
         }));
         fieldOptions = options;
       }
@@ -622,15 +622,15 @@
       state.printTplOptions = res.data.list.filter(o => o.children && o.children.length).map(o => ({ ...o, hasChildren: true }));
     });
   }
-  function hasTipLabel(jnpfKey) {
-    return ![...layoutList, ...systemList].includes(jnpfKey) || ['table', 'card', 'billRule'].includes(jnpfKey);
+  function hasTipLabel(zhptKey) {
+    return ![...layoutList, ...systemList].includes(zhptKey) || ['table', 'card', 'billRule'].includes(zhptKey);
   }
 
   onMounted(() => {
     getDictionaryType();
     getPrintTplList();
     if (!props.activeData || !props.activeData.__config__) return;
-    if (!props.activeData.__config__.tableName && props.activeData.__config__.jnpfKey !== 'table') {
+    if (!props.activeData.__config__.tableName && props.activeData.__config__.zhptKey !== 'table') {
       props.activeData.__config__.tableName = unref(getMainTable);
     }
     setDefaultOptions();

@@ -4,10 +4,10 @@
       <template #icon="{ model, field }">
         <a-row type="flex">
           <div style="flex: 1; margin-right: 10px">
-            <jnpf-icon-picker v-model:value="model[field]" placeholder="请选择" />
+            <zhpt-icon-picker v-model:value="model[field]" placeholder="请选择" />
           </div>
           <a-form-item-rest>
-            <jnpf-color-picker v-model:value="dataForm.propertyJson.iconBackgroundColor" size="small" :predefine="predefineList" name="iconBackground" />
+            <zhpt-color-picker v-model:value="dataForm.propertyJson.iconBackgroundColor" size="small" :predefine="predefineList" name="iconBackground" />
           </a-form-item-rest>
         </a-row>
       </template>
@@ -23,7 +23,7 @@
         </a-input>
       </template>
       <template #moduleId="{ model, field }">
-        <JnpfTreeSelect v-model:value="model[field]" lastLevel :options="tempData" placeholder="请选择关联" @change="onModuleIdChange" :key="moduleIdKey" />
+        <ZhptTreeSelect v-model:value="model[field]" lastLevel :options="tempData" placeholder="请选择关联" @change="onModuleIdChange" :key="moduleIdKey" />
       </template>
     </BasicForm>
   </BasicModal>

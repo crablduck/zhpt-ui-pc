@@ -1,5 +1,5 @@
 <template>
-  <BasicModal v-bind="$attrs" @register="registerModal" title="移动到" :width="450" @ok="handleSubmit" class="jnpf-tree-modal">
+  <BasicModal v-bind="$attrs" @register="registerModal" title="移动到" :width="450" @ok="handleSubmit" class="zhpt-tree-modal">
     <div class="h-350px">
       <BasicTree class="tree-main" :treeData="treeData" defaultExpandAll @select="handleSelect" ref="treeRef" :loading="loading" />
     </div>
@@ -70,7 +70,7 @@
   }
 </script>
 <style lang="less">
-  .jnpf-tree-modal {
+  .zhpt-tree-modal {
     .ant-modal-body {
       & > .scrollbar {
         padding: 20px 50px !important;

@@ -22,23 +22,23 @@ const noUploadList = [
 ];
 
 const getSearchType = item => {
-  const jnpfKey = item.__config__.jnpfKey;
+  const zhptKey = item.__config__.zhptKey;
   // 等于-1  模糊-2  范围-3
   const fuzzyList = [...useInputList];
   const RangeList = [...useDateList, 'timePicker', 'datePicker', 'inputNumber', 'calculate', 'rate', 'slider'];
-  if (RangeList.includes(jnpfKey)) return 3;
-  if (fuzzyList.includes(jnpfKey)) return 2;
+  if (RangeList.includes(zhptKey)) return 3;
+  if (fuzzyList.includes(zhptKey)) return 2;
   return 1;
 };
-const getSearchMultiple = jnpfKey => {
+const getSearchMultiple = zhptKey => {
   const searchMultipleList = ['select', 'depSelect', 'roleSelect', 'userSelect', 'usersSelect', 'organizeSelect', 'posSelect', 'groupSelect'];
-  return searchMultipleList.includes(jnpfKey);
+  return searchMultipleList.includes(zhptKey);
 };
 const getDefaultValue = item => {
   if (item.__config__.isFromParam) return undefined;
-  const jnpfKey = item.__config__.jnpfKey;
+  const zhptKey = item.__config__.zhptKey;
   const list = ['areaSelect', 'timePicker', 'datePicker', 'inputNumber', 'organizeSelect', 'calculate'];
-  return list.includes(jnpfKey) || item.multiple ? [] : undefined;
+  return list.includes(zhptKey) || item.multiple ? [] : undefined;
 };
 
 const defaultBtnFunc = '({ data, index, refresh, onlineUtils }) => {\r\n   \r\n}';

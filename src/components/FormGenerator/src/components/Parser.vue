@@ -2,7 +2,7 @@
   import { defineComponent, computed, unref, reactive, ref, nextTick, provide, getCurrentInstance, onMounted, onUnmounted } from 'vue';
   import { cloneDeep, upperFirst } from 'lodash-es';
   import { buildUUID } from '/@/utils/uuid';
-  import { getScriptFunc, onlineUtils, getDateTimeUnit, getTimeUnit } from '/@/utils/jnpf';
+  import { getScriptFunc, onlineUtils, getDateTimeUnit, getTimeUnit } from '/@/utils/zhpt';
   import { dyOptionsList } from '../helper/config';
   import render from '../helper/render';
   import { useGeneratorStore } from '/@/store/modules/generator';
@@ -62,8 +62,8 @@
               conf={element}
               size={element.size ? element.size : props.formConf.size}
               {...listeners}
-              ref={config.jnpfKey === 'table' ? element.__vModel__ : undefined}
-              relations={config.jnpfKey === 'table' ? state.relations : undefined}
+              ref={config.zhptKey === 'table' ? element.__vModel__ : undefined}
+              relations={config.zhptKey === 'table' ? state.relations : undefined}
             />
           );
           let basicHelp: any = null;
@@ -97,7 +97,7 @@
           const visibility = !config.visibility || (Array.isArray(config.visibility) && config.visibility.includes('pc'));
           if (!visibility || config.noShow) return;
 
-          if (config.jnpfKey === 'tab') {
+          if (config.zhptKey === 'tab') {
             return (
               <a-col span={config.span} class={props.formConf.formStyle ? '' : 'mb-10px'}>
                 <a-tabs type={element.type} size={props.formConf.size} tabPosition={element.tabPosition} v-model:activeKey={config.active} {...listeners}>
@@ -114,7 +114,7 @@
             );
           }
 
-          if (config.jnpfKey === 'collapse') {
+          if (config.zhptKey === 'collapse') {
             return (
               <a-col span={config.span} class={props.formConf.formStyle ? '' : 'mb-20px'}>
                 <a-collapse ghost={true} expandIconPosition="right" accordion={element.accordion} v-model:activeKey={config.active} {...listeners}>
@@ -130,7 +130,7 @@
               </a-col>
             );
           }
-          if (config.jnpfKey === 'tableGrid') {
+          if (config.zhptKey === 'tableGrid') {
             return (
               <a-col span={config.span}>
                 <table
@@ -163,7 +163,7 @@
             );
           }
 
-          if (config.jnpfKey === 'table') {
+          if (config.zhptKey === 'table') {
             if (!element.__config__.noShow) state.tableRefs[element.__vModel__] = null;
             const param = { ...element, config: element };
             return layouts.colFormItem(param);
@@ -171,7 +171,7 @@
 
           const child = renderChildren(element);
 
-          if (config.jnpfKey === 'row') {
+          if (config.zhptKey === 'row') {
             return (
               <a-col span={config.span}>
                 <a-row gutter={props.formConf.formStyle ? 0 : state.formConfCopy.gutter || 15}>{child}</a-row>
@@ -179,7 +179,7 @@
             );
           }
 
-          if (config.jnpfKey === 'card') {
+          if (config.zhptKey === 'card') {
             let basicHelp: any = null;
             if (config.tipLabel) basicHelp = <BasicHelp text={config.tipLabel} />;
             const cardSlots = {
@@ -275,7 +275,7 @@
             listeners['on' + upperFirst(key)] = (...arg) => {
               if (key === 'change') {
                 const data = arg.length > 1 ? arg[1] : arg[0];
-                if (['popupSelect', 'relationForm'].includes(config.jnpfKey)) setTransferFormData(data, config);
+                if (['popupSelect', 'relationForm'].includes(config.zhptKey)) setTransferFormData(data, config);
                 func({ data, ...unref(getParameter) });
                 handleRelation(scheme.__vModel__);
               } else {
@@ -318,11 +318,11 @@
               const e = currRelations[key][i];
               let vModel = e.realVModel || e.__vModel__;
               const config = e.__config__;
-              const jnpfKey = config.jnpfKey;
+              const zhptKey = config.zhptKey;
               let defaultValue: any = null;
               if (
-                ['checkbox', 'cascader', 'organizeSelect'].includes(jnpfKey) ||
-                (['select', 'treeSelect', 'popupSelect', 'popupTableSelect', 'userSelect'].includes(jnpfKey) && e.multiple)
+                ['checkbox', 'cascader', 'organizeSelect'].includes(zhptKey) ||
+                (['select', 'treeSelect', 'popupSelect', 'popupTableSelect', 'userSelect'].includes(zhptKey) && e.multiple)
               ) {
                 defaultValue = [];
               }
@@ -456,7 +456,7 @@
                   item[field] = value;
                   break;
                 case 'options':
-                  if (dyOptionsList.indexOf(item.__config__.jnpfKey) > -1) item.options = value;
+                  if (dyOptionsList.indexOf(item.__config__.zhptKey) > -1) item.options = value;
                   break;
                 default:
                   item.__config__[field] = value;
@@ -465,7 +465,7 @@
               item.__config__.renderKey = +new Date() + item.__vModel__;
               break;
             }
-            if (item.__config__ && item.__config__.jnpfKey !== 'table' && item.__config__.children && Array.isArray(item.__config__.children)) {
+            if (item.__config__ && item.__config__.zhptKey !== 'table' && item.__config__.children && Array.isArray(item.__config__.children)) {
               loop(item.__config__.children);
             }
           }
@@ -499,15 +499,15 @@
         componentList.forEach(cur => {
           const config = cur.__config__;
           if (cur.__vModel__) state.formData[cur.__vModel__] = config.defaultValue;
-          if (cur.__config__.jnpfKey == 'table') return;
+          if (cur.__config__.zhptKey == 'table') return;
           if (config.children) initFormData(config.children);
         });
       }
       function initRelationForm(componentList) {
         componentList.forEach(cur => {
           const config = cur.__config__;
-          if (config.jnpfKey == 'relationFormAttr' || config.jnpfKey == 'popupAttr') {
-            const relationKey = cur.relationField.split('_jnpfTable_')[0];
+          if (config.zhptKey == 'relationFormAttr' || config.zhptKey == 'popupAttr') {
+            const relationKey = cur.relationField.split('_zhptTable_')[0];
             componentList.forEach(item => {
               const noVisibility = Array.isArray(item.__config__.visibility) && !item.__config__.visibility.includes('pc');
               if (relationKey == item.__vModel__ && (noVisibility || !!item.__config__.noShow) && !cur.__vModel__) {
@@ -536,7 +536,7 @@
             item.trigger = config.trigger || 'blur';
             return item;
           });
-          if (config.children && config.jnpfKey !== 'table') buildRules(config.children);
+          if (config.children && config.zhptKey !== 'table') buildRules(config.children);
         });
       }
       function isRegExp(val) {
@@ -549,7 +549,7 @@
       function buildOptions(componentList) {
         componentList.forEach(cur => {
           const config = cur.__config__;
-          if (dyOptionsList.includes(config.jnpfKey)) {
+          if (dyOptionsList.includes(config.zhptKey)) {
             if (config.dataType === 'dictionary' && config.dictionaryType) {
               cur.options = [];
               baseStore.getDicDataSelector(config.dictionaryType).then(res => {
@@ -572,13 +572,13 @@
               state.options[cur.__vModel__ + 'Options'] = cur.options;
             }
           }
-          if (config.children && config.jnpfKey !== 'table') buildOptions(config.children);
+          if (config.children && config.zhptKey !== 'table') buildOptions(config.children);
         });
       }
       function buildRelations(componentList, relations) {
         componentList.forEach(cur => {
           const config = cur.__config__;
-          if (dyOptionsList.indexOf(config.jnpfKey) > -1) {
+          if (dyOptionsList.indexOf(config.zhptKey) > -1) {
             if (config.dataType === 'dynamic') {
               if (config.templateJson && config.templateJson.length) {
                 for (let i = 0; i < config.templateJson.length; i++) {
@@ -602,7 +602,7 @@
               }
             }
           }
-          if (config.jnpfKey === 'userSelect' && ['dep', 'pos', 'role', 'group'].includes(cur.selectType)) {
+          if (config.zhptKey === 'userSelect' && ['dep', 'pos', 'role', 'group'].includes(cur.selectType)) {
             if (cur.relationField) {
               let item = {
                 ...cur,
@@ -617,7 +617,7 @@
               }
             }
           }
-          if (config.jnpfKey === 'popupSelect') {
+          if (config.zhptKey === 'popupSelect') {
             if (cur.templateJson && cur.templateJson.length) {
               for (let i = 0; i < cur.templateJson.length; i++) {
                 const e = cur.templateJson[i];
@@ -639,7 +639,7 @@
               }
             }
           }
-          if (config.jnpfKey === 'datePicker') {
+          if (config.zhptKey === 'datePicker') {
             const currDate = cur.__config__.defaultCurrent && cur.__config__.defaultValue ? cur.__config__.defaultValue : new Date().getTime();
             if (config.startTimeRule) {
               if (config.startTimeType == 1) cur.startTime = config.startTimeValue;
@@ -696,7 +696,7 @@
               }
             }
           }
-          if (config.jnpfKey === 'timePicker') {
+          if (config.zhptKey === 'timePicker') {
             const currTime = cur.__config__.defaultCurrent && cur.__config__.defaultValue ? cur.__config__.defaultValue : dayjs().format(cur.format);
             if (config.startTimeRule) {
               if (config.startTimeType == 1) cur.startTime = config.startTimeValue || null;

@@ -1,7 +1,7 @@
 <template>
-  <div class="jnpf-content-wrapper">
-    <div class="jnpf-content-wrapper-center">
-      <div class="jnpf-content-wrapper-content">
+  <div class="zhpt-content-wrapper">
+    <div class="zhpt-content-wrapper-center">
+      <div class="zhpt-content-wrapper-content">
         <BasicTable @register="registerTable" @row-click="handleRowClick">
           <template #tableTitle>
             <a-button type="primary" preIcon="icon-ym icon-ym-btn-add" @click="addOrUpdateHandle()">{{ t('common.addText') }}</a-button>
@@ -12,10 +12,10 @@
             </template>
             <template v-else>
               <template v-if="state.tabClickId == record.id">
-                <jnpf-date-picker v-if="column.key === 'interactionDate'" v-model:value="record[column.key]" format="YYYY-MM-DD" allowClear />
+                <zhpt-date-picker v-if="column.key === 'interactionDate'" v-model:value="record[column.key]" format="YYYY-MM-DD" allowClear />
                 <span v-else-if="column.key === 'registrant'">{{ record[column.key] }}</span>
                 <span v-else-if="column.key === 'registerDate'"> {{ record[column.key] ? dayjs(record[column.key]).format('YYYY-MM-DD HH:mm:ss') : '' }}</span>
-                <jnpf-select v-else-if="column.key === 'projectType'" v-model:value="record[column.key]" :options="state.industryTypeList" />
+                <zhpt-select v-else-if="column.key === 'projectType'" v-model:value="record[column.key]" :options="state.industryTypeList" />
                 <template v-else-if="column.key === 'action'">
                   <TableAction :actions="getTableActions(record)" />
                 </template>

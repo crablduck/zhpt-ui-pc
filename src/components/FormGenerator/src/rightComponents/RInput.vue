@@ -9,10 +9,10 @@
     <a-input v-model:value="activeData.addonAfter" placeholder="请输入" />
   </a-form-item>
   <a-form-item label="前图标" v-show="showType === 'pc'">
-    <jnpf-icon-picker v-model:value="activeData.prefixIcon" placeholder="请选择" />
+    <zhpt-icon-picker v-model:value="activeData.prefixIcon" placeholder="请选择" />
   </a-form-item>
   <a-form-item label="后图标" v-show="showType === 'pc'">
-    <jnpf-icon-picker v-model:value="activeData.suffixIcon" placeholder="请选择" />
+    <zhpt-icon-picker v-model:value="activeData.suffixIcon" placeholder="请选择" />
   </a-form-item>
   <a-form-item label="最多输入">
     <a-input-number v-model:value="activeData.maxlength" placeholder="请输入" :min="0" addonAfter="个字符" />

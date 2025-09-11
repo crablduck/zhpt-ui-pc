@@ -205,7 +205,7 @@
       box-sizing: border-box;
       overflow: hidden;
       .ant-drawer-title,
-      .jnpf-basic-title {
+      .zhpt-basic-title {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;

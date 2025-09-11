@@ -1,7 +1,7 @@
 <template>
   <BasicModal v-bind="$attrs" width="800px" @register="registerModal" title="文本内容" @ok="handleSubmit" destroyOnClose>
     <div class="mb-20px">
-      <JnpfEditor v-model:value="value" height="500px" />
+      <ZhptEditor v-model:value="value" height="500px" />
     </div>
   </BasicModal>
 </template>

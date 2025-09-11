@@ -68,7 +68,7 @@
       for (let i = 0; i < list.length; i++) {
         let item = list[i];
         if (item.__vModel__) {
-          if (item.__config__.jnpfKey === 'relationForm' || item.__config__.jnpfKey === 'popupSelect') {
+          if (item.__config__.zhptKey === 'relationForm' || item.__config__.zhptKey === 'popupSelect') {
             item.__config__.defaultValue = data[item.__vModel__ + '_id'];
             item.name = data[item.__vModel__] || '';
           } else {
@@ -85,7 +85,7 @@
             item.__config__.noShow = noShow;
           }
         }
-        if (['relationFormAttr', 'popupAttr'].includes(item.__config__.jnpfKey)) relationFormAttrList.push(item);
+        if (['relationFormAttr', 'popupAttr'].includes(item.__config__.zhptKey)) relationFormAttrList.push(item);
         if (item.__config__ && item.__config__.children && Array.isArray(item.__config__.children)) {
           loop(item.__config__.children, item);
         }
@@ -128,8 +128,8 @@
   function initRelationForm(componentList) {
     componentList.forEach(cur => {
       const config = cur.__config__;
-      if (config.jnpfKey == 'relationFormAttr' || config.jnpfKey == 'popupAttr') {
-        const relationKey = cur.relationField.split('_jnpfTable_')[0];
+      if (config.zhptKey == 'relationFormAttr' || config.zhptKey == 'popupAttr') {
+        const relationKey = cur.relationField.split('_zhptTable_')[0];
         componentList.forEach(item => {
           const noVisibility = Array.isArray(item.__config__.visibility) && !item.__config__.visibility.includes('pc');
           if (relationKey == item.__vModel__ && (noVisibility || !!item.__config__.noShow) && !cur.__vModel__) {

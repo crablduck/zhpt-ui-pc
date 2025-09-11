@@ -54,13 +54,13 @@ const noAllowSelectList = [...noAllowRelationList, ...systemComponentsList, 'rel
 const noGroupList = ['sign', 'location', 'uploadImg', 'uploadFile', 'editor'];
 const calculateItem: GenItem = {
   __config__: {
-    jnpfKey: 'calculate',
+    zhptKey: 'calculate',
     label: '计算公式',
     tipLabel: '',
     labelWidth: undefined,
     showLabel: true,
     required: false,
-    tag: 'JnpfCalculate',
+    tag: 'ZhptCalculate',
     tagIcon: 'icon-ym icon-ym-generator-count',
     className: [],
     defaultValue: null,
@@ -83,12 +83,12 @@ const calculateItem: GenItem = {
 const onlinePeculiarList: GenItem[] = [
   {
     __config__: {
-      jnpfKey: 'qrcode',
+      zhptKey: 'qrcode',
       label: '二维码',
       tipLabel: '',
       labelWidth: undefined,
       showLabel: true,
-      tag: 'JnpfQrcode',
+      tag: 'ZhptQrcode',
       tagIcon: 'icon-ym icon-ym-generator-qrcode',
       className: [],
       defaultValue: '',
@@ -109,12 +109,12 @@ const onlinePeculiarList: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'barcode',
+      zhptKey: 'barcode',
       label: '条形码',
       tipLabel: '',
       labelWidth: undefined,
       showLabel: true,
-      tag: 'JnpfBarcode',
+      tag: 'ZhptBarcode',
       tagIcon: 'icon-ym icon-ym-generator-barcode',
       className: [],
       defaultValue: '',

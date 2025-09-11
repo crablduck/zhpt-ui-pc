@@ -105,7 +105,7 @@
   };
 
   export default defineComponent({
-    name: 'JnpfEditor',
+    name: 'ZhptEditor',
     components: { ImgUpload },
     inheritAttrs: false,
     props: tinymceProps,

@@ -42,7 +42,7 @@
       if (props.linkTarget === '_self') {
         path = `/externalLink?href=${encodeURIComponent(encryptByBase64(props.urlAddress))}`;
       } else {
-        path = props.urlAddress.replace(/\${dataV}/g, globSetting.dataVUrl).replace(/\${jnpfToken}/g, getToken() as string);
+        path = props.urlAddress.replace(/\${dataV}/g, globSetting.dataVUrl).replace(/\${zhptToken}/g, getToken() as string);
       }
     }
     to.value = path;

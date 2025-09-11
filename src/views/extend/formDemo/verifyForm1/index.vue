@@ -1,6 +1,6 @@
 <template>
-  <div class="jnpf-content-wrapper jnpf-content-wrapper-form">
-    <div class="jnpf-content-wrapper-form-body px-10px">
+  <div class="zhpt-content-wrapper zhpt-content-wrapper-form">
+    <div class="zhpt-content-wrapper-form-body px-10px">
       <ScrollContainer>
         <div class="my-10px">
           <a-alert message="表单验证" type="warning" :show-icon="false" />

@@ -1,5 +1,5 @@
 <template>
-  <div class="jnpf-content-wrapper short-link-wrapper">
+  <div class="zhpt-content-wrapper short-link-wrapper">
     <div class="short-link-lock-wrapper" v-show="formPassUse">
       <div class="short-link-lock-form">
         <a-input-group compact class="enter-y">
@@ -41,7 +41,7 @@
   import { UnlockOutlined } from '@ant-design/icons-vue';
   import { encryptByMd5 } from '/@/utils/cipher';
   import dayjs from 'dayjs';
-  import { getDateTimeUnit } from '/@/utils/jnpf';
+  import { getDateTimeUnit } from '/@/utils/zhpt';
 
   interface State {
     formLink: string;
@@ -114,9 +114,9 @@
     });
   }
   function validFields(o) {
-    if (!o.__config__ || !o.__config__.jnpfKey) return true;
-    const jnpfKey = o.__config__.jnpfKey;
-    if (validFieldsList.includes(jnpfKey) || (selectFieldsList.includes(jnpfKey) && o.__config__.dataType === 'static')) return true;
+    if (!o.__config__ || !o.__config__.zhptKey) return true;
+    const zhptKey = o.__config__.zhptKey;
+    if (validFieldsList.includes(zhptKey) || (selectFieldsList.includes(zhptKey) && o.__config__.dataType === 'static')) return true;
     return false;
   }
   function getRealFields(list) {
@@ -131,10 +131,10 @@
         let item = list[i];
         if (item.__vModel__) {
           if (item.__config__.defaultCurrent) {
-            if (item.__config__.jnpfKey === 'datePicker') {
+            if (item.__config__.zhptKey === 'datePicker') {
               item.__config__.defaultValue = dayjs(currDate).startOf(getDateTimeUnit(item.format)).valueOf();
             }
-            if (item.__config__.jnpfKey === 'timePicker') {
+            if (item.__config__.zhptKey === 'timePicker') {
               item.__config__.defaultValue = dayjs(currDate).format(item.format || 'HH:mm:ss');
             }
           }

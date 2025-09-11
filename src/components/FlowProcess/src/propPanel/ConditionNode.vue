@@ -4,13 +4,13 @@
       <div class="condition-main">
         <div class="mb-10px" v-if="formConf.conditions?.length">
           <span class="mr-10px">分组匹配逻辑</span>
-          <jnpf-select v-model:value="formConf.matchLogic" placeholder="请选择" :options="logicOptions" class="!w-68px" />
+          <zhpt-select v-model:value="formConf.matchLogic" placeholder="请选择" :options="logicOptions" class="!w-68px" />
         </div>
         <div class="condition-list" v-for="(item, index) in formConf.conditions" :key="index">
           <a-row :gutter="8">
             <a-col :span="5" class="!flex align-middle flex-nowrap">
               <span class="leading-32px mr-10px">条件逻辑</span>
-              <jnpf-select
+              <zhpt-select
                 v-model:value="item.logic"
                 placeholder="请选择"
                 class="!flex-1"
@@ -24,8 +24,8 @@
           </a-row>
           <a-row :gutter="8" v-for="(child, childIndex) in item.groups" :key="index + childIndex" class="mt-10px">
             <a-col :span="9" class="!flex items-center">
-              <jnpf-select v-model:value="child.fieldType" :options="conditionTypeOptions" @change="onFieldTypeChange(child)" class="!w-85px" />
-              <jnpf-select
+              <zhpt-select v-model:value="child.fieldType" :options="conditionTypeOptions" @change="onFieldTypeChange(child)" class="!w-85px" />
+              <zhpt-select
                 v-model:value="child.field"
                 :options="usedFormItems"
                 placeholder="请选择字段"
@@ -38,7 +38,7 @@
               <a-button @click="editFormula(child, index, childIndex)" class="!flex-1" v-if="child.fieldType === 3">公式编辑</a-button>
             </a-col>
             <a-col :span="5">
-              <jnpf-select
+              <zhpt-select
                 class="w-full"
                 v-model:value="child.symbol"
                 placeholder="运算符号"
@@ -46,8 +46,8 @@
                 @change="(val, data) => onSymbolChange(child, val, data)" />
             </a-col>
             <a-col :span="9" class="!flex items-center">
-              <jnpf-select v-model:value="child.fieldValueType" :options="conditionTypeOptions1" @change="onFieldValueTypeChange(child)" class="!w-85px" />
-              <jnpf-select
+              <zhpt-select v-model:value="child.fieldValueType" :options="conditionTypeOptions1" @change="onFieldValueTypeChange(child)" class="!w-85px" />
+              <zhpt-select
                 v-model:value="child.fieldValue"
                 :options="usedFormItems"
                 placeholder="请选择字段"
@@ -58,47 +58,47 @@
                 @change="(val, data) => onFieldValueChange(child, val, data)"
                 v-if="child.fieldValueType === 1" />
               <div class="flex-1 w-150px" v-if="child.fieldValueType === 2">
-                <template v-if="child.jnpfKey === 'inputNumber'">
+                <template v-if="child.zhptKey === 'inputNumber'">
                   <a-input-number v-model:value="child.fieldValue" placeholder="请输入" :precision="child.precision" />
                 </template>
-                <template v-else-if="child.jnpfKey === 'calculate'">
+                <template v-else-if="child.zhptKey === 'calculate'">
                   <a-input-number v-model:value="child.fieldValue" placeholder="请输入" :precision="2" />
                 </template>
-                <template v-else-if="['rate', 'slider'].includes(child.jnpfKey)">
+                <template v-else-if="['rate', 'slider'].includes(child.zhptKey)">
                   <a-input-number v-model:value="child.fieldValue" placeholder="请输入" />
                 </template>
-                <template v-else-if="child.jnpfKey === 'switch'">
-                  <jnpf-switch v-model:value="child.fieldValue" />
+                <template v-else-if="child.zhptKey === 'switch'">
+                  <zhpt-switch v-model:value="child.fieldValue" />
                 </template>
-                <template v-else-if="child.jnpfKey === 'timePicker'">
-                  <jnpf-time-picker v-model:value="child.fieldValue" :format="child.format || 'HH:mm:ss'" allowClear />
+                <template v-else-if="child.zhptKey === 'timePicker'">
+                  <zhpt-time-picker v-model:value="child.fieldValue" :format="child.format || 'HH:mm:ss'" allowClear />
                 </template>
-                <template v-else-if="['datePicker', 'createTime', 'modifyTime'].includes(child.jnpfKey)">
-                  <jnpf-date-picker v-model:value="child.fieldValue" :format="child.format" allowClear @change="onConditionDateChange($event, child)" />
+                <template v-else-if="['datePicker', 'createTime', 'modifyTime'].includes(child.zhptKey)">
+                  <zhpt-date-picker v-model:value="child.fieldValue" :format="child.format" allowClear @change="onConditionDateChange($event, child)" />
                 </template>
-                <template v-else-if="['organizeSelect', 'currOrganize'].includes(child.jnpfKey)">
-                  <jnpf-organize-select v-model:value="child.fieldValue" allowClear @change="(val, data) => onConditionListChange(child, val, data)" />
+                <template v-else-if="['organizeSelect', 'currOrganize'].includes(child.zhptKey)">
+                  <zhpt-organize-select v-model:value="child.fieldValue" allowClear @change="(val, data) => onConditionListChange(child, val, data)" />
                 </template>
-                <template v-else-if="['depSelect'].includes(child.jnpfKey)">
-                  <jnpf-dep-select v-model:value="child.fieldValue" allowClear @change="(val, data) => onConditionObjChange(child, val, data)" />
+                <template v-else-if="['depSelect'].includes(child.zhptKey)">
+                  <zhpt-dep-select v-model:value="child.fieldValue" allowClear @change="(val, data) => onConditionObjChange(child, val, data)" />
                 </template>
-                <template v-else-if="child.jnpfKey === 'roleSelect'">
-                  <jnpf-role-select v-model:value="child.fieldValue" allowClear @change="(val, data) => onConditionObjChange(child, val, data)" />
+                <template v-else-if="child.zhptKey === 'roleSelect'">
+                  <zhpt-role-select v-model:value="child.fieldValue" allowClear @change="(val, data) => onConditionObjChange(child, val, data)" />
                 </template>
-                <template v-else-if="child.jnpfKey === 'groupSelect'">
-                  <jnpf-group-select v-model:value="child.fieldValue" allowClear @change="(val, data) => onConditionObjChange(child, val, data)" />
+                <template v-else-if="child.zhptKey === 'groupSelect'">
+                  <zhpt-group-select v-model:value="child.fieldValue" allowClear @change="(val, data) => onConditionObjChange(child, val, data)" />
                 </template>
-                <template v-else-if="['posSelect', 'currPosition'].includes(child.jnpfKey)">
-                  <jnpf-pos-select v-model:value="child.fieldValue" allowClear @change="(val, data) => onConditionObjChange(child, val, data)" />
+                <template v-else-if="['posSelect', 'currPosition'].includes(child.zhptKey)">
+                  <zhpt-pos-select v-model:value="child.fieldValue" allowClear @change="(val, data) => onConditionObjChange(child, val, data)" />
                 </template>
-                <template v-else-if="['userSelect', 'createUser', 'modifyUser'].includes(child.jnpfKey)">
-                  <jnpf-user-select v-model:value="child.fieldValue" hasSys allowClear @change="(val, data) => onConditionObjChange(child, val, data)" />
+                <template v-else-if="['userSelect', 'createUser', 'modifyUser'].includes(child.zhptKey)">
+                  <zhpt-user-select v-model:value="child.fieldValue" hasSys allowClear @change="(val, data) => onConditionObjChange(child, val, data)" />
                 </template>
-                <template v-else-if="['usersSelect'].includes(child.jnpfKey)">
-                  <jnpf-users-select v-model:value="child.fieldValue" allowClear @change="(val, data) => onConditionObjChange(child, val, data)" />
+                <template v-else-if="['usersSelect'].includes(child.zhptKey)">
+                  <zhpt-users-select v-model:value="child.fieldValue" allowClear @change="(val, data) => onConditionObjChange(child, val, data)" />
                 </template>
-                <template v-else-if="child.jnpfKey === 'areaSelect'">
-                  <jnpf-area-select
+                <template v-else-if="child.zhptKey === 'areaSelect'">
+                  <zhpt-area-select
                     v-model:value="child.fieldValue"
                     :level="child.level"
                     allowClear
@@ -118,7 +118,7 @@
       </div>
       <a-form :colon="false" layout="vertical" :model="formConf" class="config-form !m-10px" v-if="formConf.conditionType === 1">
         <a-form-item label="转向节点">
-          <jnpf-select v-model:value="formConf.swerveNode" placeholder="请选择" :options="beforeNodeOptions" showSearch @change="onSwerveNodeChange" />
+          <zhpt-select v-model:value="formConf.swerveNode" placeholder="请选择" :options="beforeNodeOptions" showSearch @change="onSwerveNodeChange" />
         </a-form-item>
       </a-form>
     </ScrollContainer>
@@ -182,12 +182,12 @@
     fieldType: 1,
     fieldValueType: 2,
     fieldLabel: '',
-    fieldValueJnpfKey: '',
+    fieldValueZhptKey: '',
     logicName: '并且',
     field: '',
     symbol: '',
     logic: '&&',
-    jnpfKey: '',
+    zhptKey: '',
     cellKey: +new Date(),
   };
   const emptyItem = { logic: 'and', groups: [emptyChildItem] };
@@ -222,7 +222,7 @@
   function onFieldChange(item, val, data, index, childIndex) {
     if (!val) return handleNull(item);
     item.fieldName = data.__config__.label;
-    item.jnpfKey = data.__config__.jnpfKey;
+    item.zhptKey = data.__config__.zhptKey;
     const newItem = cloneDeep(emptyChildItem);
     for (let key of Object.keys(newItem)) {
       newItem[key] = item[key];
@@ -231,17 +231,17 @@
     if (item.fieldValueType == 2) {
       item.fieldValue = undefined;
       item.fieldLabel = '';
-      item.fieldValueJnpfKey = '';
+      item.fieldValueZhptKey = '';
     }
     props.formConf.conditions[index].groups[childIndex] = item;
   }
   function handleNull(item) {
     item.fieldName = '';
-    item.jnpfKey = '';
+    item.zhptKey = '';
     if (item.fieldValueType == 2) {
       item.fieldValue = undefined;
       item.fieldLabel = '';
-      item.fieldValueJnpfKey = '';
+      item.fieldValueZhptKey = '';
     }
   }
   function onSymbolChange(item, val, data) {
@@ -249,12 +249,12 @@
   }
   function onFieldValueChange(item, val, data) {
     item.fieldLabel = val ? data.fullName : '';
-    item.fieldValueJnpfKey = val ? data.__config__.jnpfKey : '';
+    item.fieldValueZhptKey = val ? data.__config__.zhptKey : '';
   }
   function onFieldValueTypeChange(item) {
     item.fieldValue = '';
     item.fieldLabel = '';
-    item.fieldValueJnpfKey = '';
+    item.fieldValueZhptKey = '';
   }
   function onLogicChange(item, val, data) {
     item.logicName = val ? data.fullName : '';

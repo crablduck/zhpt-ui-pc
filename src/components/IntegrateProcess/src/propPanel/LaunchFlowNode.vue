@@ -19,7 +19,7 @@
             </a-row>
             <a-row :gutter="8" v-for="(item, index) in formConf.transferList" :key="index" class="mt-10px">
               <a-col :span="7">
-                <jnpf-select
+                <zhpt-select
                   v-model:value="item.targetField"
                   :options="getTargetOptions(index)"
                   placeholder="请选择"
@@ -30,10 +30,10 @@
               </a-col>
               <a-col :span="3" class="leading-32px">的值设为</a-col>
               <a-col :span="5">
-                <jnpf-select v-model:value="item.sourceType" :options="sourceTypeOptions" @change="item.sourceValue = ''" />
+                <zhpt-select v-model:value="item.sourceType" :options="sourceTypeOptions" @change="item.sourceValue = ''" />
               </a-col>
               <a-col :span="8">
-                <jnpf-select
+                <zhpt-select
                   v-model:value="item.sourceValue"
                   :options="formFieldsOptions"
                   placeholder="请选择"
@@ -52,7 +52,7 @@
         </a-form-item>
         <a-form-item>
           <template #label>发起人<BasicHelp text="多个审批人时产生多条流程实例" /></template>
-          <jnpf-user-select v-model:value="formConf.initiator" multiple placeholder="请选择" />
+          <zhpt-user-select v-model:value="formConf.initiator" multiple placeholder="请选择" />
         </a-form-item>
       </a-form>
     </ScrollContainer>
@@ -66,7 +66,7 @@
 
   defineOptions({ name: 'launchFlowNode', inheritAttrs: false });
   const props = defineProps(['formConf', 'integrateType', 'formFieldsOptions', 'usedFormItems', 'getFlowFormFieldList', 'flowOptions']);
-  const emptyChildItem = { field: '', symbol: '==', fieldValueType: 1, fieldValue: undefined, jnpfKey: '', fieldValueJnpfKey: '', cellKey: +new Date() };
+  const emptyChildItem = { field: '', symbol: '==', fieldValueType: 1, fieldValue: undefined, zhptKey: '', fieldValueZhptKey: '', cellKey: +new Date() };
   const emptyItem = { logic: 'and', groups: [emptyChildItem] };
 
   function onFlowIdChange(id, item) {

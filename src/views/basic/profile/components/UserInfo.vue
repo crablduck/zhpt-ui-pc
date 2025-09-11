@@ -45,12 +45,12 @@
           </a-col>
           <a-col :span="12">
             <a-form-item label="性别">
-              <jnpf-select v-model:value="form2.gender" :options="genderOptions" placeholder="请选择" :fieldNames="{ value: 'enCode' }" showSearch />
+              <zhpt-select v-model:value="form2.gender" :options="genderOptions" placeholder="请选择" :fieldNames="{ value: 'enCode' }" showSearch />
             </a-form-item>
           </a-col>
           <a-col :span="12">
             <a-form-item label="民族">
-              <jnpf-select v-model:value="form2.nation" :options="nationOptions" placeholder="请选择" showSearch />
+              <zhpt-select v-model:value="form2.nation" :options="nationOptions" placeholder="请选择" showSearch />
             </a-form-item>
           </a-col>
           <a-col :span="12">
@@ -60,7 +60,7 @@
           </a-col>
           <a-col :span="12">
             <a-form-item label="证件类型">
-              <jnpf-select v-model:value="form2.certificatesType" :options="certificatesTypeOptions" placeholder="请选择" showSearch />
+              <zhpt-select v-model:value="form2.certificatesType" :options="certificatesTypeOptions" placeholder="请选择" showSearch />
             </a-form-item>
           </a-col>
           <a-col :span="12">
@@ -70,12 +70,12 @@
           </a-col>
           <a-col :span="12">
             <a-form-item label="文化程度">
-              <jnpf-select v-model:value="form2.education" :options="educationOptions" placeholder="请选择" showSearch />
+              <zhpt-select v-model:value="form2.education" :options="educationOptions" placeholder="请选择" showSearch />
             </a-form-item>
           </a-col>
           <a-col :span="12">
             <a-form-item label="出生年月">
-              <jnpf-date-picker v-model:value="form2.birthday" placeholder="请选择" format="YYYY-MM-DD" />
+              <zhpt-date-picker v-model:value="form2.birthday" placeholder="请选择" format="YYYY-MM-DD" />
             </a-form-item>
           </a-col>
           <a-col :span="12">
@@ -115,7 +115,7 @@
           </a-col>
           <a-col :span="24">
             <a-form-item label="自我介绍">
-              <jnpf-textarea v-model:value="form2.signature" :maxlength="300" placeholder="请输入" />
+              <zhpt-textarea v-model:value="form2.signature" :maxlength="300" placeholder="请输入" />
             </a-form-item>
           </a-col>
           <a-col :span="24">
@@ -159,7 +159,7 @@
   import { useMessage } from '/@/hooks/web/useMessage';
   import type { FormInstance } from 'ant-design-vue';
   import { formatToDateTime } from '/@/utils/dateUtil';
-  import SignModal from '/@/components/Jnpf/Sign/src/SignModal.vue';
+  import SignModal from '/@/components/Zhpt/Sign/src/SignModal.vue';
   import { CheckOutlined } from '@ant-design/icons-vue';
 
   interface State {

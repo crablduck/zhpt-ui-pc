@@ -1,13 +1,13 @@
 <template>
-  <div class="jnpf-content-wrapper">
-    <div class="jnpf-content-wrapper-center">
-      <div class="jnpf-content-wrapper-content bg-white">
+  <div class="zhpt-content-wrapper">
+    <div class="zhpt-content-wrapper-center">
+      <div class="zhpt-content-wrapper-content bg-white">
         <div class="p-20px">
-          <JnpfAlert message="温馨提示：数据同步是由A数据库同步到B数据库。" type="warning" show-icon />
+          <ZhptAlert message="温馨提示：数据同步是由A数据库同步到B数据库。" type="warning" show-icon />
         </div>
         <a-form ref="fromRef" :model="dataForm" :rules="dataRule" :labelCol="{ style: { width: '140px' } }" class="">
           <a-form-item label="数据库连接 From" name="dbConnectionFrom">
-            <jnpf-select
+            <zhpt-select
               v-model:value="dataForm.dbConnectionFrom"
               show-search
               placeholder="请选择"
@@ -15,7 +15,7 @@
               :fieldNames="{ options: 'children' }" />
           </a-form-item>
           <a-form-item label="数据库连接 To" name="dbConnectionTo">
-            <jnpf-select v-model:value="dataForm.dbConnectionTo" show-search placeholder="请选择" :options="dbOptions" :fieldNames="{ options: 'children' }" />
+            <zhpt-select v-model:value="dataForm.dbConnectionTo" show-search placeholder="请选择" :options="dbOptions" :fieldNames="{ options: 'children' }" />
             <a-button type="primary" @click="handleConnect" class="ml-10px">验证连接</a-button>
             <a-button preIcon="icon-ym icon-ym-btn-add" @click="handelAddConfigure" class="ml-10px">规则配置</a-button>
           </a-form-item>

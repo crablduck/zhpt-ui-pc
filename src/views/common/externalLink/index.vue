@@ -1,5 +1,5 @@
 <template>
-  <div class="jnpf-content-wrapper jnpf-content-wrapper-form">
+  <div class="zhpt-content-wrapper zhpt-content-wrapper-form">
     <iframe width="100%" height="100%" frameborder="0" scrolling="yes" :src="url"></iframe>
   </div>
 </template>

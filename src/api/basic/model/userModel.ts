@@ -7,7 +7,7 @@ export interface LoginParams {
   code?: string;
   origin?: string;
   timestamp?: number | string;
-  jnpf_ticket?: string;
+  zhpt_ticket?: string;
 }
 
 /**

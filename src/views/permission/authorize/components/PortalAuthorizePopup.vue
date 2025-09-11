@@ -28,7 +28,7 @@
           @check="onCheck"
           class="overflow-auto" />
         <div class="no-data" v-show="!portalAuthorizeTree.length && !loading">
-          <jnpf-empty />
+          <zhpt-empty />
         </div>
       </div>
     </div>

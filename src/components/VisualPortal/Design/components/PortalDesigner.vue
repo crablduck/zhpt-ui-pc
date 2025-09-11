@@ -36,7 +36,7 @@
               @moved="movedEvent"
               @click="handleClick(item)">
               <Parser :item="item" :activeId="activeId" />
-              <div class="mask" v-if="!noNeedMaskList.includes(item.jnpfKey)"></div>
+              <div class="mask" v-if="!noNeedMaskList.includes(item.zhptKey)"></div>
               <span title="复制" class="drawing-item-copy" @click="handleAddComponent(item, 'copy')">
                 <copy-outlined />
               </span>
@@ -60,7 +60,7 @@
                   <template #item="{ element }">
                     <div class="item-box m-10px portal-tabs-box" @click="handleClick(element)" :class="{ 'active-item': element.i === activeId }">
                       <Parser :item="element" :activeId="activeId" :showType="showType" />
-                      <div class="mask" v-if="!noNeedMaskList.includes(element.jnpfKey)"></div>
+                      <div class="mask" v-if="!noNeedMaskList.includes(element.zhptKey)"></div>
                       <span title="复制" class="drawing-item-copy" @click="handleAddComponent(element)">
                         <copy-outlined />
                       </span>
@@ -174,10 +174,10 @@
       y = maxYItem.y + maxYItem.h;
     }
     let row = { ...clone, i, x, y };
-    if (needDefaultList.includes(row.jnpfKey) && type != 'copy') row.option.defaultValue = getDefaultValue(row);
+    if (needDefaultList.includes(row.zhptKey) && type != 'copy') row.option.defaultValue = getDefaultValue(row);
     if (currentItem) {
-      if (currentItem.jnpfKey == 'card') currentItem.children = [row];
-      if (currentItem.jnpfKey == 'tab') {
+      if (currentItem.zhptKey == 'card') currentItem.children = [row];
+      if (currentItem.zhptKey == 'tab') {
         for (let i = 0; i < currentItem.children.length; i++) {
           const element = currentItem.children[i];
           if (element.name == currentItem.active) currentItem.children[i].children = [row];
@@ -192,16 +192,16 @@
     addLocalRecord(state.layout);
   }
   function getDefaultValue(row) {
-    const jnpfKey = row.jnpfKey;
-    if (jnpfKey == 'text') return 'JNPF快速开发平台';
-    if (jnpfKey == 'image') return 'https://app.cdn.jnpfsoft.com/image/3.2/banner1.png';
-    if (jnpfKey == 'video') return 'https://cdn.jnpfsoft.com/2022/video/index_video.mp4';
-    if (jnpfKey == 'barChart' || jnpfKey == 'lineChart' || jnpfKey == 'pieChart') return chartData.baseBarData;
-    if (jnpfKey == 'radarChart') return chartData.radarData;
-    if (jnpfKey == 'mapChart') return mapChartData;
-    if (jnpfKey == 'rankList') return rankList;
-    if (jnpfKey == 'timeAxis') return timeAxisList;
-    if (jnpfKey == 'tableList') return tableList;
+    const zhptKey = row.zhptKey;
+    if (zhptKey == 'text') return 'ZHPT快速开发平台';
+    if (zhptKey == 'image') return 'https://app.cdn.zhptsoft.com/image/3.2/banner1.png';
+    if (zhptKey == 'video') return 'https://cdn.zhptsoft.com/2022/video/index_video.mp4';
+    if (zhptKey == 'barChart' || zhptKey == 'lineChart' || zhptKey == 'pieChart') return chartData.baseBarData;
+    if (zhptKey == 'radarChart') return chartData.radarData;
+    if (zhptKey == 'mapChart') return mapChartData;
+    if (zhptKey == 'rankList') return rankList;
+    if (zhptKey == 'timeAxis') return timeAxisList;
+    if (zhptKey == 'tableList') return tableList;
   }
   function addLocalRecord(val) {
     if (JSON.stringify(val) != state.copyDrawingList) {
@@ -223,7 +223,7 @@
     const loop = data => {
       if (data.children && item.children.length) {
         data.children.map(ele => {
-          if (ele.jnpfKey) emitter.emit('eChart' + ele.i);
+          if (ele.zhptKey) emitter.emit('eChart' + ele.i);
           if (ele.children && ele.children.length) loop(ele);
         });
       }
@@ -313,8 +313,8 @@
               break;
             }
           }
-          if ((e.jnpfKey == 'video' || e.jnpfKey == 'image') && option.styleType == 2) {
-            const val = e.jnpfKey == 'video' ? '视频' : '图片';
+          if ((e.zhptKey == 'video' || e.zhptKey == 'image') && option.styleType == 2) {
+            const val = e.zhptKey == 'video' ? '视频' : '图片';
             if (!option.defaultValue) {
               reject({ msg: `${e.label}控件“${val}地址”属性不能为空`, target: 1 });
               break;
@@ -324,7 +324,7 @@
               break;
             }
           }
-          if (e.jnpfKey == 'iframe') {
+          if (e.zhptKey == 'iframe') {
             if (!option.defaultValue) {
               reject({ msg: `${e.label}控件“链接地址”属性不能为空`, target: 1 });
               break;

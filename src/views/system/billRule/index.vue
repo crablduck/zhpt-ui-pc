@@ -1,11 +1,11 @@
 <template>
-  <div class="jnpf-content-wrapper">
-    <div class="jnpf-content-wrapper-center">
-      <div class="jnpf-content-wrapper-content">
+  <div class="zhpt-content-wrapper">
+    <div class="zhpt-content-wrapper-center">
+      <div class="zhpt-content-wrapper-content">
         <BasicTable @register="registerTable">
           <template #tableTitle>
             <a-button type="primary" preIcon="icon-ym icon-ym-btn-add" @click="addOrUpdateHandle()">{{ t('common.addText') }}</a-button>
-            <jnpf-upload-btn url="/api/system/BillRule/Actions/Import" accept=".bb" @on-success="reload"></jnpf-upload-btn>
+            <zhpt-upload-btn url="/api/system/BillRule/Actions/Import" accept=".bb" @on-success="reload"></zhpt-upload-btn>
           </template>
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'enabledMark'">

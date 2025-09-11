@@ -1,9 +1,9 @@
 <template>
-  <BasicModal v-bind="$attrs" @register="registerModal" defaultFullscreen :footer="null" :closable="false" :keyboard="false" class="jnpf-full-modal full-modal">
+  <BasicModal v-bind="$attrs" @register="registerModal" defaultFullscreen :footer="null" :closable="false" :keyboard="false" class="zhpt-full-modal full-modal">
     <template #title>
-      <div class="jnpf-full-modal-header">
+      <div class="zhpt-full-modal-header">
         <div class="header-title">
-          <img src="../../../assets/images/jnpf.png" class="header-logo" />
+          <img src="../../../assets/images/zhpt.png" class="header-logo" />
           <p class="header-txt" v-if="!activeStep"> · 在线开发</p>
           <a-tooltip :title="dataForm.fullName" v-else>
             <p class="header-txt"> · {{ dataForm.fullName }}</p>
@@ -35,13 +35,13 @@
               {{ record.field }}{{ record.fieldName ? '(' + record.fieldName + ')' : '' }}
             </template>
             <template v-if="column.key === 'defaultValue'">
-              <jnpf-input-number
+              <zhpt-input-number
                 v-model:value="record.defaultValue"
                 placeholder="请输入"
                 allowClear
                 :disabled="record.disabled"
                 v-if="record.dataType === 'int' || record.dataType === 'decimal'" />
-              <jnpf-date-picker
+              <zhpt-date-picker
                 class="!w-full"
                 v-model:value="record.defaultValue"
                 placeholder="请选择"

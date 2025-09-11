@@ -24,7 +24,7 @@
       <a-col :span="14" :offset="5">
         <BasicForm @register="registerForm">
           <template #hasPage="{ model, field }">
-            <JnpfSwitch v-model:value="model[field]" :checkedValue="1" :unCheckedValue="0" @change="onHasPageChange" :disabled="hasPageDisabled" />
+            <ZhptSwitch v-model:value="model[field]" :checkedValue="1" :unCheckedValue="0" @change="onHasPageChange" :disabled="hasPageDisabled" />
             <span class="page-explain" @click="handleShowPageExplain">分页使用说明</span>
           </template>
         </BasicForm>
@@ -33,7 +33,7 @@
     <!-- sql语句 -->
     <div class="config h-full" v-if="getShowSqlBox()">
       <div class="left-pane">
-        <jnpf-select
+        <zhpt-select
           v-if="activeStep === 1"
           class="!w-full"
           v-model:value="dataConfigJson.sqlData.dbLinkId"
@@ -42,7 +42,7 @@
           placeholder="选择数据库"
           @change="handleSelectTable"
           :fieldNames="{ options: 'children' }" />
-        <jnpf-select
+        <zhpt-select
           v-if="activeStep === 2"
           class="!w-full"
           v-model:value="dataCountJson.sqlData.dbLinkId"
@@ -51,7 +51,7 @@
           placeholder="选择数据库"
           @change="handleSelectTable"
           :fieldNames="{ options: 'children' }" />
-        <jnpf-select
+        <zhpt-select
           v-if="activeStep === 3"
           class="!w-full"
           v-model:value="dataEchoJson.sqlData.dbLinkId"
@@ -106,7 +106,7 @@
             <a-input v-model:value="apiData.url" placeholder="请输入接口路径">
               <template #addonBefore>
                 <div class="!w-80px">
-                  <jnpf-select v-model:value="apiData.method" :options="methodOptions" />
+                  <zhpt-select v-model:value="apiData.method" :options="methodOptions" />
                 </div>
               </template>
             </a-input>
@@ -116,7 +116,7 @@
         <a-tabs v-model:activeKey="activeKey" class="tabs-box">
           <a-tab-pane v-for="item in tabList" :key="item.key" :tab="item.title" />
         </a-tabs>
-        <jnpf-radio v-if="activeKey === 2" v-model:value="apiData.bodyType" class="!mb-20px !ml-20px" :options="bodyTypeList" @change="onBodyTypeChange" />
+        <zhpt-radio v-if="activeKey === 2" v-model:value="apiData.bodyType" class="!mb-20px !ml-20px" :options="bodyTypeList" @change="onBodyTypeChange" />
         <template v-if="getShowTableBox()">
           <parameterTable
             v-if="getShowTableBox()"

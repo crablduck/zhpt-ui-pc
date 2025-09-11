@@ -1,9 +1,9 @@
 <template>
-  <BasicModal v-bind="$attrs" @register="registerModal" title="表单外链配置" :width="800" @ok="handleSubmit" class="jnpf-shortLink-modal">
+  <BasicModal v-bind="$attrs" @register="registerModal" title="表单外链配置" :width="800" @ok="handleSubmit" class="zhpt-shortLink-modal">
     <a-form :colon="false" :model="dataForm" :rules="rules" :labelCol="{ style: { width: '100px' } }" ref="formElRef" hideRequiredMark class="h-500px">
       <a-form-item label="外链填单" name="formUse">
         <a-space :size="15">
-          <JnpfSwitch v-model:value="dataForm.formUse" />
+          <ZhptSwitch v-model:value="dataForm.formUse" />
           <span class="shortLink-tip">开启后，会生成表单填写链接，无需登录即可填写表单。</span>
         </a-space>
       </a-form-item>
@@ -46,7 +46,7 @@
         <a-row justify="start">
           <a-col>
             <a-form-item label="凭密码填写" name="formPassUse">
-              <JnpfSwitch v-model:value="dataForm.formPassUse" />
+              <ZhptSwitch v-model:value="dataForm.formPassUse" />
             </a-form-item>
           </a-col>
           <a-col class="ml-15px">
@@ -61,7 +61,7 @@
         <a-divider></a-divider>
         <a-form-item label="公开查询" name="columnUse">
           <a-space :size="15">
-            <JnpfSwitch v-model:value="dataForm.columnUse" />
+            <ZhptSwitch v-model:value="dataForm.columnUse" />
             <span class="shortLink-tip">开启后，无需登录即可查询已有数据。</span>
           </a-space>
         </a-form-item>
@@ -102,7 +102,7 @@
             </a-space>
           </a-form-item>
           <a-form-item label="查询条件" name="columnCondition">
-            <JnpfSelect
+            <ZhptSelect
               v-model:value="columnCondition"
               placeholder="请选择"
               :options="searchOptions"
@@ -113,7 +113,7 @@
               @change="onConditionChange" />
           </a-form-item>
           <a-form-item label="显示内容" name="columnText">
-            <JnpfSelect
+            <ZhptSelect
               v-model:value="columnText"
               placeholder="请选择"
               :options="columnOptions"
@@ -126,7 +126,7 @@
           <a-row justify="start">
             <a-col>
               <a-form-item label="凭密码填写" name="columnPassUse">
-                <JnpfSwitch v-model:value="dataForm.columnPassUse" />
+                <ZhptSwitch v-model:value="dataForm.columnPassUse" />
               </a-form-item>
             </a-col>
             <a-col class="ml-15px">
@@ -281,10 +281,10 @@
           loop(data.__config__.children, data);
         }
         if (Array.isArray(data)) data.forEach(d => loop(d, parent));
-        if (data.__config__ && data.__config__.jnpfKey) {
+        if (data.__config__ && data.__config__.zhptKey) {
           const visibility = !data.__config__.visibility || (Array.isArray(data.__config__.visibility) && data.__config__.visibility.includes('pc'));
           if (data.__config__.layout === 'colFormItem' && data.__vModel__ && visibility) {
-            const isTableChild = parent && parent.__config__ && parent.__config__.jnpfKey === 'table';
+            const isTableChild = parent && parent.__config__ && parent.__config__.zhptKey === 'table';
             list.push({
               id: isTableChild ? parent.__vModel__ + '-' + data.__vModel__ : data.__vModel__,
               fullName: isTableChild ? parent.__config__.label + '-' + data.__config__.label : data.__config__.label,
@@ -296,19 +296,19 @@
       };
       loop(formData.fields);
       list = list.filter(o => {
-        if (!o.__config__ || !o.__config__.jnpfKey) return true;
-        const jnpfKey = o.__config__.jnpfKey;
-        if (validFieldsList.includes(jnpfKey) || (selectFieldsList.includes(jnpfKey) && o.__config__.dataType === 'static')) return true;
+        if (!o.__config__ || !o.__config__.zhptKey) return true;
+        const zhptKey = o.__config__.zhptKey;
+        if (validFieldsList.includes(zhptKey) || (selectFieldsList.includes(zhptKey) && o.__config__.dataType === 'static')) return true;
         return false;
       });
-      const columnOptions = list.filter(o => !noColumnShowList.includes(o.__config__.jnpfKey) || o.isStorage);
-      const searchOptions = list.filter(o => !noSearchList.includes(o.__config__.jnpfKey));
+      const columnOptions = list.filter(o => !noColumnShowList.includes(o.__config__.zhptKey) || o.isStorage);
+      const searchOptions = list.filter(o => !noSearchList.includes(o.__config__.zhptKey));
       state.columnOptions = columnOptions.map(o => ({
         label: o.fullName,
         prop: o.id,
         fixed: 'none',
         align: 'left',
-        jnpfKey: o.__config__.jnpfKey,
+        zhptKey: o.__config__.zhptKey,
         sortable: false,
         width: null,
         ...o,
@@ -316,7 +316,7 @@
       state.searchOptions = searchOptions.map(o => ({
         label: o.fullName,
         prop: o.id,
-        jnpfKey: o.__config__.jnpfKey,
+        zhptKey: o.__config__.zhptKey,
         value: '',
         ...o,
       }));
@@ -360,7 +360,7 @@
   }
 </script>
 <style lang="less">
-  .jnpf-shortLink-modal {
+  .zhpt-shortLink-modal {
     .shortLink-tip {
       color: @text-color-label;
     }

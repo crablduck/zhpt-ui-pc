@@ -2,13 +2,13 @@
   <div class="condition-main">
     <div class="mb-10px" v-if="conditionList.length">
       <span class="mr-10px">分组匹配逻辑</span>
-      <jnpf-select v-model:value="matchLogic" placeholder="请选择" :options="logicOptions" class="!w-68px" />
+      <zhpt-select v-model:value="matchLogic" placeholder="请选择" :options="logicOptions" class="!w-68px" />
     </div>
     <div class="condition-list" v-for="(item, index) in conditionList" :key="index">
       <a-row :gutter="8">
         <a-col :span="6" class="!flex align-middle flex-nowrap">
           <span class="leading-32px mr-10px">条件逻辑</span>
-          <jnpf-select v-model:value="item.logic" placeholder="请选择" :options="logicOptions" class="!flex-1" />
+          <zhpt-select v-model:value="item.logic" placeholder="请选择" :options="logicOptions" class="!flex-1" />
         </a-col>
         <a-col :span="5">
           <a-button preIcon="icon-ym icon-ym-btn-add" @click="addItem(index)" class="!w-full">添加条件</a-button>
@@ -19,7 +19,7 @@
       </a-row>
       <a-row :gutter="8" v-for="(child, childIndex) in item.groups" :key="index + childIndex" class="mt-10px">
         <a-col :span="6">
-          <jnpf-select
+          <zhpt-select
             v-model:value="child.field"
             :options="fieldOptions"
             placeholder="请选择"
@@ -29,15 +29,15 @@
             @change="(val, data) => onFieldChange(val, data, child, index, childIndex)" />
         </a-col>
         <a-col :span="5">
-          <jnpf-select
+          <zhpt-select
             v-model:value="child.symbol"
             placeholder="运算符号"
-            :options="getSymbolOptions(child.jnpfKey)"
+            :options="getSymbolOptions(child.zhptKey)"
             :dropdownMatchSelectWidth="false"
             @change="(val, data) => onSymbolChange(val, data, child)" />
         </a-col>
         <a-col :span="4" v-if="showFieldValueType">
-          <jnpf-select
+          <zhpt-select
             v-model:value="child.fieldValueType"
             :options="sourceTypeOptions"
             placeholder="请选择"
@@ -45,7 +45,7 @@
             @change="child.fieldValue = undefined" />
         </a-col>
         <a-col :span="8" v-if="child.fieldValueType === 1">
-          <jnpf-select
+          <zhpt-select
             v-model:value="child.fieldValue"
             :options="valueFieldOptions"
             placeholder="请选择"
@@ -55,48 +55,48 @@
             :disabled="child.disabled" />
         </a-col>
         <a-col :span="showFieldValueType ? 8 : 12" v-if="child.fieldValueType !== 1">
-          <template v-if="child.jnpfKey === 'inputNumber'">
-            <jnpf-number-range v-model:value="child.fieldValue" :precision="child.precision" :disabled="child.disabled" v-if="child.symbol == 'between'" />
-            <jnpf-input-number v-model:value="child.fieldValue" :precision="child.precision" :disabled="child.disabled" placeholder="请输入" v-else />
+          <template v-if="child.zhptKey === 'inputNumber'">
+            <zhpt-number-range v-model:value="child.fieldValue" :precision="child.precision" :disabled="child.disabled" v-if="child.symbol == 'between'" />
+            <zhpt-input-number v-model:value="child.fieldValue" :precision="child.precision" :disabled="child.disabled" placeholder="请输入" v-else />
           </template>
-          <template v-else-if="child.jnpfKey === 'calculate'">
-            <jnpf-number-range v-model:value="child.fieldValue" :precision="child.precision || 0" :disabled="child.disabled" v-if="child.symbol == 'between'" />
-            <jnpf-input-number v-model:value="child.fieldValue" :precision="child.precision || 0" :disabled="child.disabled" placeholder="请输入" v-else />
+          <template v-else-if="child.zhptKey === 'calculate'">
+            <zhpt-number-range v-model:value="child.fieldValue" :precision="child.precision || 0" :disabled="child.disabled" v-if="child.symbol == 'between'" />
+            <zhpt-input-number v-model:value="child.fieldValue" :precision="child.precision || 0" :disabled="child.disabled" placeholder="请输入" v-else />
           </template>
-          <template v-else-if="['rate', 'slider'].includes(child.jnpfKey)">
-            <jnpf-number-range
+          <template v-else-if="['rate', 'slider'].includes(child.zhptKey)">
+            <zhpt-number-range
               v-model:value="child.fieldValue"
-              :precision="child.jnpfKey == 'rate' && child.allowHalf ? 1 : 0"
+              :precision="child.zhptKey == 'rate' && child.allowHalf ? 1 : 0"
               :disabled="child.disabled"
               v-if="child.symbol == 'between'" />
-            <jnpf-input-number
+            <zhpt-input-number
               v-model:value="child.fieldValue"
-              :precision="child.jnpfKey == 'rate' && child.allowHalf ? 1 : 0"
+              :precision="child.zhptKey == 'rate' && child.allowHalf ? 1 : 0"
               :disabled="child.disabled"
               placeholder="请输入"
               v-else />
           </template>
-          <div class="pt-3px" v-else-if="child.jnpfKey === 'switch'">
-            <jnpf-switch v-model:value="child.fieldValue" :disabled="child.disabled" />
+          <div class="pt-3px" v-else-if="child.zhptKey === 'switch'">
+            <zhpt-switch v-model:value="child.fieldValue" :disabled="child.disabled" />
           </div>
-          <template v-else-if="child.jnpfKey === 'colorPicker'">
-            <jnpf-color-picker v-model:value="child.fieldValue" size="small" :disabled="child.disabled" />
+          <template v-else-if="child.zhptKey === 'colorPicker'">
+            <zhpt-color-picker v-model:value="child.fieldValue" size="small" :disabled="child.disabled" />
           </template>
-          <template v-else-if="child.jnpfKey === 'timePicker'">
-            <jnpf-time-range v-model:value="child.fieldValue" :format="child.format" allowClear :disabled="child.disabled" v-if="child.symbol == 'between'" />
-            <jnpf-time-picker v-model:value="child.fieldValue" :format="child.format" allowClear :disabled="child.disabled" v-else />
+          <template v-else-if="child.zhptKey === 'timePicker'">
+            <zhpt-time-range v-model:value="child.fieldValue" :format="child.format" allowClear :disabled="child.disabled" v-if="child.symbol == 'between'" />
+            <zhpt-time-picker v-model:value="child.fieldValue" :format="child.format" allowClear :disabled="child.disabled" v-else />
           </template>
-          <template v-else-if="['datePicker', 'createTime', 'modifyTime'].includes(child.jnpfKey)">
-            <jnpf-date-range
+          <template v-else-if="['datePicker', 'createTime', 'modifyTime'].includes(child.zhptKey)">
+            <zhpt-date-range
               v-model:value="child.fieldValue"
               :format="child.format || 'YYYY-MM-DD HH:mm:ss'"
               allowClear
               :disabled="child.disabled"
               v-if="child.symbol == 'between'" />
-            <jnpf-date-picker v-model:value="child.fieldValue" :format="child.format || 'YYYY-MM-DD HH:mm:ss'" allowClear :disabled="child.disabled" v-else />
+            <zhpt-date-picker v-model:value="child.fieldValue" :format="child.format || 'YYYY-MM-DD HH:mm:ss'" allowClear :disabled="child.disabled" v-else />
           </template>
-          <template v-else-if="['organizeSelect', 'currOrganize'].includes(child.jnpfKey)">
-            <jnpf-organize-select
+          <template v-else-if="['organizeSelect', 'currOrganize'].includes(child.zhptKey)">
+            <zhpt-organize-select
               v-model:value="child.fieldValue"
               allowClear
               :selectType="child.selectType"
@@ -104,8 +104,8 @@
               :multiple="child.multiple"
               :disabled="child.disabled" />
           </template>
-          <template v-else-if="['depSelect'].includes(child.jnpfKey)">
-            <jnpf-dep-select
+          <template v-else-if="['depSelect'].includes(child.zhptKey)">
+            <zhpt-dep-select
               v-model:value="child.fieldValue"
               allowClear
               :selectType="child.selectType"
@@ -113,8 +113,8 @@
               :multiple="child.multiple"
               :disabled="child.disabled" />
           </template>
-          <template v-else-if="child.jnpfKey === 'roleSelect'">
-            <jnpf-role-select
+          <template v-else-if="child.zhptKey === 'roleSelect'">
+            <zhpt-role-select
               v-model:value="child.fieldValue"
               allowClear
               :selectType="child.selectType"
@@ -122,8 +122,8 @@
               :multiple="child.multiple"
               :disabled="child.disabled" />
           </template>
-          <template v-else-if="child.jnpfKey === 'groupSelect'">
-            <jnpf-group-select
+          <template v-else-if="child.zhptKey === 'groupSelect'">
+            <zhpt-group-select
               v-model:value="child.fieldValue"
               allowClear
               :selectType="child.selectType"
@@ -131,8 +131,8 @@
               :multiple="child.multiple"
               :disabled="child.disabled" />
           </template>
-          <template v-else-if="child.jnpfKey === 'posSelect'">
-            <jnpf-pos-select
+          <template v-else-if="child.zhptKey === 'posSelect'">
+            <zhpt-pos-select
               v-model:value="child.fieldValue"
               allowClear
               :selectType="child.selectType"
@@ -140,14 +140,14 @@
               :multiple="child.multiple"
               :disabled="child.disabled" />
           </template>
-          <template v-else-if="child.jnpfKey === 'currPosition'">
-            <jnpf-pos-select v-model:value="child.fieldValue" allowClear :multiple="child.multiple" :disabled="child.disabled" />
+          <template v-else-if="child.zhptKey === 'currPosition'">
+            <zhpt-pos-select v-model:value="child.fieldValue" allowClear :multiple="child.multiple" :disabled="child.disabled" />
           </template>
-          <template v-else-if="['createUser', 'modifyUser'].includes(child.jnpfKey)">
-            <jnpf-user-select v-model:value="child.fieldValue" allowClear :multiple="child.multiple" :disabled="child.disabled" />
+          <template v-else-if="['createUser', 'modifyUser'].includes(child.zhptKey)">
+            <zhpt-user-select v-model:value="child.fieldValue" allowClear :multiple="child.multiple" :disabled="child.disabled" />
           </template>
-          <template v-else-if="['userSelect'].includes(child.jnpfKey)">
-            <jnpf-user-select
+          <template v-else-if="['userSelect'].includes(child.zhptKey)">
+            <zhpt-user-select
               v-model:value="child.fieldValue"
               allowClear
               :selectType="child.selectType != 'all' && child.selectType != 'custom' ? 'all' : child.selectType"
@@ -155,8 +155,8 @@
               :multiple="child.multiple"
               :disabled="child.disabled" />
           </template>
-          <template v-else-if="['usersSelect'].includes(child.jnpfKey)">
-            <jnpf-users-select
+          <template v-else-if="['usersSelect'].includes(child.zhptKey)">
+            <zhpt-users-select
               v-model:value="child.fieldValue"
               allowClear
               :selectType="child.selectType"
@@ -164,8 +164,8 @@
               :multiple="child.multiple"
               :disabled="child.disabled" />
           </template>
-          <template v-else-if="child.jnpfKey === 'areaSelect'">
-            <jnpf-area-select
+          <template v-else-if="child.zhptKey === 'areaSelect'">
+            <zhpt-area-select
               v-model:value="child.fieldValue"
               :level="child.level"
               allowClear
@@ -173,8 +173,8 @@
               :disabled="child.disabled"
               :key="item.cellKey" />
           </template>
-          <template v-else-if="['select', 'radio', 'checkbox'].includes(child.jnpfKey)">
-            <jnpf-select
+          <template v-else-if="['select', 'radio', 'checkbox'].includes(child.zhptKey)">
+            <zhpt-select
               v-model:value="child.fieldValue"
               placeholder="请选择"
               showSearch
@@ -184,8 +184,8 @@
               :multiple="child.multiple"
               :disabled="child.disabled" />
           </template>
-          <template v-else-if="child.jnpfKey === 'cascader'">
-            <jnpf-cascader
+          <template v-else-if="child.zhptKey === 'cascader'">
+            <zhpt-cascader
               v-model:value="child.fieldValue"
               :options="child.options"
               :fieldNames="child.props"
@@ -196,8 +196,8 @@
               :multiple="child.multiple"
               :disabled="child.disabled" />
           </template>
-          <template v-else-if="child.jnpfKey === 'treeSelect'">
-            <jnpf-tree-select
+          <template v-else-if="child.zhptKey === 'treeSelect'">
+            <zhpt-tree-select
               v-model:value="child.fieldValue"
               :options="child.options"
               :fieldNames="child.props"
@@ -207,8 +207,8 @@
               :multiple="child.multiple"
               :disabled="child.disabled" />
           </template>
-          <template v-else-if="child.jnpfKey === 'relationForm'">
-            <jnpf-relation-form
+          <template v-else-if="child.zhptKey === 'relationForm'">
+            <zhpt-relation-form
               v-model:value="child.fieldValue"
               placeholder="请选择"
               :modelId="child.modelId"
@@ -222,8 +222,8 @@
               :popupWidth="child.popupWidth"
               :disabled="child.disabled" />
           </template>
-          <template v-else-if="child.jnpfKey === 'popupSelect' || child.jnpfKey === 'popupTableSelect'">
-            <jnpf-popup-select
+          <template v-else-if="child.zhptKey === 'popupSelect' || child.zhptKey === 'popupTableSelect'">
+            <zhpt-popup-select
               v-model:value="child.fieldValue"
               placeholder="请选择"
               :interfaceId="child.interfaceId"
@@ -240,8 +240,8 @@
               :popupWidth="child.popupWidth"
               :disabled="child.disabled" />
           </template>
-          <template v-else-if="child.jnpfKey === 'autoComplete'">
-            <jnpf-auto-complete
+          <template v-else-if="child.zhptKey === 'autoComplete'">
+            <zhpt-auto-complete
               v-model:value="child.fieldValue"
               placeholder="请输入"
               allowClear
@@ -281,7 +281,7 @@
   import { useMessage } from '/@/hooks/web/useMessage';
   import { cloneDeep } from 'lodash-es';
   import { dyOptionsList } from '/@/components/FormGenerator/src/helper/config';
-  import { JnpfRelationForm } from '/@/components/Jnpf';
+  import { ZhptRelationForm } from '/@/components/Zhpt';
   import { isEmpty } from '/@/utils/is';
 
   interface State {
@@ -320,10 +320,10 @@
   const emptyChildItem = {
     field: '',
     symbol: '',
-    jnpfKey: '',
+    zhptKey: '',
     fieldValueType: props.showFieldValueType ? 1 : 2,
     fieldValue: undefined,
-    fieldValueJnpfKey: '',
+    fieldValueZhptKey: '',
     cellKey: +new Date(),
   };
   const emptyItem = { logic: 'and', groups: [emptyChildItem] };
@@ -405,7 +405,7 @@
 
   function init(data) {
     updateConditionList(data);
-    const fieldOptions = data.fieldOptions.filter(o => !notSupportList.includes(o.__config__.jnpfKey));
+    const fieldOptions = data.fieldOptions.filter(o => !notSupportList.includes(o.__config__.zhptKey));
     state.fieldOptions = buildOptions(fieldOptions);
     if (!state.conditionList.length && props.defaultAddEmpty) addGroup();
   }
@@ -417,7 +417,7 @@
     componentList.forEach(cur => {
       cur.disabled = false;
       const config = cur.__config__;
-      if (dyOptionsList.includes(config.jnpfKey)) {
+      if (dyOptionsList.includes(config.zhptKey)) {
         if (config.dataType === 'dictionary' && config.dictionaryType) {
           cur.options = [];
           getDictionaryDataSelector(config.dictionaryType).then(res => {
@@ -439,22 +439,22 @@
     item.cellKey = +new Date();
     if (item.fieldValueType != 1) {
       item.fieldValue = undefined;
-      item.fieldValueJnpfKey = '';
+      item.fieldValueZhptKey = '';
     }
     const newItem = cloneDeep(emptyChildItem);
     for (let key of Object.keys(newItem)) {
       newItem[key] = item[key];
     }
     if (!val) {
-      item.jnpfKey = '';
+      item.zhptKey = '';
       item.symbol = undefined;
       item.disabled = false;
       return;
     }
     item = { ...newItem, ...data };
     const config = data.__config__;
-    if (item.jnpfKey != config.jnpfKey) item.symbol = undefined;
-    item.jnpfKey = data.__config__?.jnpfKey || '';
+    if (item.zhptKey != config.zhptKey) item.symbol = undefined;
+    item.zhptKey = data.__config__?.zhptKey || '';
     item.disabled = ['null', 'notNull'].includes(item.symbol);
     item.multiple = ['in', 'notIn'].includes(item.symbol);
     state.conditionList[index].groups[childIndex] = item;
@@ -465,7 +465,7 @@
     item.multiple = ['in', 'notIn'].includes(val);
     if (props.showFieldValueType && ['null', 'notNull'].includes(val)) {
       item.fieldValueType = 1;
-      item.fieldValueJnpfKey = '';
+      item.fieldValueZhptKey = '';
     }
   }
   function addItem(index) {
@@ -480,12 +480,12 @@
   function delGroup(index) {
     state.conditionList.splice(index, 1);
   }
-  function getSymbolOptions(jnpfKey) {
-    if (useSwitchSymbolList.includes(jnpfKey)) return switchSymbolOptions;
-    if (useRelationFormSymbolList.includes(jnpfKey)) return relationFormSymbolOptions;
-    if (useRangeSymbolList.includes(jnpfKey)) return rangeSymbolOptions;
-    if (useSelectSymbolList.includes(jnpfKey)) return selectSymbolOptions;
-    if (jnpfKey == 'location') return locationSymbolOptions;
+  function getSymbolOptions(zhptKey) {
+    if (useSwitchSymbolList.includes(zhptKey)) return switchSymbolOptions;
+    if (useRelationFormSymbolList.includes(zhptKey)) return relationFormSymbolOptions;
+    if (useRangeSymbolList.includes(zhptKey)) return rangeSymbolOptions;
+    if (useSelectSymbolList.includes(zhptKey)) return selectSymbolOptions;
+    if (zhptKey == 'location') return locationSymbolOptions;
     return baseSymbolOptions;
   }
   function exist() {

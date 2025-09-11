@@ -3,16 +3,16 @@
     <div class="print-template-detail__body">
       <div class="system-view-nav">
         <ScrollContainer>
-          <div class="jnpf-common-title"><h2>表单字段</h2></div>
+          <div class="zhpt-common-title"><h2>表单字段</h2></div>
           <BasicLeftTree
             ref="leftTreeRef"
             :showSearch="false"
             :treeData="getTreeData"
             :fieldNames="{ key: 'newId', title: 'fullName' }"
             @select="handleNodeClick" />
-          <div class="jnpf-common-title"><h2>系统字段</h2></div>
+          <div class="zhpt-common-title"><h2>系统字段</h2></div>
           <BasicLeftTree ref="leftTreeRef" :showSearch="false" :treeData="getSysTreeData" @select="handleNodeClick" />
-          <div class="jnpf-common-title"><h2>函数</h2></div>
+          <div class="zhpt-common-title"><h2>函数</h2></div>
           <BasicLeftTree ref="leftTreeRef" :showSearch="false" :treeData="funData" @select="handleNodeClick" />
         </ScrollContainer>
       </div>
@@ -77,8 +77,8 @@
     funData: [
       { fullName: '千位分隔符(字段或数字,小数位数)', id: 'thousands' },
       { fullName: '大写金额(字段或数字)', id: 'isAmountChinese' },
-      { fullName: '数据字典(字段,字典分类)', id: 'jnpfDictionary' },
-      { fullName: '日期选择(字段,日期格式)', id: 'jnpfDate' },
+      { fullName: '数据字典(字段,字典分类)', id: 'zhptDictionary' },
+      { fullName: '日期选择(字段,日期格式)', id: 'zhptDate' },
     ],
   });
   const { content, richHeight, initConfig, funData } = toRefs(state);
@@ -129,15 +129,15 @@
   function handleNodeClick(_item, node) {
     const item = node.dataRef.id;
     if (node.dataRef?.children?.length > 0) return;
-    const tableParent = getCurrentParentByTag('table[data-jnpf-table-tag="table"]');
+    const tableParent = getCurrentParentByTag('table[data-zhpt-table-tag="table"]');
     if (!tableParent) {
-      if (item == 'jnpfDictionary') return openDictionaryModal(true, { node });
+      if (item == 'zhptDictionary') return openDictionaryModal(true, { node });
       unref(editor).insertContent(getSpanNode(item, node));
       state.content = unref(editor).getContent({ format: 'html' });
     }
   }
   function reload(item, node) {
-    unref(editor).insertContent(getSpanNode('jnpfDictionary', node, item));
+    unref(editor).insertContent(getSpanNode('zhptDictionary', node, item));
     state.content = unref(editor).getContent({ format: 'html' });
   }
   function getEditConfig(e) {
@@ -180,25 +180,25 @@
           box-shadow: 0 2px 12px 0 rgb(0 0 0 / 10%);
           word-break:break-all;
         }
-        .jnpf-tiny-color--customer {
+        .zhpt-tiny-color--customer {
           color: #005AF3;
         }
-        .jnpf-tiny-color--contacts {
+        .zhpt-tiny-color--contacts {
           color: #1CB24C;
         }
-        .jnpf-tiny-color--business {
+        .zhpt-tiny-color--business {
           color: #FF852F;
         }
-        .jnpf-tiny-color--contract {
+        .zhpt-tiny-color--contract {
           color: #FF4A43;
         }
-        .jnpf-tiny-color--receivables {
+        .zhpt-tiny-color--receivables {
           color: #FFAE46;
         }
-        .jnpf-tiny-color--product {
+        .zhpt-tiny-color--product {
           color: #00D0D4;
         }
-        .jnpf-tiny-color--common {
+        .zhpt-tiny-color--common {
           color: #2362FB;
         }
         p { margin: 5px 0; line-height: 1.5;}`,
@@ -222,7 +222,7 @@
           /* Backspace key and del key*/
           if (e.keyCode === 8 || e.keyCode == 46) {
             const currentNode = editor.selection.getNode();
-            if (currentNode.getAttribute('data-jnpf-table-td-tag') === 'value') {
+            if (currentNode.getAttribute('data-zhpt-table-td-tag') === 'value') {
               e.preventDefault();
               return false;
             } else if (currentNode.nodeName == 'SPAN') {
@@ -246,7 +246,7 @@
           } else {
             // table 里面不允许写内容
             const currentNode = editor.selection.getNode();
-            if (currentNode.getAttribute('data-jnpf-table-td-tag') === 'value') {
+            if (currentNode.getAttribute('data-zhpt-table-td-tag') === 'value') {
               // 只允许输入上下左右
               if (e.keyCode !== 37 && e.keyCode !== 38 && e.keyCode !== 39 && e.keyCode !== 40) {
                 e.preventDefault();
@@ -337,13 +337,13 @@
     if (id == 'img' || id == 'barCode' || id == 'qrCode') return `&lt;${id} width='100' height='100'&gt;&lt;/${id}&gt;`;
     if (id == 'isAmountChinese') return `<p style="display:inline-block" data-tag='isAmountChinese'>大写金额(${parent})<p>`;
     if (id == 'thousands') return `<p style="display:inline-block" data-tag='thousands'>千位分隔符(${parent},2)<p>`;
-    if (id == 'jnpfDictionary') return `<p style="display:inline-block" data-tag='jnpfDictionary'>数据字典(${parent},"${item}")<p>`;
-    if (id == 'jnpfDate') return `<p style="display:inline-block" data-tag='jnpfDate'>日期选择(${parent},"yyyy-MM-dd")<p>`;
-    return `<span data-tag="${parent}.${id}" class="jnpf-print-tag-span ${getSpanColorClass()}" contenteditable="false">{${id}}</span>`;
+    if (id == 'zhptDictionary') return `<p style="display:inline-block" data-tag='zhptDictionary'>数据字典(${parent},"${item}")<p>`;
+    if (id == 'zhptDate') return `<p style="display:inline-block" data-tag='zhptDate'>日期选择(${parent},"yyyy-MM-dd")<p>`;
+    return `<span data-tag="${parent}.${id}" class="zhpt-print-tag-span ${getSpanColorClass()}" contenteditable="false">{${id}}</span>`;
   }
   function getSpanColorClass() {
     const color = ['customer', 'contacts', 'business', 'contract', 'receivables', 'product'].includes(state.activeTab) ? state.activeTab : 'common';
-    return `jnpf-tiny-color--${color}`;
+    return `zhpt-tiny-color--${color}`;
   }
   function onDesignChange(val) {
     state.content = val;
@@ -374,7 +374,7 @@
         overflow-x: hidden;
       }
     }
-    .jnpf-common-title {
+    .zhpt-common-title {
       padding: 0 10px;
       margin-bottom: 10px;
       height: 39px;

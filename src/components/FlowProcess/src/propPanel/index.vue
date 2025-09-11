@@ -98,7 +98,7 @@
 
   const flowType = computed(() => props.formInfo?.type || 0);
   // 所有表单字段
-  const formFieldsOptions = computed(() => state.formFieldList.filter(o => o.__config__.jnpfKey !== 'table').map(o => ({ ...o, disabled: false })));
+  const formFieldsOptions = computed(() => state.formFieldList.filter(o => o.__config__.zhptKey !== 'table').map(o => ({ ...o, disabled: false })));
   // 不包含子表的表单字段
   const usedFormItems = computed(() => unref(formFieldsOptions).filter(o => o.id.indexOf('-') < 0));
   // 流程时间及通知等用到表单字段
@@ -268,19 +268,19 @@
     emit('confirm', state.properties, content || '请设置发起人');
     closeDrawer();
   }
-  const requiredDisabled = jnpfKey => {
-    return ['billRule', 'createUser', 'createTime', 'modifyTime', 'modifyUser', 'currPosition', 'currOrganize', 'table'].includes(jnpfKey);
+  const requiredDisabled = zhptKey => {
+    return ['billRule', 'createUser', 'createTime', 'modifyTime', 'modifyUser', 'currPosition', 'currOrganize', 'table'].includes(zhptKey);
   };
   const getDataType = data => {
-    if (!data.__config__ || !data.__config__.jnpfKey) return '';
-    const jnpfKey = data.__config__.jnpfKey;
-    if (['inputNumber', 'datePicker', 'rate', 'slider'].includes(jnpfKey)) {
+    if (!data.__config__ || !data.__config__.zhptKey) return '';
+    const zhptKey = data.__config__.zhptKey;
+    if (['inputNumber', 'datePicker', 'rate', 'slider'].includes(zhptKey)) {
       return 'number';
-    } else if (['checkbox', 'uploadFile', 'uploadImg', 'cascader', 'organizeSelect', 'areaSelect'].includes(jnpfKey)) {
+    } else if (['checkbox', 'uploadFile', 'uploadImg', 'cascader', 'organizeSelect', 'areaSelect'].includes(zhptKey)) {
       return 'array';
     } else if (
       ['select', 'treeSelect', 'depSelect', 'posSelect', 'userSelect', 'usersSelect', 'roleSelect', 'groupSelect', 'popupSelect', 'popupTableSelect'].includes(
-        jnpfKey,
+        zhptKey,
       )
     ) {
       if (data.multiple) return 'array';
@@ -309,8 +309,8 @@
           id: data.id,
           name: data.fullName,
           required: !isSameForm ? data.__config__.required : data.__config__.required || getRequiredById(data.id),
-          requiredDisabled: requiredDisabled(data.__config__.jnpfKey) || data.__config__.required,
-          jnpfKey: data.__config__.jnpfKey,
+          requiredDisabled: requiredDisabled(data.__config__.zhptKey) || data.__config__.required,
+          zhptKey: data.__config__.zhptKey,
           dataType: getDataType(data),
           read: !isSameForm ? true : getReadById(data.id),
           write: !isSameForm ? NodeUtils.isStartNode(target) : getWriteById(data.id),
@@ -383,7 +383,7 @@
     const fieldList = list.map(o => ({
       __config__: {
         label: o.filedName,
-        jnpfKey: o.jnpfKey || '',
+        zhptKey: o.zhptKey || '',
         required: o.required || false,
       },
       __vModel__: o.filedId,
@@ -396,7 +396,7 @@
     const loop = (data, parent?) => {
       if (!data) return;
       if (data.__vModel__) {
-        const isTableChild = parent && parent.__config__ && parent.__config__.jnpfKey === 'table';
+        const isTableChild = parent && parent.__config__ && parent.__config__.zhptKey === 'table';
         list.push({
           id: isTableChild ? parent.__vModel__ + '-' + data.__vModel__ : data.__vModel__,
           fullName: isTableChild ? parent.__config__.label + '-' + data.__config__.label : data.__config__.label,
@@ -404,7 +404,7 @@
           __vModel__: isTableChild ? parent.__vModel__ + '-' + data.__vModel__ : data.__vModel__,
           __config__: {
             label: isTableChild ? parent.__config__.label + '-' + data.__config__.label : data.__config__.label,
-            jnpfKey: data.__config__.jnpfKey,
+            zhptKey: data.__config__.zhptKey,
             required: data.__config__.required,
             isSubTable: data.__config__.isSubTable,
           },
@@ -433,7 +433,7 @@
       if (formId && props.processData.properties.allFormMap && props.processData.properties.allFormMap['form_' + formId]) {
         formFieldList = props.processData.properties.allFormMap['form_' + formId] || [];
       }
-      state.formFieldList = formFieldList.filter(o => o.__config__.jnpfKey !== 'table');
+      state.formFieldList = formFieldList.filter(o => o.__config__.zhptKey !== 'table');
     }
   }
   // 获取上一节数据

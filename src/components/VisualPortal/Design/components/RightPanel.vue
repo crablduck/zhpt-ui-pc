@@ -6,7 +6,7 @@
     </a-tabs>
     <div class="filed-box">
       <ScrollContainer class="p-15px !pt-0px">
-        <a-form :colon="false" labelAlign="left" :labelCol="{ style: { width: '86px' } }" v-if="activeKey === 1 && activeData && activeData.jnpfKey">
+        <a-form :colon="false" labelAlign="left" :labelCol="{ style: { width: '86px' } }" v-if="activeKey === 1 && activeData && activeData.zhptKey">
           <a-collapse v-model:activeKey="activeName" accordion ghost expandIconPosition="right">
             <Card
               :key="1"
@@ -14,38 +14,38 @@
               :showType="showType"
               :menuList="menuList"
               :appMenuList="appMenuList"
-              v-if="activeData.jnpfKey != 'tab' && activeData.jnpfKey != 'collapse'" />
+              v-if="activeData.zhptKey != 'tab' && activeData.zhptKey != 'collapse'" />
             <Common
               :key="2"
               :activeData="activeData"
               :showType="showType"
               :menuList="menuList"
               :appMenuList="appMenuList"
-              v-if="!noNeedTypeSetList.includes(activeData.jnpfKey)" />
-            <template v-if="chartList.includes(activeData.jnpfKey) || activeData.jnpfKey == 'mapChart'">
+              v-if="!noNeedTypeSetList.includes(activeData.zhptKey)" />
+            <template v-if="chartList.includes(activeData.zhptKey) || activeData.zhptKey == 'mapChart'">
               <MainTitle :key="3" :activeData="activeData" :showType="showType" />
               <SubTitle :key="4" :activeData="activeData" :showType="showType" />
-              <BarStyle :key="5" :activeData="activeData" :showType="showType" v-if="activeData.jnpfKey == 'barChart'" />
+              <BarStyle :key="5" :activeData="activeData" :showType="showType" v-if="activeData.zhptKey == 'barChart'" />
             </template>
-            <XAxis :key="6" :activeData="activeData" :showType="showType" v-if="activeData.jnpfKey == 'barChart' || activeData.jnpfKey == 'lineChart'" />
-            <YAxis :key="7" :activeData="activeData" :showType="showType" v-if="activeData.jnpfKey == 'barChart' || activeData.jnpfKey == 'lineChart'" />
-            <Label :key="8" :activeData="activeData" :showType="showType" v-if="chartList.includes(activeData.jnpfKey)" />
-            <template v-if="chartList.includes(activeData.jnpfKey) || activeData.jnpfKey == 'mapChart'">
+            <XAxis :key="6" :activeData="activeData" :showType="showType" v-if="activeData.zhptKey == 'barChart' || activeData.zhptKey == 'lineChart'" />
+            <YAxis :key="7" :activeData="activeData" :showType="showType" v-if="activeData.zhptKey == 'barChart' || activeData.zhptKey == 'lineChart'" />
+            <Label :key="8" :activeData="activeData" :showType="showType" v-if="chartList.includes(activeData.zhptKey)" />
+            <template v-if="chartList.includes(activeData.zhptKey) || activeData.zhptKey == 'mapChart'">
               <Tooltip :key="9" :activeData="activeData" :showType="showType" />
               <Margin :key="10" :activeData="activeData" :showType="showType" v-if="showType == 'pc'" />
             </template>
-            <template v-if="chartList.includes(activeData.jnpfKey)">
+            <template v-if="chartList.includes(activeData.zhptKey)">
               <Legend :key="11" :activeData="activeData" :showType="showType" />
               <Color :key="12" :activeData="activeData" :showType="showType" />
             </template>
-            <Data :key="13" :activeData="activeData" :showType="showType" v-if="needDataSetList.includes(activeData.jnpfKey)" />
-            <TableSet :key="14" :activeData="activeData" :showType="showType" v-if="activeData.jnpfKey == 'tableList'" />
-            <TabSet :key="15" :activeData="activeData" :showType="showType" v-if="activeData.jnpfKey == 'tab'" />
-            <ScheduleSet :key="16" :activeData="activeData" :showType="showType" v-if="activeData.jnpfKey == 'schedule'" />
-            <NoticeSet :key="17" :activeData="activeData" :showType="showType" v-if="activeData.jnpfKey == 'notice'" />
+            <Data :key="13" :activeData="activeData" :showType="showType" v-if="needDataSetList.includes(activeData.zhptKey)" />
+            <TableSet :key="14" :activeData="activeData" :showType="showType" v-if="activeData.zhptKey == 'tableList'" />
+            <TabSet :key="15" :activeData="activeData" :showType="showType" v-if="activeData.zhptKey == 'tab'" />
+            <ScheduleSet :key="16" :activeData="activeData" :showType="showType" v-if="activeData.zhptKey == 'schedule'" />
+            <NoticeSet :key="17" :activeData="activeData" :showType="showType" v-if="activeData.zhptKey == 'notice'" />
           </a-collapse>
           <a-form-item label="多端显示" class="!mt-10px">
-            <jnpf-checkbox v-model:value="activeData.visibility" :options="getVisibilityOptions" />
+            <zhpt-checkbox v-model:value="activeData.visibility" :options="getVisibilityOptions" />
           </a-form-item>
         </a-form>
         <a-form :colon="false" labelAlign="left" :labelCol="{ style: { width: '86px' } }" v-if="activeKey === 2">
@@ -99,7 +99,7 @@
   const getVisibilityOptions = computed(() => {
     return [
       { id: 'pc', fullName: 'Web' },
-      { id: 'app', fullName: 'App', disabled: props.activeData?.jnpfKey === 'iframe' },
+      { id: 'app', fullName: 'App', disabled: props.activeData?.zhptKey === 'iframe' },
     ];
   });
 

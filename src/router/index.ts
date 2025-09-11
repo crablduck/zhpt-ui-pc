@@ -3,7 +3,7 @@ import type { App } from 'vue';
 
 import { createRouter, createWebHistory } from 'vue-router';
 import { basicRoutes } from './routes';
-import { getJnpfAppId } from '/@/utils/jnpf';
+import { getZhptAppId } from '/@/utils/zhpt';
 
 // 白名单应该包含基本静态路由
 const WHITE_NAME_LIST: string[] = [];
@@ -19,7 +19,7 @@ getRouteNames(basicRoutes);
 
 // 取路径上的应用识别码的作为基础路由
 let VITE_PUBLIC_PATH = import.meta.env.VITE_PUBLIC_PATH;
-const appId = getJnpfAppId();
+const appId = getZhptAppId();
 if (appId) VITE_PUBLIC_PATH = '/' + appId;
 
 export const router = createRouter({

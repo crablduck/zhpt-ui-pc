@@ -12,13 +12,13 @@
       <template #closeIcon>
         <ModalClose :canFullscreen="false" @cancel="handleCancel" />
       </template>
-      <div class="jnpf-content-wrapper">
-        <div class="jnpf-content-wrapper-left">
+      <div class="zhpt-content-wrapper">
+        <div class="zhpt-content-wrapper-left">
           <BasicLeftTree ref="leftTreeRef" :showSearch="false" :treeData="treeData" :loading="treeLoading" @select="handleTreeSelect" />
         </div>
-        <div class="jnpf-content-wrapper-center">
-          <div class="jnpf-content-wrapper-content">
-            <BasicTable @register="registerTable" :searchInfo="searchInfo" class="jnpf-sub-table">
+        <div class="zhpt-content-wrapper-center">
+          <div class="zhpt-content-wrapper-content">
+            <BasicTable @register="registerTable" :searchInfo="searchInfo" class="zhpt-sub-table">
               <template #expandedRowRender="{ record }">
                 <BasicTable @register="registerSubTable" :data-source="record.templateJson">
                   <template #bodyCell="{ column, record }">

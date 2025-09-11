@@ -46,12 +46,12 @@
     let list: any[] = [];
     const loop = (data, parent?) => {
       if (!data) return;
-      if (data.__config__ && data.__config__.jnpfKey !== 'table' && data.__config__.children && Array.isArray(data.__config__.children)) {
+      if (data.__config__ && data.__config__.zhptKey !== 'table' && data.__config__.children && Array.isArray(data.__config__.children)) {
         loop(data.__config__.children, data);
       }
       if (Array.isArray(data)) data.forEach(d => loop(d, parent));
       if (data.__vModel__) {
-        if (data.__config__.jnpfKey === 'table') {
+        if (data.__config__.zhptKey === 'table') {
           let item: Recordable = {
             id: data.__vModel__,
             fullName: data.__config__.label,

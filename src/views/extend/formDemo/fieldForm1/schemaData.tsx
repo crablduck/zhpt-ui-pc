@@ -184,7 +184,7 @@ export const getFormSchema = (): FormSchema[] => {
       field: 'fieldLink',
       label: '链接',
       component: 'Link',
-      componentProps: { content: '官网', href: 'https://jnpfsoft.com' },
+      componentProps: { content: '官网', href: 'https://zhptsoft.com' },
     },
     {
       field: 'fieldText',

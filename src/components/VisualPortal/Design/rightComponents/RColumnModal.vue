@@ -1,5 +1,5 @@
 <template>
-  <BasicModal v-bind="$attrs" width="1000px" class="jnpf-modal-portal" @register="registerModal" title="选项设置" @ok="handleSubmit" destroyOnClose>
+  <BasicModal v-bind="$attrs" width="1000px" class="zhpt-modal-portal" @register="registerModal" title="选项设置" @ok="handleSubmit" destroyOnClose>
     <a-table :data-source="state.list" :columns="state.columns" size="small" :pagination="false" rowKey="id" class="carousel-table">
       <template #bodyCell="{ column, record, index }">
         <template v-if="column.key === 'drag'">
@@ -22,10 +22,10 @@
           <a-checkbox v-model:checked="record.sortable" />
         </template>
         <template v-if="column.key === 'fixed'">
-          <jnpf-select v-model:value="record.fixed" :options="fixedOptions" placeholder="请选择" showSearch />
+          <zhpt-select v-model:value="record.fixed" :options="fixedOptions" placeholder="请选择" showSearch />
         </template>
         <template v-if="column.key === 'align'">
-          <jnpf-select v-model:value="record.align" :options="alignOptions" placeholder="请选择" showSearch />
+          <zhpt-select v-model:value="record.align" :options="alignOptions" placeholder="请选择" showSearch />
         </template>
         <template v-if="column.key === 'width'">
           <a-input-number v-model:value="record.width" placeholder="请输入" :min="0" :max="9999" />
@@ -37,7 +37,7 @@
           <a-switch v-model:checked="record.fontWeight" size="small" />
         </template>
         <template v-if="column.key === 'fontColor'">
-          <jnpf-color-picker v-model:value="record.fontColor" size="small" />
+          <zhpt-color-picker v-model:value="record.fontColor" size="small" />
         </template>
         <template v-if="column.key === 'action'">
           <a-button class="action-btn" type="link" color="error" @click="handleDel(index)" size="small">删除</a-button>

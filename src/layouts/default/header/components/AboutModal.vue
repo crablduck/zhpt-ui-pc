@@ -19,7 +19,7 @@
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { useAppStore } from '/@/store/modules/app';
   import { useGlobSetting } from '/@/hooks/setting';
-  import logoImg from '/@/assets/images/jnpf.png';
+  import logoImg from '/@/assets/images/zhpt.png';
 
   const [registerModal] = useModalInner();
   const appStore = useAppStore();

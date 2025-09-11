@@ -6,7 +6,7 @@
     okText="查询"
     @ok="handleSubmit"
     destroyOnClose
-    class="jnpf-super-query-modal jnpf-condition-modal">
+    class="zhpt-super-query-modal zhpt-condition-modal">
     <template #insertFooter>
       <a-space :size="10" class="float-left">
         <a-button @click="addPlan">保存方案</a-button>
@@ -72,7 +72,7 @@
   const state = reactive<State>({
     planList: [],
     conditionList: [
-      { logic: 'and', groups: [{ field: '', symbol: '', jnpfKey: '', fieldValueType: 2, fieldValue: undefined, fieldValueJnpfKey: '', cellKey: +new Date() }] },
+      { logic: 'and', groups: [{ field: '', symbol: '', zhptKey: '', fieldValueType: 2, fieldValue: undefined, fieldValueZhptKey: '', cellKey: +new Date() }] },
     ],
     popoverVisible: false,
     fieldOptions: [],

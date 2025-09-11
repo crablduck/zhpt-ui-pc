@@ -1,5 +1,5 @@
 <template>
-  <BasicModal v-bind="$attrs" @register="registerModal" title="发起委托" :footer="null" :width="600" class="jnpf-add-modal">
+  <BasicModal v-bind="$attrs" @register="registerModal" title="发起委托" :footer="null" :width="600" class="zhpt-add-modal">
     <div class="add-main">
       <div class="add-item add-item-left" @click="add(0)">
         <i class="add-icon icon-ym icon-ym-launchFlow"></i>

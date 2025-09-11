@@ -45,7 +45,7 @@
                 </div>
               </div>
             </div>
-            <jnpf-empty v-if="!treeData.length" />
+            <zhpt-empty v-if="!treeData.length" />
           </ScrollContainer>
         </div>
       </div>
@@ -66,7 +66,7 @@
                 <delete-outlined class="delete-btn" @click="removeData(i)" />
               </div>
             </div>
-            <jnpf-empty v-if="!selectedData.length" />
+            <zhpt-empty v-if="!selectedData.length" />
           </ScrollContainer>
         </div>
       </div>

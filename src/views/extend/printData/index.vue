@@ -1,11 +1,11 @@
 <template>
-  <div class="jnpf-content-wrapper bg-white jnpf-extend-print-data">
-    <div class="jnpf-content-wrapper-center">
+  <div class="zhpt-content-wrapper bg-white zhpt-extend-print-data">
+    <div class="zhpt-content-wrapper-center">
       <a-button @click="handlePrint()" class="prtBtn">
         <i class="icon-ym icon-ym-report-icon-preview-print"></i>
         打印
       </a-button>
-      <a-tabs v-model:activeKey="activeKey" type="card" class="jnpf-content-wrapper-tabs" destroyInactiveTabPane>
+      <a-tabs v-model:activeKey="activeKey" type="card" class="zhpt-content-wrapper-tabs" destroyInactiveTabPane>
         <a-tab-pane key="1" tab="报价单子"> <offer ref="offer"></offer></a-tab-pane>
         <a-tab-pane key="2" tab="水电费用"><bill ref="bill"></bill></a-tab-pane>
         <a-tab-pane key="3" tab="员工档案"><record ref="record"></record></a-tab-pane>

@@ -41,7 +41,7 @@
 </template>
 <script lang="ts" setup>
   import { computed, onMounted } from 'vue';
-  import { getDataTypeText } from '/@/utils/jnpf';
+  import { getDataTypeText } from '/@/utils/zhpt';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useI18n } from '/@/hooks/web/useI18n';
   import { useModal } from '/@/components/Modal';

@@ -1,16 +1,16 @@
 <template>
-  <div class="jnpf-content-wrapper">
-    <div class="jnpf-content-wrapper-center bg-white">
+  <div class="zhpt-content-wrapper">
+    <div class="zhpt-content-wrapper-center bg-white">
       <a-form :colon="false" labelAlign="right" :labelCol="{ style: { width: '100px' } }" class="right-board-form h-full">
-        <a-tabs class="jnpf-content-wrapper-tabs" v-model:activeKey="activeKey" type="card">
+        <a-tabs class="zhpt-content-wrapper-tabs" v-model:activeKey="activeKey" type="card">
           <a-tab-pane :key="1" tab="基本设置" class="p-30px">
             <a-row>
               <a-col :span="24">
                 <a-form-item label="系统图标">
                   <div class="img-list">
-                    <JnpfUploadImgSingle v-model:value="baseForm.loginIcon" tipText="登录图标" />
-                    <JnpfUploadImgSingle v-model:value="baseForm.logoIcon" tipText="LOGO图标" />
-                    <JnpfUploadImgSingle v-model:value="baseForm.appIcon" tipText="APP图标" />
+                    <ZhptUploadImgSingle v-model:value="baseForm.loginIcon" tipText="登录图标" />
+                    <ZhptUploadImgSingle v-model:value="baseForm.logoIcon" tipText="LOGO图标" />
+                    <ZhptUploadImgSingle v-model:value="baseForm.appIcon" tipText="APP图标" />
                   </div>
                 </a-form-item>
               </a-col>
@@ -80,7 +80,7 @@
                 <a-row>
                   <a-col :span="8">
                     <a-form-item label="登录方式">
-                      <jnpf-select v-model:value="baseForm.singleLogin" placeholder="请选择" :options="singleLoginOptions" />
+                      <zhpt-select v-model:value="baseForm.singleLogin" placeholder="请选择" :options="singleLoginOptions" />
                     </a-form-item>
                     <a-form-item label="超时登出">
                       <a-input-number
@@ -104,7 +104,7 @@
                 <a-row class="mt-10px">
                   <a-col :span="10">
                     <a-form-item label=" ">
-                      <jnpf-radio v-model:value="baseForm.lockType" :options="lockTypeOptions" />
+                      <zhpt-radio v-model:value="baseForm.lockType" :options="lockTypeOptions" />
                       <div class="mt-10px">
                         <a-form-item label="延迟时间" v-if="baseForm.lockType === 2">
                           <a-input-number
@@ -121,7 +121,7 @@
                 <a-row>
                   <a-col :span="8">
                     <a-form-item label="登录验证码">
-                      <jnpf-switch v-model:value="baseForm.enableVerificationCode" />
+                      <zhpt-switch v-model:value="baseForm.enableVerificationCode" />
                     </a-form-item>
                     <a-form-item label="验证码位数" v-if="baseForm.enableVerificationCode">
                       <a-input-number
@@ -133,7 +133,7 @@
                         @change="onNumberChange($event, 'verificationCodeNumber')" />
                     </a-form-item>
                     <a-form-item label="登录提示语">
-                      <jnpf-switch v-model:value="baseForm.lastLoginTimeSwitch" />
+                      <zhpt-switch v-model:value="baseForm.lastLoginTimeSwitch" />
                     </a-form-item>
                     <a-form-item v-if="baseForm.lastLoginTimeSwitch" label=" ">
                       <a-card size="small" style="width: 300px" :body-style="{ padding: '0px 20px' }">
@@ -151,7 +151,7 @@
                       </a-card>
                     </a-form-item>
                     <a-form-item label="白名单验证">
-                      <jnpf-switch v-model:value="baseForm.whitelistSwitch" />
+                      <zhpt-switch v-model:value="baseForm.whitelistSwitch" />
                     </a-form-item>
                   </a-col>
                 </a-row>
@@ -171,7 +171,7 @@
                 <a-row>
                   <a-col :span="8">
                     <a-form-item label="密码定期更新" :labelCol="{ style: { width: '120px' } }">
-                      <jnpf-switch v-model:value="baseForm.passwordIsUpdatedRegularly" />
+                      <zhpt-switch v-model:value="baseForm.passwordIsUpdatedRegularly" />
                     </a-form-item>
                     <template v-if="baseForm.passwordIsUpdatedRegularly">
                       <a-form-item label="更新周期" :labelCol="{ style: { width: '120px' } }">
@@ -192,7 +192,7 @@
                       </a-form-item>
                     </template>
                     <a-form-item label="密码强度限制" :labelCol="{ style: { width: '120px' } }">
-                      <jnpf-switch v-model:value="baseForm.passwordStrengthLimit" />
+                      <zhpt-switch v-model:value="baseForm.passwordStrengthLimit" />
                     </a-form-item>
                   </a-col>
                 </a-row>
@@ -200,24 +200,24 @@
                   <a-col :span="10">
                     <a-form-item label=" " v-if="baseForm.passwordStrengthLimit" :labelCol="{ style: { width: '120px' } }">
                       <div class="flex">
-                        <JnpfCheckboxSingle class="checkbox mr-20px" label="最小长度" v-model:value="baseForm.passwordLengthMin" />
+                        <ZhptCheckboxSingle class="checkbox mr-20px" label="最小长度" v-model:value="baseForm.passwordLengthMin" />
                         <a-input-number
                           v-model:value="baseForm.passwordLengthMinNumber"
                           :min="1"
                           :precision="0"
                           @change="onNumberChange($event, 'passwordLengthMinNumber')" /><br />
                       </div>
-                      <JnpfCheckboxSingle class="checkbox" label="包含数字" v-model:value="baseForm.containsNumbers" /><br />
-                      <JnpfCheckboxSingle class="checkbox" label="包含小写字母" v-model:value="baseForm.includeLowercaseLetters" /><br />
-                      <JnpfCheckboxSingle class="checkbox" label="包含大写字母" v-model:value="baseForm.includeUppercaseLetters" /><br />
-                      <JnpfCheckboxSingle class="checkbox" label="包含字符" v-model:value="baseForm.containsCharacters" />
+                      <ZhptCheckboxSingle class="checkbox" label="包含数字" v-model:value="baseForm.containsNumbers" /><br />
+                      <ZhptCheckboxSingle class="checkbox" label="包含小写字母" v-model:value="baseForm.includeLowercaseLetters" /><br />
+                      <ZhptCheckboxSingle class="checkbox" label="包含大写字母" v-model:value="baseForm.includeUppercaseLetters" /><br />
+                      <ZhptCheckboxSingle class="checkbox" label="包含字符" v-model:value="baseForm.containsCharacters" />
                     </a-form-item>
                   </a-col>
                 </a-row>
                 <a-row>
                   <a-col :span="8">
                     <a-form-item label="禁用旧密码" :labelCol="{ style: { width: '120px' } }">
-                      <jnpf-switch v-model:value="baseForm.disableOldPassword" />
+                      <zhpt-switch v-model:value="baseForm.disableOldPassword" />
                     </a-form-item>
                     <a-form-item label="禁用个数" v-if="baseForm.disableOldPassword" :labelCol="{ style: { width: '120px' } }">
                       <a-input-number
@@ -228,7 +228,7 @@
                         @change="onNumberChange($event, 'disableTheNumberOfOldPasswords')" />
                     </a-form-item>
                     <a-form-item label="修改初始密码提醒" :labelCol="{ style: { width: '120px' } }">
-                      <jnpf-switch v-model:value="baseForm.mandatoryModificationOfInitialPassword" />
+                      <zhpt-switch v-model:value="baseForm.mandatoryModificationOfInitialPassword" />
                     </a-form-item>
                     <a-form-item :labelCol="{ style: { width: '120px' } }">
                       <template #label>新用户默认密码<BasicHelp text="修改后，新的默认密码仅针对后续新建的用户有效" /></template>
@@ -356,7 +356,7 @@
             <a-row>
               <a-col :span="12">
                 <a-form-item label="超级管理员">
-                  <jnpf-user-select v-model:value="adminIds" placeholder="请选择" multiple />
+                  <zhpt-user-select v-model:value="adminIds" placeholder="请选择" multiple />
                 </a-form-item>
                 <a-form-item label=" ">
                   <a-button type="primary" @click.prevent="handleAdminSubmit" :loading="btnLoading">保存</a-button>
@@ -379,7 +379,7 @@
                 </a-form-item>
                 <a-form-item :labelCol="{ style: { width: '120px' } }">
                   <template #label>链接点击失效<BasicHelp text="禁用：不判断点击次数；启用：根据失效次数判断，点击超过次数链接失效。" /></template>
-                  <jnpf-switch v-model:value="baseForm.isClick" />
+                  <zhpt-switch v-model:value="baseForm.isClick" />
                 </a-form-item>
                 <a-form-item :labelCol="{ style: { width: '120px' } }" v-if="baseForm.isClick">
                   <template #label>失效次数</template>

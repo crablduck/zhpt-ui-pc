@@ -7,7 +7,7 @@
     :show-cancel-btn="false"
     :show-ok-btn="false"
     destroyOnClose
-    class="jnpf-import-modal">
+    class="zhpt-import-modal">
     <div class="header-steps">
       <a-steps v-model:current="activeStep" type="navigation" size="small">
         <a-step title="上传文件" disabled />

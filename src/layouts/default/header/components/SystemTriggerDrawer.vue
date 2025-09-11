@@ -10,7 +10,7 @@
           </div>
         </div>
       </div>
-      <jnpf-empty v-else />
+      <zhpt-empty v-else />
     </div>
   </BasicDrawer>
 </template>

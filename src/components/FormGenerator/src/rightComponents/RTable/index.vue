@@ -1,9 +1,9 @@
 <template>
   <a-form-item label="合计设置">
-    <jnpf-switch v-model:value="activeData.showSummary" />
+    <zhpt-switch v-model:value="activeData.showSummary" />
   </a-form-item>
   <a-form-item label="合计字段" v-if="activeData.showSummary">
-    <jnpf-select v-model:value="activeData.summaryField" placeholder="请选择" :options="childrenList" allowClear showSearch multiple />
+    <zhpt-select v-model:value="activeData.summaryField" placeholder="请选择" :options="childrenList" allowClear showSearch multiple />
   </a-form-item>
   <a-form-item label="复杂表头" v-show="showType === 'pc'">
     <a-button block @click="handleComplexHeader">{{ activeData.__config__.complexHeaderList?.length ? '编辑复杂表头' : '复杂表头配置' }}</a-button>
@@ -132,16 +132,16 @@
 
   const childrenList = computed(() => {
     const list = props.activeData.__config__.children.filter(
-      o => ['input', 'inputNumber', 'calculate'].includes(o.__config__.jnpfKey) && o.__vModel__ && !o.useMask,
+      o => ['input', 'inputNumber', 'calculate'].includes(o.__config__.zhptKey) && o.__vModel__ && !o.useMask,
     );
     return list.map(o => ({ id: o.__vModel__, fullName: o.__config__.label }));
   });
-  const getInputComponents = computed(() => inputComponents.filter(o => !noTableAllowList.includes(o.__config__.jnpfKey)));
+  const getInputComponents = computed(() => inputComponents.filter(o => !noTableAllowList.includes(o.__config__.zhptKey)));
   const getSelectComponents = computed(() => {
-    const list = selectComponents.filter(o => !noTableAllowList.includes(o.__config__.jnpfKey));
+    const list = selectComponents.filter(o => !noTableAllowList.includes(o.__config__.zhptKey));
     return props.formInfo.type == 1 || props.formInfo.type == 6 ? [...list, calculateItem] : list;
   });
-  const getSystemComponents = computed(() => systemComponents.filter(o => !noTableAllowList.includes(o.__config__.jnpfKey)));
+  const getSystemComponents = computed(() => systemComponents.filter(o => !noTableAllowList.includes(o.__config__.zhptKey)));
 
   const getShowType: (() => string | undefined) | undefined = inject('getShowType');
   const showType = computed(() => (getShowType as () => string | undefined)());

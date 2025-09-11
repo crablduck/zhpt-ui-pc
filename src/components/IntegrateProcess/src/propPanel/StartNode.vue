@@ -18,7 +18,7 @@
               placeholder="请选择" />
           </a-form-item>
           <a-form-item label="触发事件">
-            <jnpf-radio v-model:value="formConf.triggerEvent" :options="triggerEventOptions" />
+            <zhpt-radio v-model:value="formConf.triggerEvent" :options="triggerEventOptions" />
           </a-form-item>
           <a-form-item>
             <template #label>触发条件<BasicHelp text="满足以下条件，触发执行动作。" /></template>
@@ -27,16 +27,16 @@
         </template>
         <template v-if="integrateType == 2">
           <a-form-item label="触发开始时间">
-            <jnpf-date-picker v-model:value="formConf.startTime" format="YYYY-MM-DD HH:mm:ss" placeholder="选择开始时间" />
+            <zhpt-date-picker v-model:value="formConf.startTime" format="YYYY-MM-DD HH:mm:ss" placeholder="选择开始时间" />
           </a-form-item>
           <a-form-item label="触发规则">
             <a-form-item>
               <div class="ant-form-item-label"><label class="ant-form-item-no-colon">Cron表达式</label></div>
-              <jnpf-cron v-model:value="formConf.cron" />
+              <zhpt-cron v-model:value="formConf.cron" />
             </a-form-item>
           </a-form-item>
           <a-form-item label="触发结束时间">
-            <jnpf-select v-model:value="formConf.endTimeType" :options="endTimeTypeOptions" />
+            <zhpt-select v-model:value="formConf.endTimeType" :options="endTimeTypeOptions" />
             <a-input-number
               v-model:value="formConf.endLimit"
               placeholder="次数"
@@ -46,7 +46,7 @@
               class="mt-10px"
               @change="oneEndLimitChange"
               v-if="formConf.endTimeType === 1" />
-            <jnpf-date-picker
+            <zhpt-date-picker
               v-model:value="formConf.endTime"
               format="YYYY-MM-DD HH:mm:ss"
               placeholder="选择结束时间"
@@ -57,9 +57,9 @@
         <template v-if="integrateType == 3">
           <a-form-item label="webhook URL">
             <p class="common-tip mb-10px">系统生成的URL，用来接收请求字段！</p>
-            <a-input :value="getSysConfig.jnpfDomain + formConf.webhookUrl" readonly>
+            <a-input :value="getSysConfig.zhptDomain + formConf.webhookUrl" readonly>
               <template #addonAfter>
-                <span class="cursor-pointer" @click="handleCopy(getSysConfig.jnpfDomain + formConf.webhookUrl)">复制链接</span>
+                <span class="cursor-pointer" @click="handleCopy(getSysConfig.zhptDomain + formConf.webhookUrl)">复制链接</span>
               </template>
             </a-input>
           </a-form-item>
@@ -96,15 +96,15 @@
       <div v-show="activeKey === '2'">
         <a-form :colon="false" :model="formConf" layout="vertical" class="config-form">
           <a-form-item label="通知人">
-            <jnpf-select v-model:value="formConf.msgUserType" :options="msgUserOptions" multiple />
+            <zhpt-select v-model:value="formConf.msgUserType" :options="msgUserOptions" multiple />
           </a-form-item>
           <a-form-item v-if="formConf.msgUserType.includes(3)">
             <div class="ant-form-item-label"><label class="ant-form-item-no-colon">选择用户</label></div>
-            <jnpf-users-select v-model:value="formConf.msgUserIds" multiple />
+            <zhpt-users-select v-model:value="formConf.msgUserIds" multiple />
           </a-form-item>
           <a-form-item>
             <template #label>执行失败<BasicHelp text="执行失败时发送通知！" /></template>
-            <jnpf-select v-model:value="formConf.failMsgConfig.on" :options="noticeOptions" />
+            <zhpt-select v-model:value="formConf.failMsgConfig.on" :options="noticeOptions" />
           </a-form-item>
           <a-form-item v-if="formConf.failMsgConfig.on === 1">
             <div class="ant-form-item-label"><label class="ant-form-item-no-colon">发送配置</label></div>
@@ -116,7 +116,7 @@
           </a-form-item>
           <a-form-item>
             <template #label>开始执行<BasicHelp text="开始执行时发送通知！" /></template>
-            <jnpf-select v-model:value="formConf.startMsgConfig.on" :options="noticeOptions" />
+            <zhpt-select v-model:value="formConf.startMsgConfig.on" :options="noticeOptions" />
           </a-form-item>
           <a-form-item v-if="formConf.startMsgConfig.on === 1">
             <div class="ant-form-item-label"><label class="ant-form-item-no-colon">发送配置</label></div>

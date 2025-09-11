@@ -2,7 +2,7 @@
   <BasicPopup v-bind="$attrs" @register="registerPopup" :title="getTitle" showOkBtn @ok="handleSubmit">
     <BasicForm @register="registerForm" class="!px-30px">
       <template #parentId>
-        <jnpfOrganizeSelect
+        <zhptOrganizeSelect
           v-model:value="organizeIdTree"
           placeholder="请选择"
           auth

@@ -32,7 +32,7 @@
                   </div>
                 </div>
               </div>
-              <jnpf-empty v-if="!treeData.length" />
+              <zhpt-empty v-if="!treeData.length" />
             </ScrollContainer>
           </template>
           <BasicTree
@@ -73,7 +73,7 @@
                 </template>
               </div>
             </template>
-            <jnpf-empty v-if="!selectedData.length" />
+            <zhpt-empty v-if="!selectedData.length" />
           </ScrollContainer>
         </div>
       </div>
@@ -101,7 +101,7 @@
     { id: 'group', type: 'group', fullName: '分组', icon: 'icon-ym icon-ym-generator-group1', children: [] },
     { id: 'role', type: 'role', fullName: '角色', icon: 'icon-ym icon-ym-generator-role', children: [] },
   ];
-  defineOptions({ name: 'JnpfUsersSelect', inheritAttrs: false });
+  defineOptions({ name: 'ZhptUsersSelect', inheritAttrs: false });
   const props = defineProps({
     modalTitle: { type: String, default: '选择用户' },
     getDataApi: { type: Function },

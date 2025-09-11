@@ -5,9 +5,9 @@
       <a-switch v-model:checked="activeData.option.seriesLabelShow" />
     </a-form-item>
     <template v-if="activeData.option.seriesLabelShow">
-      <template v-if="activeData.jnpfKey == 'pieChart' && showType == 'pc'">
+      <template v-if="activeData.zhptKey == 'pieChart' && showType == 'pc'">
         <a-form-item label="显示位置">
-          <jnpf-radio
+          <zhpt-radio
             v-model:value="activeData.option.seriesLabelPosition"
             :options="labelPositionList"
             optionType="button"
@@ -15,7 +15,7 @@
             class="right-radio" />
         </a-form-item>
         <a-form-item label="显示内容">
-          <jnpf-checkbox
+          <zhpt-checkbox
             v-model:value="activeData.option.seriesLabelShowInfo"
             :options="labelShowList"
             optionType="button"
@@ -32,10 +32,10 @@
         </a-form-item>
       </template>
       <a-form-item label="字体颜色">
-        <jnpf-color-picker v-model:value="activeData.option.seriesLabelColor" size="small" />
+        <zhpt-color-picker v-model:value="activeData.option.seriesLabelColor" size="small" />
       </a-form-item>
       <a-form-item label="背景色" v-if="showType == 'pc'">
-        <jnpf-color-picker v-model:value="activeData.option.seriesLabelBgColor" size="small" />
+        <zhpt-color-picker v-model:value="activeData.option.seriesLabelBgColor" size="small" />
       </a-form-item>
     </template>
   </a-collapse-panel>

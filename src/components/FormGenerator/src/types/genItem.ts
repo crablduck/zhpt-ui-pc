@@ -1,6 +1,6 @@
 import type { RegItem, MaskConfig, SelectProps, TreeProps, DateFormatType, TimeFormatType, SizeUnitType, AlignType } from './basic';
 export interface ItemCfg {
-  jnpfKey: string;
+  zhptKey: string;
   label: string;
   tipLabel?: string;
   labelWidth: undefined | number;

@@ -2,10 +2,10 @@
   <a-collapse-panel>
     <template #header>标签设置</template>
     <a-form-item label="风格类型" v-if="showType === 'pc'">
-      <jnpf-radio v-model:value="activeData.type" :options="typeOptions" optionType="button" button-style="solid" class="right-radio" />
+      <zhpt-radio v-model:value="activeData.type" :options="typeOptions" optionType="button" button-style="solid" class="right-radio" />
     </a-form-item>
     <a-form-item label="选项卡位置" v-if="showType === 'pc'">
-      <jnpf-radio v-model:value="activeData.tabPosition" :options="positionOptions" optionType="button" button-style="solid" class="right-radio" />
+      <zhpt-radio v-model:value="activeData.tabPosition" :options="positionOptions" optionType="button" button-style="solid" class="right-radio" />
     </a-form-item>
     <a-divider>标签页配置</a-divider>
     <div class="options-list">
@@ -16,7 +16,7 @@
               <i class="icon-ym icon-ym-darg" />
             </div>
             <a-input class="flex-1" v-model:value="element.title" placeholder="标签名称" />
-            <JnpfIconPicker class="!w-130px" v-model:value="element.icon" v-show="showType === 'pc'" />
+            <ZhptIconPicker class="!w-130px" v-model:value="element.icon" v-show="showType === 'pc'" />
             <div class="close-btn select-line-icon" @click="delItem(index, element)">
               <i class="icon-ym icon-ym-btn-clearn" />
             </div>

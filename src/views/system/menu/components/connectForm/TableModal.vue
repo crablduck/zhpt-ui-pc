@@ -1,14 +1,14 @@
 <template>
   <div class="common-container">
     <a-select v-model:value="innerValue" v-bind="getSelectBindValue" :options="options" @change="onChange" @click="openSelectModal" />
-    <a-modal v-model:visible="visible" title="数据选择" :width="800" class="jnpf-list-modal" @ok="handleSubmit" @cancel="handleCancel">
+    <a-modal v-model:visible="visible" title="数据选择" :width="800" class="zhpt-list-modal" @ok="handleSubmit" @cancel="handleCancel">
       <template #closeIcon>
         <ModalClose :canFullscreen="false" @cancel="handleCancel" />
       </template>
-      <div class="jnpf-content-wrapper">
-        <div class="jnpf-content-wrapper-center">
-          <div class="jnpf-content-wrapper-content">
-            <BasicTable @register="registerTable" :searchInfo="searchInfo" class="jnpf-sub-table"></BasicTable>
+      <div class="zhpt-content-wrapper">
+        <div class="zhpt-content-wrapper-center">
+          <div class="zhpt-content-wrapper-content">
+            <BasicTable @register="registerTable" :searchInfo="searchInfo" class="zhpt-sub-table"></BasicTable>
           </div>
         </div>
       </div>

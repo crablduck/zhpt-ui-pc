@@ -13,10 +13,10 @@
       <a-image
         class="login-logo"
         :src="apiUrl + getSysConfig.workLogoIcon"
-        :fallback="jnpfImg"
+        :fallback="zhptImg"
         :preview="false"
         v-if="getSysConfig && getSysConfig.workLogoIcon" />
-      <img :src="jnpfImg" v-else />
+      <img :src="zhptImg" v-else />
     </template>
   </div>
 </template>
@@ -29,8 +29,8 @@
   import { PageEnum } from '/@/enums/pageEnum';
   import { useAppStore } from '/@/store/modules/app';
   import { useGlobSetting } from '/@/hooks/setting';
-  import logoImg from '/@/assets/images/jnpf1.png';
-  import jnpfImg from '/@/assets/images/jnpf.png';
+  import logoImg from '/@/assets/images/zhpt1.png';
+  import zhptImg from '/@/assets/images/zhpt.png';
 
   const props = defineProps({
     /**

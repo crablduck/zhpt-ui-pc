@@ -14,7 +14,7 @@
         <p>{{ dataForm.content }}</p>
       </a-form-item>
       <a-form-item label="附件">
-        <JnpfUploadFile v-model:value="dataForm.files" disabled detailed />
+        <ZhptUploadFile v-model:value="dataForm.files" disabled detailed />
       </a-form-item>
       <a-form-item label="开始时间">
         <p>{{ dayjs(dataForm.startDay).format('YYYY-MM-DD HH:mm:ss') }} </p>
@@ -55,7 +55,7 @@
   import { Modal } from 'ant-design-vue';
   import dayjs from 'dayjs';
   import { useMessage } from '/@/hooks/web/useMessage';
-  import { JnpfUploadFile } from '../../../Jnpf/Upload/index';
+  import { ZhptUploadFile } from '../../../Zhpt/Upload/index';
 
   interface State {
     dataForm: any;

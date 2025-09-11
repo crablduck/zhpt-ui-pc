@@ -45,12 +45,12 @@ export const formConf = {
 export const inputComponents: GenItem[] = [
   {
     __config__: {
-      jnpfKey: 'input',
+      zhptKey: 'input',
       label: '单行输入',
       tipLabel: '',
       labelWidth: undefined,
       showLabel: true,
-      tag: 'JnpfInput',
+      tag: 'ZhptInput',
       tagIcon: 'icon-ym icon-ym-generator-input',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -99,12 +99,12 @@ export const inputComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'textarea',
+      zhptKey: 'textarea',
       label: '多行输入',
       tipLabel: '',
       labelWidth: undefined,
       showLabel: true,
-      tag: 'JnpfTextarea',
+      tag: 'ZhptTextarea',
       tagIcon: 'icon-ym icon-ym-generator-textarea',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -137,12 +137,12 @@ export const inputComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'inputNumber',
+      zhptKey: 'inputNumber',
       label: '数字输入',
       tipLabel: '',
       showLabel: true,
       labelWidth: undefined,
-      tag: 'JnpfInputNumber',
+      tag: 'ZhptInputNumber',
       tagIcon: 'icon-ym icon-ym-generator-number',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -177,12 +177,12 @@ export const inputComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'switch',
+      zhptKey: 'switch',
       label: '开关',
       tipLabel: '',
       labelWidth: undefined,
       showLabel: true,
-      tag: 'JnpfSwitch',
+      tag: 'ZhptSwitch',
       tagIcon: 'icon-ym icon-ym-generator-switch',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -209,12 +209,12 @@ export const inputComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'radio',
+      zhptKey: 'radio',
       label: '单选框组',
       tipLabel: '',
       labelWidth: undefined,
       showLabel: true,
-      tag: 'JnpfRadio',
+      tag: 'ZhptRadio',
       tagIcon: 'icon-ym icon-ym-generator-radio',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -261,12 +261,12 @@ export const inputComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'checkbox',
+      zhptKey: 'checkbox',
       label: '多选框组',
       tipLabel: '',
       labelWidth: undefined,
       showLabel: true,
-      tag: 'JnpfCheckbox',
+      tag: 'ZhptCheckbox',
       tagIcon: 'icon-ym icon-ym-generator-checkbox',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -310,12 +310,12 @@ export const inputComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'select',
+      zhptKey: 'select',
       label: '下拉选择',
       tipLabel: '',
       labelWidth: undefined,
       showLabel: true,
-      tag: 'JnpfSelect',
+      tag: 'ZhptSelect',
       tagIcon: 'icon-ym icon-ym-generator-select',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -362,12 +362,12 @@ export const inputComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'cascader',
+      zhptKey: 'cascader',
       label: '级联选择',
       tipLabel: '',
       labelWidth: undefined,
       showLabel: true,
-      tag: 'JnpfCascader',
+      tag: 'ZhptCascader',
       tagIcon: 'icon-ym icon-ym-generator-cascader',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -418,12 +418,12 @@ export const inputComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'datePicker',
+      zhptKey: 'datePicker',
       label: '日期选择',
       tipLabel: '',
       labelWidth: undefined,
       showLabel: true,
-      tag: 'JnpfDatePicker',
+      tag: 'ZhptDatePicker',
       tagIcon: 'icon-ym icon-ym-generator-date',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -464,12 +464,12 @@ export const inputComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'timePicker',
+      zhptKey: 'timePicker',
       label: '时间选择',
       tipLabel: '',
       labelWidth: undefined,
       showLabel: true,
-      tag: 'JnpfTimePicker',
+      tag: 'ZhptTimePicker',
       tagIcon: 'icon-ym icon-ym-generator-time',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -510,12 +510,12 @@ export const inputComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'uploadFile',
+      zhptKey: 'uploadFile',
       label: '文件上传',
       tipLabel: '',
       labelWidth: undefined,
       showLabel: true,
-      tag: 'JnpfUploadFile',
+      tag: 'ZhptUploadFile',
       tagIcon: 'icon-ym icon-ym-generator-upload',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -547,12 +547,12 @@ export const inputComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'uploadImg',
+      zhptKey: 'uploadImg',
       label: '图片上传',
       tipLabel: '',
       labelWidth: undefined,
       showLabel: true,
-      tag: 'JnpfUploadImg',
+      tag: 'ZhptUploadImg',
       tagIcon: 'icon-ym icon-ym-generator-upload',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -582,12 +582,12 @@ export const inputComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'colorPicker',
+      zhptKey: 'colorPicker',
       label: '颜色选择',
       tipLabel: '',
       labelWidth: undefined,
       showLabel: true,
-      tag: 'JnpfColorPicker',
+      tag: 'ZhptColorPicker',
       tagIcon: 'icon-ym icon-ym-generator-color',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -609,12 +609,12 @@ export const inputComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'rate',
+      zhptKey: 'rate',
       label: '评分',
       tipLabel: '',
       labelWidth: undefined,
       showLabel: true,
-      tag: 'JnpfRate',
+      tag: 'ZhptRate',
       tagIcon: 'icon-ym icon-ym-generator-rate',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -639,12 +639,12 @@ export const inputComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'slider',
+      zhptKey: 'slider',
       label: '滑块',
       tipLabel: '',
       labelWidth: undefined,
       showLabel: true,
-      tag: 'JnpfSlider',
+      tag: 'ZhptSlider',
       tagIcon: 'icon-ym icon-ym-generator-slider',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -671,12 +671,12 @@ export const inputComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'editor',
+      zhptKey: 'editor',
       label: '富文本',
       tipLabel: '',
       labelWidth: undefined,
       showLabel: true,
-      tag: 'JnpfEditor',
+      tag: 'ZhptEditor',
       tagIcon: 'icon-ym icon-ym-generator-rich-text',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -698,11 +698,11 @@ export const inputComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'link',
+      zhptKey: 'link',
       label: '链接',
       labelWidth: undefined,
       showLabel: false,
-      tag: 'JnpfLink',
+      tag: 'ZhptLink',
       tagIcon: 'icon-ym icon-ym-generator-link',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -726,11 +726,11 @@ export const inputComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'button',
+      zhptKey: 'button',
       label: '按钮',
       labelWidth: undefined,
       showLabel: false,
-      tag: 'JnpfButton',
+      tag: 'ZhptButton',
       tagIcon: 'icon-ym icon-ym-generator-button',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -755,11 +755,11 @@ export const inputComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'text',
+      zhptKey: 'text',
       label: '文本',
       labelWidth: undefined,
       showLabel: false,
-      tag: 'JnpfText',
+      tag: 'ZhptText',
       tagIcon: 'icon-ym icon-ym-generator-textarea',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -785,11 +785,11 @@ export const inputComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'alert',
+      zhptKey: 'alert',
       label: '提示',
       labelWidth: undefined,
       showLabel: false,
-      tag: 'JnpfAlert',
+      tag: 'ZhptAlert',
       tagIcon: 'icon-ym icon-ym-generator-alert',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -814,12 +814,12 @@ export const inputComponents: GenItem[] = [
 export const selectComponents: GenItem[] = [
   {
     __config__: {
-      jnpfKey: 'organizeSelect',
+      zhptKey: 'organizeSelect',
       label: '组织选择',
       tipLabel: '',
       labelWidth: undefined,
       showLabel: true,
-      tag: 'JnpfOrganizeSelect',
+      tag: 'ZhptOrganizeSelect',
       tagIcon: 'icon-ym icon-ym-generator-company',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -850,12 +850,12 @@ export const selectComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'depSelect',
+      zhptKey: 'depSelect',
       label: '部门选择',
       tipLabel: '',
       labelWidth: undefined,
       showLabel: true,
-      tag: 'JnpfDepSelect',
+      tag: 'ZhptDepSelect',
       tagIcon: 'icon-ym icon-ym-tree-department1',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -886,12 +886,12 @@ export const selectComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'posSelect',
+      zhptKey: 'posSelect',
       label: '岗位选择',
       tipLabel: '',
       labelWidth: undefined,
       showLabel: true,
-      tag: 'JnpfPosSelect',
+      tag: 'ZhptPosSelect',
       tagIcon: 'icon-ym icon-ym-generator-jobs',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -922,12 +922,12 @@ export const selectComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'userSelect',
+      zhptKey: 'userSelect',
       label: '用户选择',
       tipLabel: '',
       labelWidth: undefined,
       showLabel: true,
-      tag: 'JnpfUserSelect',
+      tag: 'ZhptUserSelect',
       tagIcon: 'icon-ym icon-ym-generator-user',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -959,12 +959,12 @@ export const selectComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'roleSelect',
+      zhptKey: 'roleSelect',
       label: '角色选择',
       tipLabel: '',
       labelWidth: undefined,
       showLabel: true,
-      tag: 'JnpfRoleSelect',
+      tag: 'ZhptRoleSelect',
       tagIcon: 'icon-ym icon-ym-generator-role',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -994,12 +994,12 @@ export const selectComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'groupSelect',
+      zhptKey: 'groupSelect',
       label: '分组选择',
       tipLabel: '',
       labelWidth: undefined,
       showLabel: true,
-      tag: 'JnpfGroupSelect',
+      tag: 'ZhptGroupSelect',
       tagIcon: 'icon-ym icon-ym-generator-group1',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -1030,12 +1030,12 @@ export const selectComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'usersSelect',
+      zhptKey: 'usersSelect',
       label: '用户组件',
       tipLabel: '',
       labelWidth: undefined,
       showLabel: true,
-      tag: 'JnpfUsersSelect',
+      tag: 'ZhptUsersSelect',
       tagIcon: 'icon-ym icon-ym-generator-founder',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -1064,7 +1064,7 @@ export const selectComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'table',
+      zhptKey: 'table',
       label: '设计子表',
       tipLabel: '',
       labelWidth: undefined,
@@ -1073,7 +1073,7 @@ export const selectComponents: GenItem[] = [
       tableAlign: 'left',
       tableFixed: 'none',
       className: [],
-      tag: 'JnpfInputTable',
+      tag: 'ZhptInputTable',
       defaultValue: [],
       layout: 'rowFormItem',
       span: 24,
@@ -1100,12 +1100,12 @@ export const selectComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'treeSelect',
+      zhptKey: 'treeSelect',
       label: '下拉树形',
       tipLabel: '',
       labelWidth: undefined,
       showLabel: true,
-      tag: 'JnpfTreeSelect',
+      tag: 'ZhptTreeSelect',
       tagIcon: 'icon-ym icon-ym-generator-tree',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -1155,13 +1155,13 @@ export const selectComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'popupTableSelect',
+      zhptKey: 'popupTableSelect',
       label: '下拉表格',
       tipLabel: '',
       labelWidth: undefined,
       showLabel: true,
       required: false,
-      tag: 'JnpfPopupTableSelect',
+      tag: 'ZhptPopupTableSelect',
       tagIcon: 'icon-ym icon-ym-generator-popupTableSelect',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -1199,13 +1199,13 @@ export const selectComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'autoComplete',
+      zhptKey: 'autoComplete',
       label: '下拉补全',
       tipLabel: '',
       labelWidth: undefined,
       showLabel: true,
       required: false,
-      tag: 'JnpfAutoComplete',
+      tag: 'ZhptAutoComplete',
       tagIcon: 'icon-ym icon-ym-generator-autoComplete',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -1236,12 +1236,12 @@ export const selectComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'areaSelect',
+      zhptKey: 'areaSelect',
       label: '省市区域',
       tipLabel: '',
       labelWidth: undefined,
       showLabel: true,
-      tag: 'JnpfAreaSelect',
+      tag: 'ZhptAreaSelect',
       tagIcon: 'icon-ym icon-ym-generator-Provinces',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -1270,12 +1270,12 @@ export const selectComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'relationForm',
+      zhptKey: 'relationForm',
       label: '关联表单',
       tipLabel: '',
       labelWidth: undefined,
       showLabel: true,
-      tag: 'JnpfRelationForm',
+      tag: 'ZhptRelationForm',
       tagIcon: 'icon-ym icon-ym-generator-menu',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -1311,12 +1311,12 @@ export const selectComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'relationFormAttr',
+      zhptKey: 'relationFormAttr',
       label: '关联表单属性',
       tipLabel: '',
       labelWidth: undefined,
       showLabel: true,
-      tag: 'JnpfRelationFormAttr',
+      tag: 'ZhptRelationFormAttr',
       tagIcon: 'icon-ym icon-ym-generator-nature',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -1336,13 +1336,13 @@ export const selectComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'popupSelect',
+      zhptKey: 'popupSelect',
       label: '弹窗选择',
       tipLabel: '',
       labelWidth: undefined,
       showLabel: true,
       required: false,
-      tag: 'JnpfPopupSelect',
+      tag: 'ZhptPopupSelect',
       tagIcon: 'icon-ym icon-ym-generator-popup',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -1379,12 +1379,12 @@ export const selectComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'popupAttr',
+      zhptKey: 'popupAttr',
       label: '弹窗选择属性',
       tipLabel: '',
       labelWidth: undefined,
       showLabel: true,
-      tag: 'JnpfPopupAttr',
+      tag: 'ZhptPopupAttr',
       tagIcon: 'icon-ym icon-ym-generator-popup-attr',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -1404,12 +1404,12 @@ export const selectComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'sign',
+      zhptKey: 'sign',
       label: '手写签名',
       tipLabel: '',
       labelWidth: undefined,
       showLabel: true,
-      tag: 'JnpfSign',
+      tag: 'ZhptSign',
       tagIcon: 'icon-ym icon-ym-signature',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -1434,12 +1434,12 @@ export const selectComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'location',
+      zhptKey: 'location',
       label: '定位',
       tipLabel: '',
       labelWidth: undefined,
       showLabel: true,
-      tag: 'JnpfLocation',
+      tag: 'ZhptLocation',
       tagIcon: 'icon-ym icon-ym-generator-location',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -1468,11 +1468,11 @@ export const selectComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'iframe',
+      zhptKey: 'iframe',
       label: 'Iframe',
       labelWidth: undefined,
       showLabel: true,
-      tag: 'JnpfIframe',
+      tag: 'ZhptIframe',
       tagIcon: 'icon-ym icon-ym-generator-iframe',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -1497,11 +1497,11 @@ export const selectComponents: GenItem[] = [
 export const systemComponents: GenItem[] = [
   {
     __config__: {
-      jnpfKey: 'createUser',
+      zhptKey: 'createUser',
       label: '创建人员',
       labelWidth: undefined,
       showLabel: true,
-      tag: 'JnpfOpenData',
+      tag: 'ZhptOpenData',
       tagIcon: 'icon-ym icon-ym-generator-founder',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -1522,11 +1522,11 @@ export const systemComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'createTime',
+      zhptKey: 'createTime',
       label: '创建时间',
       labelWidth: undefined,
       showLabel: true,
-      tag: 'JnpfOpenData',
+      tag: 'ZhptOpenData',
       tagIcon: 'icon-ym icon-ym-generator-createtime',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -1547,11 +1547,11 @@ export const systemComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'modifyUser',
+      zhptKey: 'modifyUser',
       label: '修改人员',
       labelWidth: undefined,
       showLabel: true,
-      tag: 'JnpfInput',
+      tag: 'ZhptInput',
       tagIcon: 'icon-ym icon-ym-generator-modifier',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -1571,11 +1571,11 @@ export const systemComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'modifyTime',
+      zhptKey: 'modifyTime',
       label: '修改时间',
       labelWidth: undefined,
       showLabel: true,
-      tag: 'JnpfInput',
+      tag: 'ZhptInput',
       tagIcon: 'icon-ym icon-ym-generator-modifytime',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -1595,11 +1595,11 @@ export const systemComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'currOrganize',
+      zhptKey: 'currOrganize',
       label: '所属组织',
       labelWidth: undefined,
       showLabel: true,
-      tag: 'JnpfOpenData',
+      tag: 'ZhptOpenData',
       tagIcon: 'icon-ym icon-ym-generator-company',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -1621,11 +1621,11 @@ export const systemComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'currPosition',
+      zhptKey: 'currPosition',
       label: '所属岗位',
       labelWidth: undefined,
       showLabel: true,
-      tag: 'JnpfOpenData',
+      tag: 'ZhptOpenData',
       tagIcon: 'icon-ym icon-ym-generator-station',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -1646,12 +1646,12 @@ export const systemComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'billRule',
+      zhptKey: 'billRule',
       label: '单据组件',
       tipLabel: '',
       labelWidth: undefined,
       showLabel: true,
-      tag: 'JnpfInput',
+      tag: 'ZhptInput',
       tagIcon: 'icon-ym icon-ym-generator-documents',
       tableAlign: 'left',
       tableFixed: 'none',
@@ -1678,11 +1678,11 @@ export const systemComponents: GenItem[] = [
 export const layoutComponents: GenItem[] = [
   {
     __config__: {
-      jnpfKey: 'groupTitle',
+      zhptKey: 'groupTitle',
       label: '分组标题',
       labelWidth: undefined,
       showLabel: false,
-      tag: 'JnpfGroupTitle',
+      tag: 'ZhptGroupTitle',
       tagIcon: 'icon-ym icon-ym-generator-group',
       className: [],
       defaultValue: null,
@@ -1699,11 +1699,11 @@ export const layoutComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'divider',
+      zhptKey: 'divider',
       label: '分割线',
       labelWidth: undefined,
       showLabel: false,
-      tag: 'JnpfDivider',
+      tag: 'ZhptDivider',
       tagIcon: 'icon-ym icon-ym-generator-divider',
       className: [],
       defaultValue: null,
@@ -1719,7 +1719,7 @@ export const layoutComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'collapse',
+      zhptKey: 'collapse',
       label: '折叠面板',
       labelWidth: undefined,
       showLabel: false,
@@ -1736,7 +1736,7 @@ export const layoutComponents: GenItem[] = [
           title: '面板1',
           name: '1',
           __config__: {
-            jnpfKey: 'collapseItem',
+            zhptKey: 'collapseItem',
             children: [],
           },
         },
@@ -1744,7 +1744,7 @@ export const layoutComponents: GenItem[] = [
           title: '面板2',
           name: '2',
           __config__: {
-            jnpfKey: 'collapseItem',
+            zhptKey: 'collapseItem',
             children: [],
           },
         },
@@ -1760,7 +1760,7 @@ export const layoutComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'tab',
+      zhptKey: 'tab',
       label: '标签面板',
       labelWidth: undefined,
       showLabel: false,
@@ -1777,7 +1777,7 @@ export const layoutComponents: GenItem[] = [
           title: 'Tab 1',
           name: '1',
           __config__: {
-            jnpfKey: 'tabItem',
+            zhptKey: 'tabItem',
             children: [],
           },
         },
@@ -1785,7 +1785,7 @@ export const layoutComponents: GenItem[] = [
           title: 'Tab 2',
           name: '2',
           __config__: {
-            jnpfKey: 'tabItem',
+            zhptKey: 'tabItem',
             children: [],
           },
         },
@@ -1800,7 +1800,7 @@ export const layoutComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'row',
+      zhptKey: 'row',
       label: '栅格容器',
       labelWidth: undefined,
       showLabel: false,
@@ -1819,7 +1819,7 @@ export const layoutComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'card',
+      zhptKey: 'card',
       label: '卡片容器',
       tipLabel: '',
       labelWidth: undefined,
@@ -1840,7 +1840,7 @@ export const layoutComponents: GenItem[] = [
   },
   {
     __config__: {
-      jnpfKey: 'tableGrid',
+      zhptKey: 'tableGrid',
       label: '表格容器',
       labelWidth: undefined,
       showLabel: false,
@@ -1859,11 +1859,11 @@ export const layoutComponents: GenItem[] = [
       children: [
         {
           __config__: {
-            jnpfKey: 'tableGridTr',
+            zhptKey: 'tableGridTr',
             children: [
               {
                 __config__: {
-                  jnpfKey: 'tableGridTd',
+                  zhptKey: 'tableGridTd',
                   merged: false,
                   colspan: 1,
                   rowspan: 1,

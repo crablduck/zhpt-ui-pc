@@ -6,12 +6,12 @@
     :footer="null"
     :closable="false"
     :keyboard="false"
-    class="jnpf-full-modal full-modal"
+    class="zhpt-full-modal full-modal"
     destroy-on-close>
     <template #title>
-      <div class="jnpf-full-modal-header">
+      <div class="zhpt-full-modal-header">
         <div class="header-title">
-          <img src="../../../assets/images/jnpf.png" class="header-logo" />
+          <img src="../../../assets/images/zhpt.png" class="header-logo" />
           <p class="header-txt" v-if="!activeStep"> · 在线开发</p>
           <a-tooltip :title="dataForm.fullName" v-else>
             <p class="header-txt"> · {{ dataForm.fullName }}</p>
@@ -44,7 +44,7 @@
               <span :title="record.tableName || record.table">{{ record.table }}</span>
             </template>
             <template v-if="column.key === 'tableField' && record.typeId !== '1'">
-              <jnpf-select
+              <zhpt-select
                 v-model:value="record.tableField"
                 placeholder="请选择"
                 :options="record.fields"
@@ -53,7 +53,7 @@
                 class="!w-144px" />
             </template>
             <template v-if="column.key === 'relationField' && record.typeId !== '1'">
-              <jnpf-select
+              <zhpt-select
                 v-model:value="record.relationField"
                 placeholder="请选择"
                 :options="mainTableFields"

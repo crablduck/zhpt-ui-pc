@@ -18,7 +18,7 @@ export function useTable(activeData) {
     if (activeData.option.styleType != 1) return activeData.option.rowData;
     const index = { fullName: '序号', filedName: 'index', width: 50, fixed: 'left', align: 'center' };
     let columnData = activeData.option.tableIndex ? [index, ...activeData.option.columnData] : activeData.option.columnData;
-    if (activeData.jnpfKey == 'notice') {
+    if (activeData.zhptKey == 'notice') {
       columnData = columnData.filter(o => (o.show && o.filedName !== 'classify') || o.filedName === 'index');
     }
     if (!columnData.length) return [];
@@ -106,7 +106,7 @@ export function useTable(activeData) {
   );
 
   function initData() {
-    if (activeData.jnpfKey === 'tableList') {
+    if (activeData.zhptKey === 'tableList') {
       if (activeData.dataType === 'dynamic') {
         list.value = [];
         const propsApi = activeData.propsApi;

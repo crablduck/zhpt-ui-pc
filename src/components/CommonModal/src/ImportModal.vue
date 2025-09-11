@@ -7,7 +7,7 @@
     :show-cancel-btn="false"
     :show-ok-btn="false"
     destroyOnClose
-    class="jnpf-import-modal">
+    class="zhpt-import-modal">
     <div class="header-steps">
       <a-steps v-model:current="activeStep" type="navigation" size="small">
         <a-step title="上传文件" disabled />
@@ -243,10 +243,10 @@
           loop(headerList);
           state.resultColumns = [noColumn, ...headerList, errorColumn];
           getMergeList(state.resultColumns);
-          state.resultColumnsChildList = state.resultColumns.filter(o => o.jnpfKey === 'table' && o.children && o.children.length);
+          state.resultColumnsChildList = state.resultColumns.filter(o => o.zhptKey === 'table' && o.children && o.children.length);
           const preHeaderList = cloneDeep(headerList);
           for (let i = 0; i < preHeaderList.length; i++) {
-            if (preHeaderList[i].children?.length && preHeaderList[i]?.jnpfKey == 'table') {
+            if (preHeaderList[i].children?.length && preHeaderList[i]?.zhptKey == 'table') {
               preHeaderList[i].children.push({
                 title: '操作',
                 dataIndex: 'delete',
@@ -257,7 +257,7 @@
           }
           state.columns = [noColumn, ...preHeaderList, actionColumn];
           getMergeList(state.columns);
-          state.columnsChildList = state.columns.filter(o => o.jnpfKey === 'table' && o.children && o.children.length);
+          state.columnsChildList = state.columns.filter(o => o.zhptKey === 'table' && o.children && o.children.length);
           state.btnLoading = false;
           state.activeStep += 1;
         })
@@ -294,7 +294,7 @@
   }
   function getMergeList(list) {
     list.forEach(item => {
-      if (item.children && item.children.length && item?.jnpfKey == 'table') {
+      if (item.children && item.children.length && item?.zhptKey == 'table') {
         item.children.forEach((child, index) => {
           child.isChild = true;
           if (index == 0) {

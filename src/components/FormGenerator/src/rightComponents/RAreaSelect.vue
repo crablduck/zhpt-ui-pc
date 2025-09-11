@@ -1,6 +1,6 @@
 <template>
   <a-form-item label="默认值">
-    <jnpf-area-select
+    <zhpt-area-select
       v-model:value="activeData.__config__.defaultValue"
       placeholder="选择默认值"
       :multiple="activeData.multiple"
@@ -9,7 +9,7 @@
       :key="activeData.__config__.renderKey" />
   </a-form-item>
   <a-form-item label="格式">
-    <jnpf-radio v-model:value="activeData.level" :options="levelOptions" class="level-radio" @change="onChange" />
+    <zhpt-radio v-model:value="activeData.level" :options="levelOptions" class="level-radio" @change="onChange" />
   </a-form-item>
   <a-form-item label="能否清空">
     <a-switch v-model:checked="activeData.clearable" />

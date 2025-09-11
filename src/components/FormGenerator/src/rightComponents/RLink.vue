@@ -14,7 +14,7 @@
     </a-input>
   </a-form-item>
   <a-form-item label="对齐方式">
-    <jnpf-radio v-model:value="activeData.textStyle['text-align']" :options="alignOptions" optionType="button" button-style="solid" class="right-radio" />
+    <zhpt-radio v-model:value="activeData.textStyle['text-align']" :options="alignOptions" optionType="button" button-style="solid" class="right-radio" />
   </a-form-item>
 </template>
 <script lang="ts" setup>

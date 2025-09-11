@@ -1,6 +1,6 @@
 <template>
   <BasicPopup v-bind="$attrs" @register="registerPopup" :title="getTitle" class="full-popup" :closeFunc="onClose">
-    <BasicTable :columns="columns" @register="registerTable" class="jnpf-sub-table jnpf-sub-table-full" v-show="!showFlow">
+    <BasicTable :columns="columns" @register="registerTable" class="zhpt-sub-table zhpt-sub-table-full" v-show="!showFlow">
       <template #bodyCell="{ column, record }">
         <template v-if="column.key === 'version'">
           <a-tag color="processing">V:{{ record.version }}</a-tag>

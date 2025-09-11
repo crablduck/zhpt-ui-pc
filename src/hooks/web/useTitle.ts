@@ -20,7 +20,7 @@ export function useTitle() {
   const customPageTitle = ref(appStore.getSysConfigInfo.title);
 
   const getTitle = computed(() =>
-    localeStore.getLocale === 'en' ? 'JNPF' : localeStore.getLocale === 'zh_TW' ? 'JNPF軟件開發平臺' : customPageTitle.value || title,
+    localeStore.getLocale === 'en' ? 'ZHPT' : localeStore.getLocale === 'zh_TW' ? 'ZHPT軟件開發平臺' : customPageTitle.value || title,
   );
 
   watch(

@@ -1,9 +1,9 @@
 <template>
-  <BasicModal v-bind="$attrs" @register="registerModal" defaultFullscreen :footer="null" :closable="false" :keyboard="false" class="jnpf-full-modal full-modal">
+  <BasicModal v-bind="$attrs" @register="registerModal" defaultFullscreen :footer="null" :closable="false" :keyboard="false" class="zhpt-full-modal full-modal">
     <template #title>
-      <div class="jnpf-full-modal-header">
+      <div class="zhpt-full-modal-header">
         <div class="header-title">
-          <img src="../../assets/images/jnpf.png" class="header-logo" />
+          <img src="../../assets/images/zhpt.png" class="header-logo" />
           <p class="header-txt"> · 代码预览</p>
         </div>
         <a-space class="options" :size="10">
@@ -11,12 +11,12 @@
         </a-space>
       </div>
     </template>
-    <div class="jnpf-content-wrapper">
-      <div class="jnpf-content-wrapper-left">
+    <div class="zhpt-content-wrapper">
+      <div class="zhpt-content-wrapper-left">
         <BasicLeftTree :showSearch="false" ref="leftTreeRef" :fieldNames="{ title: 'fileName' }" :treeData="treeData" @select="handleTreeSelect" />
       </div>
-      <div class="jnpf-content-wrapper-center">
-        <div class="jnpf-content-wrapper-content bg-white">
+      <div class="zhpt-content-wrapper-center">
+        <div class="zhpt-content-wrapper-content bg-white">
           <MonacoEditor v-model="currentContent" :options="editorOptions" :language="editorLanguage" :key="key" />
         </div>
       </div>

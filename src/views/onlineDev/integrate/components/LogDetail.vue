@@ -1,5 +1,5 @@
 <template>
-  <BasicModal v-bind="$attrs" @register="registerModal" title="日志详情" width="800px" :footer="null" class="jnpf-log-detail-modal">
+  <BasicModal v-bind="$attrs" @register="registerModal" title="日志详情" width="800px" :footer="null" class="zhpt-log-detail-modal">
     <div class="log-detail-board">
       <div class="left-board">
         <div class="item-box" :class="{ active: activeItem.id == item.id }" v-for="(item, index) in list" @click="handleClick(item, index)">
@@ -123,7 +123,7 @@
   }
 </script>
 <style lang="less">
-  .jnpf-log-detail-modal {
+  .zhpt-log-detail-modal {
     .log-detail-board {
       display: flex;
       height: 550px;

@@ -1,5 +1,5 @@
 <template>
-  <jnpf-group-title content="字段设置" :bordered="false" />
+  <zhpt-group-title content="字段设置" :bordered="false" />
   <a-table :data-source="drawingList" :columns="columns" size="small" :pagination="false" rowKey="id" class="search-table">
     <template #bodyCell="{ column, record, index }">
       <template v-if="column.key === 'filedName'">
@@ -8,8 +8,8 @@
       <template v-if="column.key === 'filedId'">
         <a-input v-model:value="record.filedId" placeholder="输入字段" allowClear />
       </template>
-      <template v-if="column.key === 'jnpfKey'">
-        <jnpf-select v-model:value="record.jnpfKey" :options="componentList" :fieldNames="{ options: 'children' }" showSearch allowClear />
+      <template v-if="column.key === 'zhptKey'">
+        <zhpt-select v-model:value="record.zhptKey" :options="componentList" :fieldNames="{ options: 'children' }" showSearch allowClear />
       </template>
       <template v-if="column.key === 'required' || column.key === 'multiple'">
         <a-checkbox v-model:checked="record[column.key]" />
@@ -38,7 +38,7 @@
     { title: '序号', width: 50, align: 'center', customRender: ({ index }) => index + 1 },
     { title: '名称', dataIndex: 'filedName', key: 'filedName' },
     { title: '字段', dataIndex: 'filedId', key: 'filedId' },
-    { title: '控件类型', dataIndex: 'jnpfKey', key: 'jnpfKey', width: 150 },
+    { title: '控件类型', dataIndex: 'zhptKey', key: 'zhptKey', width: 150 },
     { title: '必填', dataIndex: 'required', key: 'required', width: 50, align: 'center' },
     { title: '多选', dataIndex: 'multiple', key: 'multiple', width: 50, align: 'center' },
     { title: '操作', dataIndex: 'action', key: 'action', width: 50, align: 'center' },
@@ -58,12 +58,12 @@
   }
   function getComponentList() {
     const realInputComponents = inputComponents
-      .filter(o => !ignoreList.includes(o.__config__.jnpfKey))
-      .map(o => ({ id: o.__config__.jnpfKey, fullName: o.__config__.label }));
+      .filter(o => !ignoreList.includes(o.__config__.zhptKey))
+      .map(o => ({ id: o.__config__.zhptKey, fullName: o.__config__.label }));
     const realSelectComponents = selectComponents
-      .filter(o => !ignoreList.includes(o.__config__.jnpfKey))
-      .map(o => ({ id: o.__config__.jnpfKey, fullName: o.__config__.label }));
-    const realSystemComponents = systemComponents.map(o => ({ id: o.__config__.jnpfKey, fullName: o.__config__.label }));
+      .filter(o => !ignoreList.includes(o.__config__.zhptKey))
+      .map(o => ({ id: o.__config__.zhptKey, fullName: o.__config__.label }));
+    const realSystemComponents = systemComponents.map(o => ({ id: o.__config__.zhptKey, fullName: o.__config__.label }));
     componentList.value = [
       {
         id: '1',
@@ -115,7 +115,7 @@
     drawingList.value.splice(index, 1);
   }
   function handleAdd() {
-    let item = { filedName: '', filedId: '', jnpfKey: '', required: false, multiple: false };
+    let item = { filedName: '', filedId: '', zhptKey: '', required: false, multiple: false };
     drawingList.value.push(item);
   }
   onMounted(() => {

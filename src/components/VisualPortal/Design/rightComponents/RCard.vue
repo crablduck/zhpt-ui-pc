@@ -11,19 +11,19 @@
       <a-switch v-model:checked="activeData.card.titleFontWeight" />
     </a-form-item>
     <a-form-item label="字体颜色">
-      <jnpf-color-picker v-model:value="activeData.card.titleFontColor" size="small" />
+      <zhpt-color-picker v-model:value="activeData.card.titleFontColor" size="small" />
     </a-form-item>
     <a-form-item label="字体位置">
-      <jnpf-radio v-model:value="activeData.card.titleLeft" :options="alignList" optionType="button" button-style="solid" class="right-radio" />
+      <zhpt-radio v-model:value="activeData.card.titleLeft" :options="alignList" optionType="button" button-style="solid" class="right-radio" />
     </a-form-item>
     <a-form-item label="背景色">
-      <jnpf-color-picker v-model:value="activeData.card.titleBgColor" size="small" />
+      <zhpt-color-picker v-model:value="activeData.card.titleBgColor" size="small" />
     </a-form-item>
     <a-form-item label="图标">
-      <JnpfIconPicker v-model:value="activeData.card.cardIcon" />
+      <ZhptIconPicker v-model:value="activeData.card.cardIcon" />
     </a-form-item>
     <a-form-item label="图标颜色">
-      <jnpf-color-picker v-model:value="activeData.card.cardIconColor" size="small" />
+      <zhpt-color-picker v-model:value="activeData.card.cardIconColor" size="small" />
     </a-form-item>
     <a-form-item label="右上角名称">
       <a-input v-model:value="activeData.card.cardRightBtn" placeholder="请输入" />

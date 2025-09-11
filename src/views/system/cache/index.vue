@@ -1,7 +1,7 @@
 <template>
-  <div class="jnpf-content-wrapper">
-    <div class="jnpf-content-wrapper-center">
-      <div class="jnpf-content-wrapper-content">
+  <div class="zhpt-content-wrapper">
+    <div class="zhpt-content-wrapper-center">
+      <div class="zhpt-content-wrapper-content">
         <BasicTable @register="registerTable">
           <template #tableTitle>
             <a-button type="error" preIcon="icon-ym icon-ym-btn-clearn" @click="handleDelAllCache()">清空所有</a-button>
@@ -24,7 +24,7 @@
   import { BasicTable, useTable, TableAction, BasicColumn, ActionItem } from '/@/components/Table';
   import { useI18n } from '/@/hooks/web/useI18n';
   import { getCacheList, delCache, delAllCache } from '/@/api/system/cache';
-  import { toFileSize } from '/@/utils/jnpf';
+  import { toFileSize } from '/@/utils/zhpt';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { usePopup } from '/@/components/Popup';
   import Form from './Form.vue';

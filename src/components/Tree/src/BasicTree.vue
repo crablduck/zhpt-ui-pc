@@ -433,7 +433,7 @@
               <ScrollContainer style={scrollStyle} v-show={!unref(getNotFound)}>
                 <Tree {...unref(getBindValues)} showIcon={false} treeData={treeData.value} />
               </ScrollContainer>
-              <jnpf-empty v-show={unref(getNotFound)} />
+              <zhpt-empty v-show={unref(getNotFound)} />
             </Spin>
           </div>
         );

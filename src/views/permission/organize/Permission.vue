@@ -13,7 +13,7 @@
       </a-tabs>
     </template>
     <div class="no-data" v-else>
-      <jnpf-empty :description="description" />
+      <zhpt-empty :description="description" />
     </div>
   </BasicPopup>
 </template>

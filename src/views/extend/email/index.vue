@@ -1,6 +1,6 @@
 <template>
-  <div class="jnpf-content-wrapper bg-white">
-    <div class="jnpf-content-wrapper-center email-wrapper">
+  <div class="zhpt-content-wrapper bg-white">
+    <div class="zhpt-content-wrapper-center email-wrapper">
       <a-tabs v-model:activeKey="activeKey" tab-position="left" class="common-left-tabs">
         <template #leftExtra>
           <div class="tab-tem" @click="openFormPopup(true, { id: '' })"><i class="icon-ym icon-ym-btn-edit"></i>写邮件</div>
@@ -22,9 +22,9 @@
         </template>
       </a-tabs>
       <div class="container">
-        <div class="jnpf-common-search-box">
+        <div class="zhpt-common-search-box">
           <BasicForm class="search-form" @register="registerSearchForm" @submit="handleSubmit" @reset="handleReset"></BasicForm>
-          <div class="jnpf-common-search-box-right">
+          <div class="zhpt-common-search-box-right">
             <a-button type="primary" preIcon="icon-ym icon-ym-btn-download" @click="receiveEmail" :loading="state.btnLoading">收邮件</a-button>
           </div>
         </div>
@@ -307,9 +307,9 @@
         margin-right: 8px;
       }
     }
-    .jnpf-common-search-box {
+    .zhpt-common-search-box {
       margin-bottom: 10px;
-      .jnpf-common-search-box-right {
+      .zhpt-common-search-box-right {
         right: 0;
         top: 10px;
       }

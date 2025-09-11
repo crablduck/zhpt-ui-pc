@@ -4,7 +4,7 @@
       <a-form :colon="false" layout="vertical" :model="formConf" class="config-form">
         <a-form-item label="目标表单">
           <FormListModal :value="formConf.formId" :title="formConf.formName" :allowClear="false" @change="onFormIdChange" placeholder="请选择" />
-          <jnpf-select v-model:value="formConf.flowId" :options="flowOptions" placeholder="请选择流程" showSearch class="!mt-10px" v-if="formConf.enableFlow" />
+          <zhpt-select v-model:value="formConf.flowId" :options="flowOptions" placeholder="请选择流程" showSearch class="!mt-10px" v-if="formConf.enableFlow" />
         </a-form-item>
         <a-form-item label="字段设置" class="!flex-nowrap">
           <div class="condition-main">
@@ -15,7 +15,7 @@
             </a-row>
             <a-row :gutter="8" v-for="(item, index) in formConf.transferList" :key="index" class="mt-10px">
               <a-col :span="7">
-                <jnpf-select
+                <zhpt-select
                   v-model:value="item.targetField"
                   :options="getTargetOptions(index)"
                   placeholder="请选择"
@@ -26,10 +26,10 @@
               </a-col>
               <a-col :span="3" class="leading-32px">的值设为</a-col>
               <a-col :span="5">
-                <jnpf-select v-model:value="item.sourceType" :options="sourceTypeOptions" @change="item.sourceValue = ''" />
+                <zhpt-select v-model:value="item.sourceType" :options="sourceTypeOptions" @change="item.sourceValue = ''" />
               </a-col>
               <a-col :span="8">
-                <jnpf-select
+                <zhpt-select
                   v-model:value="item.sourceValue"
                   :options="formFieldsOptions"
                   placeholder="请选择"
@@ -51,13 +51,13 @@
           <div class="condition-main">
             <div class="mb-10px" v-if="formConf.ruleList?.length">
               <span class="mr-10px">分组匹配逻辑</span>
-              <jnpf-select v-model:value="formConf.ruleMatchLogic" placeholder="请选择" :options="logicOptions" class="!w-68px" />
+              <zhpt-select v-model:value="formConf.ruleMatchLogic" placeholder="请选择" :options="logicOptions" class="!w-68px" />
             </div>
             <div class="condition-list" v-for="(item, index) in formConf.ruleList" :key="index">
               <a-row :gutter="8">
                 <a-col :span="8" class="!flex align-middle flex-nowrap">
                   <span class="leading-32px mr-10px">条件逻辑</span>
-                  <jnpf-select v-model:value="item.logic" placeholder="请选择" :options="logicOptions" class="!flex-1" />
+                  <zhpt-select v-model:value="item.logic" placeholder="请选择" :options="logicOptions" class="!flex-1" />
                 </a-col>
                 <a-col :span="5">
                   <a-button preIcon="icon-ym icon-ym-btn-add" @click="addItem(index)" class="w-full">添加条件</a-button>
@@ -68,7 +68,7 @@
               </a-row>
               <a-row :gutter="8" v-for="(child, childIndex) in item.groups" :key="index + childIndex" class="mt-10px">
                 <a-col :span="8">
-                  <jnpf-select
+                  <zhpt-select
                     v-model:value="child.field"
                     :options="getRuleOptions"
                     placeholder="请选择目标表单字段"
@@ -78,10 +78,10 @@
                     @change="(val, data) => onFieldChange(child, val, data, index, childIndex)" />
                 </a-col>
                 <a-col :span="5">
-                  <jnpf-select class="w-full" v-model:value="child.symbol" placeholder="运算符号" :options="symbolOptions" disabled />
+                  <zhpt-select class="w-full" v-model:value="child.symbol" placeholder="运算符号" :options="symbolOptions" disabled />
                 </a-col>
                 <a-col :span="10">
-                  <jnpf-select
+                  <zhpt-select
                     v-model:value="child.fieldValue"
                     :options="usedFormItems"
                     placeholder="请选择触发表单字段"
@@ -98,7 +98,7 @@
           </div>
         </a-form-item>
         <a-form-item label="数据存在时" v-if="integrateType != 1">
-          <jnpf-radio v-model:value="formConf.addRule" :options="addRuleOptions" />
+          <zhpt-radio v-model:value="formConf.addRule" :options="addRuleOptions" />
         </a-form-item>
       </a-form>
     </ScrollContainer>
@@ -119,10 +119,10 @@
     { id: 0, fullName: '不新增数据' },
     { id: 1, fullName: '新增一条数据' },
   ];
-  const emptyChildItem = { field: '', symbol: '==', fieldValueType: 1, fieldValue: undefined, jnpfKey: '', fieldValueJnpfKey: '', cellKey: +new Date() };
+  const emptyChildItem = { field: '', symbol: '==', fieldValueType: 1, fieldValue: undefined, zhptKey: '', fieldValueZhptKey: '', cellKey: +new Date() };
   const emptyItem = { logic: 'and', groups: [emptyChildItem] };
 
-  const getRuleOptions = computed(() => props.formConf.formFieldList.filter(o => o.id.indexOf('-') < 0 && !notSupportList.includes(o.__config__.jnpfKey)));
+  const getRuleOptions = computed(() => props.formConf.formFieldList.filter(o => o.id.indexOf('-') < 0 && !notSupportList.includes(o.__config__.zhptKey)));
 
   function onFormIdChange(id, item) {
     props.formConf.ruleList = [cloneDeep(emptyItem)];
@@ -163,14 +163,14 @@
   }
   function onFieldChange(item, val, data, index, childIndex) {
     if (!val) {
-      item.jnpfKey = '';
+      item.zhptKey = '';
       if (item.fieldValueType == 2) {
         item.fieldValue = undefined;
-        item.fieldValueJnpfKey = '';
+        item.fieldValueZhptKey = '';
       }
       return;
     }
-    item.jnpfKey = data.__config__.jnpfKey;
+    item.zhptKey = data.__config__.zhptKey;
     const newItem = cloneDeep(emptyChildItem);
     for (let key of Object.keys(newItem)) {
       newItem[key] = item[key];
@@ -178,7 +178,7 @@
     item = { ...newItem, ...data };
     if (item.fieldValueType == 2) {
       item.fieldValue = undefined;
-      item.fieldValueJnpfKey = '';
+      item.fieldValueZhptKey = '';
     }
     props.formConf.ruleList[index].groups[childIndex] = item;
   }

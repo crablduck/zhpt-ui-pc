@@ -10,7 +10,7 @@
           </div>
         </template>
         <div class="portal-layout-nodata" v-else>
-          <jnpf-empty :image="emptyImage" />
+          <zhpt-empty :image="emptyImage" />
         </div>
       </template>
       <Setting @register="registerSettingDrawer" @refresh="refresh" />

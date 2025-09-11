@@ -6,7 +6,7 @@
     <div class="portal-card-body portal-card-iframe">
       <iframe v-if="value" :src="value" scrolling="yes" frameborder="0"></iframe>
       <div class="portal-common-noData" v-else>
-        <jnpf-empty />
+        <zhpt-empty />
       </div>
     </div>
   </a-card>

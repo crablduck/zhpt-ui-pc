@@ -40,7 +40,7 @@
           <a-row>
             <a-col :span="8">
               <a-form-item label="发货仓库" name="goodsWarehouse">
-                <jnpf-select v-model:value="dataForm.goodsWarehouse" placeholder="发货仓库" :options="storeOptions" />
+                <zhpt-select v-model:value="dataForm.goodsWarehouse" placeholder="发货仓库" :options="storeOptions" />
               </a-form-item>
             </a-col>
             <a-col :span="8">
@@ -50,7 +50,7 @@
             </a-col>
             <a-col :span="8">
               <a-form-item label="收款方式" name="gatheringType">
-                <jnpf-select v-model:value="dataForm.gatheringType" placeholder="选择收款方式" :options="options" />
+                <zhpt-select v-model:value="dataForm.gatheringType" placeholder="选择收款方式" :options="options" />
               </a-form-item>
             </a-col>
           </a-row>
@@ -105,7 +105,7 @@
         <a-col :span="6">
           <a-form :labelCol="{ style: { width: '120px' } }">
             <a-form-item label="订货类型">
-              <jnpf-select v-model:value="orderType" placeholder="选择订货类型" :options="orderTypeOptions" />
+              <zhpt-select v-model:value="orderType" placeholder="选择订货类型" :options="orderTypeOptions" />
             </a-form-item>
           </a-form>
         </a-col>
@@ -149,7 +149,7 @@
   import { useMessage } from '/@/hooks/web/useMessage';
   import { BasicTable, useTable, BasicColumn } from '/@/components/Table';
   import { getInfo, createOrder, updateOrder, getGoodsSelector, getCustomer } from '/@/api/extend/saleOrder';
-  import { toDecimal } from '/@/utils/jnpf';
+  import { toDecimal } from '/@/utils/zhpt';
   import productModal from './components/productModal.vue';
   import { useI18n } from '/@/hooks/web/useI18n';
 

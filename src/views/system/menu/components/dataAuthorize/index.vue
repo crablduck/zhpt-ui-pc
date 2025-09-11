@@ -1,6 +1,6 @@
 <template>
   <BasicDrawer v-bind="$attrs" @register="registerDrawer" :title="title" :width="700" class="full-drawer">
-    <a-tabs v-model:activeKey="activeKey" @change="onTabsChange" type="card" class="jnpf-content-table-tabs" destroyInactiveTabPane>
+    <a-tabs v-model:activeKey="activeKey" @change="onTabsChange" type="card" class="zhpt-content-table-tabs" destroyInactiveTabPane>
       <a-tab-pane :key="1" tab="方案管理">
         <BasicTable @register="registerSchemeTable">
           <template #tableTitle>
@@ -163,7 +163,7 @@
   function handleAdd() {
     let data = {
       moduleId: searchInfo.moduleId,
-      enCode: 'jnpf_alldata',
+      enCode: 'zhpt_alldata',
       fullName: '全部数据',
       allData: 1,
     };
@@ -182,7 +182,7 @@
     return [
       {
         label: t('common.editText'),
-        disabled: record.enCode === 'jnpf_alldata' && state.activeKey == 1,
+        disabled: record.enCode === 'zhpt_alldata' && state.activeKey == 1,
         onClick: addOrUpdateHandle.bind(null, record.id),
       },
       {

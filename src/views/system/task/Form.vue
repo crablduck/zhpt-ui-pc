@@ -4,7 +4,7 @@
       <a-col span="14" offset="5">
         <BasicForm @register="registerForm">
           <template #taskCron="{ model, field }">
-            <JnpfCron v-model:value="model[field]" @change="onCronChange" />
+            <ZhptCron v-model:value="model[field]" @change="onCronChange" />
           </template>
           <template #taskType="{ model, field }">
             <a-radio-group v-model:value="model[field]" @change="onExecuteTypeChange">

@@ -27,7 +27,7 @@
   import { useI18n } from '/@/hooks/web/useI18n';
   import { getToken } from '/@/utils/auth';
   import { urlToBase64 } from '/@/utils/file/base64Conver';
-  import { checkImgType, getBase64WithFile } from '/@/components/Jnpf/Upload/src/helper';
+  import { checkImgType, getBase64WithFile } from '/@/components/Zhpt/Upload/src/helper';
 
   export default defineComponent({
     name: 'TinymceImageUpload',

@@ -2,7 +2,7 @@
   <BasicModal v-bind="$attrs" @register="registerModal" title="异常处理" @ok="handleSubmit" :minHeight="52" destroyOnClose :closeFunc="onClose">
     <a-form :colon="false" :labelCol="{ style: { width: '100px' } }" :model="dataForm" ref="formElRef">
       <a-form-item :label="item.nodeName" :name="['nodeList', i, 'value']" v-for="(item, i) in dataForm.nodeList" :key="i" :rules="item.rules">
-        <jnpf-user-select v-model:value="item.value" multiple placeholder="请选择" :key="item.key" />
+        <zhpt-user-select v-model:value="item.value" multiple placeholder="请选择" :key="item.key" />
       </a-form-item>
     </a-form>
   </BasicModal>

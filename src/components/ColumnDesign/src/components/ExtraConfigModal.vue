@@ -1,10 +1,10 @@
 <template>
   <BasicModal v-bind="$attrs" @register="registerModal" title="组件属性配置" @ok="handleSubmit" destroyOnClose class="extra-config-modal">
-    <div class="extra-config-modal-body" :style="{ 'min-height': activeData.jnpfKey === 'select' ? '300px' : '150px' }">
+    <div class="extra-config-modal-body" :style="{ 'min-height': activeData.zhptKey === 'select' ? '300px' : '150px' }">
       <a-form :colon="false" labelAlign="left" :labelCol="{ style: { width: '90px' } }" class="right-board-form">
-        <template v-if="activeData.jnpfKey === 'select'">
+        <template v-if="activeData.zhptKey === 'select'">
           <a-form-item label="数据来源">
-            <jnpf-radio
+            <zhpt-radio
               v-model:value="activeData.__config__.dataType"
               :options="dataTypeOptions"
               optionType="button"
@@ -34,7 +34,7 @@
           </div>
           <div v-if="activeData.__config__.dataType === 'dictionary'">
             <a-form-item label="数据字典">
-              <jnpf-tree-select
+              <zhpt-tree-select
                 :options="dicOptions"
                 v-model:value="activeData.__config__.dictionaryType"
                 placeholder="请选择"
@@ -43,7 +43,7 @@
                 @change="onDictionaryTypeChange" />
             </a-form-item>
             <a-form-item label="存储字段">
-              <jnpf-select v-model:value="activeData.props.value" placeholder="请选择" :options="valueOptions" />
+              <zhpt-select v-model:value="activeData.props.value" placeholder="请选择" :options="valueOptions" />
             </a-form-item>
           </div>
           <div v-if="activeData.__config__.dataType === 'dynamic'">
@@ -72,15 +72,15 @@
             </a-form-item>
           </div>
         </template>
-        <a-form-item label="日期类型" v-if="activeData.jnpfKey === 'datePicker'">
-          <jnpf-select v-model:value="activeData.format" placeholder="请选择" :options="dateFormatOptions" />
+        <a-form-item label="日期类型" v-if="activeData.zhptKey === 'datePicker'">
+          <zhpt-select v-model:value="activeData.format" placeholder="请选择" :options="dateFormatOptions" />
         </a-form-item>
-        <a-form-item label="时间类型" v-if="activeData.jnpfKey === 'timePicker'">
-          <jnpf-select v-model:value="activeData.format" placeholder="请选择" :options="timeFormatOptions" />
+        <a-form-item label="时间类型" v-if="activeData.zhptKey === 'timePicker'">
+          <zhpt-select v-model:value="activeData.format" placeholder="请选择" :options="timeFormatOptions" />
         </a-form-item>
-        <a-form-item label="" v-if="['organizeSelect', 'depSelect', 'userSelect'].includes(activeData.jnpfKey)">
+        <a-form-item label="" v-if="['organizeSelect', 'depSelect', 'userSelect'].includes(activeData.zhptKey)">
           <a-checkbox v-model:checked="activeData.isIncludeSubordinate">
-            查询当前{{ activeData.jnpfKey === 'organizeSelect' ? '组织及子组织' : activeData.jnpfKey === 'depSelect' ? '部门及子部门' : '用户及下属' }}
+            查询当前{{ activeData.zhptKey === 'organizeSelect' ? '组织及子组织' : activeData.zhptKey === 'depSelect' ? '部门及子部门' : '用户及下属' }}
           </a-checkbox>
         </a-form-item>
       </a-form>
@@ -198,7 +198,7 @@
   }
   function init(data) {
     state.activeData = cloneDeep(data);
-    if (data.jnpfKey === 'select') {
+    if (data.zhptKey === 'select') {
       getDicOptions();
       initFieldData();
     }
@@ -268,7 +268,7 @@
           }
         }
 
-        .jnpf-tree__name {
+        .zhpt-tree__name {
           width: calc(100% - 60px);
         }
       }

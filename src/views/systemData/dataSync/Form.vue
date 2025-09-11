@@ -5,7 +5,7 @@
       <a-row :gutter="10" class="mb-10px">
         <a-col :span="3" class="rule-cell">字段类型</a-col>
         <a-col :span="7" class="rule-cell">
-          <jnpf-select
+          <zhpt-select
             class="w-full"
             v-model:value="item.beforeConversion"
             placeholder="请选择"

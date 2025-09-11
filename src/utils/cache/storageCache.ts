@@ -47,7 +47,7 @@ export const createStorage = ({
 
     private getKey(key: string) {
       let appId = '';
-      if (window.location.pathname?.startsWith('/JNPF_APP_')) {
+      if (window.location.pathname?.startsWith('/ZHPT_APP_')) {
         const list = window.location.pathname.split('/');
         appId = list[1];
       }

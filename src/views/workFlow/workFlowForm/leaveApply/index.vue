@@ -18,7 +18,7 @@
         </a-col>
         <a-col :span="12" v-if="judgeShow('applyDate')">
           <a-form-item label="申请日期" name="applyDate">
-            <jnpf-date-picker v-model:value="dataForm.applyDate" placeholder="申请日期" disabled />
+            <zhpt-date-picker v-model:value="dataForm.applyDate" placeholder="申请日期" disabled />
           </a-form-item>
         </a-col>
         <a-col :span="12" v-if="judgeShow('applyDept')">
@@ -40,12 +40,12 @@
         </a-col>
         <a-col :span="24" v-if="judgeShow('leaveReason')">
           <a-form-item label="请假原因" name="leaveReason">
-            <jnpf-textarea v-model:value="dataForm.leaveReason" placeholder="请假原因" :disabled="judgeWrite('leaveReason')" />
+            <zhpt-textarea v-model:value="dataForm.leaveReason" placeholder="请假原因" :disabled="judgeWrite('leaveReason')" />
           </a-form-item>
         </a-col>
         <a-col :span="12" v-if="judgeShow('leaveStartTime')">
           <a-form-item label="起始时间" name="leaveStartTime">
-            <jnpf-date-picker
+            <zhpt-date-picker
               v-model:value="dataForm.leaveStartTime"
               format="YYYY-MM-DD HH:mm:ss"
               placeholder="选择日期"
@@ -54,7 +54,7 @@
         </a-col>
         <a-col :span="12" v-if="judgeShow('leaveEndTime')">
           <a-form-item label="结束时间" name="leaveEndTime">
-            <jnpf-date-picker v-model:value="dataForm.leaveEndTime" format="YYYY-MM-DD HH:mm:ss" placeholder="选择日期" :disabled="judgeWrite('leaveEndTime')" />
+            <zhpt-date-picker v-model:value="dataForm.leaveEndTime" format="YYYY-MM-DD HH:mm:ss" placeholder="选择日期" :disabled="judgeWrite('leaveEndTime')" />
           </a-form-item>
         </a-col>
         <a-col :span="12" v-if="judgeShow('leaveDayCount')">
@@ -69,7 +69,7 @@
         </a-col>
         <a-col :span="24" v-if="judgeShow('fileJson')">
           <a-form-item label="相关附件" name="fileJson">
-            <jnpf-upload-file v-model:value="fileList" type="workFlow" :disabled="judgeWrite('fileJson')" />
+            <zhpt-upload-file v-model:value="fileList" type="workFlow" :disabled="judgeWrite('fileJson')" />
           </a-form-item>
         </a-col>
       </a-row>

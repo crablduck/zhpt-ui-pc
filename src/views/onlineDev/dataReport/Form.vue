@@ -6,7 +6,7 @@
     :footer="null"
     :closable="false"
     :keyboard="false"
-    class="jnpf-full-modal full-modal report-modal">
+    class="zhpt-full-modal full-modal report-modal">
     <iframe :src="state.url" width="100%" height="100%" frameborder="0" class="frame" />
   </BasicModal>
 </template>

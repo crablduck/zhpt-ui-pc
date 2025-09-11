@@ -161,8 +161,8 @@
         <h4>(.net版)生成待签名字符串及Authorization代码示例: ></h4>
         <pre class="language-java"><code class=" language-java"><span class="token keyword">using</span><span > System.Security.Cryptography;</span>
 <span class="token keyword">using</span><span> System.Text;</span>
-<span class="token keyword">using</span><span > JNPF.Common.Extension;</span>
-<span class="token keyword">namespace JNPF.Systems.System</span>
+<span class="token keyword">using</span><span > ZHPT.Common.Extension;</span>
+<span class="token keyword">namespace ZHPT.Systems.System</span>
 <span class="token punctuation">{</span>
     <span class="token keyword"> internal class Class1</span>
     <span class="token punctuation">{</span>

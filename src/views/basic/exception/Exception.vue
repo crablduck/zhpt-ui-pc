@@ -1,5 +1,5 @@
 <template>
-  <div class="jnpf-content-wrapper http404-container bg-white">
+  <div class="zhpt-content-wrapper http404-container bg-white">
     <div class="http404">
       <img src="../../../assets/images/404.png" alt="404" class="pic-404" />
       <div class="bullshit">

@@ -2,7 +2,7 @@
   <a-collapse-panel>
     <template #header>数据设置</template>
     <a-form-item label="数据类型">
-      <jnpf-radio v-model:value="activeData.dataType" :options="dataTypeOptions" optionType="button" buttonStyle="solid" @change="onDataTypeChange" />
+      <zhpt-radio v-model:value="activeData.dataType" :options="dataTypeOptions" optionType="button" buttonStyle="solid" @change="onDataTypeChange" />
     </a-form-item>
     <a-form-item label="数据设置" v-if="activeData.dataType === 'static'">
       <a-button @click="showData(activeData.option.defaultValue)">查看</a-button>
@@ -10,12 +10,12 @@
     <a-form-item label="数据接口" v-if="activeData.dataType === 'dynamic'">
       <interface-modal :value="activeData.propsApi" :title="activeData.propsName" popupTitle="数据接口" @change="onPropsApiChange" />
     </a-form-item>
-    <div v-if="activeData.option.styleType == 7 && activeData.jnpfKey == 'barChart'" class="my-20px">
+    <div v-if="activeData.option.styleType == 7 && activeData.zhptKey == 'barChart'" class="my-20px">
       <a-table :data-source="activeData.option.barType" :columns="columns" size="small" :pagination="false">
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'title'"> {{ record[column.key] }} </template>
           <template v-if="column.key === 'type'">
-            <jnpf-select v-model:value="record[column.key]" placeholder="请选择" :options="barTypeList" showSearch />
+            <zhpt-select v-model:value="record[column.key]" placeholder="请选择" :options="barTypeList" showSearch />
           </template>
         </template>
       </a-table>

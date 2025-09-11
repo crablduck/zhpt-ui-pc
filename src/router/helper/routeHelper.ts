@@ -174,7 +174,7 @@ export function transformObjToRoute<T = AppRouteModule>(routerList: BackMenu[]):
       }
       // 外链
       if (e.type == 7) {
-        const path = e.urlAddress.replace(/\${dataV}/g, globSetting.dataVUrl).replace(/\${jnpfToken}/g, getToken());
+        const path = e.urlAddress.replace(/\${dataV}/g, globSetting.dataVUrl).replace(/\${zhptToken}/g, getToken());
         if (e.linkTarget === '_self') {
           e.path = '/' + e.enCode;
           const route: AppRouteModule = {

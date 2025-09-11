@@ -136,7 +136,7 @@ const transform: AxiosTransform = {
    */
   requestInterceptors: (config, options) => {
     // 请求之前处理config
-    (config as Recordable).headers['jnpf-origin'] = 'pc';
+    (config as Recordable).headers['zhpt-origin'] = 'pc';
     (config as Recordable).headers['vue-version'] = '3';
     const token = getToken();
     if (token && (config as Recordable)?.requestOptions?.withToken !== false) {

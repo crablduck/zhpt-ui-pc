@@ -3,7 +3,7 @@
     <a-form :colon="false" :model="tenantInfo" ref="formElRef" :labelCol="{ style: { width: '100px' } }">
       <a-row>
         <a-col :span="24">
-          <jnpf-group-title content="租户信息" class="mb-20px" />
+          <zhpt-group-title content="租户信息" class="mb-20px" />
         </a-col>
         <a-col :span="12">
           <a-form-item label="租户名称">
@@ -26,7 +26,7 @@
           </a-form-item>
         </a-col>
         <a-col :span="24">
-          <jnpf-group-title content="单位信息" class="mb-20px" />
+          <zhpt-group-title content="单位信息" class="mb-20px" />
         </a-col>
         <a-col :span="12">
           <a-form-item label="单位简称">
@@ -54,7 +54,7 @@
           </a-form-item>
         </a-col>
         <a-col :span="24">
-          <jnpf-group-title content="联系人信息" class="mb-20px" />
+          <zhpt-group-title content="联系人信息" class="mb-20px" />
         </a-col>
         <a-col :span="12">
           <a-form-item label="联系人">

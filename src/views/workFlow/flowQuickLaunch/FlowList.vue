@@ -5,7 +5,7 @@
       <a-tab-pane :key="item.id" :tab="item.fullName" v-for="item in categoryList"></a-tab-pane>
     </a-tabs>
     <div class="flow-list">
-      <div class="jnpf-common-search-box">
+      <div class="zhpt-common-search-box">
         <BasicForm class="search-form" @register="registerForm" @submit="handleSubmit" @reset="handleReset"></BasicForm>
       </div>
       <div class="list">
@@ -22,7 +22,7 @@
               </a-col>
             </a-row>
           </div>
-          <jnpf-empty v-if="!list.length" />
+          <zhpt-empty v-if="!list.length" />
         </ScrollContainer>
       </div>
     </div>
@@ -34,7 +34,7 @@
       :width="600"
       @ok="selectUser"
       destroyOnClose
-      class="jnpf-flow-user-list-modal">
+      class="zhpt-flow-user-list-modal">
       <div class="flow-user-list">
         <ScrollContainer>
           <div

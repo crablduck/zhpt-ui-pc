@@ -1,6 +1,6 @@
 <template>
-  <div class="jnpf-content-wrapper jnpf-content-wrapper-form">
-    <div class="jnpf-content-wrapper-form-body px-10px">
+  <div class="zhpt-content-wrapper zhpt-content-wrapper-form">
+    <div class="zhpt-content-wrapper-form-body px-10px">
       <ScrollContainer>
         <div class="my-10px">
           <a-alert message="查询选择、客户选择、商品选择器" type="warning" :show-icon="false" />
@@ -8,7 +8,7 @@
         <a-form :colon="false" :labelCol="{ style: { width: '110px' } }">
           <a-form-item label="用户邮箱">
             <a-col v-for="(item, i) in emailList" :key="i" class="align-center" :class="{ 'mt-10px': i != 0 }">
-              <jnpf-select v-model:value="item.email" :options="options" showSearch placeholder="选择邮箱" />
+              <zhpt-select v-model:value="item.email" :options="options" showSearch placeholder="选择邮箱" />
               <a-input v-model:value="item.emailText" placeholder="" />
               <a-button type="danger" @click="handleDelete(i)" v-if="i != 0"><i class="icon-ym icon-ym-nav-close" /></a-button>
               <a-button type="primary" @click="handleAdd" style="" v-if="i == 0"><i class="icon-ym icon-ym-btn-add" /></a-button>
@@ -18,10 +18,10 @@
             <a-rate v-model:value="rate" :tooltips="desc" /><span class="ant-rate-text">{{ desc[rate ? rate - 1 : 0] }}</span>
           </a-form-item>
           <a-form-item label="产品评价">
-            <jnpf-color-picker v-model:value="color" />
+            <zhpt-color-picker v-model:value="color" />
           </a-form-item>
           <a-form-item label="产品评价">
-            <jnpf-slider v-model:value="range" />
+            <zhpt-slider v-model:value="range" />
           </a-form-item>
           <a-form-item label="选择商品">
             <a-input placeholder="选择商品">
@@ -30,7 +30,7 @@
               </template>
             </a-input>
           </a-form-item>
-          <JnpfGroupTitle content="订单详细" :bordered="false" />
+          <ZhptGroupTitle content="订单详细" :bordered="false" />
           <BasicTable @register="registerTable" :data-source="list" />
         </a-form>
       </ScrollContainer>

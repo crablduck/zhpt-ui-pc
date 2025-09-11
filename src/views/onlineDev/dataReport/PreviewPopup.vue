@@ -63,7 +63,7 @@
 </script>
 <style lang="less">
   .report-popup {
-    .jnpf-basic-popup-header {
+    .zhpt-basic-popup-header {
       display: none !important;
     }
   }

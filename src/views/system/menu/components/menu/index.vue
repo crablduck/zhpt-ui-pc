@@ -1,14 +1,14 @@
 <template>
   <BasicPopup v-bind="$attrs" @register="registerPopup" :title="title" class="full-popup">
-    <div class="jnpf-content-wrapper-search-box ml-10px mt-10px">
+    <div class="zhpt-content-wrapper-search-box ml-10px mt-10px">
       <BasicForm class="search-form" @register="registerSearchForm" @submit="handleSubmit" @reset="handleReset" />
     </div>
-    <a-tabs v-model:activeKey="listQuery.category" type="card" class="jnpf-content-table-tabs" destroyInactiveTabPane>
+    <a-tabs v-model:activeKey="listQuery.category" type="card" class="zhpt-content-table-tabs" destroyInactiveTabPane>
       <a-tab-pane key="Web" tab="Web菜单">
         <BasicTable @register="registerWebTable" :columns="menuTableColumns" :searchInfo="getSearchInfo">
           <template #tableTitle>
             <a-button type="primary" preIcon="icon-ym icon-ym-btn-add" @click="addOrUpdateHandle()">{{ t('common.addText') }}</a-button>
-            <jnpf-upload-btn
+            <zhpt-upload-btn
               :url="'/api/system/Menu/' + systemId + '/Actions/Import'"
               :data="{ category: listQuery.category, systemId }"
               @on-success="onUploadSuccess"
@@ -32,7 +32,7 @@
         <BasicTable @register="registerAppTable" :columns="menuTableColumns" :searchInfo="getSearchInfo">
           <template #tableTitle>
             <a-button type="primary" preIcon="icon-ym icon-ym-btn-add" @click="addOrUpdateHandle()">{{ t('common.addText') }}</a-button>
-            <jnpf-upload-btn
+            <zhpt-upload-btn
               :url="'/api/system/Menu/' + systemId + '/Actions/Import'"
               :data="{ category: listQuery.category, systemId }"
               @on-success="onUploadSuccess"

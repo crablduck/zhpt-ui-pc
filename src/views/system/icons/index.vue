@@ -1,11 +1,11 @@
 <template>
-  <div class="jnpf-content-wrapper icons-wrapper">
-    <div class="jnpf-content-wrapper-center">
-      <div class="jnpf-content-wrapper-search-box">
+  <div class="zhpt-content-wrapper icons-wrapper">
+    <div class="zhpt-content-wrapper-center">
+      <div class="zhpt-content-wrapper-search-box">
         <BasicForm class="search-form" @register="registerForm" @submit="handleSubmit" @reset="handleReset"></BasicForm>
       </div>
-      <div class="jnpf-content-wrapper-content bg-white">
-        <a-tabs v-model:activeKey="activeKey" type="card" class="jnpf-content-wrapper-tabs">
+      <div class="zhpt-content-wrapper-content bg-white">
+        <a-tabs v-model:activeKey="activeKey" type="card" class="zhpt-content-wrapper-tabs">
           <a-tab-pane key="1" tab="ymIcon图标">
             <ScrollContainer>
               <a-row>
@@ -35,8 +35,8 @@
   import { reactive, toRefs, watch, unref, onMounted } from 'vue';
   import { BasicForm, useForm } from '/@/components/Form';
   import { useMessage } from '/@/hooks/web/useMessage';
-  import { ymIconJson } from '/@/components/Jnpf/IconPicker/data/ymIcon';
-  import { ymCustomJson } from '/@/components/Jnpf/IconPicker/data/ymCustom';
+  import { ymIconJson } from '/@/components/Zhpt/IconPicker/data/ymIcon';
+  import { ymCustomJson } from '/@/components/Zhpt/IconPicker/data/ymCustom';
   import { cloneDeep } from 'lodash-es';
   import { useCopyToClipboard } from '/@/hooks/web/useCopyToClipboard';
   import { ScrollContainer } from '/@/components/Container';

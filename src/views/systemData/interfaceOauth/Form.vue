@@ -12,7 +12,7 @@
             </a-input-password>
           </template>
           <template #verifySignature="{ model, field }">
-            <jnpf-switch v-model:value="model[field]" :disabled="state.isDetail" />
+            <zhpt-switch v-model:value="model[field]" :disabled="state.isDetail" />
             <a class="float-right" @click="showVerifyTips">验证签名使用说明</a>
           </template>
           <template #table>

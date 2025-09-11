@@ -7,7 +7,7 @@
     <ScrollContainer class="config-content">
       <a-form :colon="false" layout="vertical" :model="formConf" class="config-form" v-show="activeKey === '1'">
         <a-form-item label="发起设置">
-          <jnpf-radio v-model:value="formConf.initiateType" :options="typeOptions" class="type-radio" @change="formConf.initiator = []" />
+          <zhpt-radio v-model:value="formConf.initiateType" :options="typeOptions" class="type-radio" @change="formConf.initiator = []" />
           <div :class="{ 'mb-10px': formConf.initiateType !== 3, 'mt-10px': true }">
             <div v-if="formConf.initiateType === 1" class="common-tip">发起者的主管将作为子流程发起人</div>
             <div v-if="formConf.initiateType === 2" class="common-tip">发起者的部门主管将作为子流程发起人</div>
@@ -37,18 +37,18 @@
                 <a-select-option :value="4">角色</a-select-option>
                 <a-select-option :value="5">分组</a-select-option>
               </a-select>
-              <jnpf-select v-model:value="formConf.formField" placeholder="请选择" :options="usedFormItems" showSearch style="width: calc(100% - 100px)" />
+              <zhpt-select v-model:value="formConf.formField" placeholder="请选择" :options="usedFormItems" showSearch style="width: calc(100% - 100px)" />
             </a-input-group>
           </a-form-item>
           <a-form-item label="审批节点" class="!mb-0" v-if="formConf.initiateType === 5">
-            <jnpf-select v-model:value="formConf.nodeId" placeholder="请选择" showSearch :options="nodeOptions" />
+            <zhpt-select v-model:value="formConf.nodeId" placeholder="请选择" showSearch :options="nodeOptions" />
           </a-form-item>
           <a-form-item class="!mb-0" v-if="formConf.initiateType === 9">
             <template #label>请求路径<BasicHelp text='请求自带参数：taskId、taskNodeId，返回结构：JSON对象{"handleId":"id1,id2"}' /></template>
             <a-input v-model:value="formConf.getUserUrl" placeholder="请输入http或https接口地址" addon-before="POST" />
           </a-form-item>
           <div v-if="formConf.initiateType === 6 || formConf.initiateType === 7">
-            <jnpf-users-select
+            <zhpt-users-select
               v-model:value="formConf.initiator"
               buttonType="button"
               :modalTitle="formConf.initiateType === 6 ? '添加发起人' : '添加候选人'"
@@ -74,8 +74,8 @@
         </a-form-item>
         <a-form-item>
           <template #label>异常处理<BasicHelp text="子流程发起节点人员异常时遵循该规则" /></template>
-          <jnpf-select v-model:value="formConf.errorRule" :options="errorRuleOptions" @change="formConf.errorRuleUser = []" />
-          <jnpf-user-select v-model:value="formConf.errorRuleUser" buttonType="button" multiple class="mt-10px" v-if="formConf.errorRule === 2" />
+          <zhpt-select v-model:value="formConf.errorRule" :options="errorRuleOptions" @change="formConf.errorRuleUser = []" />
+          <zhpt-user-select v-model:value="formConf.errorRuleUser" buttonType="button" multiple class="mt-10px" v-if="formConf.errorRule === 2" />
         </a-form-item>
         <a-form-item>
           <template #label>子流程发起后自动提交<BasicHelp text="流程发起的下一节点设置选择分支或候选审批人时无法自动发起审批" /></template>
@@ -90,7 +90,7 @@
         <a-form :colon="false" :model="formConf" layout="vertical" class="config-form">
           <a-form-item>
             <template #label>子流程发起<BasicHelp text="该子流程被发起的时候" /></template>
-            <jnpf-select v-model:value="formConf.launchMsgConfig.on" :options="noticeOptions" />
+            <zhpt-select v-model:value="formConf.launchMsgConfig.on" :options="noticeOptions" />
           </a-form-item>
           <a-form-item v-if="formConf.launchMsgConfig.on === 1">
             <div class="ant-form-item-label"><label class="ant-form-item-no-colon">发送配置</label></div>
@@ -110,7 +110,7 @@
                   </div>
                 </template>
                 <template v-if="column.key === 'field'">
-                  <jnpf-select
+                  <zhpt-select
                     v-model:value="item.relationField"
                     :options="funcOptions"
                     allowClear
@@ -140,7 +140,7 @@
           <a-row :gutter="10" v-for="(child, cIndex) in item.ruleList" :key="cIndex" class="mb-10px">
             <a-col :span="2" class="rule-cell">父流程</a-col>
             <a-col :span="7" class="rule-cell">
-              <jnpf-select
+              <zhpt-select
                 v-model:value="child.parentField"
                 :options="[...sysFieldList, ...item.formFieldList]"
                 :fieldNames="{ options: 'options1' }"
@@ -152,7 +152,7 @@
             <a-col :span="4" class="rule-cell mid">赋值给</a-col>
             <a-col :span="2" class="rule-cell">子流程</a-col>
             <a-col :span="7" class="rule-cell">
-              <jnpf-select
+              <zhpt-select
                 v-model:value="child.childField"
                 :options="childFieldOptions"
                 :fieldNames="{ options: 'options1' }"
@@ -298,7 +298,7 @@
       } else {
         fieldList = formJson.fields;
       }
-      state.childFieldOptions = props.transformFieldList(fieldList).filter(o => o.__config__.jnpfKey !== 'table');
+      state.childFieldOptions = props.transformFieldList(fieldList).filter(o => o.__config__.zhptKey !== 'table');
       const assignList = props.formConf.assignList ? cloneDeep(props.formConf.assignList) : [];
       getRealAssignList(assignList);
       openRuleModal(true);
@@ -311,7 +311,7 @@
       if (formId && props.processData.properties.allFormMap && props.processData.properties.allFormMap['form_' + formId]) {
         formFieldList = props.processData.properties.allFormMap['form_' + formId] || [];
       }
-      formFieldList = formFieldList.filter(o => o.__config__.jnpfKey !== 'table');
+      formFieldList = formFieldList.filter(o => o.__config__.zhptKey !== 'table');
       return {
         nodeId: o.nodeId,
         title: o.properties.title,

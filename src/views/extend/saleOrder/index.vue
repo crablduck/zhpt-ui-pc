@@ -1,6 +1,6 @@
 <template>
-  <div class="jnpf-content-wrapper h-full">
-    <div class="jnpf-content-wrapper-center">
+  <div class="zhpt-content-wrapper h-full">
+    <div class="zhpt-content-wrapper-center">
       <div class="sale-order-content">
         <BasicTable @register="registerTable" @row-click="handleRowClick">
           <template #tableTitle>
@@ -202,7 +202,7 @@
     flex-shrink: 0;
     display: flex;
 
-    .jnpf-basic-table {
+    .zhpt-basic-table {
       width: 50%;
     }
   }

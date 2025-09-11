@@ -57,7 +57,7 @@ export const layoutComponents = [
   {
     icon: 'icon-ym icon-ym-portal-card',
     label: '卡片面板',
-    jnpfKey: 'card',
+    zhptKey: 'card',
     title: '卡片面板',
     visibility: ['pc', 'app'],
     card: {
@@ -89,7 +89,7 @@ export const layoutComponents = [
   {
     icon: 'icon-ym icon-ym-portal-tab',
     label: '标签面板',
-    jnpfKey: 'tab',
+    zhptKey: 'tab',
     title: '标签面板',
     visibility: ['pc', 'app'],
     card: {
@@ -140,7 +140,7 @@ export const systemComponents = [
   {
     icon: 'icon-ym icon-ym-generator-notice',
     label: '公告通知',
-    jnpfKey: 'notice',
+    zhptKey: 'notice',
     title: '公告通知',
     renderKey: '',
     visibility: ['pc', 'app'],
@@ -224,7 +224,7 @@ export const systemComponents = [
   // {
   //   icon: 'icon-ym icon-ym-generator-email',
   //   label: '未读邮件',
-  //   jnpfKey: 'email',
+  //   zhptKey: 'email',
   //   title: '未读邮件',
   //   visibility: ['pc', 'app'],
   //   card: {
@@ -255,7 +255,7 @@ export const systemComponents = [
   {
     icon: 'icon-ym icon-ym-generator-todolist',
     label: '待办事项',
-    jnpfKey: 'todoList',
+    zhptKey: 'todoList',
     title: '待办事项',
     visibility: ['pc', 'app'],
     card: {
@@ -289,7 +289,7 @@ export const basicComponents = [
   {
     icon: 'icon-ym icon-ym-generator-todo',
     label: '我的待办',
-    jnpfKey: 'todo',
+    zhptKey: 'todo',
     title: '我的待办',
     renderKey: '',
     visibility: ['pc', 'app'],
@@ -374,7 +374,7 @@ export const basicComponents = [
   {
     icon: 'icon-ym icon-ym-generator-function',
     label: '常用功能',
-    jnpfKey: 'commonFunc',
+    zhptKey: 'commonFunc',
     title: '常用功能',
     renderKey: '',
     visibility: ['pc', 'app'],
@@ -458,10 +458,10 @@ export const basicComponents = [
       ],
       appDefaultValue: [
         {
-          fullName: 'JNPF快速开发',
+          fullName: 'ZHPT快速开发',
           moduleId: '',
           linkType: '2',
-          urlAddress: 'https://www.jnpfsoft.com/',
+          urlAddress: 'https://www.zhptsoft.com/',
           linkTarget: '_blank',
           icon: 'icon-ym icon-ym-webDesign',
           iconBgColor: '#33B932',
@@ -487,7 +487,7 @@ export const basicComponents = [
   {
     icon: 'icon-ym icon-ym-generator-Panel',
     label: '数据面板',
-    jnpfKey: 'dataBoard',
+    zhptKey: 'dataBoard',
     title: '数据面板',
     dataType: 'static',
     propsApi: '',
@@ -544,7 +544,7 @@ export const basicComponents = [
   {
     icon: 'icon-ym icon-ym-generator-table',
     label: '表格列表',
-    jnpfKey: 'tableList',
+    zhptKey: 'tableList',
     title: '表格列表',
     dataType: 'static',
     propsApi: '',
@@ -625,7 +625,7 @@ export const basicComponents = [
   {
     icon: 'icon-ym icon-ym-generator-textarea',
     label: '文本',
-    jnpfKey: 'text',
+    zhptKey: 'text',
     title: '文本',
     renderKey: '',
     visibility: ['pc', 'app'],
@@ -686,7 +686,7 @@ export const basicComponents = [
   {
     icon: 'icon-ym icon-ym-portal-image',
     label: '图片',
-    jnpfKey: 'image',
+    zhptKey: 'image',
     title: '图片',
     renderKey: '',
     visibility: ['pc', 'app'],
@@ -713,7 +713,7 @@ export const basicComponents = [
     option: {
       styleType: 2,
       defaultValue: '',
-      textDefaultValue: 'JNPF快速开发平台',
+      textDefaultValue: 'ZHPT快速开发平台',
       textFontSize: 14,
       textFontColor: '#fff',
       textFontWeight: false,
@@ -741,7 +741,7 @@ export const basicComponents = [
   {
     icon: 'icon-ym icon-ym-portal-carousel',
     label: '轮播图',
-    jnpfKey: 'carousel',
+    zhptKey: 'carousel',
     title: '轮播图',
     renderKey: '',
     visibility: ['pc', 'app'],
@@ -770,7 +770,7 @@ export const basicComponents = [
       styleType: 1,
       defaultValue: [
         {
-          imageUrl: 'https://app.cdn.jnpfsoft.com/image/3.2/banner1.png',
+          imageUrl: 'https://app.cdn.zhptsoft.com/image/3.2/banner1.png',
           dataType: 2,
           propsApi: '',
           moduleId: '',
@@ -781,7 +781,7 @@ export const basicComponents = [
           id: '1',
         },
         {
-          imageUrl: 'https://app.cdn.jnpfsoft.com/image/3.2/banner2.png',
+          imageUrl: 'https://app.cdn.zhptsoft.com/image/3.2/banner2.png',
           dataType: 2,
           propsApi: '',
           moduleId: '',
@@ -792,7 +792,7 @@ export const basicComponents = [
           id: '2',
         },
         {
-          imageUrl: 'https://app.cdn.jnpfsoft.com/image/3.2/banner4.png',
+          imageUrl: 'https://app.cdn.zhptsoft.com/image/3.2/banner4.png',
           dataType: 2,
           propsApi: '',
           moduleId: '',
@@ -805,7 +805,7 @@ export const basicComponents = [
       ],
       appDefaultValue: [
         {
-          imageUrl: 'https://app.cdn.jnpfsoft.com/image/3.2/banner1.png',
+          imageUrl: 'https://app.cdn.zhptsoft.com/image/3.2/banner1.png',
           dataType: 2,
           propsApi: '',
           moduleId: '',
@@ -816,7 +816,7 @@ export const basicComponents = [
           id: '1',
         },
         {
-          imageUrl: 'https://app.cdn.jnpfsoft.com/image/3.2/banner2.png',
+          imageUrl: 'https://app.cdn.zhptsoft.com/image/3.2/banner2.png',
           dataType: 2,
           propsApi: '',
           moduleId: '',
@@ -827,7 +827,7 @@ export const basicComponents = [
           id: '2',
         },
         {
-          imageUrl: 'https://app.cdn.jnpfsoft.com/image/3.2/banner4.png',
+          imageUrl: 'https://app.cdn.zhptsoft.com/image/3.2/banner4.png',
           dataType: 2,
           propsApi: '',
           moduleId: '',
@@ -866,7 +866,7 @@ export const basicComponents = [
   {
     icon: 'icon-ym icon-ym-portal-video',
     label: '视频',
-    jnpfKey: 'video',
+    zhptKey: 'video',
     title: '视频',
     renderKey: '',
     visibility: ['pc', 'app'],
@@ -911,7 +911,7 @@ export const basicComponents = [
   {
     icon: 'icon-ym icon-ym-portal-schedule',
     label: '日程',
-    jnpfKey: 'schedule',
+    zhptKey: 'schedule',
     title: '日程',
     renderKey: '',
     visibility: ['pc', 'app'],
@@ -951,7 +951,7 @@ export const basicComponents = [
   {
     icon: 'icon-ym icon-ym-portal-iframe',
     label: 'Iframe',
-    jnpfKey: 'iframe',
+    zhptKey: 'iframe',
     title: 'Iframe',
     visibility: ['pc'],
     card: {
@@ -973,7 +973,7 @@ export const basicComponents = [
       appUrlAddress: '',
     },
     option: {
-      defaultValue: 'https://www.jnpfsoft.com/',
+      defaultValue: 'https://www.zhptsoft.com/',
     },
     w: 12,
     h: 8,
@@ -988,7 +988,7 @@ export const chartComponents = [
   {
     icon: 'icon-ym icon-ym-generator-bar',
     label: '柱状图',
-    jnpfKey: 'barChart',
+    zhptKey: 'barChart',
     title: '柱状图',
     renderKey: '',
     visibility: ['pc', 'app'],
@@ -1101,7 +1101,7 @@ export const chartComponents = [
   {
     icon: 'icon-ym icon-ym-generator-pie',
     label: '饼图',
-    jnpfKey: 'pieChart',
+    zhptKey: 'pieChart',
     title: '饼图',
     renderKey: '',
     visibility: ['pc', 'app'],
@@ -1190,7 +1190,7 @@ export const chartComponents = [
   {
     icon: 'icon-ym icon-ym-generator-line',
     label: '折线图',
-    jnpfKey: 'lineChart',
+    zhptKey: 'lineChart',
     title: '折线图',
     renderKey: '',
     visibility: ['pc', 'app'],
@@ -1301,7 +1301,7 @@ export const chartComponents = [
   {
     icon: 'icon-ym icon-ym-generator-radar', //'icon-ym icon-ym-generator-annular',
     label: '雷达图',
-    jnpfKey: 'radarChart',
+    zhptKey: 'radarChart',
     title: '雷达图',
     renderKey: '',
     visibility: ['pc', 'app'],
@@ -1390,7 +1390,7 @@ export const chartComponents = [
   {
     icon: 'icon-ym icon-ym-generator-area',
     label: '地图',
-    jnpfKey: 'mapChart',
+    zhptKey: 'mapChart',
     title: '地图',
     renderKey: '',
     visibility: ['pc'],
@@ -1495,7 +1495,7 @@ export const chartComponents = [
   {
     icon: 'icon-ym icon-ym-portal-rankList',
     label: '排行榜',
-    jnpfKey: 'rankList',
+    zhptKey: 'rankList',
     title: '排行榜',
     renderKey: '',
     visibility: ['pc', 'app'],
@@ -1541,7 +1541,7 @@ export const chartComponents = [
   {
     icon: 'icon-ym icon-ym-portal-timeAxis',
     label: '时间轴',
-    jnpfKey: 'timeAxis',
+    zhptKey: 'timeAxis',
     title: '时间轴',
     renderKey: '',
     visibility: ['pc', 'app'],

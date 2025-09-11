@@ -13,7 +13,7 @@
         <Image :width="80" :src="record.signImg" :preview="false" class="cursor-pointer" @click="handlePreview(record.signImg)" />
       </template>
       <template v-if="column.key === 'fileList'">
-        <jnpf-upload-file v-model:value="record.fileJson" type="workFlow" detailed simple />
+        <zhpt-upload-file v-model:value="record.fileJson" type="workFlow" detailed simple />
       </template>
       <template v-if="column.key === 'action'">
         <span class="recordList-nodeName" @click="handleNodeLog(record)" v-if="record.isLog">查看日志</span>

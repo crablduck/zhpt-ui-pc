@@ -23,10 +23,10 @@
         <a-input v-model:value="dataForm.subject" placeholder="输入主题" allowClear />
       </a-form-item>
       <a-form-item label="附件" name="attachment">
-        <jnpf-upload-file v-model:value="fileList" type="mail" />
+        <zhpt-upload-file v-model:value="fileList" type="mail" />
       </a-form-item>
       <a-form-item label="正文" name="bodyText">
-        <jnpf-editor v-model:value="dataForm.bodyText" />
+        <zhpt-editor v-model:value="dataForm.bodyText" />
       </a-form-item>
     </a-form>
   </BasicPopup>

@@ -8,7 +8,7 @@
           </a-tabs>
           <ScrollContainer class="px-20px">
             <div class="pb-10px">
-              <JnpfAlert :message="getTips" type="warning" />
+              <ZhptAlert :message="getTips" type="warning" />
             </div>
             <BasicTree ref="treeRef" checkable defaultExpandAll :loading="loading" :key="key" :treeData="getTreeData" @check="handleTreeCheck" />
           </ScrollContainer>
@@ -183,7 +183,7 @@
       margin-left: 20px;
     }
 
-    :deep(.scroll-container .jnpf-tree) {
+    :deep(.scroll-container .zhpt-tree) {
       height: 350px;
       overflow: auto;
     }

@@ -1,5 +1,5 @@
 <template>
-  <BasicModal v-bind="$attrs" @register="registerModal" :title="getTitle" showOkBtn @ok="handleSubmit" class="jnpf-condition-modal" destroy-on-close>
+  <BasicModal v-bind="$attrs" @register="registerModal" :title="getTitle" showOkBtn @ok="handleSubmit" class="zhpt-condition-modal" destroy-on-close>
     <a-form :colon="false" :labelCol="{ style: { width: '0' } }" :model="dataForm" :rules="dataRule" ref="formElRef" class="condition-main">
       <a-form-item name="enCode">
         <a-input v-model:value="dataForm.enCode" placeholder="请输入编码" :maxlength="50" />
@@ -9,13 +9,13 @@
       </a-form-item>
       <div class="mb-10px" v-if="condition.length">
         <span class="mr-10px">分组匹配逻辑</span>
-        <jnpf-select v-model:value="dataForm.matchLogic" placeholder="请选择" :options="logicOptions" class="!w-68px" />
+        <zhpt-select v-model:value="dataForm.matchLogic" placeholder="请选择" :options="logicOptions" class="!w-68px" />
       </div>
       <a-form-item v-for="(item, index) in condition" :key="index" class="!mb-10px">
         <div>
           <a-row :gutter="8">
             <a-col :span="6">
-              <jnpf-select v-model:value="item.logic" placeholder="请选择" :options="logicOptions" />
+              <zhpt-select v-model:value="item.logic" placeholder="请选择" :options="logicOptions" />
             </a-col>
             <a-col :span="5">
               <a-button preIcon="icon-ym icon-ym-btn-add" class="w-full" @click="addItem(index)">添加条件</a-button>
@@ -26,25 +26,25 @@
           </a-row>
           <a-row :gutter="8" v-for="(child, childIndex) in item.groups" :key="index + childIndex" class="mt-10px">
             <a-col :span="6">
-              <jnpf-select v-model:value="child.id" placeholder="请选择字段" allowClear :options="fieldOptions" @change="onFieldChange($event, child)" />
+              <zhpt-select v-model:value="child.id" placeholder="请选择字段" allowClear :options="fieldOptions" @change="onFieldChange($event, child)" />
             </a-col>
             <a-col :span="5">
-              <jnpf-select v-model:value="child.op" placeholder="选择符号" allowClear :options="child.opOptions" @change="onSymbolChange($event, child)" />
+              <zhpt-select v-model:value="child.op" placeholder="选择符号" allowClear :options="child.opOptions" @change="onSymbolChange($event, child)" />
             </a-col>
             <a-col :span="12">
               <template v-if="child.conditionText === 'inputNumber'">
-                <jnpf-number-range v-model:value="child.value" :disabled="child.disabled" v-if="child.op == 'between'" />
-                <jnpf-input-number v-model:value="child.value" :disabled="child.disabled" placeholder="请输入" v-else />
+                <zhpt-number-range v-model:value="child.value" :disabled="child.disabled" v-if="child.op == 'between'" />
+                <zhpt-input-number v-model:value="child.value" :disabled="child.disabled" placeholder="请输入" v-else />
               </template>
               <template v-else-if="child.conditionText === 'datePicker'">
-                <jnpf-date-range
+                <zhpt-date-range
                   v-model:value="child.value"
                   :format="child.format"
                   allowClear
                   :disabled="child.disabled"
                   @change="onDateChange($event, child)"
                   v-if="child.op == 'between'" />
-                <jnpf-date-picker
+                <zhpt-date-picker
                   v-model:value="child.value"
                   :format="child.format"
                   allowClear
@@ -53,7 +53,7 @@
                   v-else />
               </template>
               <template v-else-if="child.conditionText === 'organizeSelect'">
-                <jnpf-organize-select
+                <zhpt-organize-select
                   v-model:value="child.value"
                   allowClear
                   :multiple="child.multiple"
@@ -61,7 +61,7 @@
                   @change="(val, data) => onOrganizeChange(child, val, data)" />
               </template>
               <template v-else-if="child.conditionText === 'depSelect'">
-                <jnpf-dep-select
+                <zhpt-dep-select
                   v-model:value="child.value"
                   allowClear
                   :multiple="child.multiple"
@@ -69,7 +69,7 @@
                   @change="(val, data) => onConditionObjChange(child, val, data)" />
               </template>
               <template v-else-if="child.conditionText === 'roleSelect'">
-                <jnpf-role-select
+                <zhpt-role-select
                   v-model:value="child.value"
                   allowClear
                   :multiple="child.multiple"
@@ -77,7 +77,7 @@
                   @change="(val, data) => onConditionObjChange(child, val, data)" />
               </template>
               <template v-else-if="child.conditionText === 'groupSelect'">
-                <jnpf-group-select
+                <zhpt-group-select
                   v-model:value="child.value"
                   allowClear
                   :multiple="child.multiple"
@@ -85,7 +85,7 @@
                   @change="(val, data) => onConditionObjChange(child, val, data)" />
               </template>
               <template v-else-if="child.conditionText === 'posSelect'">
-                <jnpf-pos-select
+                <zhpt-pos-select
                   v-model:value="child.value"
                   allowClear
                   :multiple="child.multiple"
@@ -93,7 +93,7 @@
                   @change="(val, data) => onConditionObjChange(child, val, data)" />
               </template>
               <template v-else-if="child.conditionText === 'userSelect'">
-                <jnpf-user-select
+                <zhpt-user-select
                   v-model:value="child.value"
                   allowClear
                   :multiple="child.multiple"
@@ -212,8 +212,8 @@
       .then(res => {
         state.fieldOptions = res.data.list;
         state.fieldOptions.map(o => {
-          o.enCode = o.enCode.replace('_jnpf_', '.');
-          o.enCode = o.enCode.replace('jnpf_', '');
+          o.enCode = o.enCode.replace('_zhpt_', '.');
+          o.enCode = o.enCode.replace('zhpt_', '');
         });
         if (state.dataForm.id) {
           changeLoading(true);

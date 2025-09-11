@@ -14,7 +14,7 @@
             <a-input-number v-model:value="record.dataLength" placeholder="请输入" :disabled="record.dataType !== 'varchar' && record.dataType !== 'decimal'" />
           </template>
           <template v-if="column.key === 'dataType'">
-            <jnpf-select v-model:value="record.dataType" placeholder="请选择" :options="options" />
+            <zhpt-select v-model:value="record.dataType" placeholder="请选择" :options="options" />
           </template>
           <template v-if="column.key === 'allowNull'">
             <a-checkbox v-model:checked="record.allowNull" />
@@ -38,7 +38,7 @@
   import { ref, unref } from 'vue';
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { useMessage } from '/@/hooks/web/useMessage';
-  import { getDataTypeText } from '/@/utils/jnpf';
+  import { getDataTypeText } from '/@/utils/zhpt';
 
   const options = [
     { fullName: '字符串', id: 'varchar' },

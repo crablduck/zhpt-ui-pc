@@ -1,6 +1,6 @@
 import { ThemeEnum } from '../enums/appEnum';
 
-export const prefixCls = 'jnpf';
+export const prefixCls = 'zhpt';
 
 export const darkMode = ThemeEnum.LIGHT;
 

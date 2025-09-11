@@ -11,13 +11,13 @@
       <a-switch v-model:checked="activeData.option.titleTextStyleFontWeight" />
     </a-form-item>
     <a-form-item label="字体颜色">
-      <jnpf-color-picker v-model:value="activeData.option.titleTextStyleColor" size="small" />
+      <zhpt-color-picker v-model:value="activeData.option.titleTextStyleColor" size="small" />
     </a-form-item>
     <a-form-item label="字体位置">
-      <jnpf-radio v-model:value="activeData.option.titleLeft" :options="alignList" optionType="button" button-style="solid" class="right-radio" />
+      <zhpt-radio v-model:value="activeData.option.titleLeft" :options="alignList" optionType="button" button-style="solid" class="right-radio" />
     </a-form-item>
     <a-form-item label="背景色">
-      <jnpf-color-picker v-model:value="activeData.option.titleBgColor" size="small" />
+      <zhpt-color-picker v-model:value="activeData.option.titleBgColor" size="small" />
     </a-form-item>
   </a-collapse-panel>
 </template>

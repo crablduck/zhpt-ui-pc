@@ -20,7 +20,7 @@
               <span :title="item.fullName">{{ item.fullName }}</span>
               <delete-outlined class="delete-btn" @click="removeData(i)" />
             </div>
-            <jnpf-empty v-if="!selectedData.length" />
+            <zhpt-empty v-if="!selectedData.length" />
           </ScrollContainer>
         </div>
       </div>
@@ -40,7 +40,7 @@
   import { cloneDeep } from 'lodash-es';
   import { useMessage } from '/@/hooks/web/useMessage';
 
-  defineOptions({ name: 'JnpfOrganizeSelect', inheritAttrs: false });
+  defineOptions({ name: 'ZhptOrganizeSelect', inheritAttrs: false });
   const { createMessage } = useMessage();
   const { t } = useI18n();
   const treeRef = ref<Nullable<TreeActionType>>(null);

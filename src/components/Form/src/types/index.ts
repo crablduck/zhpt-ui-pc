@@ -97,7 +97,7 @@ export type ComponentType =
   | 'Cascader'
   | 'ColorPicker'
   | 'Checkbox'
-  | 'JnpfCheckboxSingle'
+  | 'ZhptCheckboxSingle'
   | 'DatePicker'
   | 'DateRange'
   | 'TimePicker'

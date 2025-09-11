@@ -2,7 +2,7 @@
   <template v-if="type == 1">
     <template v-if="showType == 'pc'">
       <a-form-item label="链接类型">
-        <jnpf-select
+        <zhpt-select
           v-model:value="activeData.option.linkType"
           :options="linkTypeList"
           placeholder="请选择"
@@ -11,7 +11,7 @@
           @change="onLinkTypeChange(1)" />
       </a-form-item>
       <a-form-item label="菜单名称" v-if="activeData.option.linkType == 1">
-        <jnpf-tree-select
+        <zhpt-tree-select
           v-model:value="activeData.option.moduleId"
           placeholder="请选择"
           lastLevel
@@ -26,14 +26,14 @@
         <template #label>链接地址<BasicHelp text="地址以http://或https://开头" /></template>
         <a-input v-model:value="activeData.option.urlAddress" placeholder="请输入">
           <template #addonAfter>
-            <jnpf-select v-model:value="activeData.option.linkTarget" :options="typeList" class="w-90px" />
+            <zhpt-select v-model:value="activeData.option.linkTarget" :options="typeList" class="w-90px" />
           </template>
         </a-input>
       </a-form-item>
     </template>
     <template v-else>
       <a-form-item label="链接类型">
-        <jnpf-select
+        <zhpt-select
           v-model:value="activeData.option.appLinkType"
           :options="linkTypeList"
           placeholder="请选择"
@@ -42,7 +42,7 @@
           @change="onLinkTypeChange(1, 'app')" />
       </a-form-item>
       <a-form-item label="菜单名称" v-if="activeData.option.appLinkType == 1">
-        <jnpf-tree-select
+        <zhpt-tree-select
           v-model:value="activeData.option.appModuleId"
           placeholder="请选择"
           lastLevel
@@ -62,7 +62,7 @@
   <template v-else>
     <template v-if="showType == 'pc'">
       <a-form-item label="右上角链接">
-        <jnpf-select
+        <zhpt-select
           v-model:value="activeData.card.linkType"
           :options="linkTypeList"
           placeholder="请选择"
@@ -71,7 +71,7 @@
           @change="onLinkTypeChange(2)" />
       </a-form-item>
       <a-form-item label="菜单名称" v-if="activeData.card.linkType == 1">
-        <jnpf-tree-select
+        <zhpt-tree-select
           v-model:value="activeData.card.moduleId"
           placeholder="请选择"
           lastLevel
@@ -86,14 +86,14 @@
         <template #label>链接地址<BasicHelp text="地址以http://或https://开头" /></template>
         <a-input v-model:value="activeData.card.urlAddress" placeholder="请输入">
           <template #addonAfter>
-            <jnpf-select v-model:value="activeData.card.linkTarget" :options="typeList" class="w-90px" />
+            <zhpt-select v-model:value="activeData.card.linkTarget" :options="typeList" class="w-90px" />
           </template>
         </a-input>
       </a-form-item>
     </template>
     <template v-else>
       <a-form-item label="右上角链接">
-        <jnpf-select
+        <zhpt-select
           v-model:value="activeData.card.appLinkType"
           :options="linkTypeList"
           placeholder="请选择"
@@ -102,7 +102,7 @@
           @change="onLinkTypeChange(2, 'app')" />
       </a-form-item>
       <a-form-item label="菜单名称" v-if="activeData.card.appLinkType == 1">
-        <jnpf-tree-select
+        <zhpt-tree-select
           v-model:value="activeData.card.appModuleId"
           placeholder="请选择"
           lastLevel

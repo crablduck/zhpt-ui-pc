@@ -3,7 +3,7 @@
     <a-alert message="注意：以下只能包含数字、字母、下划线、小圆点，不能用数字开头，不能是关键字或保留字。" type="warning" showIcon class="!mb-18px" />
     <a-form :colon="false" :labelCol="{ style: { width: '100px' } }" :model="dataForm" ref="formElRef">
       <a-form-item label="模块命名" name="module" v-if="type != 3" :rules="[{ required: true, message: '必填', trigger: 'change' }]">
-        <jnpf-select v-model:value="dataForm.module" :options="moduleOptions" placeholder="请选择" showSearch />
+        <zhpt-select v-model:value="dataForm.module" :options="moduleOptions" placeholder="请选择" showSearch />
       </a-form-item>
       <a-form-item name="modulePackageName" :rules="[{ required: true, message: '必填', trigger: 'blur' }]" v-if="hasPackage">
         <template #label>模块包名<BasicHelp text="修改包名需要调整controller和mapper扫描配置" /></template>
@@ -50,7 +50,7 @@
   const state = reactive<State>({
     dataForm: {
       module: '',
-      modulePackageName: 'jnpf',
+      modulePackageName: 'zhpt',
       description: '',
       subClassName: [],
       className: '',

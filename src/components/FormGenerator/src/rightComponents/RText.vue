@@ -9,10 +9,10 @@
     <a-input-number v-model:value="activeData.textStyle['font-size']" :min="12" placeholder="请输入" :precision="0" />
   </a-form-item>
   <a-form-item label="对齐方式">
-    <jnpf-radio v-model:value="activeData.textStyle['text-align']" :options="alignOptions" optionType="button" button-style="solid" class="right-radio" />
+    <zhpt-radio v-model:value="activeData.textStyle['text-align']" :options="alignOptions" optionType="button" button-style="solid" class="right-radio" />
   </a-form-item>
   <a-form-item label="字体颜色">
-    <jnpf-color-picker v-model:value="activeData.textStyle['color']" size="small" />
+    <zhpt-color-picker v-model:value="activeData.textStyle['color']" size="small" />
   </a-form-item>
   <a-form-item label="是否加粗">
     <a-switch v-model:checked="activeData.textStyle['font-weight']" checkedValue="bold" unCheckedValue="normal" />
@@ -21,7 +21,7 @@
     <a-switch v-model:checked="activeData.textStyle['font-style']" checkedValue="italic" unCheckedValue="normal" />
   </a-form-item>
   <a-form-item label="下划线样式">
-    <jnpf-radio
+    <zhpt-radio
       v-model:value="activeData.textStyle['text-decoration']"
       :options="decorationOptions"
       optionType="button"

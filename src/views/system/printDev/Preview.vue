@@ -1,9 +1,9 @@
 <template>
-  <BasicModal v-bind="$attrs" @register="registerModal" defaultFullscreen :footer="null" :closable="false" :keyboard="false" class="jnpf-full-modal full-modal">
+  <BasicModal v-bind="$attrs" @register="registerModal" defaultFullscreen :footer="null" :closable="false" :keyboard="false" class="zhpt-full-modal full-modal">
     <template #title>
-      <div class="jnpf-full-modal-header">
+      <div class="zhpt-full-modal-header">
         <div class="header-title">
-          <img src="../../../assets/images/jnpf.png" class="header-logo" />
+          <img src="../../../assets/images/zhpt.png" class="header-logo" />
           <p class="header-txt"> · 打印预览</p>
         </div>
         <a-space class="options" :size="10">

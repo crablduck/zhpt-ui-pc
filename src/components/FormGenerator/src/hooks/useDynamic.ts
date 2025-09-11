@@ -28,7 +28,7 @@ export function useDynamic(activeData, initFieldData?) {
   const getDrawingList: (() => any[]) | undefined = inject('getDrawingList');
   const drawingList = computed(() => (getDrawingList as () => any[])());
   const defaultValue = computed(() => {
-    if (activeData.__config__.jnpfKey === 'checkbox' || activeData.__config__.jnpfKey === 'cascader' || activeData.multiple) return [];
+    if (activeData.__config__.zhptKey === 'checkbox' || activeData.__config__.zhptKey === 'cascader' || activeData.multiple) return [];
     return '';
   });
   const formFieldsOptions = computed(() => {
@@ -39,8 +39,8 @@ export function useDynamic(activeData, initFieldData?) {
         loop(data.__config__.children, data);
       }
       if (Array.isArray(data)) data.forEach(d => loop(d, parent));
-      if (data.__vModel__ && !noAllowRelationList.includes(data.__config__.jnpfKey) && data.__vModel__ !== activeData.__vModel__) {
-        const isTableChild = parent && parent.__config__ && parent.__config__.jnpfKey === 'table';
+      if (data.__vModel__ && !noAllowRelationList.includes(data.__config__.zhptKey) && data.__vModel__ !== activeData.__vModel__) {
+        const isTableChild = parent && parent.__config__ && parent.__config__.zhptKey === 'table';
         list.push({
           id: isTableChild ? parent.__vModel__ + '-' + data.__vModel__ : data.__vModel__,
           fullName: isTableChild ? parent.__config__.label + '-' + data.__config__.label : data.__config__.label,
@@ -61,8 +61,8 @@ export function useDynamic(activeData, initFieldData?) {
         loop(data.__config__.children, data);
       }
       if (Array.isArray(data)) data.forEach(d => loop(d, parent));
-      if (data.__vModel__ && !noAllowSelectList.includes(data.__config__.jnpfKey) && data.__vModel__ !== activeData.__vModel__) {
-        const isTableChild = parent && parent.__config__ && parent.__config__.jnpfKey === 'table';
+      if (data.__vModel__ && !noAllowSelectList.includes(data.__config__.zhptKey) && data.__vModel__ !== activeData.__vModel__) {
+        const isTableChild = parent && parent.__config__ && parent.__config__.zhptKey === 'table';
         list.push({
           id: isTableChild ? parent.__vModel__ + '-' + data.__vModel__ : data.__vModel__,
           fullName: isTableChild ? parent.__config__.label + '-' + data.__config__.label : data.__config__.label,
@@ -76,9 +76,9 @@ export function useDynamic(activeData, initFieldData?) {
   });
 
   const isIncludesTable = data => {
-    if ((!data.__config__.layout || data.__config__.layout === 'rowFormItem') && data.__config__.jnpfKey !== 'table') return true;
+    if ((!data.__config__.layout || data.__config__.layout === 'rowFormItem') && data.__config__.zhptKey !== 'table') return true;
     if (activeData.__config__.isSubTable) return activeData.__config__.parentVModel === data.__vModel__;
-    return data.__config__.jnpfKey !== 'table';
+    return data.__config__.zhptKey !== 'table';
   };
 
   const onDataTypeChange = () => {
@@ -133,11 +133,11 @@ export function useDynamic(activeData, initFieldData?) {
       });
   };
   const onRelationFieldChange = (val, row) => {
-    if (!val) return (row.jnpfKey = '');
+    if (!val) return (row.zhptKey = '');
     let list = unref(formFieldsOptions).filter(o => o.id === val);
-    if (!list.length) return (row.jnpfKey = '');
+    if (!list.length) return (row.zhptKey = '');
     let item = list[0];
-    row.jnpfKey = item.__config__.jnpfKey;
+    row.zhptKey = item.__config__.zhptKey;
   };
   const onMultipleChange = val => {
     activeData.__config__.defaultValue = val ? [] : '';

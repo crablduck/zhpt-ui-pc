@@ -3,7 +3,7 @@
     <ScrollContainer class="config-content">
       <a-form :colon="false" layout="vertical" :model="formConf" class="config-form">
         <a-form-item label="接收人">
-          <jnpf-users-select v-model:value="formConf.msgUserIds" placeholder="请选择" multiple />
+          <zhpt-users-select v-model:value="formConf.msgUserIds" placeholder="请选择" multiple />
         </a-form-item>
         <a-form-item label="通知内容">
           <div class="ant-form-item-label"><label class="ant-form-item-no-colon">发送配置</label></div>
@@ -20,7 +20,7 @@
                 </div>
               </template>
               <template v-if="column.key === 'field'">
-                <jnpf-select
+                <zhpt-select
                   v-model:value="item.relationField"
                   placeholder="请选择"
                   :options="formFieldsOptions"

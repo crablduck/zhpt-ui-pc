@@ -1,10 +1,10 @@
 <template>
   <a-form-item label="表格边框">
-    <jnpf-radio v-model:value="activeData.__config__.borderType" :options="borderTypeOptions" optionType="button" button-style="solid" class="right-radio" />
+    <zhpt-radio v-model:value="activeData.__config__.borderType" :options="borderTypeOptions" optionType="button" button-style="solid" class="right-radio" />
   </a-form-item>
   <template v-if="activeData.__config__.borderType != 'none'">
     <a-form-item label="边框颜色">
-      <jnpf-color-picker v-model:value="activeData.__config__.borderColor" size="small" />
+      <zhpt-color-picker v-model:value="activeData.__config__.borderColor" size="small" />
     </a-form-item>
     <a-form-item label="边框宽度">
       <a-input-number v-model:value="activeData.__config__.borderWidth" :min="1" :max="10" :precision="0" @change="onBorderWidthChange" />

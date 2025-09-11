@@ -2,9 +2,9 @@
   <BasicModal v-bind="$attrs" @register="registerModal" title="请求接口" :closeFunc="onClose" :footer="null" :width="600" class="webhook-request-modal">
     <div class="main">
       <div class="mb-10px">向该接口发送请求，通过接口生成接口字段！</div>
-      <a-input :value="getSysConfig.jnpfDomain + state.url" readonly>
+      <a-input :value="getSysConfig.zhptDomain + state.url" readonly>
         <template #addonAfter>
-          <span class="cursor-pointer" @click="handleCopy(getSysConfig.jnpfDomain + state.url)">复制链接</span>
+          <span class="cursor-pointer" @click="handleCopy(getSysConfig.zhptDomain + state.url)">复制链接</span>
         </template>
       </a-input>
       <div class="mt-20px">

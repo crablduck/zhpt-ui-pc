@@ -19,7 +19,7 @@
         </a-col>
         <a-col :span="12">
           <a-form-item label="消息来源" name="messageSource">
-            <jnpf-select
+            <zhpt-select
               v-model:value="dataForm.messageSource"
               placeholder="请选择"
               :disabled="!!dataForm.id"

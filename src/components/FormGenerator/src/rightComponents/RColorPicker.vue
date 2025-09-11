@@ -1,6 +1,6 @@
 <template>
   <a-form-item label="默认值">
-    <jnpf-color-picker
+    <zhpt-color-picker
       size="small"
       v-model:value="activeData.__config__.defaultValue"
       :color-format="activeData.colorFormat"
@@ -8,7 +8,7 @@
       :show-alpha="activeData.showAlpha" />
   </a-form-item>
   <a-form-item label="颜色格式">
-    <jnpf-select v-model:value="activeData.colorFormat" placeholder="请选择" allowClear :options="colorFormatOptions" @change="onColorFormatChange" />
+    <zhpt-select v-model:value="activeData.colorFormat" placeholder="请选择" allowClear :options="colorFormatOptions" @change="onColorFormatChange" />
   </a-form-item>
 </template>
 <script lang="ts" setup>

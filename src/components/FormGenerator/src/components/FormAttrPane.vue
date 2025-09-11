@@ -1,10 +1,10 @@
 <template>
   <a-form :colon="false" labelAlign="left" :labelCol="{ style: { width: '100px' } }" class="right-board-form">
     <a-form-item label="表单尺寸">
-      <jnpf-radio v-model:value="formConf.size" :options="sizeOptions" optionType="button" button-style="solid" />
+      <zhpt-radio v-model:value="formConf.size" :options="sizeOptions" optionType="button" button-style="solid" />
     </a-form-item>
     <a-form-item label="标签对齐">
-      <jnpf-radio v-model:value="formConf.labelPosition" :options="labelPositionOptions" optionType="button" button-style="solid" class="right-radio" />
+      <zhpt-radio v-model:value="formConf.labelPosition" :options="labelPositionOptions" optionType="button" button-style="solid" class="right-radio" />
     </a-form-item>
     <a-form-item label="标题宽度">
       <a-input-number v-model:value="formConf.labelWidth" placeholder="请输入" :min="0" />
@@ -16,7 +16,7 @@
       <a-input-number v-model:value="formConf.gutter" placeholder="请输入" :min="0" />
     </a-form-item>
     <a-form-item label="弹窗类型" v-if="modelType != 3 && modelType != 6 && webType == 2 && !enableFlow">
-      <jnpf-select v-model:value="formConf.popupType" :options="popupTypeOptions" />
+      <zhpt-select v-model:value="formConf.popupType" :options="popupTypeOptions" />
     </a-form-item>
     <a-form-item label="表单样式" v-if="modelType != 3">
       <a-select v-model:value="formConf.formStyle" :options="formStyleOptions" :fieldNames="{ value: 'id', label: 'fullName' }" />
@@ -40,10 +40,10 @@
       <a-button block @click="editStyle()">编写样式</a-button>
     </a-form-item>
     <a-form-item label="表单Class" v-if="modelType == 1 || modelType == 6">
-      <jnpf-select v-model:value="formConf.className" multiple allowClear :options="getClassNameOptions" showSearch />
+      <zhpt-select v-model:value="formConf.className" multiple allowClear :options="getClassNameOptions" showSearch />
     </a-form-item>
     <a-form-item label="主键策略">
-      <jnpf-select v-model:value="formConf.primaryKeyPolicy" :options="policyOptions" :disabled="!!formInfo.id" />
+      <zhpt-select v-model:value="formConf.primaryKeyPolicy" :options="policyOptions" :disabled="!!formInfo.id" />
     </a-form-item>
     <a-form-item>
       <template #label>
@@ -75,7 +75,7 @@
           <a-input v-model:value="formConf.printButtonText" placeholder="请输入" />
         </div>
         <a-form-item label=" " v-if="formConf.hasPrintBtn && showType == 'pc'">
-          <jnpf-tree-select
+          <zhpt-tree-select
             v-model:value="formConf.printId"
             placeholder="请选择"
             multiple

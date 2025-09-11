@@ -54,7 +54,7 @@ export interface SysConfigInfo {
   sysName: Nullable<string>;
   sysVersion: Nullable<string>;
   title: Nullable<string>;
-  jnpfDomain: Nullable<string>;
+  zhptDomain: Nullable<string>;
 }
 
 export interface SystemInfo {

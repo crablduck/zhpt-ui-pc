@@ -4,8 +4,8 @@
     :span="getConfig.span"
     v-if="!getConfig.noShow && (!getConfig.visibility || (Array.isArray(getConfig.visibility) && getConfig.visibility.includes('pc')))">
     <template v-if="getConfig.layout === 'colFormItem'">
-      <template v-if="getConfig.jnpfKey === 'divider'">
-        <jnpf-divider :contentPosition="item.contentPosition" :content="item.content" />
+      <template v-if="getConfig.zhptKey === 'divider'">
+        <zhpt-divider :contentPosition="item.contentPosition" :content="item.content" />
       </template>
       <template v-else>
         <a-form-item :name="item.__vModel__" :labelCol="getLabelCol">
@@ -13,14 +13,14 @@
             {{ getConfig.label ? getConfig.label + (formConf.labelSuffix || '') : '' }}
             <BasicHelp :text="getConfig.tipLabel" v-if="getConfig.label && getConfig.tipLabel" />
           </template>
-          <template v-if="getConfig.jnpfKey === 'text'">
-            <jnpf-text :content="item.content" :textStyle="item.textStyle" />
+          <template v-if="getConfig.zhptKey === 'text'">
+            <zhpt-text :content="item.content" :textStyle="item.textStyle" />
           </template>
-          <template v-else-if="getConfig.jnpfKey === 'link'">
-            <jnpf-link :content="item.content" :href="item.href" :target="item.target" :textStyle="item.textStyle" />
+          <template v-else-if="getConfig.zhptKey === 'link'">
+            <zhpt-link :content="item.content" :href="item.href" :target="item.target" :textStyle="item.textStyle" />
           </template>
-          <template v-else-if="getConfig.jnpfKey === 'alert'">
-            <jnpf-alert
+          <template v-else-if="getConfig.zhptKey === 'alert'">
+            <zhpt-alert
               :title="item.title"
               :type="item.type"
               :closable="item.closable"
@@ -28,38 +28,38 @@
               :description="item.description"
               :closeText="item.closeText" />
           </template>
-          <template v-else-if="getConfig.jnpfKey === 'groupTitle'">
-            <jnpf-group-title :content="item.content" :contentPosition="item.contentPosition" :helpMessage="item.helpMessage" />
+          <template v-else-if="getConfig.zhptKey === 'groupTitle'">
+            <zhpt-group-title :content="item.content" :contentPosition="item.contentPosition" :helpMessage="item.helpMessage" />
           </template>
-          <template v-else-if="getConfig.jnpfKey === 'button'">
-            <jnpf-button :align="item.align" :buttonText="item.buttonText" :type="item.type" :disabled="item.disabled" />
+          <template v-else-if="getConfig.zhptKey === 'button'">
+            <zhpt-button :align="item.align" :buttonText="item.buttonText" :type="item.type" :disabled="item.disabled" />
           </template>
-          <template v-else-if="getConfig.jnpfKey === 'uploadFile'">
-            <jnpf-upload-file v-model:value="getConfig.defaultValue" detailed disabled />
+          <template v-else-if="getConfig.zhptKey === 'uploadFile'">
+            <zhpt-upload-file v-model:value="getConfig.defaultValue" detailed disabled />
           </template>
-          <template v-else-if="getConfig.jnpfKey === 'uploadImg'">
-            <jnpf-upload-img v-model:value="getConfig.defaultValue" detailed disabled />
+          <template v-else-if="getConfig.zhptKey === 'uploadImg'">
+            <zhpt-upload-img v-model:value="getConfig.defaultValue" detailed disabled />
           </template>
-          <template v-else-if="getConfig.jnpfKey === 'colorPicker'">
-            <jnpf-color-picker v-model:value="getConfig.defaultValue" :showAlpha="item.showAlpha" :colorFormat="item.colorFormat" disabled />
+          <template v-else-if="getConfig.zhptKey === 'colorPicker'">
+            <zhpt-color-picker v-model:value="getConfig.defaultValue" :showAlpha="item.showAlpha" :colorFormat="item.colorFormat" disabled />
           </template>
-          <template v-else-if="getConfig.jnpfKey === 'rate'">
-            <jnpf-rate v-model:value="getConfig.defaultValue" :count="item.count" :allowHalf="item.allowHalf" disabled />
+          <template v-else-if="getConfig.zhptKey === 'rate'">
+            <zhpt-rate v-model:value="getConfig.defaultValue" :count="item.count" :allowHalf="item.allowHalf" disabled />
           </template>
-          <template v-else-if="getConfig.jnpfKey === 'slider'">
-            <jnpf-slider v-model:value="getConfig.defaultValue" :min="item.min" :max="item.max" :step="item.step" disabled />
+          <template v-else-if="getConfig.zhptKey === 'slider'">
+            <zhpt-slider v-model:value="getConfig.defaultValue" :min="item.min" :max="item.max" :step="item.step" disabled />
           </template>
-          <template v-else-if="getConfig.jnpfKey === 'editor'">
+          <template v-else-if="getConfig.zhptKey === 'editor'">
             <div v-html="getConfig.defaultValue"></div>
           </template>
-          <template v-else-if="getConfig.jnpfKey === 'relationForm'">
+          <template v-else-if="getConfig.zhptKey === 'relationForm'">
             <p class="link-text" @click="toDetail(item)">{{ item.name }}</p>
           </template>
-          <template v-else-if="getConfig.jnpfKey === 'popupSelect'">
+          <template v-else-if="getConfig.zhptKey === 'popupSelect'">
             <p>{{ item.name }}</p>
           </template>
-          <template v-else-if="getConfig.jnpfKey === 'barcode'">
-            <jnpf-barcode
+          <template v-else-if="getConfig.zhptKey === 'barcode'">
+            <zhpt-barcode
               :format="item.format"
               :lineColor="item.lineColor"
               :background="item.background"
@@ -70,8 +70,8 @@
               :relationField="item.relationField + '_id'"
               :formData="formData" />
           </template>
-          <template v-else-if="getConfig.jnpfKey === 'qrcode'">
-            <jnpf-qrcode
+          <template v-else-if="getConfig.zhptKey === 'qrcode'">
+            <zhpt-qrcode
               :format="item.format"
               :colorLight="item.colorLight"
               :colorDark="item.colorDark"
@@ -81,8 +81,8 @@
               :relationField="item.relationField + '_id'"
               :formData="formData" />
           </template>
-          <template v-else-if="getConfig.jnpfKey === 'inputNumber'">
-            <jnpf-input-number
+          <template v-else-if="getConfig.zhptKey === 'inputNumber'">
+            <zhpt-input-number
               v-model:value="getConfig.defaultValue"
               :precision="item.precision"
               :addonBefore="item.addonBefore"
@@ -92,8 +92,8 @@
               disabled
               detailed />
           </template>
-          <template v-else-if="getConfig.jnpfKey === 'calculate'">
-            <jnpf-calculate
+          <template v-else-if="getConfig.zhptKey === 'calculate'">
+            <zhpt-calculate
               :expression="item.expression"
               :isStorage="item.isStorage"
               :formData="formData"
@@ -102,22 +102,22 @@
               :isAmountChinese="item.isAmountChinese"
               detailed />
           </template>
-          <template v-else-if="getConfig.jnpfKey === 'location'">
-            <jnpf-location v-model:value="getConfig.defaultValue" :enableLocationScope="item.enableLocationScope" detailed />
+          <template v-else-if="getConfig.zhptKey === 'location'">
+            <zhpt-location v-model:value="getConfig.defaultValue" :enableLocationScope="item.enableLocationScope" detailed />
           </template>
-          <template v-else-if="getConfig.jnpfKey === 'sign'">
-            <jnpf-sign v-model:value="getConfig.defaultValue" detailed />
+          <template v-else-if="getConfig.zhptKey === 'sign'">
+            <zhpt-sign v-model:value="getConfig.defaultValue" detailed />
           </template>
-          <template v-else-if="getConfig.jnpfKey === 'iframe'">
-            <jnpf-iframe
+          <template v-else-if="getConfig.zhptKey === 'iframe'">
+            <zhpt-iframe
               :href="item.href"
               :height="item.height"
               :borderType="item.borderType"
               :borderColor="item.borderColor"
               :borderWidth="item.borderWidth" />
           </template>
-          <template v-else-if="getConfig.jnpfKey === 'input'">
-            <jnpf-input
+          <template v-else-if="getConfig.zhptKey === 'input'">
+            <zhpt-input
               v-model:value="getConfig.defaultValue"
               :addonBefore="item.addonBefore"
               :addonAfter="item.addonAfter"
@@ -132,7 +132,7 @@
       </template>
     </template>
     <template v-else>
-      <template v-if="getConfig.jnpfKey === 'card'">
+      <template v-if="getConfig.zhptKey === 'card'">
         <a-card :hoverable="item.shadow === 'hover'" :size="formConf.size">
           <template #title v-if="item.header">{{ item.header }}<BasicHelp :text="getConfig.tipLabel" v-if="getConfig.tipLabel" /></template>
           <a-row>
@@ -140,10 +140,10 @@
           </a-row>
         </a-card>
       </template>
-      <a-row v-if="getConfig.jnpfKey === 'row'">
+      <a-row v-if="getConfig.zhptKey === 'row'">
         <Item v-for="(childItem, childIndex) in getConfig.children" v-bind="getBindValue" :key="childIndex" :item="childItem" @toDetail="toDetail" />
       </a-row>
-      <template v-if="getConfig.jnpfKey === 'tab'">
+      <template v-if="getConfig.zhptKey === 'tab'">
         <a-tabs :type="item.type" :tabPosition="item.tabPosition" :size="formConf.size" v-model:activeKey="getConfig.active">
           <a-tab-pane v-for="pane in getConfig.children" :key="pane.name" :tab="pane.title">
             <a-row>
@@ -157,7 +157,7 @@
           </a-tab-pane>
         </a-tabs>
       </template>
-      <template v-if="getConfig.jnpfKey === 'collapse'">
+      <template v-if="getConfig.zhptKey === 'collapse'">
         <a-collapse :ghost="item.ghost" :expandIconPosition="item.expandIconPosition" :accordion="item.accordion" v-model:activeKey="getConfig.active">
           <a-collapse-panel v-for="pane in getConfig.children" :key="pane.name" :header="pane.title">
             <a-row>
@@ -171,9 +171,9 @@
           </a-collapse-panel>
         </a-collapse>
       </template>
-      <template v-if="getConfig.jnpfKey === 'table'">
+      <template v-if="getConfig.zhptKey === 'table'">
         <a-form-item v-if="!getConfig.noShow">
-          <JnpfGroupTitle :content="getConfig.label" v-if="getConfig.showTitle && getConfig.label" :helpMessage="getConfig.tipLabel" :bordered="false" />
+          <ZhptGroupTitle :content="getConfig.label" v-if="getConfig.showTitle && getConfig.label" :helpMessage="getConfig.tipLabel" :bordered="false" />
           <a-table
             :data-source="item.__config__.defaultValue"
             :columns="getColumns"
@@ -187,30 +187,30 @@
             </template>
             <template #bodyCell="{ column, record, index }">
               <template v-if="column.key === 'index'">{{ index + 1 }}</template>
-              <template v-else-if="column.__config__?.jnpfKey === 'uploadFile'">
-                <jnpf-upload-file v-model:value="record[column.dataIndex]" detailed disabled />
+              <template v-else-if="column.__config__?.zhptKey === 'uploadFile'">
+                <zhpt-upload-file v-model:value="record[column.dataIndex]" detailed disabled />
               </template>
-              <template v-else-if="column.__config__?.jnpfKey === 'uploadImg'">
-                <jnpf-upload-img v-model:value="record[column.dataIndex]" detailed disabled />
+              <template v-else-if="column.__config__?.zhptKey === 'uploadImg'">
+                <zhpt-upload-img v-model:value="record[column.dataIndex]" detailed disabled />
               </template>
-              <template v-else-if="column.__config__?.jnpfKey === 'colorPicker'">
-                <jnpf-color-picker v-model:value="record[column.dataIndex]" :showAlpha="column.showAlpha" :colorFormat="column.colorFormat" disabled />
+              <template v-else-if="column.__config__?.zhptKey === 'colorPicker'">
+                <zhpt-color-picker v-model:value="record[column.dataIndex]" :showAlpha="column.showAlpha" :colorFormat="column.colorFormat" disabled />
               </template>
-              <template v-else-if="column.__config__?.jnpfKey === 'rate'">
-                <jnpf-rate v-model:value="record[column.dataIndex]" :count="column.count" :allowHalf="column.allowHalf" disabled />
+              <template v-else-if="column.__config__?.zhptKey === 'rate'">
+                <zhpt-rate v-model:value="record[column.dataIndex]" :count="column.count" :allowHalf="column.allowHalf" disabled />
               </template>
-              <template v-else-if="column.__config__?.jnpfKey === 'slider'">
-                <jnpf-slider v-model:value="record[column.dataIndex]" :min="column.min" :max="column.max" :step="column.step" disabled />
+              <template v-else-if="column.__config__?.zhptKey === 'slider'">
+                <zhpt-slider v-model:value="record[column.dataIndex]" :min="column.min" :max="column.max" :step="column.step" disabled />
               </template>
-              <template v-else-if="column.__config__?.jnpfKey === 'relationForm'">
+              <template v-else-if="column.__config__?.zhptKey === 'relationForm'">
                 <p class="link-text" @click="toTableDetail(column, record[column.dataIndex + '_id'])">{{ record[column.dataIndex] }}</p>
               </template>
-              <template v-else-if="['relationFormAttr', 'popupAttr'].includes(column.__config__?.jnpfKey)">
-                <p v-if="!record[column.dataIndex]">{{ record[column.relationField.split('_jnpfTable_')[0] + '_' + column.showField] }}</p>
+              <template v-else-if="['relationFormAttr', 'popupAttr'].includes(column.__config__?.zhptKey)">
+                <p v-if="!record[column.dataIndex]">{{ record[column.relationField.split('_zhptTable_')[0] + '_' + column.showField] }}</p>
                 <p v-else>{{ record[column.dataIndex] }}</p>
               </template>
-              <template v-else-if="column.__config__?.jnpfKey === 'inputNumber'">
-                <jnpf-input-number
+              <template v-else-if="column.__config__?.zhptKey === 'inputNumber'">
+                <zhpt-input-number
                   v-model:value="record[column.dataIndex]"
                   :precision="column.precision"
                   :addonBefore="column.addonBefore"
@@ -220,8 +220,8 @@
                   disabled
                   detailed />
               </template>
-              <template v-else-if="column.__config__?.jnpfKey === 'calculate'">
-                <jnpf-calculate
+              <template v-else-if="column.__config__?.zhptKey === 'calculate'">
+                <zhpt-calculate
                   :rowIndex="index"
                   :expression="column.expression"
                   :isStorage="column.isStorage"
@@ -231,14 +231,14 @@
                   :isAmountChinese="column.isAmountChinese"
                   detailed />
               </template>
-              <template v-else-if="column.__config__?.jnpfKey === 'location'">
-                <jnpf-location v-model:value="record[column.dataIndex]" :enableLocationScope="column.enableLocationScope" detailed />
+              <template v-else-if="column.__config__?.zhptKey === 'location'">
+                <zhpt-location v-model:value="record[column.dataIndex]" :enableLocationScope="column.enableLocationScope" detailed />
               </template>
-              <template v-else-if="column.__config__?.jnpfKey === 'sign'">
-                <jnpf-sign v-model:value="record[column.dataIndex]" detailed />
+              <template v-else-if="column.__config__?.zhptKey === 'sign'">
+                <zhpt-sign v-model:value="record[column.dataIndex]" detailed />
               </template>
-              <template v-else-if="column.__config__?.jnpfKey === 'input'">
-                <jnpf-input
+              <template v-else-if="column.__config__?.zhptKey === 'input'">
+                <zhpt-input
                   v-model:value="record[column.dataIndex]"
                   :addonBefore="column.addonBefore"
                   :addonAfter="column.addonAfter"
@@ -263,7 +263,7 @@
           </a-table>
         </a-form-item>
       </template>
-      <template v-if="getConfig.jnpfKey === 'tableGrid'">
+      <template v-if="getConfig.zhptKey === 'tableGrid'">
         <table
           class="table-grid-box"
           :style="{
@@ -300,7 +300,7 @@
 <script lang="ts" setup>
   import { computed, unref, toRaw } from 'vue';
   import { omit } from 'lodash-es';
-  import { thousandsFormat } from '/@/utils/jnpf';
+  import { thousandsFormat } from '/@/utils/zhpt';
 
   defineOptions({ name: 'Item' });
   const props = defineProps({
@@ -324,7 +324,7 @@
     return labelCol;
   });
   const getColumns = computed(() => {
-    if (unref(getConfig).jnpfKey !== 'table') return [];
+    if (unref(getConfig).zhptKey !== 'table') return [];
     const noColumn = { width: 50, title: '序号', dataIndex: 'index', key: 'index', align: 'center', customRender: ({ index }) => index + 1, fixed: 'left' };
     const list = unref(getConfig)
       .children.filter(
@@ -347,7 +347,7 @@
         e.title = e.fullName;
         e.align = e.align;
         e.children = [];
-        e.jnpfKey = 'complexHeader';
+        e.zhptKey = 'complexHeader';
         if (e.childColumns?.length) {
           childColumns.push(...e.childColumns);
           for (let j = 0; j < list.length; j++) {
@@ -376,7 +376,7 @@
     let columns: any[] = [];
     for (let i = 0; i < defaultColumns.length; i++) {
       const e = defaultColumns[i];
-      if (e.jnpfKey === 'table' || e.jnpfKey === 'complexHeader') {
+      if (e.zhptKey === 'table' || e.zhptKey === 'complexHeader') {
         if (e.children?.length) columns.push(...e.children);
       } else {
         columns.push(e);
@@ -390,7 +390,7 @@
     return columns.filter(o => o?.key != 'index' && o?.key != 'action');
   });
   const getColumnSum = computed(() => {
-    if (unref(getConfig).jnpfKey !== 'table') return [];
+    if (unref(getConfig).zhptKey !== 'table') return [];
     const list = unref(getSummaryColumn);
     const sums: any[] = [];
     const isSummary = key => props.item.summaryField.includes(key);

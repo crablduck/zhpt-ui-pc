@@ -7,39 +7,39 @@
           :key="i"
           :style="{ width: `${headItem.width}px`, 'text-align': headItem.align }"
           :class="{ 'td-flex-1': !headItem.width }">
-          <div class="cell" v-if="headItem.jnpfKey === 'relationForm'">
+          <div class="cell" v-if="headItem.zhptKey === 'relationForm'">
             <p class="link-text" :title="item[headItem.dataIndex]" @click="toDetail(headItem.modelId, item[`${headItem.dataIndex}_id`])">
               {{ item[headItem.dataIndex] }}
             </p>
           </div>
-          <div class="cell" v-else-if="headItem.jnpfKey === 'inputNumber'">
-            <jnpf-input-number v-model:value="item[headItem.dataIndex]" :precision="headItem.precision" :thousands="headItem.thousands" disabled detailed />
+          <div class="cell" v-else-if="headItem.zhptKey === 'inputNumber'">
+            <zhpt-input-number v-model:value="item[headItem.dataIndex]" :precision="headItem.precision" :thousands="headItem.thousands" disabled detailed />
           </div>
-          <div class="cell" v-else-if="headItem.jnpfKey === 'calculate'">
-            <jnpf-calculate
+          <div class="cell" v-else-if="headItem.zhptKey === 'calculate'">
+            <zhpt-calculate
               v-model:value="item[headItem.dataIndex]"
               :isStorage="headItem.isStorage"
               :precision="headItem.precision"
               :thousands="headItem.thousands"
               detailed />
           </div>
-          <div class="cell" v-else-if="headItem.jnpfKey === 'sign'">
-            <jnpf-sign v-model:value="item[headItem.dataIndex]" detailed />
+          <div class="cell" v-else-if="headItem.zhptKey === 'sign'">
+            <zhpt-sign v-model:value="item[headItem.dataIndex]" detailed />
           </div>
-          <div class="cell" v-else-if="headItem.jnpfKey === 'rate'">
-            <jnpf-rate v-model:value="item[headItem.dataIndex]" :count="headItem.count" :allowHalf="headItem.allowHalf" disabled />
+          <div class="cell" v-else-if="headItem.zhptKey === 'rate'">
+            <zhpt-rate v-model:value="item[headItem.dataIndex]" :count="headItem.count" :allowHalf="headItem.allowHalf" disabled />
           </div>
-          <div class="cell" v-else-if="headItem.jnpfKey === 'slider'">
-            <jnpf-slider v-model:value="item[headItem.dataIndex]" :min="headItem.min" :max="headItem.max" :step="headItem.step" disabled />
+          <div class="cell" v-else-if="headItem.zhptKey === 'slider'">
+            <zhpt-slider v-model:value="item[headItem.dataIndex]" :min="headItem.min" :max="headItem.max" :step="headItem.step" disabled />
           </div>
-          <div class="cell" v-else-if="headItem.jnpfKey === 'uploadImg'">
-            <jnpf-upload-img v-model:value="item[headItem.dataIndex]" disabled detailed simple v-if="item[headItem.dataIndex]?.length" />
+          <div class="cell" v-else-if="headItem.zhptKey === 'uploadImg'">
+            <zhpt-upload-img v-model:value="item[headItem.dataIndex]" disabled detailed simple v-if="item[headItem.dataIndex]?.length" />
           </div>
-          <div class="cell" v-else-if="headItem.jnpfKey === 'uploadFile'">
-            <jnpf-upload-file v-model:value="item[headItem.dataIndex]" disabled detailed simple v-if="item[headItem.dataIndex]?.length" />
+          <div class="cell" v-else-if="headItem.zhptKey === 'uploadFile'">
+            <zhpt-upload-file v-model:value="item[headItem.dataIndex]" disabled detailed simple v-if="item[headItem.dataIndex]?.length" />
           </div>
-          <div class="cell" v-else-if="headItem.jnpfKey === 'input'">
-            <jnpf-input
+          <div class="cell" v-else-if="headItem.zhptKey === 'input'">
+            <zhpt-input
               v-model:value="item[headItem.dataIndex]"
               :useMask="headItem.useMask"
               :maskConfig="headItem.maskConfig"
@@ -57,39 +57,39 @@
           :key="i"
           :style="{ width: `${headItem.width}px`, 'text-align': headItem.align }"
           :class="{ 'td-flex-1': !headItem.width }">
-          <div class="cell" v-if="headItem.jnpfKey === 'relationForm'">
+          <div class="cell" v-if="headItem.zhptKey === 'relationForm'">
             <p class="link-text" :title="item[headItem.dataIndex]" @click="toDetail(headItem.modelId, item[`${headItem.dataIndex}_id`])">
               {{ item[headItem.dataIndex] }}
             </p>
           </div>
-          <div class="cell" v-else-if="headItem.jnpfKey === 'inputNumber'">
-            <jnpf-input-number v-model:value="item[headItem.dataIndex]" :precision="headItem.precision" :thousands="headItem.thousands" disabled detailed />
+          <div class="cell" v-else-if="headItem.zhptKey === 'inputNumber'">
+            <zhpt-input-number v-model:value="item[headItem.dataIndex]" :precision="headItem.precision" :thousands="headItem.thousands" disabled detailed />
           </div>
-          <div class="cell" v-else-if="headItem.jnpfKey === 'calculate'">
-            <jnpf-calculate
+          <div class="cell" v-else-if="headItem.zhptKey === 'calculate'">
+            <zhpt-calculate
               v-model:value="item[headItem.dataIndex]"
               :isStorage="headItem.isStorage"
               :precision="headItem.precision"
               :thousands="headItem.thousands"
               detailed />
           </div>
-          <div class="cell" v-else-if="headItem.jnpfKey === 'sign'">
-            <jnpf-sign v-model:value="item[headItem.dataIndex]" detailed />
+          <div class="cell" v-else-if="headItem.zhptKey === 'sign'">
+            <zhpt-sign v-model:value="item[headItem.dataIndex]" detailed />
           </div>
-          <div class="cell" v-else-if="headItem.jnpfKey === 'rate'">
-            <jnpf-rate v-model:value="item[headItem.dataIndex]" :count="headItem.count" :allowHalf="headItem.allowHalf" disabled />
+          <div class="cell" v-else-if="headItem.zhptKey === 'rate'">
+            <zhpt-rate v-model:value="item[headItem.dataIndex]" :count="headItem.count" :allowHalf="headItem.allowHalf" disabled />
           </div>
-          <div class="cell" v-else-if="headItem.jnpfKey === 'slider'">
-            <jnpf-slider v-model:value="item[headItem.dataIndex]" :min="headItem.min" :max="headItem.max" :step="headItem.step" disabled />
+          <div class="cell" v-else-if="headItem.zhptKey === 'slider'">
+            <zhpt-slider v-model:value="item[headItem.dataIndex]" :min="headItem.min" :max="headItem.max" :step="headItem.step" disabled />
           </div>
-          <div class="cell" v-else-if="headItem.jnpfKey === 'uploadImg'">
-            <jnpf-upload-img v-model:value="item[headItem.dataIndex]" disabled detailed simple v-if="item[headItem.dataIndex]?.length" />
+          <div class="cell" v-else-if="headItem.zhptKey === 'uploadImg'">
+            <zhpt-upload-img v-model:value="item[headItem.dataIndex]" disabled detailed simple v-if="item[headItem.dataIndex]?.length" />
           </div>
-          <div class="cell" v-else-if="headItem.jnpfKey === 'uploadFile'">
-            <jnpf-upload-file v-model:value="item[headItem.dataIndex]" disabled detailed simple v-if="item[headItem.dataIndex]?.length" />
+          <div class="cell" v-else-if="headItem.zhptKey === 'uploadFile'">
+            <zhpt-upload-file v-model:value="item[headItem.dataIndex]" disabled detailed simple v-if="item[headItem.dataIndex]?.length" />
           </div>
-          <div class="cell" v-else-if="headItem.jnpfKey === 'input'">
-            <jnpf-input
+          <div class="cell" v-else-if="headItem.zhptKey === 'input'">
+            <zhpt-input
               v-model:value="item[headItem.dataIndex]"
               :useMask="headItem.useMask"
               :maskConfig="headItem.maskConfig"

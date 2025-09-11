@@ -7,11 +7,11 @@
     :closable="false"
     :keyboard="false"
     destroyOnClose
-    class="jnpf-full-modal full-modal jnpf-preview-portal-modal">
+    class="zhpt-full-modal full-modal zhpt-preview-portal-modal">
     <template #title>
-      <div class="jnpf-full-modal-header">
+      <div class="zhpt-full-modal-header">
         <div class="header-title">
-          <img src="../../../../assets/images/jnpf.png" class="header-logo" />
+          <img src="../../../../assets/images/zhpt.png" class="header-logo" />
           <p class="header-txt"> · 门户预览</p>
         </div>
         <a-space class="options-box" :size="10">
@@ -75,7 +75,7 @@
     const loop = list => {
       for (let i = 0; i < list.length; i++) {
         const item = list[i];
-        if (!(Array.isArray(item.visibility) && item.visibility.includes('pc')) && item.jnpfKey) {
+        if (!(Array.isArray(item.visibility) && item.visibility.includes('pc')) && item.zhptKey) {
           list.splice(i, 1);
           i--;
         }
@@ -106,7 +106,7 @@
   }
 </script>
 <style lang="less">
-  .jnpf-preview-portal-modal {
+  .zhpt-preview-portal-modal {
     .ant-modal-body {
       & > .scrollbar {
         padding: 0 !important;

@@ -1,6 +1,6 @@
 <template>
   <a-form-item label="默认值">
-    <jnpf-cascader
+    <zhpt-cascader
       placeholder="请选择"
       v-model:value="activeData.__config__.defaultValue"
       :options="activeData.options"
@@ -11,7 +11,7 @@
   </a-form-item>
   <a-divider>数据选项</a-divider>
   <a-form-item label=" " :labelCol="{ style: { width: '30px' } }">
-    <jnpf-radio v-model:value="activeData.__config__.dataType" :options="dataTypeOptions" optionType="button" buttonStyle="solid" @change="onDataTypeChange" />
+    <zhpt-radio v-model:value="activeData.__config__.dataType" :options="dataTypeOptions" optionType="button" buttonStyle="solid" @change="onDataTypeChange" />
   </a-form-item>
   <div class="options-list" v-if="activeData.__config__.dataType === 'static'">
     <BasicTree ref="treeRef" :treeData="activeData.options" :actionList="actionList" />
@@ -23,7 +23,7 @@
   </div>
   <div v-if="activeData.__config__.dataType === 'dictionary'">
     <a-form-item label="数据字典">
-      <jnpf-tree-select
+      <zhpt-tree-select
         :options="dicOptions"
         v-model:value="activeData.__config__.dictionaryType"
         placeholder="请选择"
@@ -32,7 +32,7 @@
         @change="onDictionaryTypeChange" />
     </a-form-item>
     <a-form-item label="存储字段">
-      <jnpf-select v-model:value="activeData.props.value" placeholder="请选择" :options="valueOptions" @change="onChange" />
+      <zhpt-select v-model:value="activeData.props.value" placeholder="请选择" :options="valueOptions" @change="onChange" />
     </a-form-item>
   </div>
   <div v-if="activeData.__config__.dataType === 'dynamic'">
@@ -70,7 +70,7 @@
           {{ record.field }}{{ record.fieldName ? '(' + record.fieldName + ')' : '' }}
         </template>
         <template v-if="column.key === 'relationField'">
-          <jnpf-select
+          <zhpt-select
             v-model:value="record.relationField"
             :options="formFieldsOptions"
             allowClear

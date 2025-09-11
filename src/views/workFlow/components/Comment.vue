@@ -15,12 +15,12 @@
               <img :src="apiUrl + cItem.url" class="img-item" v-for="(cItem, ci) in item.imageList" :key="ci" @click="handlePreview(item.imageList, ci)" />
             </div>
             <div class="file-List" v-if="item.fileList.length">
-              <jnpf-upload-file v-model:value="item.fileList" type="workFlow" detailed disabled />
+              <zhpt-upload-file v-model:value="item.fileList" type="workFlow" detailed disabled />
             </div>
           </div>
         </div>
       </div>
-      <jnpf-empty v-if="!list.length" />
+      <zhpt-empty v-if="!list.length" />
     </ScrollContainer>
     <CommentModal :id="id" @register="registerCommentModal" @reload="init" />
   </div>

@@ -1,7 +1,7 @@
 # 基础镜像
 # nodejs请勿使用alpine版本，以免出现依赖安装失败的问题
 FROM node:16.20.2 as build-stage
-LABEL maintainer=jnpf-team
+LABEL maintainer=zhpt-team
 
 ENV TZ=Asia/Shanghai
 
@@ -24,7 +24,7 @@ RUN pnpm build
 FROM nginx:1.25.2-alpine as production-stage
 
 # 指定运行时的工作目录
-ENV WORKDIR /wwwroot/jnpfsoft/jnpf-web-vue3
+ENV WORKDIR /wwwroot/zhptsoft/zhpt-web-vue3
 WORKDIR $WORKDIR
 
 # 将构建文件拷贝到运行时目录中

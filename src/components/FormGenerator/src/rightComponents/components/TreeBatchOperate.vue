@@ -11,7 +11,7 @@
         <p>输入示例：<span>选项一|选项一的值|选项一父级的值</span></p>
       </div>
     </div>
-    <jnpf-textarea v-model:value="innerValue" :rows="12" class="!mb-20px !leading-30px" />
+    <zhpt-textarea v-model:value="innerValue" :rows="12" class="!mb-20px !leading-30px" />
   </BasicModal>
 </template>
 <script lang="ts" setup>

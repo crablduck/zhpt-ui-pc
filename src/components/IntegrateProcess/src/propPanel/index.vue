@@ -131,7 +131,7 @@
         getFlowOptions(state[key + 'Form'].formId);
       }
       if (unref(integrateType) == 2 && ['addData', 'updateData', 'deleteData'].includes(key) && !state[key + 'Form'].ruleList.length) {
-        const emptyChildItem = { field: '', symbol: '==', fieldValueType: 1, fieldValue: undefined, jnpfKey: '', fieldValueJnpfKey: '', cellKey: +new Date() };
+        const emptyChildItem = { field: '', symbol: '==', fieldValueType: 1, fieldValue: undefined, zhptKey: '', fieldValueZhptKey: '', cellKey: +new Date() };
         const emptyItem = { logic: 'and', groups: [emptyChildItem] };
         state[key + 'Form'].ruleList.push(cloneDeep(emptyItem));
       }
@@ -309,7 +309,7 @@
     const fieldList = list.map(o => ({
       __config__: {
         label: o.filedName,
-        jnpfKey: o.jnpfKey || '',
+        zhptKey: o.zhptKey || '',
         required: o.required || false,
       },
       __vModel__: o.filedId,
@@ -321,8 +321,8 @@
     let list: any[] = [];
     const loop = (data, parent?) => {
       if (!data) return;
-      if (data.__vModel__ && data.__config__.jnpfKey !== 'table') {
-        const isTableChild = parent && parent.__config__ && parent.__config__.jnpfKey === 'table';
+      if (data.__vModel__ && data.__config__.zhptKey !== 'table') {
+        const isTableChild = parent && parent.__config__ && parent.__config__.zhptKey === 'table';
         const item = {
           id: isTableChild ? parent.__vModel__ + '-' + data.__vModel__ : data.__vModel__,
           fullName: isTableChild ? parent.__config__.label + '-' + data.__config__.label : data.__config__.label,
@@ -330,7 +330,7 @@
           disabled: false,
         };
         const config = item.__config__;
-        if (dyOptionsList.includes(config.jnpfKey) && config.dataType !== 'static') delete item.options;
+        if (dyOptionsList.includes(config.zhptKey) && config.dataType !== 'static') delete item.options;
         list.push(item);
       }
       if (Array.isArray(data)) data.forEach(d => loop(d, parent));
@@ -397,7 +397,7 @@
         if (
           !['null', 'notNull'].includes(child.symbol) &&
           (!child.fieldValue || isEmpty(child.fieldValue)) &&
-          (!['inputNumber', 'calculate'].includes(child.jnpfKey) || (['inputNumber', 'calculate'].includes(child.jnpfKey) && child.fieldValue !== 0))
+          (!['inputNumber', 'calculate'].includes(child.zhptKey) || (['inputNumber', 'calculate'].includes(child.zhptKey) && child.fieldValue !== 0))
         ) {
           createMessage.warning(`${child.fullName}的值不能为空`);
           isOk = false;

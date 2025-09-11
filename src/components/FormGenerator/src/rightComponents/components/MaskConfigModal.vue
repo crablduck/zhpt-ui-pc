@@ -13,14 +13,14 @@
     </template>
     <a-form ref="formRef" :model="formData" :rules="rules" :label-col="{ style: { width: '80px' } }" :colon="false" hideRequiredMark>
       <a-form-item label="填充符号" name="filler">
-        <jnpf-select v-model:value="formData.filler" placeholder="请选择" :options="fillerOptions" />
+        <zhpt-select v-model:value="formData.filler" placeholder="请选择" :options="fillerOptions" />
       </a-form-item>
       <a-form-item label="掩码规则" name="maskType">
-        <jnpf-select v-model:value="formData.maskType" placeholder="请选择" :options="maskTypeOptions" :listHeight="300" />
+        <zhpt-select v-model:value="formData.maskType" placeholder="请选择" :options="maskTypeOptions" :listHeight="300" />
       </a-form-item>
       <template v-if="formData.maskType === 0">
         <a-form-item label="开头显示" name="prefixType">
-          <jnpf-select v-model:value="formData.prefixType" placeholder="请选择" :options="prefixTypeOptions" />
+          <zhpt-select v-model:value="formData.prefixType" placeholder="请选择" :options="prefixTypeOptions" />
         </a-form-item>
         <a-form-item label="字数" name="prefixLimit" v-if="formData.prefixType === 2">
           <a-input-number v-model:value="formData.prefixLimit" placeholder="请输入" :min="0" :precision="0" @change="onNumberChange($event, 'prefixLimit')" />
@@ -29,7 +29,7 @@
           <a-input v-model:value="formData.prefixSpecifyChar" placeholder="请输入" />
         </a-form-item>
         <a-form-item label="结尾显示" name="suffixType">
-          <jnpf-select v-model:value="formData.suffixType" placeholder="请选择" :options="suffixTypeOptions" />
+          <zhpt-select v-model:value="formData.suffixType" placeholder="请选择" :options="suffixTypeOptions" />
         </a-form-item>
         <a-form-item label="字数" name="suffixLimit" v-if="formData.suffixType === 2">
           <a-input-number v-model:value="formData.suffixLimit" placeholder="请输入" :min="0" :precision="0" @change="onNumberChange($event, 'suffixLimit')" />

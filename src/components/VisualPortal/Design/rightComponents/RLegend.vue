@@ -9,7 +9,7 @@
         <a-input-number v-model:value="activeData.option.legendTextStyleFontSize" placeholder="请输入" :min="12" :max="25" />
       </a-form-item>
       <a-form-item label="布局">
-        <jnpf-radio v-model:value="activeData.option.legendOrient" :options="layoutList" optionType="button" button-style="solid" class="right-radio" />
+        <zhpt-radio v-model:value="activeData.option.legendOrient" :options="layoutList" optionType="button" button-style="solid" class="right-radio" />
       </a-form-item>
       <a-form-item label="上下边距">
         <a-slider v-model:value="activeData.option.legendTop" :max="100" />

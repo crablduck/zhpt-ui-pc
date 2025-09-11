@@ -3,7 +3,7 @@
     <template #header>表格列表设置</template>
     <template v-if="showType == 'pc'">
       <a-form-item label="风格类型">
-        <jnpf-select v-model:value="activeData.option.styleType" :options="styleTypeOptions" placeholder="请选择" showSearch @change="renderKeyChange" />
+        <zhpt-select v-model:value="activeData.option.styleType" :options="styleTypeOptions" placeholder="请选择" showSearch @change="renderKeyChange" />
       </a-form-item>
       <template v-if="activeData.option.styleType == 1">
         <a-form-item label="显示边框">
@@ -25,13 +25,13 @@
             <a-switch v-model:checked="activeData.option.headerFontWeight" />
           </a-form-item>
           <a-form-item label="字体颜色">
-            <jnpf-color-picker v-model:value="activeData.option.headerFontColor" size="small" />
+            <zhpt-color-picker v-model:value="activeData.option.headerFontColor" size="small" />
           </a-form-item>
           <a-form-item label="字体位置">
-            <jnpf-radio v-model:value="activeData.option.headerLeft" :options="alignList" optionType="button" button-style="solid" class="right-radio" />
+            <zhpt-radio v-model:value="activeData.option.headerLeft" :options="alignList" optionType="button" button-style="solid" class="right-radio" />
           </a-form-item>
           <a-form-item label="背景色">
-            <jnpf-color-picker v-model:value="activeData.option.headerBgColor" size="small" />
+            <zhpt-color-picker v-model:value="activeData.option.headerBgColor" size="small" />
           </a-form-item>
         </template>
         <a-divider>表格设置</a-divider>
@@ -42,7 +42,7 @@
           <a-input-number v-model:value="activeData.option.tableFontSize" placeholder="请输入" :min="12" :max="25" />
         </a-form-item>
         <a-form-item label="字体颜色">
-          <jnpf-color-picker v-model:value="activeData.option.tableFontColor" size="small" />
+          <zhpt-color-picker v-model:value="activeData.option.tableFontColor" size="small" />
         </a-form-item>
       </template>
       <a-form-item label="显示描述" v-if="activeData.option.styleType == 3">
@@ -52,17 +52,17 @@
         <a-input-number v-model:value="activeData.option.tableCount" placeholder="请输入" :min="1" :max="50" @change="renderKeyChange" />
       </a-form-item>
       <a-form-item label="背景色">
-        <jnpf-color-picker v-model:value="activeData.option.tableBgColor" size="small" />
+        <zhpt-color-picker v-model:value="activeData.option.tableBgColor" size="small" />
       </a-form-item>
       <a-form-item label="奇行颜色">
-        <jnpf-color-picker v-model:value="activeData.option.tableOddLineColor" size="small" />
+        <zhpt-color-picker v-model:value="activeData.option.tableOddLineColor" size="small" />
       </a-form-item>
       <a-form-item label="偶行颜色">
-        <jnpf-color-picker v-model:value="activeData.option.tableEvenLineColor" size="small" />
+        <zhpt-color-picker v-model:value="activeData.option.tableEvenLineColor" size="small" />
       </a-form-item>
       <a-divider v-if="activeData.option.styleType == 1">列数据设置</a-divider>
       <a-form-item label="数据类型">
-        <jnpf-radio v-model:value="activeData.dataType" :options="dataTypeList" optionType="button" button-style="solid" @change="dataTypeChange" />
+        <zhpt-radio v-model:value="activeData.dataType" :options="dataTypeList" optionType="button" button-style="solid" @change="dataTypeChange" />
       </a-form-item>
       <a-form-item label="数据设置" v-if="activeData.dataType === 'static'">
         <a-button @click="showData(activeData.option.defaultValue)">设置</a-button>
@@ -83,7 +83,7 @@
         <a-switch v-model:checked="activeData.option.showName" />
       </a-form-item>
       <a-form-item label="数据类型">
-        <jnpf-radio v-model:value="activeData.dataType" :options="dataTypeList" optionType="button" button-style="solid" @change="dataTypeChange" />
+        <zhpt-radio v-model:value="activeData.dataType" :options="dataTypeList" optionType="button" button-style="solid" @change="dataTypeChange" />
       </a-form-item>
       <a-form-item label="数据设置" v-if="activeData.dataType === 'static'">
         <a-button @click="showData(activeData.option.defaultValue)">设置</a-button>
@@ -106,7 +106,7 @@
           <a-switch v-model:checked="activeData.option.nameFontWeight" />
         </a-form-item>
         <a-form-item label="名称颜色">
-          <jnpf-color-picker v-model:value="activeData.option.nameFontColor" size="small" />
+          <zhpt-color-picker v-model:value="activeData.option.nameFontColor" size="small" />
         </a-form-item>
       </template>
       <a-form-item label="数据大小">
@@ -116,7 +116,7 @@
         <a-switch v-model:checked="activeData.option.dataFontWeight" />
       </a-form-item>
       <a-form-item label="数据颜色">
-        <jnpf-color-picker v-model:value="activeData.option.dataFontColor" size="small" />
+        <zhpt-color-picker v-model:value="activeData.option.dataFontColor" size="small" />
       </a-form-item>
     </template>
     <json-modal @register="registerJson" @change="handleRefreshData" />

@@ -1,5 +1,5 @@
 <template>
-  <BasicModal v-bind="$attrs" @register="registerModal" title="同步菜单" @ok="handleSubmit" class="jnpf-release-modal">
+  <BasicModal v-bind="$attrs" @register="registerModal" title="同步菜单" @ok="handleSubmit" class="zhpt-release-modal">
     <a-alert message="将该功能的按钮、列表、表单及数据权限同步至应用菜单" type="warning" show-icon />
     <div class="release-main">
       <div class="item" :class="{ active: dataForm.pc === 1 }" @click="selectToggle('pc')">
@@ -20,7 +20,7 @@
     <a-form class="release-form-main" :colon="false" :model="dataForm" :rules="rules" :labelCol="{ style: { width: '50px' } }" ref="formElRef">
       <template v-if="!record.pcIsRelease">
         <a-form-item label="上级" name="pcModuleParentId" v-if="dataForm.pc">
-          <JnpfTreeSelect
+          <ZhptTreeSelect
             v-model:value="dataForm.pcModuleParentId"
             :options="treeData"
             placeholder="请选择"
@@ -32,7 +32,7 @@
       <template v-if="!record.appIsRelease">
         <a-form-item v-if="(!dataForm.pc || record.pcIsRelease) && dataForm.app"></a-form-item>
         <a-form-item label="上级" name="appModuleParentId" v-if="dataForm.app">
-          <JnpfTreeSelect
+          <ZhptTreeSelect
             v-model:value="dataForm.appModuleParentId"
             :options="appTreeData"
             placeholder="请选择"

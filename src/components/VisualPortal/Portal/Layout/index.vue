@@ -18,12 +18,12 @@
           @moved="movedEvent"
           :static="!!enabledLock">
           <Parser :item="item" :detailed="true" />
-          <div class="mask" v-if="mask && !noNeedMaskList.includes(item.jnpfKey)"></div>
+          <div class="mask" v-if="mask && !noNeedMaskList.includes(item.zhptKey)"></div>
         </grid-item>
       </grid-layout>
     </template>
     <div class="portal-layout-nodata" v-else>
-      <jnpf-empty :image="emptyImage" />
+      <zhpt-empty :image="emptyImage" />
     </div>
   </ScrollContainer>
 </template>
@@ -53,7 +53,7 @@
     const loop = data => {
       if (data.children && item.children.length) {
         data.children.map(ele => {
-          if (ele.jnpfKey) emitter.emit('eChart' + ele.i);
+          if (ele.zhptKey) emitter.emit('eChart' + ele.i);
           if (ele.children && ele.children.length) loop(ele);
         });
       }

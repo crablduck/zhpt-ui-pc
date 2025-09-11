@@ -1,6 +1,6 @@
 <template>
-  <BasicModal v-bind="$attrs" @register="registerModal" title="选择商品" @ok="handleSubmit" :width="800" class="jnpf-list-modal">
-    <BasicTable @register="registerTable" class="jnpf-sub-table"></BasicTable>
+  <BasicModal v-bind="$attrs" @register="registerModal" title="选择商品" @ok="handleSubmit" :width="800" class="zhpt-list-modal">
+    <BasicTable @register="registerTable" class="zhpt-sub-table"></BasicTable>
   </BasicModal>
 </template>
 <script lang="ts" setup>

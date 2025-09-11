@@ -31,7 +31,7 @@
             <a-input-number v-model:value="record.dataLength" placeholder="请输入" :disabled="record.dataType !== 'varchar' && record.dataType !== 'decimal'" />
           </template>
           <template v-if="column.key === 'dataType'">
-            <jnpf-select v-model:value="record.dataType" placeholder="请选择" :options="options" />
+            <zhpt-select v-model:value="record.dataType" placeholder="请选择" :options="options" />
           </template>
           <template v-if="column.key === 'primaryKey'">
             <a-checkbox v-model:checked="record.primaryKey" @change="onKeyChange($event, record)" />
@@ -66,7 +66,7 @@
   import { BasicForm, useForm } from '/@/components/Form';
   import { useMessage } from '/@/hooks/web/useMessage';
   import Sortablejs from 'sortablejs';
-  import { getDataTypeText } from '/@/utils/jnpf';
+  import { getDataTypeText } from '/@/utils/zhpt';
   import { buildBitUUID } from '/@/utils/uuid';
   import { useI18n } from '/@/hooks/web/useI18n';
 

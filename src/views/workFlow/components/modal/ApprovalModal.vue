@@ -7,7 +7,7 @@
       ref="formElRef">
       <template v-if="eventType === 'freeApprover'">
         <a-form-item label="加签人员" name="freeApproverUserId" :rules="[{ required: true, message: `必填`, trigger: 'change' }]">
-          <jnpf-user-select v-model:value="dataForm.freeApproverUserId" placeholder="请选择" allowClear />
+          <zhpt-user-select v-model:value="dataForm.freeApproverUserId" placeholder="请选择" allowClear />
         </a-form-item>
         <a-form-item label="加签类型" name="freeApproverType">
           <a-radio-group v-model:value="dataForm.freeApproverType" button-style="solid">
@@ -22,7 +22,7 @@
           name="branchList"
           :rules="[{ required: true, message: `必填`, trigger: 'change', type: 'array' }]"
           v-if="branchList.length">
-          <jnpf-select v-model:value="dataForm.branchList" multiple placeholder="请选择" allowClear @change="onBranchChange" :options="branchList" showSearch />
+          <zhpt-select v-model:value="dataForm.branchList" multiple placeholder="请选择" allowClear @change="onBranchChange" :options="branchList" showSearch />
         </a-form-item>
         <a-form-item
           :label="item.nodeName + item.label"
@@ -38,12 +38,12 @@
             :formData="state.formData"
             :nodeId="item.nodeId"
             v-if="item.hasCandidates" />
-          <jnpf-user-select v-model:value="item.value" multiple :placeholder="'请选择' + item.label" modalTitle="候选人员" v-else />
+          <zhpt-user-select v-model:value="item.value" multiple :placeholder="'请选择' + item.label" modalTitle="候选人员" v-else />
         </a-form-item>
       </template>
       <template v-if="eventType === 'reject' && properties.rejectType && showReject">
         <a-form-item label="退回节点" name="rejectStep" :rules="[{ required: true, message: `必填`, trigger: 'change' }]">
-          <jnpf-select
+          <zhpt-select
             v-model:value="dataForm.rejectStep"
             placeholder="请选择"
             :options="state.rejectList"
@@ -58,15 +58,15 @@
         </a-form-item>
       </template>
       <a-form-item label="抄送人员" name="copyIds" v-if="eventType !== 'freeApprover' && properties.isCustomCopy">
-        <jnpf-user-select v-model:value="dataForm.copyIds" multiple allowClear />
+        <zhpt-user-select v-model:value="dataForm.copyIds" multiple allowClear />
       </a-form-item>
       <template v-if="properties.hasOpinion">
         <a-form-item :label="`${label}意见`" name="handleOpinion">
-          <jnpf-textarea v-model:value="dataForm.handleOpinion" placeholder="请输入" />
+          <zhpt-textarea v-model:value="dataForm.handleOpinion" placeholder="请输入" />
           <CommonWordsPopover ref="commonWordsPopoverRef" @confirm="insertOpinion" />
         </a-form-item>
         <a-form-item :label="`${label}附件`" name="fileList">
-          <jnpf-upload-file v-model:value="dataForm.fileList" type="workFlow" :limit="3" />
+          <zhpt-upload-file v-model:value="dataForm.fileList" type="workFlow" :limit="3" />
         </a-form-item>
       </template>
       <a-form-item
@@ -74,7 +74,7 @@
         name="signImg"
         v-if="properties.hasSign"
         :rules="[{ required: true, message: `请签名`, trigger: 'change' }]">
-        <jnpf-sign v-model:value="dataForm.signImg" submitOnConfirm :isDefault="1" />
+        <zhpt-sign v-model:value="dataForm.signImg" submitOnConfirm :isDefault="1" />
       </a-form-item>
     </a-form>
   </BasicModal>

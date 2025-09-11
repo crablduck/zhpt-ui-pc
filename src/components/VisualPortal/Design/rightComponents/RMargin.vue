@@ -1,7 +1,7 @@
 <template>
   <a-collapse-panel>
     <template #header>{{ getTitle() }}</template>
-    <template v-if="activeData.jnpfKey == 'pieChart' || activeData.jnpfKey == 'mapChart'">
+    <template v-if="activeData.zhptKey == 'pieChart' || activeData.zhptKey == 'mapChart'">
       <a-form-item label="上下边距">
         <a-slider v-model:value="activeData.option.seriesCenterTop" :max="100" />
       </a-form-item>
@@ -9,7 +9,7 @@
         <a-slider v-model:value="activeData.option.seriesCenterLeft" :max="100" />
       </a-form-item>
     </template>
-    <template v-else-if="activeData.jnpfKey == 'radarChart'">
+    <template v-else-if="activeData.zhptKey == 'radarChart'">
       <a-form-item label="上下边距">
         <a-slider v-model:value="activeData.option.radarCenterTop" :max="100" />
       </a-form-item>
@@ -36,8 +36,8 @@
 <script lang="ts" setup>
   const props = defineProps(['activeData']);
   function getTitle() {
-    const jnpfKey = props.activeData.jnpfKey;
-    if (jnpfKey == 'pieChart' || jnpfKey == 'radarChart' || jnpfKey == 'mapChart') return '中心坐标设置';
+    const zhptKey = props.activeData.zhptKey;
+    if (zhptKey == 'pieChart' || zhptKey == 'radarChart' || zhptKey == 'mapChart') return '中心坐标设置';
     return '坐标轴边距设置';
   }
 </script>

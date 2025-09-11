@@ -29,7 +29,7 @@
         </a-col>
         <a-col :span="12">
           <a-form-item label="状态" name="enabledMark">
-            <jnpf-switch v-model:value="dataForm.enabledMark" disabled />
+            <zhpt-switch v-model:value="dataForm.enabledMark" disabled />
           </a-form-item>
         </a-col>
         <a-col :span="24">

@@ -1,12 +1,12 @@
 <template>
-  <BasicModal v-bind="$attrs" class="JNPF-complex-header-Modal" @register="registerModal" title="默认排序配置" @ok="handleSubmit" destroyOnClose>
+  <BasicModal v-bind="$attrs" class="ZHPT-complex-header-Modal" @register="registerModal" title="默认排序配置" @ok="handleSubmit" destroyOnClose>
     <a-table size="small" rowKey="id" class="sort-table" :data-source="list" :columns="columns" :pagination="false">
       <template #bodyCell="{ column, record, index }">
         <template v-if="column.key === 'drag'">
           <i class="drag-handler icon-ym icon-ym-darg" title="点击拖动" />
         </template>
         <template v-if="column.key === 'field'">
-          <JnpfSelect
+          <ZhptSelect
             v-model:value="record.field"
             :fieldNames="{ options: 'options1' }"
             placeholder="请选择"
@@ -15,7 +15,7 @@
             :options="getOptions(index)" />
         </template>
         <template v-if="column.key === 'sort'">
-          <JnpfRadio v-model:value="record.sort" :options="sortTypeOptions" />
+          <ZhptRadio v-model:value="record.sort" :options="sortTypeOptions" />
         </template>
         <template v-if="column.key === 'action'">
           <a-button class="action-btn" type="link" color="error" @click="handleDel(index)" size="small">删除</a-button>

@@ -1,6 +1,6 @@
 <template>
   <a-form-item label="关联功能">
-    <jnpf-select
+    <zhpt-select
       v-model:value="activeData.relationField"
       placeholder="请选择"
       :options="formFieldsOptions"
@@ -9,7 +9,7 @@
       @change="onRelationFieldChange" />
   </a-form-item>
   <a-form-item label="关联字段">
-    <jnpf-select
+    <zhpt-select
       v-model:value="activeData.showField"
       placeholder="请选择"
       :options="fieldOptions"
@@ -36,13 +36,13 @@
         loop(data.__config__.children, data);
       }
       if (Array.isArray(data)) data.forEach(d => loop(d, parent));
-      if (data.__config__ && data.__config__.jnpfKey) {
-        if (data.__config__.jnpfKey === 'relationForm' && data.__vModel__ && isSameSource(data)) {
+      if (data.__config__ && data.__config__.zhptKey) {
+        if (data.__config__.zhptKey === 'relationForm' && data.__vModel__ && isSameSource(data)) {
           list.push({
             fullName: data.__config__.label,
             id:
               data.__config__ && data.__config__.tableName
-                ? data.__vModel__ + '_jnpfTable_' + data.__config__.tableName + (data.__config__.isSubTable ? '0' : '1')
+                ? data.__vModel__ + '_zhptTable_' + data.__config__.tableName + (data.__config__.isSubTable ? '0' : '1')
                 : data.__vModel__,
             ...data,
             disabled: false,

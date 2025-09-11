@@ -1,7 +1,7 @@
 <template>
-  <div class="jnpf-content-wrapper">
-    <div class="jnpf-content-wrapper-center">
-      <div class="jnpf-content-wrapper-content">
+  <div class="zhpt-content-wrapper">
+    <div class="zhpt-content-wrapper-center">
+      <div class="zhpt-content-wrapper-content">
         <BasicTable @register="registerTable">
           <template #toolbar>
             <a-tooltip placement="top">
@@ -20,7 +20,7 @@
               </template>
               <a-button type="primary" preIcon="icon-ym icon-ym-btn-add">{{ t('common.addText') }}<DownOutlined /></a-button>
             </a-dropdown>
-            <jnpf-upload-btn url="/api/visualdev/Integrate/Actions/Import" accept=".bi" @on-success="reload"></jnpf-upload-btn>
+            <zhpt-upload-btn url="/api/visualdev/Integrate/Actions/Import" accept=".bi" @on-success="reload"></zhpt-upload-btn>
           </template>
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'type'">

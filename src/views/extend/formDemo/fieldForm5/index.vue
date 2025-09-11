@@ -1,13 +1,13 @@
 <template>
-  <div class="jnpf-content-wrapper jnpf-content-wrapper-form">
-    <div class="jnpf-content-wrapper-form-body px-10px">
+  <div class="zhpt-content-wrapper zhpt-content-wrapper-form">
+    <div class="zhpt-content-wrapper-form-body px-10px">
       <ScrollContainer>
         <div class="my-10px">
           <a-alert message="查询选择、客户选择、商品选择器" type="warning" :show-icon="false" />
         </div>
         <a-form :colon="false" :labelCol="{ style: { width: '110px' } }">
           <a-form-item label="客户名称">
-            <jnpf-select v-model:value="dataForm.CustomerCode" :options="options" showSearch />
+            <zhpt-select v-model:value="dataForm.CustomerCode" :options="options" showSearch />
           </a-form-item>
           <a-form-item label="客户编码">
             <a-input v-model:value="dataForm.CustomerCode" placeholder="客户编码" readonly />

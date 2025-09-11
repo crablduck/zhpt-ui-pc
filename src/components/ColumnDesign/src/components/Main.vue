@@ -1,7 +1,7 @@
 <template>
   <div class="column-design-container">
     <div class="main-board">
-      <jnpf-group-title content="查询字段" :bordered="false" />
+      <zhpt-group-title content="查询字段" :bordered="false" />
       <a-table :data-source="columnData.searchList" :columns="searchColumns" size="small" :pagination="false" rowKey="id" class="search-table">
         <template #bodyCell="{ column, record, index }">
           <template v-if="column.key === 'drag'">
@@ -10,37 +10,37 @@
           <template v-if="column.key === 'label'">
             <a-input v-model:value="record.label" placeholder="请输入" allowClear />
           </template>
-          <template v-if="column.key === 'jnpfKey'">
-            <jnpf-select
-              v-model:value="record.jnpfKey"
-              :options="viewJnpfKeyOptions"
+          <template v-if="column.key === 'zhptKey'">
+            <zhpt-select
+              v-model:value="record.zhptKey"
+              :options="viewZhptKeyOptions"
               :disabled="record.__config__.isFromParam"
               class="!w-160px"
-              @change="onJnpfKeyChange($event, record, index)" />
-            <template v-if="canSetAttrs.includes(record.jnpfKey) && !record.__config__.isFromParam">
+              @change="onZhptKeyChange($event, record, index)" />
+            <template v-if="canSetAttrs.includes(record.zhptKey) && !record.__config__.isFromParam">
               <i class="icon-ym icon-ym-shezhi cursor-pointer ml-8px leading-30px" title="组件属性设置" @click="openExtraConfig(record, index)" />
             </template>
           </template>
           <template v-if="column.key === 'searchType'">
-            <jnpf-select
+            <zhpt-select
               v-model:value="record.searchType"
               :options="searchTypeOptions"
-              :disabled="!['input', 'textarea'].includes(record.jnpfKey)"
+              :disabled="!['input', 'textarea'].includes(record.zhptKey)"
               v-if="!record.__config__.isFromParam" />
             <span v-else></span>
           </template>
           <template v-if="column.key === 'value'">
-            <template v-if="showInputList.includes(record.jnpfKey)">
+            <template v-if="showInputList.includes(record.zhptKey)">
               <a-input v-model:value="record.value" placeholder="请输入" allowClear />
             </template>
-            <template v-if="record.jnpfKey === 'inputNumber'">
-              <jnpf-number-range v-model:value="record.value" :precision="record.precision" :disabled="record.disabled" />
+            <template v-if="record.zhptKey === 'inputNumber'">
+              <zhpt-number-range v-model:value="record.value" :precision="record.precision" :disabled="record.disabled" />
             </template>
-            <template v-if="['rate', 'slider'].includes(record.jnpfKey)">
-              <jnpf-number-range v-model:value="record.value" :precision="record.allowHalf ? 1 : 0" :disabled="record.disabled" />
+            <template v-if="['rate', 'slider'].includes(record.zhptKey)">
+              <zhpt-number-range v-model:value="record.value" :precision="record.allowHalf ? 1 : 0" :disabled="record.disabled" />
             </template>
-            <template v-if="showSelectList.includes(record.jnpfKey)">
-              <jnpf-select
+            <template v-if="showSelectList.includes(record.zhptKey)">
+              <zhpt-select
                 v-model:value="record.value"
                 :options="record.options"
                 :fieldNames="record.props"
@@ -48,41 +48,41 @@
                 showSearch
                 allowClear />
             </template>
-            <template v-if="record.jnpfKey === 'datePicker'">
-              <jnpf-date-range v-model:value="record.value" :format="record.format" allowClear />
+            <template v-if="record.zhptKey === 'datePicker'">
+              <zhpt-date-range v-model:value="record.value" :format="record.format" allowClear />
             </template>
-            <template v-if="record.jnpfKey === 'timePicker'">
-              <jnpf-time-range v-model:value="record.value" :format="record.format" allowClear />
+            <template v-if="record.zhptKey === 'timePicker'">
+              <zhpt-time-range v-model:value="record.value" :format="record.format" allowClear />
             </template>
-            <template v-if="record.jnpfKey === 'roleSelect'">
-              <jnpf-role-select
+            <template v-if="record.zhptKey === 'roleSelect'">
+              <zhpt-role-select
                 v-model:value="record.value"
                 :selectType="record.selectType"
                 :ableIds="record.ableIds"
                 :multiple="record.searchMultiple"
                 allowClear />
             </template>
-            <template v-if="record.jnpfKey === 'groupSelect'">
-              <jnpf-group-select
+            <template v-if="record.zhptKey === 'groupSelect'">
+              <zhpt-group-select
                 v-model:value="record.value"
                 :selectType="record.selectType"
                 :ableIds="record.ableIds"
                 :multiple="record.searchMultiple"
                 allowClear />
             </template>
-            <template v-if="record.jnpfKey === 'areaSelect'">
-              <jnpf-area-select v-model:value="record.value" :level="record.level" :multiple="record.searchMultiple" :key="record.cellKey" allowClear />
+            <template v-if="record.zhptKey === 'areaSelect'">
+              <zhpt-area-select v-model:value="record.value" :level="record.level" :multiple="record.searchMultiple" :key="record.cellKey" allowClear />
             </template>
-            <template v-if="record.jnpfKey === 'organizeSelect'">
-              <jnpf-organize-select
+            <template v-if="record.zhptKey === 'organizeSelect'">
+              <zhpt-organize-select
                 v-model:value="record.value"
                 :selectType="record.selectType"
                 :ableIds="record.ableIds"
                 :multiple="record.searchMultiple"
                 allowClear />
             </template>
-            <template v-if="record.jnpfKey === 'cascader'">
-              <jnpf-cascader
+            <template v-if="record.zhptKey === 'cascader'">
+              <zhpt-cascader
                 v-model:value="record.value"
                 placeholder="请选择"
                 :options="record.options"
@@ -92,40 +92,40 @@
                 showSearch
                 allowClear />
             </template>
-            <template v-if="record.jnpfKey === 'depSelect'">
-              <jnpf-dep-select
+            <template v-if="record.zhptKey === 'depSelect'">
+              <zhpt-dep-select
                 v-model:value="record.value"
                 :selectType="record.selectType"
                 :ableIds="record.ableIds"
                 :multiple="record.searchMultiple"
                 allowClear />
             </template>
-            <template v-if="record.jnpfKey === 'posSelect'">
-              <jnpf-pos-select
+            <template v-if="record.zhptKey === 'posSelect'">
+              <zhpt-pos-select
                 v-model:value="record.value"
                 :selectType="record.selectType"
                 :ableIds="record.ableIds"
                 :multiple="record.searchMultiple"
                 allowClear />
             </template>
-            <template v-if="record.jnpfKey === 'userSelect'">
-              <jnpf-user-select
+            <template v-if="record.zhptKey === 'userSelect'">
+              <zhpt-user-select
                 v-model:value="record.value"
                 :selectType="record.selectType != 'all' && record.selectType != 'custom' ? 'all' : record.selectType"
                 :ableIds="record.ableIds"
                 :multiple="record.searchMultiple"
                 allowClear />
             </template>
-            <template v-if="record.jnpfKey === 'usersSelect'">
-              <jnpf-users-select
+            <template v-if="record.zhptKey === 'usersSelect'">
+              <zhpt-users-select
                 v-model:value="record.value"
                 :selectType="record.selectType"
                 :ableIds="record.ableIds"
                 :multiple="record.searchMultiple"
                 allowClear />
             </template>
-            <template v-if="record.jnpfKey === 'autoComplete'">
-              <jnpf-auto-complete
+            <template v-if="record.zhptKey === 'autoComplete'">
+              <zhpt-auto-complete
                 v-model:value="record.value"
                 :placeholder="record.placeholder"
                 :allowClear="record.clearable"
@@ -137,17 +137,17 @@
             </template>
           </template>
           <template v-if="column.key === 'isKeyword'">
-            <a-checkbox v-model:checked="record.isKeyword" :disabled="!canSetKeyword.includes(record.jnpfKey) || (getIsKeywordDisabled && !record.isKeyword)" />
+            <a-checkbox v-model:checked="record.isKeyword" :disabled="!canSetKeyword.includes(record.zhptKey) || (getIsKeywordDisabled && !record.isKeyword)" />
           </template>
           <template v-if="column.key === 'searchMultiple'">
             <a-checkbox
               v-model:checked="record.searchMultiple"
-              :disabled="!multipleList.includes(record.jnpfKey)"
+              :disabled="!multipleList.includes(record.zhptKey)"
               @change="onSearchMultipleChange(record, index)" />
           </template>
         </template>
       </a-table>
-      <jnpf-group-title content="列表字段" :bordered="false" class="mt-20px" />
+      <zhpt-group-title content="列表字段" :bordered="false" class="mt-20px" />
       <a-table :data-source="columnData.columnList" :columns="columnColumns" size="small" :pagination="false" rowKey="id" class="column-table">
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'drag'">
@@ -160,18 +160,18 @@
             <a-checkbox
               v-model:checked="record.sortable"
               :disabled="
-                record.id.indexOf('_jnpf_') > 0 || (record.__config__ && record.__config__.isSubTable) || noGroupList.includes(record.__config__.jnpfKey)
+                record.id.indexOf('_zhpt_') > 0 || (record.__config__ && record.__config__.isSubTable) || noGroupList.includes(record.__config__.zhptKey)
               " />
           </template>
           <template v-if="column.key === 'fixed'">
-            <jnpf-select
+            <zhpt-select
               v-model:value="record.fixed"
               :options="fixedOptions"
               :disabled="record.__config__ && record.__config__.isSubTable"
               @change="onFixedChange" />
           </template>
           <template v-if="column.key === 'align'">
-            <jnpf-select v-model:value="record.align" :options="alignOptions" />
+            <zhpt-select v-model:value="record.align" :options="alignOptions" />
           </template>
           <template v-if="column.key === 'width'">
             <a-input-number v-model:value="record.width" placeholder="请输入" :min="0" :precision="0" />
@@ -233,7 +233,7 @@
                 <a-input v-model:value="columnData.treeTitle" placeholder="请输入" />
               </a-form-item>
               <a-form-item label="数据来源">
-                <jnpf-select
+                <zhpt-select
                   v-model:value="columnData.treeDataSource"
                   :options="treeDataSourceOptions"
                   showSearch
@@ -242,7 +242,7 @@
               </a-form-item>
               <div v-if="columnData.treeDataSource === 'dictionary'">
                 <a-form-item label="数据字典">
-                  <jnpf-tree-select v-model:value="columnData.treeDictionary" :options="dicOptions" lastLevel allowClear placeholder="请选择" />
+                  <zhpt-tree-select v-model:value="columnData.treeDictionary" :options="dicOptions" lastLevel allowClear placeholder="请选择" />
                 </a-form-item>
                 <a-form-item label="主键字段">
                   <a-select v-model:value="columnData.treePropsValue" placeholder="请选择">
@@ -276,7 +276,7 @@
                 </a-form-item>
               </div>
               <a-form-item label="关联字段">
-                <jnpf-select
+                <zhpt-select
                   v-model:value="columnData.treeRelation"
                   :options="selectOptions"
                   placeholder="请选择"
@@ -286,7 +286,7 @@
               </a-form-item>
               <div v-if="columnData.treeDataSource === 'api'">
                 <a-form-item label="数据加载">
-                  <jnpf-radio v-model:value="columnData.treeSynType" :options="treeSynTypeOptions" />
+                  <zhpt-radio v-model:value="columnData.treeSynType" :options="treeSynTypeOptions" />
                 </a-form-item>
                 <a-form-item v-if="columnData.treeSynType == 1">
                   <template #label>数据接口<BasicHelp text="提供异步调用的数据接口" /></template>
@@ -322,7 +322,7 @@
               <a-button block @click="handleComplexHeader">{{ state.columnData.complexHeaderList?.length ? '编辑复杂表头' : '复杂表头配置' }}</a-button>
             </a-form-item>
             <a-form-item label="分组字段" v-if="columnData.type == 3">
-              <jnpf-select
+              <zhpt-select
                 v-model:value="columnData.groupField"
                 :options="state.groupFieldOptions"
                 placeholder="请选择"
@@ -330,7 +330,7 @@
                 showSearch />
             </a-form-item>
             <a-form-item label="父级字段" v-if="columnData.type == 5">
-              <jnpf-select
+              <zhpt-select
                 v-model:value="columnData.parentField"
                 :options="state.treeFieldOptions"
                 placeholder="请选择"
@@ -352,13 +352,13 @@
                 <a-switch v-model:checked="columnData.hasPage" />
               </a-form-item>
               <a-form-item label="分页条数" v-if="columnData.hasPage">
-                <jnpf-radio v-model:value="columnData.pageSize" :options="pageSizeOptions" optionType="button" button-style="solid" class="right-radio" />
+                <zhpt-radio v-model:value="columnData.pageSize" :options="pageSizeOptions" optionType="button" button-style="solid" class="right-radio" />
               </a-form-item>
               <a-form-item label="合计配置">
                 <a-switch v-model:checked="columnData.showSummary" />
               </a-form-item>
               <a-form-item label="合计字段" v-if="columnData.showSummary">
-                <jnpf-select
+                <zhpt-select
                   v-model:value="columnData.summaryField"
                   :options="summaryFieldOptions"
                   placeholder="请选择"
@@ -369,7 +369,7 @@
               </a-form-item>
             </div>
             <a-form-item label="子表样式" v-if="(columnData.type == 1 || columnData.type == 2) && webType != 4">
-              <jnpf-select v-model:value="columnData.childTableStyle" :options="childTableStyleOptions" placeholder="请选择" />
+              <zhpt-select v-model:value="columnData.childTableStyle" :options="childTableStyleOptions" placeholder="请选择" />
             </a-form-item>
             <a-divider>按钮配置</a-divider>
             <a-checkbox-group v-model:value="state.btnsList" class="btnsList">
@@ -382,7 +382,7 @@
                   请设置导入模板
                 </a-button>
                 <div class="btn-upload" v-if="item.value === 'batchPrint' && state.btnsList.includes('batchPrint')">
-                  <jnpf-tree-select
+                  <zhpt-tree-select
                     v-model:value="columnData.printIds"
                     placeholder="请选择"
                     multiple
@@ -609,7 +609,7 @@
       { title: '拖动', dataIndex: 'drag', key: 'drag', align: 'center', width: 50 },
       { title: '列名', dataIndex: 'label', key: 'label', width: 200 },
       { title: '字段', dataIndex: 'prop', key: 'prop' },
-      { title: '输入类型', dataIndex: 'jnpfKey', key: 'jnpfKey', width: 200 },
+      { title: '输入类型', dataIndex: 'zhptKey', key: 'zhptKey', width: 200 },
       { title: '条件类型', dataIndex: 'searchType', key: 'searchType', width: 200 },
       { title: '默认值', dataIndex: 'value', key: 'value', width: 200 },
       { title: '关键词', dataIndex: 'isKeyword', key: 'isKeyword', width: 70, align: 'center' },
@@ -618,7 +618,7 @@
     if (unref(webType) == 4) {
       list = list.filter(o => o.dataIndex != 'value' && o.dataIndex != 'isKeyword');
     } else {
-      list = list.filter(o => o.dataIndex != 'jnpfKey');
+      list = list.filter(o => o.dataIndex != 'zhptKey');
     }
     return list;
   });
@@ -630,7 +630,7 @@
     { id: 2, fullName: '模糊查询' },
     { id: 3, fullName: '范围查询' },
   ];
-  const viewJnpfKeyOptions = [
+  const viewZhptKeyOptions = [
     { id: 'input', fullName: '单行输入' },
     { id: 'inputNumber', fullName: '数字输入' },
     { id: 'select', fullName: '下拉选择' },
@@ -700,10 +700,10 @@
         loop(data.__config__.children, data);
       }
       if (Array.isArray(data)) data.forEach(d => loop(d, parent));
-      if (data.__config__ && data.__config__.jnpfKey) {
+      if (data.__config__ && data.__config__.zhptKey) {
         const visibility = !data.__config__.visibility || (Array.isArray(data.__config__.visibility) && data.__config__.visibility.includes('pc'));
         if (data.__config__.layout === 'colFormItem' && data.__vModel__ && visibility) {
-          const isTableChild = parent && parent.__config__ && parent.__config__.jnpfKey === 'table';
+          const isTableChild = parent && parent.__config__ && parent.__config__.zhptKey === 'table';
           list.push({
             id: isTableChild ? parent.__vModel__ + '-' + data.__vModel__ : data.__vModel__,
             fullName: isTableChild ? parent.__config__.label + '-' + data.__config__.label : data.__config__.label,
@@ -717,11 +717,11 @@
   });
   const viewFieldOptions = computed(() => {
     if (!props.viewFields) return [];
-    return props.viewFields.map(o => ({ id: o.defaultValue, fullName: o.field, __vModel__: o.defaultValue, __config__: { jnpfKey: 'input' } }));
+    return props.viewFields.map(o => ({ id: o.defaultValue, fullName: o.field, __vModel__: o.defaultValue, __config__: { zhptKey: 'input' } }));
   });
   const selectOptions = computed(() => unref(formFieldsOptions).map(o => ({ ...o, disabled: false })));
   const summaryFieldOptions = computed(() =>
-    state.groupFieldOptions.filter(o => ['input', 'inputNumber', 'calculate'].includes(o.__config__.jnpfKey) && o.__vModel__ && !o.useMask),
+    state.groupFieldOptions.filter(o => ['input', 'inputNumber', 'calculate'].includes(o.__config__.zhptKey) && o.__vModel__ && !o.useMask),
   );
   const getSearchOptions = computed(() => {
     if (state.columnData.type == 2 && state.columnData.treeRelation) return state.searchOptions.filter(o => o.id !== state.columnData.treeRelation);
@@ -935,7 +935,7 @@
   function editDefaultSortConfig() {
     openDefaultSortConfigModal(true, {
       list: state.columnData.defaultSortConfig,
-      columnOptions: state.groupFieldOptions.filter(o => o.id.indexOf('_jnpf_') < 0),
+      columnOptions: state.groupFieldOptions.filter(o => o.id.indexOf('_zhpt_') < 0),
     });
   }
   function onFixedChange() {
@@ -984,14 +984,14 @@
   function updateSearchRow(data) {
     state.columnData.searchList[state.activeSearchRowIndex] = data;
   }
-  function onJnpfKeyChange(val, record, i) {
-    record.__config__.jnpfKey = val;
+  function onZhptKeyChange(val, record, i) {
+    record.__config__.zhptKey = val;
     let defaultItem: any = {
       id: record.id,
       fullName: record.fullName,
       label: record.label,
       prop: record.prop,
-      jnpfKey: record.jnpfKey,
+      zhptKey: record.zhptKey,
       value: getDefaultValue(record),
       searchType: getSearchType(record),
       __vModel__: record.__vModel__,
@@ -999,7 +999,7 @@
       isKeyword: false,
       __config__: {
         label: record.label,
-        jnpfKey: val,
+        zhptKey: val,
       },
     };
     if (val === 'datePicker') defaultItem.format = 'yyyy-MM-dd';
@@ -1045,7 +1045,7 @@
             if (unref(webType) == 4) defaultData[ii].label = data[i].label;
           }
           if (type === 'search') {
-            if (data[i].jnpfKey === defaultData[ii].jnpfKey) {
+            if (data[i].zhptKey === defaultData[ii].zhptKey) {
               defaultData[ii].searchType = data[i].searchType;
               defaultData[ii].searchMultiple = data[i].searchMultiple;
               defaultData[ii].value = data[i].value;
@@ -1089,8 +1089,8 @@
     for (let i = 0; i < unref(formFieldsOptions).length; i++) {
       const e = unref(formFieldsOptions)[i];
       const required = e.__config__.required;
-      const jnpfKey = e.__config__.jnpfKey;
-      if (!noUploadList.includes(jnpfKey) && (required || systemComponentsList.includes(jnpfKey)) && !newList.includes(e.id)) {
+      const zhptKey = e.__config__.zhptKey;
+      if (!noUploadList.includes(zhptKey) && (required || systemComponentsList.includes(zhptKey)) && !newList.includes(e.id)) {
         newList.push(e.id);
       }
     }
@@ -1121,33 +1121,33 @@
     });
   }
   function init(list) {
-    const columnOptions = list.filter(o => !noColumnShowList.includes(o.__config__.jnpfKey) || o.isStorage);
-    let searchOptions = list.filter(o => !noSearchList.includes(o.__config__.jnpfKey));
+    const columnOptions = list.filter(o => !noColumnShowList.includes(o.__config__.zhptKey) || o.isStorage);
+    let searchOptions = list.filter(o => !noSearchList.includes(o.__config__.zhptKey));
     if (unref(webType) == 4) {
       const interfaceParam = (props.interfaceParam || [])
         .filter(o => o.useSearch)
         .map(o => {
-          let jnpfKey = 'input';
-          if (o.dataType === 'int' || o.dataType === 'decimal') jnpfKey = 'inputNumber';
-          if (o.dataType === 'datetime') jnpfKey = 'datePicker';
+          let zhptKey = 'input';
+          if (o.dataType === 'int' || o.dataType === 'decimal') zhptKey = 'inputNumber';
+          if (o.dataType === 'datetime') zhptKey = 'datePicker';
           return {
             id: o.field,
             fullName: o.fieldName,
             __vModel__: o.field,
-            __config__: { isFromParam: true, jnpfKey },
+            __config__: { isFromParam: true, zhptKey },
           };
         });
       searchOptions = searchOptions.filter(o => !interfaceParam.some(e => e.id === o.id));
       searchOptions = [...interfaceParam, ...searchOptions];
     }
-    state.groupFieldOptions = list.filter(o => o.id.indexOf('-') < 0 && !noGroupList.includes(o.__config__.jnpfKey)).map(o => ({ ...o, disabled: false }));
-    state.treeFieldOptions = list.filter(o => o.id.indexOf('-') < 0 && o.__config__.jnpfKey == 'treeSelect');
+    state.groupFieldOptions = list.filter(o => o.id.indexOf('-') < 0 && !noGroupList.includes(o.__config__.zhptKey)).map(o => ({ ...o, disabled: false }));
+    state.treeFieldOptions = list.filter(o => o.id.indexOf('-') < 0 && o.__config__.zhptKey == 'treeSelect');
     state.columnOptions = columnOptions.map(o => ({
       label: o.fullName,
       prop: o.id,
       fixed: 'none',
       align: 'left',
-      jnpfKey: o.__config__.jnpfKey,
+      zhptKey: o.__config__.zhptKey,
       sortable: false,
       width: null,
       ...o,
@@ -1155,10 +1155,10 @@
     state.searchOptions = searchOptions.map(o => ({
       label: o.fullName,
       prop: o.id,
-      jnpfKey: o.__config__.jnpfKey,
+      zhptKey: o.__config__.zhptKey,
       value: getDefaultValue(o),
       searchType: getSearchType(o),
-      searchMultiple: getSearchMultiple(o.__config__.jnpfKey),
+      searchMultiple: getSearchMultiple(o.__config__.zhptKey),
       isKeyword: false,
       ...o,
     }));
@@ -1202,7 +1202,7 @@
     if (unref(webType) == 4) return;
     componentList.forEach(cur => {
       const config = cur.__config__;
-      if (dyOptionsList.includes(config.jnpfKey)) {
+      if (dyOptionsList.includes(config.zhptKey)) {
         if (config.dataType === 'dictionary' && config.dictionaryType) {
           cur.options = [];
           getDictionaryDataSelector(config.dictionaryType).then(res => {

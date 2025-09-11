@@ -1,6 +1,6 @@
 <template>
-  <div class="jnpf-content-wrapper">
-    <div class="jnpf-content-wrapper-center bg-white p-10px">
+  <div class="zhpt-content-wrapper">
+    <div class="zhpt-content-wrapper-center bg-white p-10px">
       <Chart :options="options" class="mt-30px" height="500px" />
     </div>
   </div>

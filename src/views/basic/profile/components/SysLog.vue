@@ -1,10 +1,10 @@
 <template>
-  <div class="jnpf-content-wrapper bg-white sysLog">
-    <div class="jnpf-content-wrapper-center">
-      <div class="jnpf-content-wrapper-search-box">
+  <div class="zhpt-content-wrapper bg-white sysLog">
+    <div class="zhpt-content-wrapper-center">
+      <div class="zhpt-content-wrapper-search-box">
         <BasicForm class="search-form" @register="registerForm" @submit="handleSubmit" @reset="handleReset" />
       </div>
-      <div class="jnpf-content-wrapper-content bg-white">
+      <div class="zhpt-content-wrapper-content bg-white">
         <BasicTable @register="registerLoginTable" :columns="loginTableColumns" :searchInfo="getSearchInfo">
           <template #tableTitle>
             <a-button type="error" preIcon="icon-ym icon-ym-btn-clearn" @click="handleDelete">{{ t('common.delText') }}</a-button>

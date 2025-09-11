@@ -1,9 +1,9 @@
 <template>
-  <BasicModal v-bind="$attrs" @register="registerModal" defaultFullscreen :footer="null" :closable="false" :keyboard="false" class="jnpf-full-modal full-modal">
+  <BasicModal v-bind="$attrs" @register="registerModal" defaultFullscreen :footer="null" :closable="false" :keyboard="false" class="zhpt-full-modal full-modal">
     <template #title>
-      <div class="jnpf-full-modal-header">
+      <div class="zhpt-full-modal-header">
         <div class="header-title">
-          <img src="../../../assets/images/jnpf.png" class="header-logo" />
+          <img src="../../../assets/images/zhpt.png" class="header-logo" />
           <p class="header-txt"> · 流程设计</p>
         </div>
         <a-steps v-model:current="activeStep" type="navigation" size="small">
@@ -24,10 +24,10 @@
           <template #icon="{ model, field }">
             <a-row type="flex">
               <div style="flex: 1; margin-right: 10px">
-                <jnpf-icon-picker v-model:value="model[field]" placeholder="请选择" />
+                <zhpt-icon-picker v-model:value="model[field]" placeholder="请选择" />
               </div>
               <a-form-item-rest>
-                <jnpf-color-picker v-model:value="iconBackground" size="small" :predefine="predefineList" name="iconBackground" />
+                <zhpt-color-picker v-model:value="iconBackground" size="small" :predefine="predefineList" name="iconBackground" />
               </a-form-item-rest>
             </a-row>
           </template>

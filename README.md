@@ -27,13 +27,13 @@
 | 项目                     | 分支   | 分支(Coding)  | 说明                   |
 | ------------------------ | ------ | ------------- | ---------------------- |
 | **后端**(任一后端服务)   |        |               |                        |
-| jnpf-java-boot           | v3.6.x | v3.6.x-stable | Java 单体项目源码      |
-| jnpf-java-cloud          | v3.6.x | v3.6.x-stable | Java 微服务项目源码    |
-| jnpf-dotnet              | v3.6.x | v3.6.x-stable | .NET 单体项目源码      |
-| jnpf-dotnet-cloud        | v3.6.x | v3.6.x-stable | .NET 微服务项目源码    |
+| zhpt-java-boot           | v3.6.x | v3.6.x-stable | Java 单体项目源码      |
+| zhpt-java-cloud          | v3.6.x | v3.6.x-stable | Java 微服务项目源码    |
+| zhpt-dotnet              | v3.6.x | v3.6.x-stable | .NET 单体项目源码      |
+| zhpt-dotnet-cloud        | v3.6.x | v3.6.x-stable | .NET 微服务项目源码    |
 | **前端**                 |        |               |                        |
-| jnpf-web-datascreen-vue3 | v3.6.x | v3.6.x-stable | 大屏前端项目源码(Vue3) |
-| jnpf-web-datareport      | v3.6.x | v3.6.x-stable | 报表前端项目源码       |
+| zhpt-web-datascreen-vue3 | v3.6.x | v3.6.x-stable | 大屏前端项目源码(Vue3) |
+| zhpt-web-datareport      | v3.6.x | v3.6.x-stable | 报表前端项目源码       |
 
 ## 四 使用说明
 
@@ -147,10 +147,10 @@ pnpm build
 VITE_PORT = 3100
 
 # 网站标题
-VITE_GLOB_APP_TITLE = JNPF快速开发平台
+VITE_GLOB_APP_TITLE = ZHPT快速开发平台
 
 # 简称，用于配置文件名字 不要出现空格、数字开头等特殊字符
-VITE_GLOB_APP_SHORT_NAME = jnpf
+VITE_GLOB_APP_SHORT_NAME = zhpt
 ```
 
 ### 5.2 代码更新后报错

@@ -1,11 +1,11 @@
 <template>
-  <a-form-item label="弹窗标题" v-if="jnpfKey === 'popupSelect'">
+  <a-form-item label="弹窗标题" v-if="zhptKey === 'popupSelect'">
     <a-input v-model:value="activeData.popupTitle" placeholder="请输入" />
   </a-form-item>
-  <a-form-item label="弹窗类型" v-if="jnpfKey === 'popupSelect' && showType === 'pc'">
-    <jnpf-select v-model:value="activeData.popupType" placeholder="请选择" :options="popupTypeOptions" />
+  <a-form-item label="弹窗类型" v-if="zhptKey === 'popupSelect' && showType === 'pc'">
+    <zhpt-select v-model:value="activeData.popupType" placeholder="请选择" :options="popupTypeOptions" />
   </a-form-item>
-  <a-form-item label="弹窗宽度" v-if="jnpfKey === 'popupSelect' && showType === 'pc'">
+  <a-form-item label="弹窗宽度" v-if="zhptKey === 'popupSelect' && showType === 'pc'">
     <a-select v-model:value="activeData.popupWidth" placeholder="请选择">
       <a-select-option v-for="item in popupWidthOptions" :key="item" :value="item">{{ item }}</a-select-option>
     </a-select>
@@ -29,7 +29,7 @@
       @focus="onFocus(activeData.relationField)"
       @search="debounceOnSearch(activeData.relationField)" />
   </a-form-item>
-  <a-form-item v-if="jnpfKey === 'popupSelect' && (modelType == 1 || modelType == 6)">
+  <a-form-item v-if="zhptKey === 'popupSelect' && (modelType == 1 || modelType == 6)">
     <template #label> 填充字段<BasicHelp text="选择数据后，将远端数据的字段值填充到当前表单字段。" /> </template>
     <a-button block @click="handleTransferRules()">{{ activeData.__config__.transferList?.length ? '编辑填充规则' : '填充规则配置' }}</a-button>
   </a-form-item>
@@ -40,7 +40,7 @@
         {{ record.field }}{{ record.fieldName ? '(' + record.fieldName + ')' : '' }}
       </template>
       <template v-if="column.key === 'relationField'">
-        <jnpf-select
+        <zhpt-select
           v-model:value="record.relationField"
           placeholder="请选择"
           :options="formFieldsOptions"
@@ -82,13 +82,13 @@
     <a-switch v-model:checked="activeData.hasPage" :disabled="!!activeData.interfaceHasPage && activeData.hasPage" />
   </a-form-item>
   <a-form-item label="分页条数" v-if="activeData.hasPage">
-    <jnpf-radio v-model:value="activeData.pageSize" :options="pageSizeOptions" optionType="button" button-style="solid" class="right-radio" />
+    <zhpt-radio v-model:value="activeData.pageSize" :options="pageSizeOptions" optionType="button" button-style="solid" class="right-radio" />
   </a-form-item>
   <a-divider></a-divider>
   <a-form-item label="能否清空">
     <a-switch v-model:checked="activeData.clearable" />
   </a-form-item>
-  <a-form-item label="能否多选" v-if="jnpfKey === 'popupTableSelect'">
+  <a-form-item label="能否多选" v-if="zhptKey === 'popupTableSelect'">
     <a-switch v-model:checked="activeData.multiple" @change="onMultipleChange" />
   </a-form-item>
   <RuleModal @register="registerModal" @change="onRuleChange" />
@@ -108,7 +108,7 @@
   const { createMessage } = useMessage();
   const [registerModal, { openModal }] = useModal();
   const props = defineProps(['activeData', 'dicOptions', 'modelType']);
-  const jnpfKey = computed(() => unref(props.activeData).__config__?.jnpfKey);
+  const zhptKey = computed(() => unref(props.activeData).__config__?.zhptKey);
   const { options, allOptions, debounceOnSearch, onFocus, initFieldData } = useField(props.activeData);
   const { showType, formFieldsOptions, formFieldsSelectOptions, onRelationFieldChange, onMultipleChange } = useDynamic(props.activeData);
   const columns = [

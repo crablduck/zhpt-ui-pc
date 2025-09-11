@@ -1,6 +1,6 @@
 <template>
-  <div class="jnpf-content-wrapper jnpf-content-wrapper-form">
-    <div class="jnpf-content-wrapper-form-body px-10px">
+  <div class="zhpt-content-wrapper zhpt-content-wrapper-form">
+    <div class="zhpt-content-wrapper-form-body px-10px">
       <ScrollContainer>
         <div class="my-10px">
           <a-alert message="下拉框、多选框、单选框、树形选择" type="warning" :show-icon="false" />
@@ -27,13 +27,13 @@
             </a-checkbox-group>
           </a-form-item>
           <a-form-item label="角色类型">
-            <jnpf-select v-model:value="dataForm.RoleType" :options="options" />
+            <zhpt-select v-model:value="dataForm.RoleType" :options="options" />
           </a-form-item>
           <a-form-item label="树形下拉框">
-            <jnpf-tree-select v-model:value="dataForm.parentId" :options="treeData" allowClear @change="getValue" />
+            <zhpt-tree-select v-model:value="dataForm.parentId" :options="treeData" allowClear @change="getValue" />
           </a-form-item>
           <a-form-item label="级联选择器">
-            <jnpf-cascader v-model:value="dataForm.cascader" placeholder="请选择" :options="options1" allowClear />
+            <zhpt-cascader v-model:value="dataForm.cascader" placeholder="请选择" :options="options1" allowClear />
           </a-form-item>
         </a-form>
       </ScrollContainer>

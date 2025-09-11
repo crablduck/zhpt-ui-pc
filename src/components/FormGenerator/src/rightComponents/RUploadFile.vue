@@ -3,10 +3,10 @@
     <a-input v-model:value="activeData.buttonText" placeholder="请输入" />
   </a-form-item>
   <a-form-item label="上传提示">
-    <jnpf-textarea v-model:value="activeData.tipText" placeholder="请输入" :rows="2" />
+    <zhpt-textarea v-model:value="activeData.tipText" placeholder="请输入" :rows="2" />
   </a-form-item>
   <a-form-item label="文件类型">
-    <jnpf-select v-model:value="getAccept" placeholder="不限制" allowClear :options="acceptOptions" multiple />
+    <zhpt-select v-model:value="getAccept" placeholder="不限制" allowClear :options="acceptOptions" multiple />
   </a-form-item>
   <a-form-item label="文件大小">
     <a-input-number v-model:value="activeData.fileSize" placeholder="请输入" :min="1" :precision="0">
@@ -22,11 +22,11 @@
     <a-input-number v-model:value="activeData.limit" placeholder="请输入" :min="1" :precision="0" />
   </a-form-item>
   <a-form-item label="上传路径">
-    <jnpf-radio v-model:value="activeData.pathType" :options="pathTypeOptions" optionType="button" button-style="solid" class="right-radio" />
+    <zhpt-radio v-model:value="activeData.pathType" :options="pathTypeOptions" optionType="button" button-style="solid" class="right-radio" />
   </a-form-item>
   <template v-if="activeData.pathType === 'selfPath'">
     <a-form-item label="分用户存储">
-      <jnpf-switch v-model:value="activeData.isAccount" />
+      <zhpt-switch v-model:value="activeData.isAccount" />
     </a-form-item>
     <a-form-item label="文件夹名">
       <a-input v-model:value="activeData.folder" placeholder="请输入" />

@@ -5,16 +5,16 @@
       v-model:visible="visible"
       :title="props.type == 1 ? '选择模板' : '选择账号'"
       :width="600"
-      class="jnpf-list-modal"
+      class="zhpt-list-modal"
       @ok="handleSubmit"
       @cancel="handleCancel">
       <template #closeIcon>
         <ModalClose :canFullscreen="false" @cancel="handleCancel" />
       </template>
-      <div class="jnpf-content-wrapper">
-        <div class="jnpf-content-wrapper-center">
-          <div class="jnpf-content-wrapper-content">
-            <BasicTable @register="registerTable" :searchInfo="searchInfo" class="jnpf-sub-table"></BasicTable>
+      <div class="zhpt-content-wrapper">
+        <div class="zhpt-content-wrapper-center">
+          <div class="zhpt-content-wrapper-content">
+            <BasicTable @register="registerTable" :searchInfo="searchInfo" class="zhpt-sub-table"></BasicTable>
           </div>
         </div>
       </div>

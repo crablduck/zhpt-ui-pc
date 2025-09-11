@@ -31,7 +31,7 @@
     </template>
     <template v-if="getFileList.length">
       <a-form-item label="附件" name="attachment">
-        <jnpf-upload-file v-model:value="getFileList" type="mail" detailed disabled />
+        <zhpt-upload-file v-model:value="getFileList" type="mail" detailed disabled />
       </a-form-item>
       <a-divider></a-divider>
     </template>

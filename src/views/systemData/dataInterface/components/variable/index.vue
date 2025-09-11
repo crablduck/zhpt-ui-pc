@@ -1,12 +1,12 @@
 <template>
   <BasicPopup v-bind="$attrs" @register="registerPopup" title="提取变量" class="full-popup">
-    <div class="jnpf-content-wrapper-search-box pl-10px mt-10px">
+    <div class="zhpt-content-wrapper-search-box pl-10px mt-10px">
       <BasicForm class="search-form" @register="registerSearchForm" @submit="handleSubmit" @reset="handleReset" />
     </div>
     <BasicTable @register="registerTable" :columns="menuTableColumns" :searchInfo="getSearchInfo">
       <template #tableTitle>
         <a-button type="primary" preIcon="icon-ym icon-ym-btn-add" @click="addOrUpdateHandle()">{{ t('common.addText') }}</a-button>
-        <jnpf-upload-btn url="/api/system/DataInterfaceVariate/Actions/Import" accept=".ffa" @on-success="reload"></jnpf-upload-btn>
+        <zhpt-upload-btn url="/api/system/DataInterfaceVariate/Actions/Import" accept=".ffa" @on-success="reload"></zhpt-upload-btn>
       </template>
       <template #bodyCell="{ column, record }">
         <template v-if="column.key === 'icon'">
@@ -160,7 +160,7 @@
   }
 </script>
 <style lang="less" scoped>
-  .jnpf-content-wrapper-search-box {
+  .zhpt-content-wrapper-search-box {
     border-bottom: 1px solid @border-color-base;
   }
 </style>

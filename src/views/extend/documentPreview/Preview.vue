@@ -5,13 +5,13 @@
     :closable="false"
     :keyboard="false"
     :maskClosable="false"
-    class="common-container-modal jnpf-full-modal full-modal file-preview-modal"
+    class="common-container-modal zhpt-full-modal full-modal file-preview-modal"
     wrap-class-name="fullscreen-modal">
     <template #closeIcon>
       <ModalClose :canFullscreen="false" @cancel="handleCancel" />
     </template>
     <template #title>
-      <div class="jnpf-full-modal-header">
+      <div class="zhpt-full-modal-header">
         <div class="header-title">
           <p class="header-txt">{{ title }}</p>
         </div>

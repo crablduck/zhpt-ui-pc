@@ -37,7 +37,7 @@
           </p>
         </div>
       </div>
-      <jnpf-empty v-if="!list.length" />
+      <zhpt-empty v-if="!list.length" />
     </ScrollContainer>
     <div class="bottom-box" @click="readAll">全部已读</div>
     <Detail @register="registerDetail" />
@@ -56,7 +56,7 @@
   import { useWebSocket } from '/@/hooks/web/useWebSocket';
   import { useRouter } from 'vue-router';
   import { DownOutlined } from '@ant-design/icons-vue';
-  import { toDateValue } from '/@/utils/jnpf';
+  import { toDateValue } from '/@/utils/zhpt';
   import { encryptByBase64 } from '/@/utils/cipher';
   import Detail from '/@/views/system/notice/Detail.vue';
   import { useBaseStore } from '/@/store/modules/base';

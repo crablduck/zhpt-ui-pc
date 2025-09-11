@@ -1,18 +1,18 @@
 <template>
   <a-collapse-panel>
     <template #header>自定义配色设置</template>
-    <template v-if="activeData.jnpfKey != 'pieChart' && activeData.jnpfKey != 'radarChart' && showType == 'pc'">
+    <template v-if="activeData.zhptKey != 'pieChart' && activeData.zhptKey != 'radarChart' && showType == 'pc'">
       <a-form-item label="文字颜色">
-        <jnpf-color-picker v-model:value="activeData.option.AxisTextStyleColor" size="small" />
+        <zhpt-color-picker v-model:value="activeData.option.AxisTextStyleColor" size="small" />
       </a-form-item>
       <a-form-item label="轴线颜色">
-        <jnpf-color-picker v-model:value="activeData.option.AxisLineStyleColor" size="small" />
+        <zhpt-color-picker v-model:value="activeData.option.AxisLineStyleColor" size="small" />
       </a-form-item>
     </template>
     <a-table :data-source="activeData.option.colorList" :columns="getColumns" :pagination="false" size="small">
       <template #bodyCell="{ column, record, index }">
         <template v-if="column.key === 'color1' || column.key === 'color2'">
-          <jnpf-color-picker v-model:value="record[column.key]" size="small" />
+          <zhpt-color-picker v-model:value="record[column.key]" size="small" />
         </template>
         <template v-if="column.key === 'action'">
           <a-button type="link" danger @click="handleDel(index)"><i class="icon-ym icon-ym-delete"></i></a-button>

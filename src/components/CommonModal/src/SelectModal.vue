@@ -12,7 +12,7 @@
         <template #closeIcon>
           <ModalClose :canFullscreen="false" @cancel="handleCancel" />
         </template>
-        <div class="jnpf-common-search-box jnpf-common-search-box-modal">
+        <div class="zhpt-common-search-box zhpt-common-search-box-modal">
           <a-form :colon="false" labelAlign="right" :model="listQuery" ref="formElRef" :class="getFormClass">
             <a-row :gutter="10">
               <a-col :span="8">
@@ -28,12 +28,12 @@
               </a-col>
             </a-row>
           </a-form>
-          <div class="jnpf-common-search-box-right">
+          <div class="zhpt-common-search-box-right">
             <a-tooltip placement="top">
               <template #title>
                 <span>{{ t('common.redo') }}</span>
               </template>
-              <RedoOutlined class="jnpf-common-search-box-right-icon" @click="initData" />
+              <RedoOutlined class="zhpt-common-search-box-right-icon" @click="initData" />
             </a-tooltip>
           </div>
         </div>
@@ -47,7 +47,7 @@
     <template v-if="config.popupType === 'drawer'">
       <a-drawer :title="config.popupTitle" :width="config.popupWidth" v-model:visible="visible" :class="drawerPrefixCls + ' common-container-drawer'">
         <div class="common-container-drawer-body">
-          <div class="jnpf-common-search-box jnpf-common-search-box-modal">
+          <div class="zhpt-common-search-box zhpt-common-search-box-modal">
             <a-form :colon="false" labelAlign="right" :model="listQuery" ref="formElRef" :class="getFormClass">
               <a-row :gutter="10">
                 <a-col :span="8">
@@ -63,12 +63,12 @@
                 </a-col>
               </a-row>
             </a-form>
-            <div class="jnpf-common-search-box-right">
+            <div class="zhpt-common-search-box-right">
               <a-tooltip placement="top">
                 <template #title>
                   <span>{{ t('common.redo') }}</span>
                 </template>
-                <RedoOutlined class="jnpf-common-search-box-right-icon" @click="initData" />
+                <RedoOutlined class="zhpt-common-search-box-right-icon" @click="initData" />
               </a-tooltip>
             </div>
           </div>
@@ -237,7 +237,7 @@
       let item = {};
       for (let j = 0; j < props.config.relationOptions.length; j++) {
         const row = props.config.relationOptions[j];
-        item[row.field] = row.type === 1 ? e[!unref(getIsDynamic) ? row.value + '_jnpfId' : row.value] : row.value;
+        item[row.field] = row.type === 1 ? e[!unref(getIsDynamic) ? row.value + '_zhptId' : row.value] : row.value;
       }
       checked.push(item);
     }
@@ -249,16 +249,16 @@
     if (!props.formData) return templateJson;
     for (let i = 0; i < templateJson.length; i++) {
       templateJson[i].defaultValue = props.formData[templateJson[i].relationField] || '';
-      if (templateJson[i].jnpfKey === 'createUser') {
+      if (templateJson[i].zhptKey === 'createUser') {
         templateJson[i].defaultValue = unref(getUserInfo).userId;
       }
-      if (templateJson[i].jnpfKey === 'createTime') {
+      if (templateJson[i].zhptKey === 'createTime') {
         templateJson[i].defaultValue = new Date().getTime();
       }
-      if (templateJson[i].jnpfKey === 'currOrganize') {
+      if (templateJson[i].zhptKey === 'currOrganize') {
         templateJson[i].defaultValue = unref(getUserInfo).organizeId;
       }
-      if (templateJson[i].jnpfKey === 'currPosition') {
+      if (templateJson[i].zhptKey === 'currPosition') {
         if (unref(getUserInfo).positionIds && unref(getUserInfo).positionIds.length) {
           let item: any = unref(getUserInfo).positionIds[0];
           templateJson[i].defaultValue = item.id;

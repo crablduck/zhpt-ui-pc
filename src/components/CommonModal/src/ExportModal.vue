@@ -45,7 +45,7 @@
   const defaultCheckedList = ref<string[]>([]);
 
   function init(data) {
-    columnList.value = cloneDeep(data.columnList).filter(o => !noGroupList.includes(o.__config__.jnpfKey));
+    columnList.value = cloneDeep(data.columnList).filter(o => !noGroupList.includes(o.__config__.zhptKey));
     selectIds.value = data.selectIds || [];
     dataType.value = 0;
     checkedList.value = columnList.value.map(o => o.id);

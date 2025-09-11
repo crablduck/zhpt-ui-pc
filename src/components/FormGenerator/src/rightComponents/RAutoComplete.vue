@@ -17,7 +17,7 @@
         {{ record.field }}{{ record.fieldName ? '(' + record.fieldName + ')' : '' }}
       </template>
       <template v-if="column.key === 'relationField'">
-        <jnpf-select
+        <zhpt-select
           v-model:value="record.relationField"
           :options="getFormFieldsOptions"
           allowClear
@@ -35,7 +35,7 @@
   <a-form-item label="能否清空">
     <a-switch v-model:checked="activeData.clearable" />
   </a-form-item>
-  <a-form-item label="能否多选" v-if="jnpfKey === 'popupTableSelect'">
+  <a-form-item label="能否多选" v-if="zhptKey === 'popupTableSelect'">
     <a-switch v-model:checked="activeData.multiple" @change="onMultipleChange" />
   </a-form-item>
 </template>
@@ -56,7 +56,7 @@
     { title: '表单字段', dataIndex: 'relationField', key: 'relationField', width: 135 },
   ];
 
-  const jnpfKey = computed(() => unref(props.activeData).__config__?.jnpfKey);
+  const zhptKey = computed(() => unref(props.activeData).__config__?.zhptKey);
   const getFormFieldsOptions = computed(() => [{ id: '@keyword', fullName: '@keyword' }, ...unref(formFieldsOptions)]);
 
   function onInterfaceIdChange(val, row) {

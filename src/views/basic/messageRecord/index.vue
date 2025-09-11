@@ -1,11 +1,11 @@
 <template>
-  <div class="jnpf-content-wrapper message-record-wrapper">
-    <div class="jnpf-content-wrapper-center">
-      <div class="jnpf-content-wrapper-search-box">
+  <div class="zhpt-content-wrapper message-record-wrapper">
+    <div class="zhpt-content-wrapper-center">
+      <div class="zhpt-content-wrapper-search-box">
         <BasicForm class="search-form" @register="registerForm" @submit="handleSubmit" @reset="handleReset" />
       </div>
-      <div class="jnpf-content-wrapper-content bg-white">
-        <a-tabs v-model:activeKey="activeKey" type="card" class="jnpf-content-wrapper-tabs" destroyInactiveTabPane>
+      <div class="zhpt-content-wrapper-content bg-white">
+        <a-tabs v-model:activeKey="activeKey" type="card" class="zhpt-content-wrapper-tabs" destroyInactiveTabPane>
           <a-tab-pane v-for="item in messageType" :key="item.enCode" :tab="item.fullName"></a-tab-pane>
         </a-tabs>
         <BasicTable @register="registerTable" :columns="columns" :searchInfo="getSearchInfo">
@@ -174,7 +174,7 @@
 </script>
 <style lang="less" scoped>
   .message-record-wrapper {
-    .jnpf-content-wrapper-tabs {
+    .zhpt-content-wrapper-tabs {
       height: 40px !important;
     }
   }

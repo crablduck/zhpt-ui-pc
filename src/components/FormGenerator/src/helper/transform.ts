@@ -1,7 +1,7 @@
 import { cloneDeep, upperFirst, lowerFirst } from 'lodash-es';
 import { useInputList, useDateList, useSelectList } from '/@/components/FormGenerator/src/helper/config';
 
-export const getRealProps = (data, jnpfKey) => {
+export const getRealProps = (data, zhptKey) => {
   if (Reflect.has(data, 'clearable')) {
     data.allowClear = data.clearable;
     delete data.clearable;
@@ -14,13 +14,13 @@ export const getRealProps = (data, jnpfKey) => {
     data.fieldNames = data.props;
     delete data.props;
   }
-  if (jnpfKey === 'switch') {
+  if (zhptKey === 'switch') {
     data.checkedValue = data.activeValue;
     data.unCheckedValue = data.inactiveValue;
     delete data.activeValue;
     delete data.inactiveValue;
   }
-  if (jnpfKey === 'card') {
+  if (zhptKey === 'card') {
     data.title = data.header;
     delete data.title;
     data.hoverable = data.shadow === 'hover';
@@ -29,7 +29,7 @@ export const getRealProps = (data, jnpfKey) => {
   return data;
 };
 export const getFormSchemaItem = data => {
-  const item = getRealProps(data, data.__config__.jnpfKey);
+  const item = getRealProps(data, data.__config__.zhptKey);
   const componentProps = cloneDeep(item);
   // delete componentProps.__config__;
   delete componentProps.on;
@@ -54,7 +54,7 @@ export const getFormSchemaItem = data => {
     field: item.prop,
     label: item.label,
     defaultValue: item.__config__.defaultValue,
-    component: upperFirst(item.__config__.jnpfKey),
+    component: upperFirst(item.__config__.zhptKey),
     componentProps,
     labelWidth: item.__config__.labelWidth || null,
     required: item.__config__.required || false,
@@ -197,12 +197,12 @@ export const getSearchFormSchemas = (list: any[]) => {
   }
   if (list.some(o => o.isKeyword)) {
     const keywordItem = {
-      field: 'jnpfKeyword',
+      field: 'zhptKeyword',
       label: '关键词',
       component: 'Input',
       componentProps: { placeholder: '请输入关键词', allowClear: true },
       value: undefined,
-      __config__: { jnpfKey: 'input' },
+      __config__: { zhptKey: 'input' },
     };
     schemas.unshift(keywordItem);
   }

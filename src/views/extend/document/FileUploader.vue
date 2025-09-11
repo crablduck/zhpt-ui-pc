@@ -31,7 +31,7 @@
                   </template>
                 </uploader-file>
               </div>
-              <jnpf-empty description="暂无待上传文件" v-if="!fileList.length" />
+              <zhpt-empty description="暂无待上传文件" v-if="!fileList.length" />
             </div>
           </div>
         </template>
@@ -48,7 +48,7 @@
   import { useMessage } from '/@/hooks/web/useMessage';
   import SparkMD5 from 'spark-md5';
   import { documentMerge } from '/@/api/extend/document';
-  import FileItem from '/@/components/Jnpf/Upload/src/SimpleUploader/FileItem.vue';
+  import FileItem from '/@/components/Zhpt/Upload/src/SimpleUploader/FileItem.vue';
   import 'vue-simple-uploader/dist/style.css';
 
   const Uploader = VueSimpleUploader.Uploader;

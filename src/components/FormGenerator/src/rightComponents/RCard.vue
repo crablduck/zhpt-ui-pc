@@ -1,6 +1,6 @@
 <template>
   <a-form-item label="显示阴影" v-if="showType === 'pc'">
-    <jnpf-radio v-model:value="activeData.shadow" :options="typeOptions" optionType="button" button-style="solid" class="right-radio" />
+    <zhpt-radio v-model:value="activeData.shadow" :options="typeOptions" optionType="button" button-style="solid" class="right-radio" />
   </a-form-item>
 </template>
 <script lang="ts" setup>

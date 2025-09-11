@@ -11,7 +11,7 @@
       <a-switch v-model:checked="activeData.option.titleSubtextStyleFontWeight" />
     </a-form-item>
     <a-form-item label="字体颜色">
-      <jnpf-color-picker v-model:value="activeData.option.titleSubtextStyleColor" size="small" />
+      <zhpt-color-picker v-model:value="activeData.option.titleSubtextStyleColor" size="small" />
     </a-form-item>
   </a-collapse-panel>
 </template>

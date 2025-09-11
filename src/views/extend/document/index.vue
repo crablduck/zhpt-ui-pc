@@ -1,5 +1,5 @@
 <template>
-  <div class="jnpf-content-wrapper document-wrapper bg-white">
+  <div class="zhpt-content-wrapper document-wrapper bg-white">
     <a-tabs v-model:activeKey="activeKey" tab-position="left" class="common-left-tabs">
       <a-tab-pane key="all">
         <template #tab><i class="icon-ym icon-ym-extend-folder-open"></i>全部文档</template>
@@ -13,9 +13,9 @@
               <a v-else @click="handleJump(item, i)">{{ item.fullName }}</a>
             </BreadcrumbItem>
           </Breadcrumb>
-          <div class="jnpf-common-search-box">
+          <div class="zhpt-common-search-box">
             <BasicForm class="search-form" @register="registerAllForm" @submit="handleAllSubmit" @reset="handleAllReset"></BasicForm>
-            <div class="jnpf-common-search-box-right">
+            <div class="zhpt-common-search-box-right">
               <a-button @click="addFolder()">新建文件夹</a-button>
               <a-button type="primary" preIcon="icon-ym icon-ym-btn-upload" @click="uploadFile()" class="ml-10px">上传文件</a-button>
             </div>
@@ -145,7 +145,7 @@
   } from '/@/api/extend/document';
   import { useI18n } from '/@/hooks/web/useI18n';
   import { useMessage } from '/@/hooks/web/useMessage';
-  import { toFileSize } from '/@/utils/jnpf';
+  import { toFileSize } from '/@/utils/zhpt';
   import { downloadByUrl } from '/@/utils/file/download';
   import { useModal } from '/@/components/Modal';
   import FileUploader from './FileUploader.vue';
@@ -505,10 +505,10 @@
         }
       }
     }
-    .jnpf-common-search-box {
+    .zhpt-common-search-box {
       padding-left: 10px;
       margin-bottom: 10px;
-      .jnpf-common-search-box-right {
+      .zhpt-common-search-box-right {
         right: 0;
         top: 10px;
       }

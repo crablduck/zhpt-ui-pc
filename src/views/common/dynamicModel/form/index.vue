@@ -1,5 +1,5 @@
 <template>
-  <div class="jnpf-content-wrapper bg-white">
+  <div class="zhpt-content-wrapper bg-white">
     <FormPopup @register="registerFormPopup" />
     <FlowParser @register="registerFlowParser" @reload="getFlowOptions()" />
     <SelectFlowModal @register="registerSelectFlowModal" @change="selectFlow" />

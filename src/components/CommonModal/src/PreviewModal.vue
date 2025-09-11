@@ -1,5 +1,5 @@
 <template>
-  <BasicModal v-bind="$attrs" @register="registerModal" :title="title" :footer="null" :width="600" class="jnpf-add-modal jnpf-preview-modal">
+  <BasicModal v-bind="$attrs" @register="registerModal" :title="title" :footer="null" :width="600" class="zhpt-add-modal zhpt-preview-modal">
     <div class="add-main">
       <div class="add-item add-item-left" @click="previewPc()">
         <i class="add-icon icon-ym icon-ym-pc"></i>
@@ -14,8 +14,8 @@
         </div>
       </div>
     </div>
-    <BasicModal v-bind="$attrs" @register="registerQrModal" :title="title" :footer="null" :width="400" class="jnpf-qrcode-modal">
-      <jnpf-qrcode :staticText="qrCodeText" :width="280" />
+    <BasicModal v-bind="$attrs" @register="registerQrModal" :title="title" :footer="null" :width="400" class="zhpt-qrcode-modal">
+      <zhpt-qrcode :staticText="qrCodeText" :width="280" />
       <p class="tip">打开手机APP扫码预览</p>
     </BasicModal>
   </BasicModal>
@@ -86,8 +86,8 @@
   }
 </script>
 <style lang="less">
-  .jnpf-qrcode-modal {
-    .jnpf-qrcode {
+  .zhpt-qrcode-modal {
+    .zhpt-qrcode {
       padding: 10px;
     }
     .tip {

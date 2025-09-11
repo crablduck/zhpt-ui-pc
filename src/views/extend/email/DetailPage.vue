@@ -1,5 +1,5 @@
 <template>
-  <div class="jnpf-content-wrapper bg-white" v-loading="loading">
+  <div class="zhpt-content-wrapper bg-white" v-loading="loading">
     <DetailMain :dataForm="dataForm" :isSend="isSend" class="overflow-auto" />
   </div>
 </template>

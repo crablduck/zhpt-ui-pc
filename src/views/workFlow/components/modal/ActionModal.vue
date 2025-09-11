@@ -3,21 +3,21 @@
     <a-form :colon="false" :labelCol="{ style: { width: '80px' } }" :model="dataForm" ref="formElRef">
       <template v-if="eventType === 'transfer' || eventType === 'assign' || eventType === 'cancel'">
         <a-form-item label="指派节点" name="nodeCode" v-if="eventType === 'assign'" :rules="[{ required: true, message: '必填', trigger: 'change' }]">
-          <jnpf-select v-model:value="dataForm.nodeCode" placeholder="请选择" :options="state.assignNodeList" showSearch />
+          <zhpt-select v-model:value="dataForm.nodeCode" placeholder="请选择" :options="state.assignNodeList" showSearch />
         </a-form-item>
         <a-form-item
           :label="label + '给谁'"
           name="freeApproverUserId"
           v-if="eventType === 'transfer' || eventType === 'assign'"
           :rules="[{ required: true, message: '必填', trigger: 'change' }]">
-          <jnpf-user-select v-model:value="dataForm.freeApproverUserId" placeholder="请选择" />
+          <zhpt-user-select v-model:value="dataForm.freeApproverUserId" placeholder="请选择" />
         </a-form-item>
         <template v-if="eventType === 'assign' || eventType === 'cancel' || (eventType === 'transfer' && properties && properties.hasOpinion)">
           <a-form-item :label="`${label}原因`" name="handleOpinion">
-            <jnpf-textarea v-model:value="dataForm.handleOpinion" placeholder="请输入" />
+            <zhpt-textarea v-model:value="dataForm.handleOpinion" placeholder="请输入" />
           </a-form-item>
           <a-form-item :label="`${label}附件`" name="fileList">
-            <jnpf-upload-file v-model:value="dataForm.fileList" type="workFlow" :limit="3" />
+            <zhpt-upload-file v-model:value="dataForm.fileList" type="workFlow" :limit="3" />
           </a-form-item>
         </template>
         <a-form-item
@@ -25,20 +25,20 @@
           name="signImg"
           v-if="properties.hasSign && eventType === 'transfer'"
           :rules="[{ required: true, message: '必填', trigger: 'change' }]">
-          <jnpf-sign v-model:value="dataForm.signImg" />
+          <zhpt-sign v-model:value="dataForm.signImg" />
         </a-form-item>
       </template>
       <template v-else>
         <template v-if="properties.hasOpinion">
           <a-form-item :label="`${label}原因`" name="handleOpinion">
-            <jnpf-textarea v-model:value="dataForm.handleOpinion" placeholder="请输入" />
+            <zhpt-textarea v-model:value="dataForm.handleOpinion" placeholder="请输入" />
           </a-form-item>
           <a-form-item :label="`${label}附件`" name="fileList">
-            <jnpf-upload-file v-model:value="dataForm.fileList" type="workFlow" :limit="3" />
+            <zhpt-upload-file v-model:value="dataForm.fileList" type="workFlow" :limit="3" />
           </a-form-item>
         </template>
         <a-form-item label="手写签名" name="signImg" v-if="properties.hasSign" :rules="[{ required: true, message: `请签名`, trigger: 'change' }]">
-          <jnpf-sign v-model:value="dataForm.signImg" submitOnConfirm :isDefault="1" />
+          <zhpt-sign v-model:value="dataForm.signImg" submitOnConfirm :isDefault="1" />
         </a-form-item>
       </template>
     </a-form>

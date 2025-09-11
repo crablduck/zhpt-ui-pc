@@ -26,19 +26,19 @@
           </a-select>
         </a-form-item>
         <a-form-item label="按钮图标">
-          <jnpf-icon-picker v-model:value="dataForm.btnIcon" placeholder="请选择" />
+          <zhpt-icon-picker v-model:value="dataForm.btnIcon" placeholder="请选择" />
         </a-form-item>
       </template>
       <a-form-item label="删除确认" v-if="['remove', 'batchRemove'].includes(dataForm.value)">
         <a-switch v-model:checked="dataForm.showConfirm" />
       </a-form-item>
       <template v-if="!['copy', 'remove', 'add', 'batchRemove'].includes(dataForm.value)">
-        <jnpf-group-title content="动作设置" :bordered="false" />
+        <zhpt-group-title content="动作设置" :bordered="false" />
         <a-form-item label="弹窗标题">
           <a-input v-model:value="actionConfig.popupTitle" placeholder="请输入" />
         </a-form-item>
         <a-form-item label="弹窗类型">
-          <jnpf-radio v-model:value="actionConfig.popupType" :options="popupTypeOptions" optionType="button" button-style="solid" class="right-radio" />
+          <zhpt-radio v-model:value="actionConfig.popupType" :options="popupTypeOptions" optionType="button" button-style="solid" class="right-radio" />
         </a-form-item>
         <a-form-item label="弹窗宽度">
           <a-select v-model:value="actionConfig.popupWidth">
@@ -46,7 +46,7 @@
           </a-select>
         </a-form-item>
         <a-form-item label="数据来源">
-          <jnpf-radio
+          <zhpt-radio
             v-model:value="actionConfig.dataSource"
             :options="dataSourceOptions"
             optionType="button"
@@ -66,7 +66,7 @@
                 {{ record.field }}{{ record.fieldName ? '(' + record.fieldName + ')' : '' }}
               </template>
               <template v-if="column.key === 'relationField'">
-                <jnpf-select
+                <zhpt-select
                   v-model:value="record.relationField"
                   placeholder="请选择"
                   :options="formFieldsOptions"
@@ -82,7 +82,7 @@
           </a-table>
         </template>
         <a-form-item label="表单数据" v-else>
-          <JnpfTreeSelect v-model:value="actionConfig.modelId" :options="treeData" placeholder="请选择" lastLevel allowClear @change="onModeIdChange" />
+          <ZhptTreeSelect v-model:value="actionConfig.modelId" :options="treeData" placeholder="请选择" lastLevel allowClear @change="onModeIdChange" />
         </a-form-item>
         <a-form-item label="设置列表字段" style="margin-bottom: 0" :labelCol="{ style: { width: '100px' } }"></a-form-item>
         <a-table :data-source="actionConfig.columnOptions" :columns="getColumnOptionsColumns" size="small" :pagination="false">
@@ -98,7 +98,7 @@
                 :options="options"
                 @focus="onFocus(record.value)"
                 @search="debounceOnSearch(record.value)" />
-              <jnpf-select v-else v-model:value="record.value" placeholder="请选择" :options="fieldOptions" showSearch @change="onChange($event, record)" />
+              <zhpt-select v-else v-model:value="record.value" placeholder="请选择" :options="fieldOptions" showSearch @change="onChange($event, record)" />
             </template>
             <template v-if="column.key === 'action'">
               <a-button class="action-btn" type="link" color="error" @click="handleDelItem(index, 'columnOptions')" size="small">删除</a-button>
@@ -115,10 +115,10 @@
         <a-table :data-source="actionConfig.relationOptions" :columns="relationOptionsColumns" size="small" :pagination="false">
           <template #bodyCell="{ column, record, index }">
             <template v-if="column.key === 'field'">
-              <jnpf-select v-model:value="record.field" placeholder="请选择" :options="childList" showSearch class="!w-124px" />
+              <zhpt-select v-model:value="record.field" placeholder="请选择" :options="childList" showSearch class="!w-124px" />
             </template>
             <template v-if="column.key === 'type'">
-              <jnpf-select v-model:value="record.type" placeholder="请选择" :options="typeOptions" @change="onTypeChange(record)" />
+              <zhpt-select v-model:value="record.type" placeholder="请选择" :options="typeOptions" @change="onTypeChange(record)" />
             </template>
             <template v-if="column.key === 'value'">
               <template v-if="record.type == 1">
@@ -129,7 +129,7 @@
                   :options="options"
                   @focus="onFocus(record.value)"
                   @search="debounceOnSearch(record.value)" />
-                <jnpf-select v-else v-model:value="record.value" placeholder="请选择" :options="fieldOptions" showSearch />
+                <zhpt-select v-else v-model:value="record.value" placeholder="请选择" :options="fieldOptions" showSearch />
               </template>
               <a-input v-model:value="record.value" placeholder="请输入" allowClear v-else />
             </template>
@@ -222,11 +222,11 @@
     let list: any[] = [];
     const loop = (data, parent?) => {
       if (!data) return;
-      if (data.__config__ && data.__config__.jnpfKey !== 'table' && data.__config__.children && Array.isArray(data.__config__.children)) {
+      if (data.__config__ && data.__config__.zhptKey !== 'table' && data.__config__.children && Array.isArray(data.__config__.children)) {
         loop(data.__config__.children, data);
       }
       if (Array.isArray(data)) data.forEach(d => loop(d, parent));
-      if (data.__vModel__ && !noAllowList.includes(data.__config__.jnpfKey))
+      if (data.__vModel__ && !noAllowList.includes(data.__config__.zhptKey))
         list.push({
           id: data.__vModel__,
           fullName: data.__config__.label ? data.__vModel__ + '(' + data.__config__.label + ')' : data.__vModel__,
@@ -251,7 +251,7 @@
     state.dataForm = cloneDeep(data.config);
     state.actionConfig = state.dataForm.actionConfig || {};
     childList.value = cloneDeep(data.children)
-      .filter(o => o.__vModel__ && !noAllowSelectList.includes(o.__config__.jnpfKey))
+      .filter(o => o.__vModel__ && !noAllowSelectList.includes(o.__config__.zhptKey))
       .map(o => ({
         id: o.__vModel__,
         fullName: o.__config__.label,
@@ -302,11 +302,11 @@
     initFieldData();
   }
   function onRelationFieldChange(val, row) {
-    if (!val) return (row.jnpfKey = '');
+    if (!val) return (row.zhptKey = '');
     let list = unref(formFieldsOptions).filter(o => o.__vModel__ === val);
-    if (!list.length) return (row.jnpfKey = '');
+    if (!list.length) return (row.zhptKey = '');
     let item = list[0];
-    row.jnpfKey = item.__config__.jnpfKey;
+    row.zhptKey = item.__config__.zhptKey;
   }
   async function handleSubmit() {
     try {

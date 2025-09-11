@@ -33,7 +33,7 @@
         :title="t('layout.header.systemChange')"
         placement="bottom"
         :mouseEnterDelay="0.5"
-        v-if="getUserInfo.systemIds && getUserInfo.systemIds.length > 1 && !getJnpfAppId()">
+        v-if="getUserInfo.systemIds && getUserInfo.systemIds.length > 1 && !getZhptAppId()">
         <div :class="`${prefixCls}-action__item`" @click="openSystemTriggerDrawer(true, { list: getUserInfo.systemIds })">
           <i class="icon-ym icon-ym-systemToggle" />
         </div>
@@ -90,7 +90,7 @@
   import { getSysConfig } from '/@/api/system/sysConfig';
   import { updatePasswordMessage } from '/@/api/basic/user';
   import { useUserStore } from '/@/store/modules/user';
-  import { getJnpfAppId } from '/@/utils/jnpf';
+  import { getZhptAppId } from '/@/utils/zhpt';
 
   interface State {
     isTwinkle: boolean;
@@ -262,7 +262,7 @@
         readMsg,
         initData,
         getUserInfo,
-        getJnpfAppId,
+        getZhptAppId,
       };
     },
   });

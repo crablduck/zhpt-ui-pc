@@ -84,7 +84,7 @@ export function usePortal() {
     const loop = list => {
       for (let i = 0; i < list.length; i++) {
         const item = list[i];
-        if (!(Array.isArray(item.visibility) && item.visibility.includes('pc')) && item.jnpfKey) {
+        if (!(Array.isArray(item.visibility) && item.visibility.includes('pc')) && item.zhptKey) {
           list.splice(i, 1);
           i--;
         }
@@ -120,7 +120,7 @@ export function usePortal() {
   }
   function autoRefresh(item) {
     const chartList = ['barChart', 'lineChart', 'pieChart', 'radarChart', 'mapChart'];
-    if (item.dataType === 'dynamic' && chartList.includes(item.jnpfKey)) {
+    if (item.dataType === 'dynamic' && chartList.includes(item.zhptKey)) {
       item.option.defaultValue = [];
       if (!item.propsApi) return;
       getDataInterfaceRes(item.propsApi).then(res => {

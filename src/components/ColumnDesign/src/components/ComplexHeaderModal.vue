@@ -1,5 +1,5 @@
 <template>
-  <BasicModal v-bind="$attrs" width="1000px" class="JNPF-complex-header-Modal" @register="registerModal" title="复杂表头配置" @ok="handleSubmit" destroyOnClose>
+  <BasicModal v-bind="$attrs" width="1000px" class="ZHPT-complex-header-Modal" @register="registerModal" title="复杂表头配置" @ok="handleSubmit" destroyOnClose>
     <a-table size="small" rowKey="id" class="complex-header-table" :data-source="list" :columns="columns" :pagination="false">
       <template #bodyCell="{ column, record, index }">
         <template v-if="column.key === 'drag'">
@@ -9,7 +9,7 @@
           <a-input v-model:value="record.fullName" placeholder="请输入" allowClear :maxlength="50" />
         </template>
         <template v-if="column.key === 'childColumns'">
-          <JnpfSelect
+          <ZhptSelect
             v-model:value="record.childColumns"
             :fieldNames="{ options: 'options1' }"
             placeholder="请选择"
@@ -19,7 +19,7 @@
             :options="getChildColumnsList(index)" />
         </template>
         <template v-if="column.key === 'align'">
-          <JnpfSelect v-model:value="record.align" placeholder="请选择" :options="alignList" />
+          <ZhptSelect v-model:value="record.align" placeholder="请选择" :options="alignList" />
         </template>
         <template v-if="column.key === 'action'">
           <a-button class="action-btn" type="link" color="error" @click="handleDel(index)" size="small">删除</a-button>
@@ -105,7 +105,7 @@
   }
 </script>
 <style lang="less">
-  .JNPF-complex-header-Modal {
+  .ZHPT-complex-header-Modal {
     .ant-modal-body {
       height: 60vh;
       & > .scrollbar {

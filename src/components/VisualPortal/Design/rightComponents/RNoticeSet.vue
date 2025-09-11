@@ -2,7 +2,7 @@
   <a-collapse-panel>
     <template #header>公告通知设置</template>
     <a-form-item label="风格类型">
-      <jnpf-select
+      <zhpt-select
         v-model:value="activeData.option[showType == 'pc' ? 'styleType' : 'appStyleType']"
         :options="showType == 'pc' ? styleTypeOptions : appStyleTypeOptions"
         placeholder="请选择"
@@ -30,13 +30,13 @@
             <a-switch v-model:checked="activeData.option.headerFontWeight" />
           </a-form-item>
           <a-form-item label="字体颜色">
-            <jnpf-color-picker v-model:value="activeData.option.headerFontColor" size="small" />
+            <zhpt-color-picker v-model:value="activeData.option.headerFontColor" size="small" />
           </a-form-item>
           <a-form-item label="字体位置">
-            <jnpf-radio v-model:value="activeData.option.headerLeft" :options="alignList" optionType="button" button-style="solid" class="right-radio" />
+            <zhpt-radio v-model:value="activeData.option.headerLeft" :options="alignList" optionType="button" button-style="solid" class="right-radio" />
           </a-form-item>
           <a-form-item label="背景色">
-            <jnpf-color-picker v-model:value="activeData.option.headerBgColor" size="small" />
+            <zhpt-color-picker v-model:value="activeData.option.headerBgColor" size="small" />
           </a-form-item>
         </template>
         <a-divider>表格设置</a-divider>
@@ -50,7 +50,7 @@
           <a-input-number v-model:value="activeData.option.tableFontSize" placeholder="请输入" :min="12" :max="25" />
         </a-form-item>
         <a-form-item label="字体颜色">
-          <jnpf-color-picker v-model:value="activeData.option.tableFontColor" size="small" />
+          <zhpt-color-picker v-model:value="activeData.option.tableFontColor" size="small" />
         </a-form-item>
       </template>
       <template v-if="activeData.option.styleType != 1">
@@ -62,13 +62,13 @@
         </a-form-item>
       </template>
       <a-form-item label="背景色">
-        <jnpf-color-picker v-model:value="activeData.option.tableBgColor" size="small" />
+        <zhpt-color-picker v-model:value="activeData.option.tableBgColor" size="small" />
       </a-form-item>
       <a-form-item label="奇行颜色">
-        <jnpf-color-picker v-model:value="activeData.option.tableOddLineColor" size="small" />
+        <zhpt-color-picker v-model:value="activeData.option.tableOddLineColor" size="small" />
       </a-form-item>
       <a-form-item label="偶行颜色">
-        <jnpf-color-picker v-model:value="activeData.option.tableEvenLineColor" size="small" />
+        <zhpt-color-picker v-model:value="activeData.option.tableEvenLineColor" size="small" />
       </a-form-item>
       <a-divider v-if="activeData.option.styleType == 1">列数据设置</a-divider>
       <a-form-item :label="activeData.option.styleType == 1 ? '列数据' : '行数据'">

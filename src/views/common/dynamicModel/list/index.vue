@@ -1,10 +1,10 @@
 <template>
-  <div class="jnpf-content-wrapper">
-    <div class="jnpf-content-wrapper-left" v-if="columnData.type === 2">
+  <div class="zhpt-content-wrapper">
+    <div class="zhpt-content-wrapper-left" v-if="columnData.type === 2">
       <BasicLeftTree v-bind="getLeftTreeBindValue" ref="leftTreeRef" @reload="getTreeView()" @select="handleLeftTreeSelect" />
     </div>
-    <div class="jnpf-content-wrapper-center">
-      <div class="jnpf-content-wrapper-search-box" v-if="columnData.searchList?.length">
+    <div class="zhpt-content-wrapper-center">
+      <div class="zhpt-content-wrapper-search-box" v-if="columnData.searchList?.length">
         <BasicForm
           @register="registerSearchForm"
           :schemas="searchSchemas"
@@ -14,7 +14,7 @@
           class="search-form">
         </BasicForm>
       </div>
-      <div class="jnpf-content-wrapper-content">
+      <div class="zhpt-content-wrapper-content">
         <BasicTable @register="registerTable" v-bind="getTableBindValue" ref="tableRef" @columns-change="handleColumnChange">
           <template #tableTitle>
             <a-button
@@ -39,42 +39,42 @@
               <a-tab-pane :key="cIndex" :tab="child.label" :label="child.label" v-for="(child, cIndex) in childColumnList">
                 <BasicTable @register="registerChildTable" :ellipsis="!!columnData.showOverflow" :data-source="record[child.prop]" :columns="child.children">
                   <template #bodyCell="{ column, record: childRecord }">
-                    <template v-if="column.jnpfKey === 'relationForm'">
+                    <template v-if="column.zhptKey === 'relationForm'">
                       <p class="link-text" @click="toDetail(column.modelId, childRecord[`${column.dataIndex}_id`])">{{ childRecord[column.dataIndex] }}</p>
                     </template>
-                    <template v-if="column.jnpfKey === 'inputNumber'">
-                      <jnpf-input-number
+                    <template v-if="column.zhptKey === 'inputNumber'">
+                      <zhpt-input-number
                         v-model:value="childRecord[column.dataIndex]"
                         :precision="column.precision"
                         :thousands="column.thousands"
                         disabled
                         detailed />
                     </template>
-                    <template v-if="column.jnpfKey === 'calculate'">
-                      <jnpf-calculate
+                    <template v-if="column.zhptKey === 'calculate'">
+                      <zhpt-calculate
                         v-model:value="childRecord[column.dataIndex]"
                         :isStorage="column.isStorage"
                         :precision="column.precision"
                         :thousands="column.thousands"
                         detailed />
                     </template>
-                    <template v-if="column.jnpfKey === 'sign'">
-                      <jnpf-sign v-model:value="childRecord[column.dataIndex]" detailed />
+                    <template v-if="column.zhptKey === 'sign'">
+                      <zhpt-sign v-model:value="childRecord[column.dataIndex]" detailed />
                     </template>
-                    <template v-if="column.jnpfKey === 'rate'">
-                      <jnpf-rate v-model:value="childRecord[column.dataIndex]" :count="column.count" :allowHalf="column.allowHalf" disabled />
+                    <template v-if="column.zhptKey === 'rate'">
+                      <zhpt-rate v-model:value="childRecord[column.dataIndex]" :count="column.count" :allowHalf="column.allowHalf" disabled />
                     </template>
-                    <template v-if="column.jnpfKey === 'slider'">
-                      <jnpf-slider v-model:value="childRecord[column.dataIndex]" :min="column.min" :max="column.max" :step="column.step" disabled />
+                    <template v-if="column.zhptKey === 'slider'">
+                      <zhpt-slider v-model:value="childRecord[column.dataIndex]" :min="column.min" :max="column.max" :step="column.step" disabled />
                     </template>
-                    <template v-if="column.jnpfKey === 'uploadImg'">
-                      <jnpf-upload-img v-model:value="childRecord[column.dataIndex]" disabled detailed simple v-if="childRecord[column.dataIndex]?.length" />
+                    <template v-if="column.zhptKey === 'uploadImg'">
+                      <zhpt-upload-img v-model:value="childRecord[column.dataIndex]" disabled detailed simple v-if="childRecord[column.dataIndex]?.length" />
                     </template>
-                    <template v-if="column.jnpfKey === 'uploadFile'">
-                      <jnpf-upload-file v-model:value="childRecord[column.dataIndex]" disabled detailed simple v-if="childRecord[column.dataIndex]?.length" />
+                    <template v-if="column.zhptKey === 'uploadFile'">
+                      <zhpt-upload-file v-model:value="childRecord[column.dataIndex]" disabled detailed simple v-if="childRecord[column.dataIndex]?.length" />
                     </template>
-                    <template v-if="column.jnpfKey === 'input'">
-                      <jnpf-input
+                    <template v-if="column.zhptKey === 'input'">
+                      <zhpt-input
                         v-model:value="childRecord[column.dataIndex]"
                         :useMask="column.useMask"
                         :maskConfig="column.maskConfig"
@@ -96,8 +96,8 @@
             </template>
             <template v-if="columnData.type === 4">
               <template v-if="record.rowEdit">
-                <template v-if="column.jnpfKey === 'inputNumber'">
-                  <jnpf-input-number
+                <template v-if="column.zhptKey === 'inputNumber'">
+                  <zhpt-input-number
                     v-model:value="record[column.prop]"
                     :placeholder="column.placeholder"
                     :min="column.min"
@@ -110,22 +110,22 @@
                     :thousands="column.thousands"
                     :disabled="column.disabled" />
                 </template>
-                <template v-else-if="column.jnpfKey === 'calculate'">
-                  <jnpf-calculate
+                <template v-else-if="column.zhptKey === 'calculate'">
+                  <zhpt-calculate
                     v-model:value="record[column.prop]"
                     :isStorage="column.isStorage"
                     :precision="column.precision"
                     :thousands="column.thousands"
                     detailed />
                 </template>
-                <template v-else-if="column.jnpfKey === 'rate'">
-                  <jnpf-rate v-model:value="record[column.prop]" :count="column.count" :allowHalf="column.allowHalf" :disabled="column.disabled" />
+                <template v-else-if="column.zhptKey === 'rate'">
+                  <zhpt-rate v-model:value="record[column.prop]" :count="column.count" :allowHalf="column.allowHalf" :disabled="column.disabled" />
                 </template>
-                <template v-else-if="column.jnpfKey === 'slider'">
-                  <jnpf-slider v-model:value="record[column.prop]" :min="column.min" :max="column.max" :step="column.step" :disabled="column.disabled" />
+                <template v-else-if="column.zhptKey === 'slider'">
+                  <zhpt-slider v-model:value="record[column.prop]" :min="column.min" :max="column.max" :step="column.step" :disabled="column.disabled" />
                 </template>
-                <template v-else-if="column.jnpfKey === 'uploadImg'">
-                  <jnpf-upload-img
+                <template v-else-if="column.zhptKey === 'uploadImg'">
+                  <zhpt-upload-img
                     v-model:value="record[column.prop]"
                     :fileSize="column.fileSize"
                     :sizeUnit="column.sizeUnit"
@@ -136,8 +136,8 @@
                     :tipText="column.tipText"
                     :disabled="column.disabled" />
                 </template>
-                <template v-else-if="column.jnpfKey === 'uploadFile'">
-                  <jnpf-upload-file
+                <template v-else-if="column.zhptKey === 'uploadFile'">
+                  <zhpt-upload-file
                     v-model:value="record[column.prop]"
                     :accept="column.accept"
                     :fileSize="column.fileSize"
@@ -150,11 +150,11 @@
                     :tipText="column.tipText"
                     :disabled="column.disabled" />
                 </template>
-                <template v-else-if="column.jnpfKey === 'switch'">
-                  <jnpf-switch v-model:value="record[column.prop]" :disabled="column.disabled" />
+                <template v-else-if="column.zhptKey === 'switch'">
+                  <zhpt-switch v-model:value="record[column.prop]" :disabled="column.disabled" />
                 </template>
-                <template v-else-if="column.jnpfKey === 'timePicker'">
-                  <jnpf-time-picker
+                <template v-else-if="column.zhptKey === 'timePicker'">
+                  <zhpt-time-picker
                     v-model:value="record[column.prop]"
                     :format="column.format"
                     :startTime="column.startTime"
@@ -163,8 +163,8 @@
                     :allowClear="column.clearable"
                     :disabled="column.disabled" />
                 </template>
-                <template v-else-if="column.jnpfKey === 'datePicker'">
-                  <jnpf-date-picker
+                <template v-else-if="column.zhptKey === 'datePicker'">
+                  <zhpt-date-picker
                     v-model:value="record[column.prop]"
                     :format="column.format"
                     :startTime="column.startTime"
@@ -173,8 +173,8 @@
                     :placeholder="column.placeholder"
                     :disabled="column.disabled" />
                 </template>
-                <template v-else-if="column.jnpfKey === 'organizeSelect'">
-                  <jnpf-organize-select
+                <template v-else-if="column.zhptKey === 'organizeSelect'">
+                  <zhpt-organize-select
                     v-model:value="record[column.prop]"
                     :placeholder="column.placeholder"
                     :multiple="column.multiple"
@@ -183,8 +183,8 @@
                     :selectType="column.selectType"
                     :ableIds="column.ableIds" />
                 </template>
-                <template v-else-if="column.jnpfKey === 'depSelect'">
-                  <jnpf-dep-select
+                <template v-else-if="column.zhptKey === 'depSelect'">
+                  <zhpt-dep-select
                     v-model:value="record[column.prop]"
                     :placeholder="column.placeholder"
                     :multiple="column.multiple"
@@ -193,8 +193,8 @@
                     :selectType="column.selectType"
                     :ableIds="column.ableIds" />
                 </template>
-                <template v-else-if="column.jnpfKey === 'roleSelect'">
-                  <jnpf-role-select
+                <template v-else-if="column.zhptKey === 'roleSelect'">
+                  <zhpt-role-select
                     v-model:value="record[column.prop]"
                     :placeholder="column.placeholder"
                     :multiple="column.multiple"
@@ -203,8 +203,8 @@
                     :selectType="column.selectType"
                     :ableIds="column.ableIds" />
                 </template>
-                <template v-else-if="column.jnpfKey === 'groupSelect'">
-                  <jnpf-group-select
+                <template v-else-if="column.zhptKey === 'groupSelect'">
+                  <zhpt-group-select
                     v-model:value="record[column.prop]"
                     :placeholder="column.placeholder"
                     :multiple="column.multiple"
@@ -213,8 +213,8 @@
                     :selectType="column.selectType"
                     :ableIds="column.ableIds" />
                 </template>
-                <template v-else-if="column.jnpfKey === 'posSelect'">
-                  <jnpf-pos-select
+                <template v-else-if="column.zhptKey === 'posSelect'">
+                  <zhpt-pos-select
                     v-model:value="record[column.prop]"
                     :placeholder="column.placeholder"
                     :multiple="column.multiple"
@@ -223,8 +223,8 @@
                     :selectType="column.selectType"
                     :ableIds="column.ableIds" />
                 </template>
-                <template v-else-if="column.jnpfKey === 'userSelect'">
-                  <jnpf-user-select
+                <template v-else-if="column.zhptKey === 'userSelect'">
+                  <zhpt-user-select
                     v-model:value="record[column.prop]"
                     :placeholder="column.placeholder"
                     :multiple="column.multiple"
@@ -233,8 +233,8 @@
                     :selectType="['all', 'custom'].includes(column.selectType) ? column.selectType : 'all'"
                     :ableIds="column.ableIds" />
                 </template>
-                <template v-else-if="column.jnpfKey === 'usersSelect'">
-                  <jnpf-users-select
+                <template v-else-if="column.zhptKey === 'usersSelect'">
+                  <zhpt-users-select
                     v-model:value="record[column.prop]"
                     :placeholder="column.placeholder"
                     :multiple="column.multiple"
@@ -243,8 +243,8 @@
                     :selectType="column.selectType"
                     :ableIds="column.ableIds" />
                 </template>
-                <template v-else-if="column.jnpfKey === 'areaSelect'">
-                  <jnpf-area-select
+                <template v-else-if="column.zhptKey === 'areaSelect'">
+                  <zhpt-area-select
                     v-model:value="record[column.prop]"
                     :level="column.level"
                     :placeholder="column.placeholder"
@@ -252,19 +252,19 @@
                     :allowClear="column.clearable"
                     :disabled="column.disabled" />
                 </template>
-                <template v-else-if="['select', 'radio', 'checkbox'].includes(column.jnpfKey)">
-                  <jnpf-select
+                <template v-else-if="['select', 'radio', 'checkbox'].includes(column.zhptKey)">
+                  <zhpt-select
                     v-model:value="record[column.prop]"
                     :placeholder="column.placeholder"
-                    :multiple="column.multiple || column.jnpfKey === 'checkbox'"
-                    :allowClear="column.clearable || ['radio', 'checkbox'].includes(column.jnpfKey)"
+                    :multiple="column.multiple || column.zhptKey === 'checkbox'"
+                    :allowClear="column.clearable || ['radio', 'checkbox'].includes(column.zhptKey)"
                     :showSearch="column.filterable"
                     :disabled="column.disabled"
                     :options="column.options"
                     :fieldNames="column.props" />
                 </template>
-                <template v-else-if="column.jnpfKey === 'cascader'">
-                  <jnpf-cascader
+                <template v-else-if="column.zhptKey === 'cascader'">
+                  <zhpt-cascader
                     v-model:value="record[column.prop]"
                     :placeholder="column.placeholder"
                     :multiple="column.multiple"
@@ -275,8 +275,8 @@
                     :fieldNames="column.props"
                     :showAllLevels="column.showAllLevels" />
                 </template>
-                <template v-else-if="column.jnpfKey === 'treeSelect'">
-                  <jnpf-tree-select
+                <template v-else-if="column.zhptKey === 'treeSelect'">
+                  <zhpt-tree-select
                     v-model:value="record[column.prop]"
                     :placeholder="column.placeholder"
                     :multiple="column.multiple"
@@ -286,8 +286,8 @@
                     :options="column.options"
                     :fieldNames="column.props" />
                 </template>
-                <template v-else-if="column.jnpfKey === 'relationForm'">
-                  <jnpf-relation-form
+                <template v-else-if="column.zhptKey === 'relationForm'">
+                  <zhpt-relation-form
                     v-model:value="record[column.prop]"
                     :placeholder="column.placeholder"
                     :allowClear="column.clearable"
@@ -301,8 +301,8 @@
                     :popupTitle="column.popupTitle"
                     :popupWidth="column.popupWidth" />
                 </template>
-                <template v-else-if="column.jnpfKey === 'popupSelect' || column.jnpfKey === 'popupTableSelect'">
-                  <jnpf-popup-select
+                <template v-else-if="column.zhptKey === 'popupSelect' || column.zhptKey === 'popupTableSelect'">
+                  <zhpt-popup-select
                     v-model:value="record[column.prop]"
                     :placeholder="column.placeholder"
                     :multiple="column.multiple"
@@ -319,8 +319,8 @@
                     :popupTitle="column.popupTitle"
                     :popupWidth="column.popupWidth" />
                 </template>
-                <template v-else-if="column.jnpfKey === 'autoComplete'">
-                  <jnpf-auto-complete
+                <template v-else-if="column.zhptKey === 'autoComplete'">
+                  <zhpt-auto-complete
                     v-model:value="record[column.prop]"
                     :placeholder="column.placeholder"
                     :allowClear="column.clearable"
@@ -330,8 +330,8 @@
                     :templateJson="column.templateJson"
                     :total="column.total" />
                 </template>
-                <template v-else-if="['input', 'textarea'].includes(column.jnpfKey)">
-                  <jnpf-input
+                <template v-else-if="['input', 'textarea'].includes(column.zhptKey)">
+                  <zhpt-input
                     v-model:value="record[column.prop]"
                     :placeholder="column.placeholder"
                     :allowClear="column.clearable"
@@ -343,10 +343,10 @@
                     :addonAfter="column.addonAfter"
                     :maxlength="column.maxlength"
                     :showPassword="column.showPassword">
-                  </jnpf-input>
+                  </zhpt-input>
                 </template>
-                <template v-else-if="column.jnpfKey === 'location'">
-                  <jnpf-location
+                <template v-else-if="column.zhptKey === 'location'">
+                  <zhpt-location
                     v-model:value="record[column.prop]"
                     :autoLocation="column.autoLocation"
                     :enableLocationScope="column.enableLocationScope"
@@ -356,10 +356,10 @@
                     :clearable="column.clearable"
                     :disabled="column.disabled" />
                 </template>
-                <template v-else-if="column.jnpfKey === 'sign'">
-                  <jnpf-sign v-model:value="record[column.prop]" :disabled="column.disabled" />
+                <template v-else-if="column.zhptKey === 'sign'">
+                  <zhpt-sign v-model:value="record[column.prop]" :disabled="column.disabled" />
                 </template>
-                <template v-else-if="systemComponentsList.includes(column.jnpfKey)">
+                <template v-else-if="systemComponentsList.includes(column.zhptKey)">
                   {{ record[column.prop + '_name'] || record[column.prop] }}
                 </template>
                 <template v-else>
@@ -367,46 +367,46 @@
                 </template>
               </template>
               <template v-else>
-                <template v-if="column.jnpfKey === 'inputNumber'">
-                  <jnpf-input-number
+                <template v-if="column.zhptKey === 'inputNumber'">
+                  <zhpt-input-number
                     v-model:value="record[column.prop + '_name']"
                     :precision="column.precision"
                     :thousands="column.thousands"
                     disabled
                     detailed />
                 </template>
-                <template v-else-if="column.jnpfKey === 'calculate'">
-                  <jnpf-calculate
+                <template v-else-if="column.zhptKey === 'calculate'">
+                  <zhpt-calculate
                     v-model:value="record[column.prop + '_name']"
                     :isStorage="column.isStorage"
                     :precision="column.precision"
                     :thousands="column.thousands"
                     detailed />
                 </template>
-                <template v-else-if="column.jnpfKey === 'sign'">
-                  <jnpf-sign v-model:value="record[column.prop + '_name']" detailed />
+                <template v-else-if="column.zhptKey === 'sign'">
+                  <zhpt-sign v-model:value="record[column.prop + '_name']" detailed />
                 </template>
-                <template v-else-if="column.jnpfKey === 'rate'">
-                  <jnpf-rate v-model:value="record[column.prop + '_name']" :count="column.count" :allowHalf="column.allowHalf" disabled />
+                <template v-else-if="column.zhptKey === 'rate'">
+                  <zhpt-rate v-model:value="record[column.prop + '_name']" :count="column.count" :allowHalf="column.allowHalf" disabled />
                 </template>
-                <template v-else-if="column.jnpfKey === 'slider'">
-                  <jnpf-slider v-model:value="record[column.prop + '_name']" :min="column.min" :max="column.max" :step="column.step" disabled />
+                <template v-else-if="column.zhptKey === 'slider'">
+                  <zhpt-slider v-model:value="record[column.prop + '_name']" :min="column.min" :max="column.max" :step="column.step" disabled />
                 </template>
-                <template v-else-if="column.jnpfKey === 'uploadImg'">
-                  <jnpf-upload-img v-model:value="record[column.prop + '_name']" disabled detailed simple v-if="record[column.prop]?.length" />
+                <template v-else-if="column.zhptKey === 'uploadImg'">
+                  <zhpt-upload-img v-model:value="record[column.prop + '_name']" disabled detailed simple v-if="record[column.prop]?.length" />
                 </template>
-                <template v-else-if="column.jnpfKey === 'uploadFile'">
-                  <jnpf-upload-file v-model:value="record[column.prop + '_name']" disabled detailed simple v-if="record[column.prop]?.length" />
+                <template v-else-if="column.zhptKey === 'uploadFile'">
+                  <zhpt-upload-file v-model:value="record[column.prop + '_name']" disabled detailed simple v-if="record[column.prop]?.length" />
                 </template>
-                <template v-else-if="column.jnpfKey === 'input'">
-                  <jnpf-input
+                <template v-else-if="column.zhptKey === 'input'">
+                  <zhpt-input
                     v-model:value="record[column.prop + '_name']"
                     :useMask="column.useMask"
                     :maskConfig="column.maskConfig"
                     :showOverflow="columnData.showOverflow"
                     detailed />
                 </template>
-                <template v-else-if="column.jnpfKey === 'relationForm'">
+                <template v-else-if="column.zhptKey === 'relationForm'">
                   <p class="link-text" @click="toDetail(column.modelId, record[`${column.prop}_id`])">
                     {{ record[column.prop + '_name'] || record[column.prop] }}
                   </p>
@@ -430,37 +430,37 @@
                 </template>
               </template>
               <template v-if="!(record.top || column.id?.includes('-'))">
-                <template v-if="column.jnpfKey === 'relationForm'">
+                <template v-if="column.zhptKey === 'relationForm'">
                   <p class="link-text" @click="toDetail(column.modelId, record[`${column.prop}_id`])">{{ record[column.prop] }}</p>
                 </template>
-                <template v-if="column.jnpfKey === 'inputNumber'">
-                  <jnpf-input-number v-model:value="record[column.prop]" :precision="column.precision" :thousands="column.thousands" disabled detailed />
+                <template v-if="column.zhptKey === 'inputNumber'">
+                  <zhpt-input-number v-model:value="record[column.prop]" :precision="column.precision" :thousands="column.thousands" disabled detailed />
                 </template>
-                <template v-if="column.jnpfKey === 'calculate'">
-                  <jnpf-calculate
+                <template v-if="column.zhptKey === 'calculate'">
+                  <zhpt-calculate
                     v-model:value="record[column.prop]"
                     :isStorage="column.isStorage"
                     :precision="column.precision"
                     :thousands="column.thousands"
                     detailed />
                 </template>
-                <template v-if="column.jnpfKey === 'sign'">
-                  <jnpf-sign v-model:value="record[column.prop]" detailed />
+                <template v-if="column.zhptKey === 'sign'">
+                  <zhpt-sign v-model:value="record[column.prop]" detailed />
                 </template>
-                <template v-if="column.jnpfKey === 'rate'">
-                  <jnpf-rate v-model:value="record[column.prop]" :count="column.count" :allowHalf="column.allowHalf" disabled />
+                <template v-if="column.zhptKey === 'rate'">
+                  <zhpt-rate v-model:value="record[column.prop]" :count="column.count" :allowHalf="column.allowHalf" disabled />
                 </template>
-                <template v-if="column.jnpfKey === 'slider'">
-                  <jnpf-slider v-model:value="record[column.prop]" :min="column.min" :max="column.max" :step="column.step" disabled />
+                <template v-if="column.zhptKey === 'slider'">
+                  <zhpt-slider v-model:value="record[column.prop]" :min="column.min" :max="column.max" :step="column.step" disabled />
                 </template>
-                <template v-if="column.jnpfKey === 'uploadImg'">
-                  <jnpf-upload-img v-model:value="record[column.prop]" disabled detailed simple v-if="record[column.prop]?.length" />
+                <template v-if="column.zhptKey === 'uploadImg'">
+                  <zhpt-upload-img v-model:value="record[column.prop]" disabled detailed simple v-if="record[column.prop]?.length" />
                 </template>
-                <template v-if="column.jnpfKey === 'uploadFile'">
-                  <jnpf-upload-file v-model:value="record[column.prop]" disabled detailed simple v-if="record[column.prop]?.length" />
+                <template v-if="column.zhptKey === 'uploadFile'">
+                  <zhpt-upload-file v-model:value="record[column.prop]" disabled detailed simple v-if="record[column.prop]?.length" />
                 </template>
-                <template v-if="column.jnpfKey === 'input'">
-                  <jnpf-input
+                <template v-if="column.zhptKey === 'input'">
+                  <zhpt-input
                     v-model:value="record[column.prop]"
                     :useMask="column.useMask"
                     :maskConfig="column.maskConfig"
@@ -546,11 +546,11 @@
   import { ExportModal, ImportModal, SuperQueryModal, SelectFlowModal } from '/@/components/CommonModal';
   import { downloadByUrl } from '/@/utils/file/download';
   import { useRoute } from 'vue-router';
-  import { getScriptFunc, onlineUtils, getDateTimeUnit, getTimeUnit, thousandsFormat } from '/@/utils/jnpf';
+  import { getScriptFunc, onlineUtils, getDateTimeUnit, getTimeUnit, thousandsFormat } from '/@/utils/zhpt';
   import { FilterOutlined } from '@ant-design/icons-vue';
   import { getSearchFormSchemas } from '/@/components/FormGenerator/src/helper/transform';
   import { dyOptionsList, systemComponentsList } from '/@/components/FormGenerator/src/helper/config';
-  import { JnpfRelationForm } from '/@/components/Jnpf';
+  import { ZhptRelationForm } from '/@/components/Zhpt';
   import { cloneDeep } from 'lodash-es';
   import PrintSelect from '/@/components/PrintDesign/printSelect/index.vue';
   import PrintBrowse from '/@/components/PrintDesign/printBrowse/index.vue';
@@ -812,7 +812,7 @@
     let columns: any[] = [];
     for (let i = 0; i < defaultColumns.length; i++) {
       const e = defaultColumns[i];
-      if (e.jnpfKey === 'table' || e.jnpfKey === 'complexHeader') {
+      if (e.zhptKey === 'table' || e.zhptKey === 'complexHeader') {
         if (e.children?.length) columns.push(...e.children);
       } else {
         columns.push(e);
@@ -919,7 +919,7 @@
     let queryJson: any = {};
     let leftTreeActiveInfo: any = {};
     const isMultiple = !state.treeRelationObj ? false : state.treeRelationObj.searchMultiple;
-    if (state.treeRelationObj?.jnpfKey && ['organizeSelect', 'cascader', 'areaSelect'].includes(state.treeRelationObj.jnpfKey)) {
+    if (state.treeRelationObj?.zhptKey && ['organizeSelect', 'cascader', 'areaSelect'].includes(state.treeRelationObj.zhptKey)) {
       const currValue = state.treeActiveNodePath.map(o => o[state.treeFieldNames.key]);
       queryJson = { [state.columnData.treeRelation]: isMultiple ? [currValue] : currValue };
       leftTreeActiveInfo = { [state.columnData.treeRelation]: state.treeRelationObj.multiple ? [currValue] : currValue };
@@ -933,41 +933,41 @@
   }
   // 行内编辑新增
   function addHandleForRowEdit() {
-    let item = { rowEdit: true, id: 'jnpfAdd' };
+    let item = { rowEdit: true, id: 'zhptAdd' };
     const userInfo = userStore.getUserInfo;
     const currDate = new Date();
     for (let i = 0; i < state.columnData.columnList.length; i++) {
       let e = state.columnData.columnList[i];
       const config = e.__config__;
       if (config.defaultCurrent) {
-        if (config.jnpfKey === 'datePicker') {
+        if (config.zhptKey === 'datePicker') {
           config.defaultValue = dayjs(currDate).startOf(getDateTimeUnit(e.format)).valueOf();
         }
-        if (config.jnpfKey === 'timePicker') {
+        if (config.zhptKey === 'timePicker') {
           config.defaultValue = dayjs(currDate).format(e.format || 'HH:mm:ss');
         }
-        if (config.jnpfKey === 'organizeSelect' && userInfo.organizeIdList?.length) {
+        if (config.zhptKey === 'organizeSelect' && userInfo.organizeIdList?.length) {
           config.defaultValue = e.multiple ? [userInfo.organizeIdList] : userInfo.organizeIdList;
         }
-        if (config.jnpfKey === 'depSelect' && userInfo.departmentId) {
+        if (config.zhptKey === 'depSelect' && userInfo.departmentId) {
           config.defaultValue = e.multiple ? [userInfo.departmentId] : userInfo.departmentId;
         }
-        if (config.jnpfKey === 'userSelect' && userInfo.userId) {
+        if (config.zhptKey === 'userSelect' && userInfo.userId) {
           config.defaultValue = e.multiple ? [userInfo.userId] : userInfo.userId;
         }
-        if (config.jnpfKey === 'usersSelect' && userInfo.userId) {
+        if (config.zhptKey === 'usersSelect' && userInfo.userId) {
           config.defaultValue = e.multiple ? [userInfo.userId + '--user'] : userInfo.userId + '--user';
         }
-        if (config.jnpfKey === 'posSelect' && userInfo.positionIds?.length) {
+        if (config.zhptKey === 'posSelect' && userInfo.positionIds?.length) {
           config.defaultValue = e.multiple ? userInfo.positionIds.map(o => o.id) : userInfo.positionIds[0].id;
         }
-        if (config.jnpfKey === 'roleSelect' && userInfo.roleIds?.length) {
+        if (config.zhptKey === 'roleSelect' && userInfo.roleIds?.length) {
           config.defaultValue = e.multiple ? userInfo.roleIds : userInfo.roleIds[0];
         }
-        if (config.jnpfKey === 'groupSelect' && userInfo.groupIds?.length) {
+        if (config.zhptKey === 'groupSelect' && userInfo.groupIds?.length) {
           config.defaultValue = e.multiple ? userInfo.groupIds : userInfo.groupIds[0];
         }
-        if (config.jnpfKey === 'sign' && userInfo.signImg) {
+        if (config.zhptKey === 'sign' && userInfo.signImg) {
           config.defaultValue = userInfo.signImg;
         }
       }
@@ -1105,8 +1105,8 @@
     state.isCustomCopy = (flowTemplateJson.properties && flowTemplateJson.properties.isCustomCopy) || false;
   }
   function cancelRowEdit(record, index) {
-    const id = !record.id || record.id === 'jnpfAdd' ? '' : record.id;
-    if (!id) return deleteTableDataRecord('jnpfAdd');
+    const id = !record.id || record.id === 'zhptAdd' ? '' : record.id;
+    if (!id) return deleteTableDataRecord('zhptAdd');
     record.rowEdit = false;
     const item = cloneDeep(state.cacheList[index]);
     updateTableDataRecord(item.id, item);
@@ -1114,7 +1114,7 @@
   // 行内编辑保存
   function saveForRowEdit(record, status = '1', candidateData: any = null) {
     if (props.isPreview) return createMessage.warning('功能预览不支持数据保存');
-    const id = !record.id || record.id === 'jnpfAdd' ? '' : record.id;
+    const id = !record.id || record.id === 'zhptAdd' ? '' : record.id;
     if (state.config.enableFlow == 1) {
       let query = {
         id,
@@ -1144,7 +1144,7 @@
   // 行内编辑提交审核
   function submitForRowEdit(record) {
     if (props.isPreview) return createMessage.warning('功能预览不支持数据保存');
-    record.id = !record.id || record.id === 'jnpfAdd' ? '' : record.id;
+    record.id = !record.id || record.id === 'zhptAdd' ? '' : record.id;
     state.currRow = record;
     state.workFlowFormData = {
       id: record.id,
@@ -1400,7 +1400,7 @@
       for (let i = 0; i < state.columnData.columnOptions.length; i++) {
         const e = state.columnData.columnOptions[i];
         if (e.id === state.columnData.treeRelation) {
-          state.treeRelationObj = { ...e, searchMultiple: false, jnpfKey: e.__config__.jnpfKey };
+          state.treeRelationObj = { ...e, searchMultiple: false, zhptKey: e.__config__.zhptKey };
           break;
         }
       }
@@ -1408,7 +1408,7 @@
     const schemas = getSearchFormSchemas(state.columnData.searchList);
     schemas.forEach(cur => {
       const config = cur.__config__;
-      if (dyOptionsList.includes(config.jnpfKey)) {
+      if (dyOptionsList.includes(config.zhptKey)) {
         if (config.dataType === 'dictionary' && config.dictionaryType) {
           baseStore.getDicDataSelector(config.dictionaryType).then(res => {
             updateSchema([{ field: cur.field, componentProps: { options: res } }]);
@@ -1470,7 +1470,7 @@
       e.dataIndex = e.id;
       e.prop = e.id;
       e.children = [];
-      e.jnpfKey = 'complexHeader';
+      e.zhptKey = 'complexHeader';
       if (e.childColumns?.length) {
         childColumns.push(...e.childColumns);
         for (let k = 0; k < e.childColumns.length; k++) {
@@ -1502,7 +1502,7 @@
         let childLabel = e.label.replace(label + '-', '');
         let newItem = {
           align: 'center',
-          jnpfKey: 'table',
+          zhptKey: 'table',
           prop,
           label,
           title: label,
@@ -1525,7 +1525,7 @@
     if (unref(getChildTableStyle) != 2) getMergeList(list);
     getExportList(list);
     state.complexColumns = list;
-    state.childColumnList = list.filter(o => o.jnpfKey === 'table');
+    state.childColumnList = list.filter(o => o.zhptKey === 'table');
     // 子表分组展示宽度取100
     if (unref(getChildTableStyle) !== 2) {
       for (let i = 0; i < state.childColumnList.length; i++) {
@@ -1536,7 +1536,7 @@
   }
   function getMergeList(list) {
     list.forEach(item => {
-      if (item.jnpfKey === 'table' && item.children && item.children.length) {
+      if (item.zhptKey === 'table' && item.children && item.children.length) {
         item.children.forEach((child, index) => {
           if (index == 0) {
             child.customCell = (record, rowIndex, column) => ({
@@ -1560,9 +1560,9 @@
   function getExportList(list) {
     let exportList: any[] = [];
     for (let i = 0; i < list.length; i++) {
-      if (list[i].jnpfKey === 'table') {
+      if (list[i].zhptKey === 'table') {
         if (state.columnData.type != 4) exportList.push(...list[i].children);
-      } else if (list[i].jnpfKey === 'complexHeader') {
+      } else if (list[i].zhptKey === 'complexHeader') {
         exportList.push(...list[i].children);
       } else {
         exportList.push(list[i]);
@@ -1684,7 +1684,7 @@
         if (cur.children?.length) loop(cur.children);
         const config = cur.__config__;
         if (!config) continue;
-        if (dyOptionsList.includes(config.jnpfKey)) {
+        if (dyOptionsList.includes(config.zhptKey)) {
           if (config.dataType === 'dictionary' && config.dictionaryType) {
             cur.options = [];
             baseStore.getDicDataSelector(config.dictionaryType).then(res => {
@@ -1710,7 +1710,7 @@
         if (cur.children?.length) loop(cur.children);
         const config = cur?.__config__;
         if (!config) continue;
-        if (config.jnpfKey === 'datePicker') {
+        if (config.zhptKey === 'datePicker') {
           if (config.startTimeRule) {
             if (config.startTimeType == 1) cur.startTime = config.startTimeValue;
             if (config.startTimeType == 3) cur.startTime = new Date().getTime();
@@ -1740,7 +1740,7 @@
             }
           }
         }
-        if (config.jnpfKey === 'timePicker') {
+        if (config.zhptKey === 'timePicker') {
           if (config.startTimeRule) {
             if (config.startTimeType == 1) cur.startTime = config.startTimeValue || null;
             if (config.startTimeType == 3) cur.startTime = dayjs().format(cur.format);

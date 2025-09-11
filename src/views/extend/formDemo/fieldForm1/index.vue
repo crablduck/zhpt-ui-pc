@@ -1,6 +1,6 @@
 <template>
-  <div class="jnpf-content-wrapper jnpf-content-wrapper-form">
-    <div class="jnpf-content-wrapper-form-body px-10px">
+  <div class="zhpt-content-wrapper zhpt-content-wrapper-form">
+    <div class="zhpt-content-wrapper-form-body px-10px">
       <ScrollContainer>
         <div class="my-10px">
           <a-alert message="普通文本、普通数值、日期时间主键的使用" type="warning" :show-icon="false" />
@@ -32,22 +32,22 @@
           </a-form-item>
           <a-divider orientation="left">日期时间组件的使用</a-divider>
           <a-form-item label="生产日期">
-            <jnpf-date-picker v-model:value="dataForm.ProductionDate" format="YYYY-MM-DD" allowClear />
+            <zhpt-date-picker v-model:value="dataForm.ProductionDate" format="YYYY-MM-DD" allowClear />
           </a-form-item>
           <a-form-item label="回款日期">
-            <jnpf-date-picker v-model:value="dataForm.ReturnMoneyDate" format="YYYY-MM-DD HH:mm:ss" allowClear />
+            <zhpt-date-picker v-model:value="dataForm.ReturnMoneyDate" format="YYYY-MM-DD HH:mm:ss" allowClear />
           </a-form-item>
           <a-form-item label="计划执行日期">
-            <jnpf-date-picker v-model:value="dataForm.PlanExecutionDate" format="YYYY-MM-DD HH:mm:ss" allowClear />
+            <zhpt-date-picker v-model:value="dataForm.PlanExecutionDate" format="YYYY-MM-DD HH:mm:ss" allowClear />
           </a-form-item>
           <a-form-item label="统计月份">
-            <jnpf-date-picker v-model:value="dataForm.StatisticalMonth" format="YYYY-MM" allowClear />
+            <zhpt-date-picker v-model:value="dataForm.StatisticalMonth" format="YYYY-MM" allowClear />
           </a-form-item>
           <a-form-item label="规划日期">
-            <jnpf-date-picker v-model:value="dataForm.Programme" format="YYYY-MM-DD" allowClear />
+            <zhpt-date-picker v-model:value="dataForm.Programme" format="YYYY-MM-DD" allowClear />
           </a-form-item>
           <a-form-item label="规划日期">
-            <jnpf-date-range v-model:value="dataForm.Dates" format="YYYY-MM-DD HH:mm:ss" allowClear />
+            <zhpt-date-range v-model:value="dataForm.Dates" format="YYYY-MM-DD HH:mm:ss" allowClear />
           </a-form-item>
         </a-form>
       </ScrollContainer>

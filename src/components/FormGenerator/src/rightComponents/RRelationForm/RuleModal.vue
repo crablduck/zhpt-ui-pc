@@ -1,5 +1,5 @@
 <template>
-  <BasicModal v-bind="$attrs" @register="registerModal" title="填充规则配置" :width="600" class="jnpf-transfer-modal" @ok="handleSubmit" destroyOnClose>
+  <BasicModal v-bind="$attrs" @register="registerModal" title="填充规则配置" :width="600" class="zhpt-transfer-modal" @ok="handleSubmit" destroyOnClose>
     <div class="condition-main">
       <a-row :gutter="8">
         <a-col :span="9">{{ getTitle }}</a-col>
@@ -8,7 +8,7 @@
       </a-row>
       <a-row :gutter="8" v-for="(item, index) in transferList" :key="index" class="mt-10px">
         <a-col :span="9">
-          <jnpf-select
+          <zhpt-select
             v-if="state.type == 'relationForm'"
             v-model:value="item.targetField"
             :options="fieldOptions"
@@ -27,7 +27,7 @@
         </a-col>
         <a-col :span="4" class="leading-32px">的值填充到</a-col>
         <a-col :span="9">
-          <jnpf-select
+          <zhpt-select
             v-model:value="item.sourceValue"
             :options="getTargetOptions(index)"
             placeholder="请选择"
@@ -76,7 +76,7 @@
   function init(data) {
     state.transferList = cloneDeep(data.transferList || []);
     state.fieldOptions = cloneDeep(data.fieldOptions || []);
-    state.formFieldsOptions = cloneDeep(data.formFieldsOptions || []).filter(o => ['input', 'textarea'].includes(o.__config__.jnpfKey));
+    state.formFieldsOptions = cloneDeep(data.formFieldsOptions || []).filter(o => ['input', 'textarea'].includes(o.__config__.zhptKey));
     state.type = data.type || 'relationForm';
     if (!state.transferList.length) addTransferItem();
     if (state.type == 'popupSelect') state.allOptions = cloneDeep(data.fieldOptions || []);

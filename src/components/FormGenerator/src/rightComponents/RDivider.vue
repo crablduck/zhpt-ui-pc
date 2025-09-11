@@ -3,7 +3,7 @@
     <a-input v-model:value="activeData.content" placeholder="请输入" />
   </a-form-item>
   <a-form-item label="文本位置">
-    <jnpf-radio v-model:value="activeData.contentPosition" :options="positionOptions" optionType="button" button-style="solid" class="right-radio" />
+    <zhpt-radio v-model:value="activeData.contentPosition" :options="positionOptions" optionType="button" button-style="solid" class="right-radio" />
   </a-form-item>
 </template>
 <script lang="ts" setup>

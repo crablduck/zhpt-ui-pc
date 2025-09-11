@@ -1,10 +1,10 @@
 <template>
-  <div class="jnpf-content-wrapper">
-    <div class="jnpf-content-wrapper-center">
-      <div class="jnpf-content-wrapper-search-box">
+  <div class="zhpt-content-wrapper">
+    <div class="zhpt-content-wrapper-center">
+      <div class="zhpt-content-wrapper-search-box">
         <BasicForm class="search-form" @register="registerSearchForm" @submit="handleSubmit" @reset="handleReset" />
       </div>
-      <div class="jnpf-content-wrapper-content">
+      <div class="zhpt-content-wrapper-content">
         <BasicTable @register="registerTable" :dataSource="list" @change="handleTableChange" :pagination="getPagination">
           <template #tableTitle>
             <a-button type="primary" preIcon="icon-ym icon-ym-btn-add" @click="addOrUpdateHandle()">{{ t('common.addText') }}</a-button>

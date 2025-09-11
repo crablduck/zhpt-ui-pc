@@ -1,5 +1,5 @@
 <template>
-  <BasicModal v-bind="$attrs" width="1000px" class="jnpf-modal-portal" @register="registerModal" title="选项设置" @ok="handleSubmit" destroyOnClose>
+  <BasicModal v-bind="$attrs" width="1000px" class="zhpt-modal-portal" @register="registerModal" title="选项设置" @ok="handleSubmit" destroyOnClose>
     <a-table :data-source="state.list" :columns="getColumns" size="small" :pagination="false" rowKey="id" :scroll="{ x: 1200, y: 478 }" class="carousel-table">
       <template #headerCell="{ column }">
         <template v-if="column.key === 'linkType'"> 链接类型<BasicHelp text="地址以http://或https://开头" /> </template>
@@ -27,16 +27,16 @@
           <a-input v-model:value="record[column.key]" placeholder="请输入" :maxlength="5" allowClear />
         </template>
         <template v-if="column.key === 'icon'">
-          <JnpfIconPicker v-model:value="record.icon" />
+          <ZhptIconPicker v-model:value="record.icon" />
         </template>
         <template v-if="column.key === 'iconColor'">
-          <jnpf-color-picker v-model:value="record.iconColor" size="small" color-format="rgb" />
+          <zhpt-color-picker v-model:value="record.iconColor" size="small" color-format="rgb" />
         </template>
         <template v-if="column.key === 'linkType'">
           <div class="flex items-center">
-            <jnpf-select class="!w-160px !mr-10px" v-model:value="record[column.key]" :options="linkTypeList" placeholder="请选择" showSearch allowClear />
+            <zhpt-select class="!w-160px !mr-10px" v-model:value="record[column.key]" :options="linkTypeList" placeholder="请选择" showSearch allowClear />
             <div class="flex-1">
-              <jnpf-tree-select
+              <zhpt-tree-select
                 v-if="record.linkType == 1"
                 v-model:value="record.moduleId"
                 placeholder="请选择"
@@ -47,7 +47,7 @@
                 @change="(val, data) => getSelectVal(val, data, index)" />
               <a-input v-if="record.linkType == 2" v-model:value="record.urlAddress" placeholder="请输入">
                 <template #addonAfter v-if="state.showType == 'pc'">
-                  <jnpf-select v-model:value="record.linkTarget" :options="typeList" placeholder="请选择" class="!w-90px" />
+                  <zhpt-select v-model:value="record.linkTarget" :options="typeList" placeholder="请选择" class="!w-90px" />
                 </template>
               </a-input>
             </div>

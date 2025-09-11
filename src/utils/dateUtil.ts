@@ -2,7 +2,7 @@
  * Independent time operation tool to facilitate subsequent switch to dayjs
  */
 import dayjs from 'dayjs';
-import { getDateFormat } from '/@/utils/jnpf';
+import { getDateFormat } from '/@/utils/zhpt';
 
 const DATE_TIME_FORMAT = 'YYYY-MM-DD HH:mm:ss';
 const DATE_FORMAT = 'YYYY-MM-DD';

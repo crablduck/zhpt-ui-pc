@@ -1,5 +1,5 @@
 <template>
-  <div class="jnpf-content-wrapper short-link-wrapper short-link-wrapper-list">
+  <div class="zhpt-content-wrapper short-link-wrapper short-link-wrapper-list">
     <div class="short-link-lock-wrapper" v-show="columnPassUse">
       <div class="short-link-lock-form">
         <a-input-group compact class="enter-y">
@@ -21,8 +21,8 @@
       <div class="short-link-header">
         {{ config.fullName }}
       </div>
-      <div class="jnpf-content-wrapper-center">
-        <div class="jnpf-content-wrapper-search-box" v-if="columnData.searchList?.length">
+      <div class="zhpt-content-wrapper-center">
+        <div class="zhpt-content-wrapper-search-box" v-if="columnData.searchList?.length">
           <BasicForm
             @register="registerSearchForm"
             :schemas="searchSchemas"
@@ -32,24 +32,24 @@
             class="search-form">
           </BasicForm>
         </div>
-        <div class="jnpf-content-wrapper-content">
+        <div class="zhpt-content-wrapper-content">
           <BasicTable @register="registerTable" v-bind="getTableBindValue" ref="tableRef" @columns-change="handleColumnChange">
             <template #expandedRowRender="{ record }" v-if="getChildTableStyle === 2 && childColumnList.length">
               <a-tabs size="small">
                 <a-tab-pane :key="cIndex" :tab="child.label" :label="child.label" v-for="(child, cIndex) in childColumnList">
                   <a-table size="small" :data-source="record[child.prop]" :columns="child.children" :pagination="false" :scroll="{ x: 'max-content' }">
                     <template #bodyCell="{ column, record }">
-                      <template v-if="column.jnpfKey === 'sign'">
-                        <jnpf-sign v-model:value="record[column.dataIndex]" detailed />
+                      <template v-if="column.zhptKey === 'sign'">
+                        <zhpt-sign v-model:value="record[column.dataIndex]" detailed />
                       </template>
-                      <template v-if="column.jnpfKey === 'rate'">
-                        <jnpf-rate v-model:value="record[column.dataIndex]" :count="column.count" :allowHalf="column.allowHalf" disabled />
+                      <template v-if="column.zhptKey === 'rate'">
+                        <zhpt-rate v-model:value="record[column.dataIndex]" :count="column.count" :allowHalf="column.allowHalf" disabled />
                       </template>
-                      <template v-if="column.jnpfKey === 'slider'">
-                        <jnpf-slider v-model:value="record[column.dataIndex]" :min="column.min" :max="column.max" :step="column.step" disabled />
+                      <template v-if="column.zhptKey === 'slider'">
+                        <zhpt-slider v-model:value="record[column.dataIndex]" :min="column.min" :max="column.max" :step="column.step" disabled />
                       </template>
-                      <template v-if="column.jnpfKey === 'input'">
-                        <jnpf-input
+                      <template v-if="column.zhptKey === 'input'">
+                        <zhpt-input
                           v-model:value="record[column.dataIndex]"
                           :useMask="column.useMask"
                           :maskConfig="column.maskConfig"
@@ -74,28 +74,28 @@
                 </template>
               </template>
               <template v-if="!(record.top || column.id?.includes('-'))">
-                <template v-if="column.jnpfKey === 'inputNumber'">
-                  <jnpf-input-number v-model:value="record[column.dataIndex]" :precision="column.precision" :thousands="column.thousands" disabled detailed />
+                <template v-if="column.zhptKey === 'inputNumber'">
+                  <zhpt-input-number v-model:value="record[column.dataIndex]" :precision="column.precision" :thousands="column.thousands" disabled detailed />
                 </template>
-                <template v-if="column.jnpfKey === 'calculate'">
-                  <jnpf-calculate
+                <template v-if="column.zhptKey === 'calculate'">
+                  <zhpt-calculate
                     v-model:value="record[column.dataIndex]"
                     :isStorage="column.isStorage"
                     :precision="column.precision"
                     :thousands="column.thousands"
                     detailed />
                 </template>
-                <template v-if="column.jnpfKey === 'sign'">
-                  <jnpf-sign v-model:value="record[column.dataIndex]" detailed />
+                <template v-if="column.zhptKey === 'sign'">
+                  <zhpt-sign v-model:value="record[column.dataIndex]" detailed />
                 </template>
-                <template v-if="column.jnpfKey === 'rate'">
-                  <jnpf-rate v-model:value="record[column.dataIndex]" :count="column.count" :allowHalf="column.allowHalf" disabled />
+                <template v-if="column.zhptKey === 'rate'">
+                  <zhpt-rate v-model:value="record[column.dataIndex]" :count="column.count" :allowHalf="column.allowHalf" disabled />
                 </template>
-                <template v-if="column.jnpfKey === 'slider'">
-                  <jnpf-slider v-model:value="record[column.dataIndex]" :min="column.min" :max="column.max" :step="column.step" disabled />
+                <template v-if="column.zhptKey === 'slider'">
+                  <zhpt-slider v-model:value="record[column.dataIndex]" :min="column.min" :max="column.max" :step="column.step" disabled />
                 </template>
-                <template v-if="column.jnpfKey === 'input'">
-                  <jnpf-input
+                <template v-if="column.zhptKey === 'input'">
+                  <zhpt-input
                     v-model:value="record[column.dataIndex]"
                     :useMask="column.useMask"
                     :maskConfig="column.maskConfig"
@@ -132,7 +132,7 @@
   import { BasicTable, useTable, TableAction, ActionItem, TableActionType, SorterResult } from '/@/components/Table';
   import Detail from './detail/index.vue';
   import ChildTableColumn from '../../dynamicModel/list/ChildTableColumn.vue';
-  import { getScriptFunc, thousandsFormat } from '/@/utils/jnpf';
+  import { getScriptFunc, thousandsFormat } from '/@/utils/zhpt';
   import { getSearchFormSchemas } from '/@/components/FormGenerator/src/helper/transform';
   import { cloneDeep } from 'lodash-es';
   import { QrCode } from '/@/components/Qrcode/index';
@@ -369,7 +369,7 @@
     let columns: any[] = [];
     for (let i = 0; i < defaultColumns.length; i++) {
       const e = defaultColumns[i];
-      if (e.jnpfKey === 'table' || e.jnpfKey === 'complexHeader') {
+      if (e.zhptKey === 'table' || e.zhptKey === 'complexHeader') {
         if (e.children?.length) columns.push(...e.children);
       } else {
         columns.push(e);
@@ -431,9 +431,9 @@
     detailRef.value?.init(data);
   }
   function validFields(o) {
-    if (!o.__config__ || !o.__config__.jnpfKey) return true;
-    const jnpfKey = o.__config__.jnpfKey;
-    if (validFieldsList.includes(jnpfKey) || (selectFieldsList.includes(jnpfKey) && o.__config__.dataType === 'static')) return true;
+    if (!o.__config__ || !o.__config__.zhptKey) return true;
+    const zhptKey = o.__config__.zhptKey;
+    if (validFieldsList.includes(zhptKey) || (selectFieldsList.includes(zhptKey) && o.__config__.dataType === 'static')) return true;
     return false;
   }
   function getRealFields(list) {
@@ -501,7 +501,7 @@
         for (let i = 0; i < state.columnData.columnOptions.length; i++) {
           const e = state.columnData.columnOptions[i];
           if (e.id === state.columnData.treeRelation) {
-            state.treeRelationObj = { ...e, searchMultiple: false, jnpfKey: e.__config__.jnpfKey };
+            state.treeRelationObj = { ...e, searchMultiple: false, zhptKey: e.__config__.zhptKey };
             break;
           }
         }
@@ -539,7 +539,7 @@
       e.dataIndex = e.id;
       e.prop = e.id;
       e.children = [];
-      e.jnpfKey = 'complexHeader';
+      e.zhptKey = 'complexHeader';
       if (e.childColumns?.length) {
         childColumns.push(...e.childColumns);
         for (let k = 0; k < e.childColumns.length; k++) {
@@ -571,7 +571,7 @@
         let childLabel = e.label.replace(label + '-', '');
         let newItem = {
           align: 'center',
-          jnpfKey: 'table',
+          zhptKey: 'table',
           prop,
           label,
           title: label,
@@ -593,11 +593,11 @@
     }
     if (unref(getChildTableStyle) != 2) getMergeList(list);
     state.complexColumns = list;
-    state.childColumnList = list.filter(o => o.jnpfKey === 'table');
+    state.childColumnList = list.filter(o => o.zhptKey === 'table');
   }
   function getMergeList(list) {
     list.forEach(item => {
-      if (item.jnpfKey === 'table' && item.children && item.children.length) {
+      if (item.zhptKey === 'table' && item.children && item.children.length) {
         item.children.forEach((child, index) => {
           if (index == 0) {
             child.customCell = (record, rowIndex, column) => ({

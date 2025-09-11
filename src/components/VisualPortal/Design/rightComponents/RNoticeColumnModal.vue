@@ -1,5 +1,5 @@
 <template>
-  <BasicModal v-bind="$attrs" width="1000px" class="jnpf-modal-portal" @register="registerModal" title="选项设置" @ok="handleSubmit" destroyOnClose>
+  <BasicModal v-bind="$attrs" width="1000px" class="zhpt-modal-portal" @register="registerModal" title="选项设置" @ok="handleSubmit" destroyOnClose>
     <a-table :data-source="state.list" :columns="state.columns" size="small" :pagination="false" rowKey="id" class="carousel-table">
       <template #bodyCell="{ column, record }">
         <template v-if="column.key === 'drag'">
@@ -13,7 +13,7 @@
               placeholder="请输入"
               allowClear
               :disabled="showType == 'app' ? true : record.filedName === 'classify'" />
-            <jnpf-select
+            <zhpt-select
               class="w-50% !ml-5px"
               v-model:value="record.classify"
               :options="noticeTypeList"
@@ -21,14 +21,14 @@
               multiple
               showSearch
               v-if="record.filedName == 'classify'" />
-            <jnpf-select
+            <zhpt-select
               class="w-50% !ml-5px"
               v-model:value="record.timeClassify"
               :options="timeOptions"
               placeholder="请选择"
               showSearch
               v-if="record.filedName == 'time'" />
-            <jnpf-select
+            <zhpt-select
               class="w-50% !ml-5px"
               v-model:value="record.userClassify"
               :options="userOptions"
@@ -44,11 +44,11 @@
           <a-checkbox v-model:check="record.sortable" />
         </template>
         <template v-if="column.key === 'fixed'">
-          <jnpf-select v-model:value="record.fixed" :options="fixedOptions" placeholder="请选择" showSearch v-if="record.filedName !== 'classify'" />
+          <zhpt-select v-model:value="record.fixed" :options="fixedOptions" placeholder="请选择" showSearch v-if="record.filedName !== 'classify'" />
           <span v-else></span>
         </template>
         <template v-if="column.key === 'align'">
-          <jnpf-select v-model:value="record.align" :options="alignOptions" placeholder="请选择" showSearch v-if="record.filedName !== 'classify'" />
+          <zhpt-select v-model:value="record.align" :options="alignOptions" placeholder="请选择" showSearch v-if="record.filedName !== 'classify'" />
           <span v-else></span>
         </template>
         <template v-if="column.key === 'width'">
@@ -64,7 +64,7 @@
           <span v-else></span>
         </template>
         <template v-if="column.key === 'fontColor'">
-          <jnpf-color-picker v-model:value="record.fontColor" size="small" v-if="record.filedName !== 'classify'" />
+          <zhpt-color-picker v-model:value="record.fontColor" size="small" v-if="record.filedName !== 'classify'" />
           <span v-else></span>
         </template>
       </template>

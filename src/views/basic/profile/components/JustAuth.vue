@@ -1,5 +1,5 @@
 <template>
-  <jnpf-group-title content="第三方服务绑定" class="mb-20px" />
+  <zhpt-group-title content="第三方服务绑定" class="mb-20px" />
   <div class="socials-list-justAuth">
     <div class="socials-item" v-for="(item, i) in list" :key="i">
       <div class="socials-item-main">

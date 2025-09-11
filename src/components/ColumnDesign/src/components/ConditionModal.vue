@@ -1,5 +1,5 @@
 <template>
-  <BasicModal v-bind="$attrs" @register="registerModal" title="过滤规则配置" :width="600" @ok="handleSubmit" destroyOnClose class="jnpf-condition-modal">
+  <BasicModal v-bind="$attrs" @register="registerModal" title="过滤规则配置" :width="600" @ok="handleSubmit" destroyOnClose class="zhpt-condition-modal">
     <ConditionMain ref="conditionMainRef" defaultAddEmpty />
   </BasicModal>
 </template>

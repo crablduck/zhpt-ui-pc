@@ -13,7 +13,7 @@
         </div>
       </template>
       <div class="portal-common-noData" v-else>
-        <jnpf-empty />
+        <zhpt-empty />
       </div>
     </div>
   </a-card>
@@ -22,7 +22,7 @@
   import { ref, onMounted } from 'vue';
   import CardHeader from '../CardHeader/index.vue';
   import { getEmailList } from '/@/api/onlineDev/portal';
-  import { toDateText } from '/@/utils/jnpf';
+  import { toDateText } from '/@/utils/zhpt';
 
   defineProps(['activeData']);
   const list = ref<any[]>([]);

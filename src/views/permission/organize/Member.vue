@@ -16,7 +16,7 @@
                 </div>
               </div>
             </div>
-            <jnpf-empty v-if="!list.length" />
+            <zhpt-empty v-if="!list.length" />
           </ScrollContainer>
         </div>
       </div>

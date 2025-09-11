@@ -1,5 +1,5 @@
 <template>
-  <div class="jnpf-content-wrapper bg-white">
+  <div class="zhpt-content-wrapper bg-white">
     <iframe :src="state.url" width="100%" height="100%" frameborder="0" />
   </div>
 </template>

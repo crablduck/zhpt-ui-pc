@@ -4,10 +4,10 @@
       <template #icon="{ model, field }">
         <a-row type="flex">
           <div style="flex: 1; margin-right: 10px">
-            <jnpf-icon-picker v-model:value="model[field]" placeholder="请选择" />
+            <zhpt-icon-picker v-model:value="model[field]" placeholder="请选择" />
           </div>
           <a-form-item-rest>
-            <jnpf-color-picker v-model:value="propertyJson.iconBackgroundColor" size="small" :predefine="predefineList" name="iconBackground" />
+            <zhpt-color-picker v-model:value="propertyJson.iconBackgroundColor" size="small" :predefine="predefineList" name="iconBackground" />
           </a-form-item-rest>
         </a-row>
       </template>
@@ -29,9 +29,9 @@
       <template #navigationIcon="{ model, field }">
         <a-form-item-rest>
           <div class="flex">
-            <JnpfUploadImgSingle v-model:value="model[field]" tipText="文字图标" subTipText="210 × 60 px" />
+            <ZhptUploadImgSingle v-model:value="model[field]" tipText="文字图标" subTipText="210 × 60 px" />
             <div class="ml-15px">
-              <JnpfUploadImgSingle v-model:value="dataForm.workLogoIcon" tipText="Logo图标" subTipText="60 × 60 px" />
+              <ZhptUploadImgSingle v-model:value="dataForm.workLogoIcon" tipText="Logo图标" subTipText="60 × 60 px" />
             </div>
           </div>
         </a-form-item-rest>
@@ -142,7 +142,7 @@
   }
   function getSelfUrl(enCode) {
     if (!enCode) return (state.selfUrl = '');
-    state.selfUrl = `${window.location.origin}/JNPF_APP_${enCode}`;
+    state.selfUrl = `${window.location.origin}/ZHPT_APP_${enCode}`;
   }
   function openUrl(url) {
     if (url) openWindow(url);

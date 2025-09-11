@@ -22,14 +22,14 @@ export function useField(activeData) {
     onSearch(searchText);
   }
   function initFieldData() {
-    const jnpfKey = activeData.__config__.jnpfKey;
+    const zhptKey = activeData.__config__.zhptKey;
     const list = ['popupTableSelect', 'popupSelect', 'autoComplete'];
-    if (list.includes(jnpfKey)) {
+    if (list.includes(zhptKey)) {
       if (!activeData.interfaceId) return (state.allOptions = []);
     } else {
       if (activeData.__config__.dataType !== 'dynamic' || !activeData.__config__.propsUrl) return (state.allOptions = []);
     }
-    const url = list.includes(jnpfKey) ? activeData.interfaceId : activeData.__config__.propsUrl;
+    const url = list.includes(zhptKey) ? activeData.interfaceId : activeData.__config__.propsUrl;
     getDataInterfaceInfo(url).then(res => {
       const data = res.data;
       let list = data.fieldJson ? JSON.parse(data.fieldJson) : [];

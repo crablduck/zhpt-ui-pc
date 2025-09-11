@@ -1,7 +1,7 @@
 import { defHttp } from '/@/utils/http/axios';
 import { LoginParams } from './model/userModel';
 import { ContentTypeEnum } from '/@/enums/httpEnum';
-import { getJnpfAppId } from '/@/utils/jnpf';
+import { getZhptAppId } from '/@/utils/zhpt';
 
 enum Api {
   Prefix = '/api/oauth',
@@ -17,7 +17,7 @@ export function loginApi(params: LoginParams) {
 }
 // 获取当前用户信息
 export function getUserInfo() {
-  const systemCode = getJnpfAppId() ? getJnpfAppId().replace('JNPF_APP_', '') : '';
+  const systemCode = getZhptAppId() ? getZhptAppId().replace('ZHPT_APP_', '') : '';
   return defHttp.get({ url: Api.GetUserInfo, data: { systemCode } });
 }
 // 退出登陆

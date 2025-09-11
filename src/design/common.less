@@ -1,19 +1,19 @@
-.jnpf-content-wrapper {
+.zhpt-content-wrapper {
   height: 100%;
   width: 100%;
   display: flex;
   position: relative;
   background: @app-main-background;
   overflow: hidden;
-  &.jnpf-content-wrapper-form {
+  &.zhpt-content-wrapper-form {
     flex-direction: column;
     background-color: @component-background;
-    .jnpf-content-wrapper-form-body {
+    .zhpt-content-wrapper-form-body {
       flex: 1;
       overflow: hidden;
     }
   }
-  .jnpf-content-wrapper-left {
+  .zhpt-content-wrapper-left {
     width: 220px;
     background-color: @component-background;
     flex-shrink: 0;
@@ -22,23 +22,23 @@
     flex-direction: column;
     margin-right: 10px;
   }
-  .jnpf-content-wrapper-center {
+  .zhpt-content-wrapper-center {
     flex: 1;
     height: 100%;
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    .jnpf-content-wrapper-search-box {
+    .zhpt-content-wrapper-search-box {
       padding: 10px 10px 0;
       flex-shrink: 0;
       margin-bottom: 10px;
       background-color: @component-background;
     }
-    .jnpf-content-wrapper-content {
+    .zhpt-content-wrapper-content {
       flex: 1;
       overflow: hidden;
     }
-    .jnpf-content-wrapper-tabs {
+    .zhpt-content-wrapper-tabs {
       &.ant-tabs-card {
         height: 100%;
         & > .ant-tabs-nav {
@@ -410,7 +410,7 @@
     }
   }
 }
-.jnpf-common-page-header {
+.zhpt-common-page-header {
   height: 60px;
   border-bottom: 1px solid @border-color-base;
   overflow: hidden;
@@ -420,13 +420,13 @@
   padding: 0 10px;
   flex-shrink: 0;
 }
-.ant-modal.jnpf-full-modal {
+.ant-modal.zhpt-full-modal {
   .ant-modal-header {
     padding: 0;
     .ant-modal-title {
       font-weight: normal;
     }
-    .jnpf-full-modal-header {
+    .zhpt-full-modal-header {
       padding: 0 20px;
       height: 60px;
       display: flex;
@@ -501,7 +501,7 @@
   }
 }
 
-.ant-modal.jnpf-list-modal {
+.ant-modal.zhpt-list-modal {
   .ant-modal-body {
     height: 70vh;
     overflow: hidden;
@@ -523,8 +523,8 @@
     }
   }
 }
-.ant-modal.jnpf-add-modal {
-  &.jnpf-preview-modal {
+.ant-modal.zhpt-add-modal {
+  &.zhpt-preview-modal {
     .add-main {
       .add-item {
         background: #f0fff7;
@@ -610,7 +610,7 @@
     height: 70vh;
   }
 }
-.ant-modal.jnpf-flow-list-modal {
+.ant-modal.zhpt-flow-list-modal {
   .ant-modal-body > .scrollbar {
     padding: 15px 0;
   }
@@ -642,7 +642,7 @@
     }
   }
 }
-.ant-modal.jnpf-flow-user-list-modal {
+.ant-modal.zhpt-flow-user-list-modal {
   .ant-modal-body > .scrollbar {
     padding: 20px 0;
   }
@@ -768,8 +768,8 @@
   text-align: center;
   cursor: pointer;
 }
-.jnpf-sub-table.jnpf-basic-table-form-container {
-  &.jnpf-sub-table-full {
+.zhpt-sub-table.zhpt-basic-table-form-container {
+  &.zhpt-sub-table-full {
     .ant-form {
       width: 100% !important;
     }
@@ -783,7 +783,7 @@
     width: calc(100% - 80px) !important;
   }
 }
-.jnpf-task-table.jnpf-basic-table-form-container {
+.zhpt-task-table.zhpt-basic-table-form-container {
   .ant-form {
     width: calc(100% - 150px) !important;
   }
@@ -804,7 +804,7 @@
   }
 }
 
-.jnpf-sign {
+.zhpt-sign {
   .sign-tip {
     color: @primary-color;
   }
@@ -833,7 +833,7 @@
   .ant-modal-body {
     height: 70vh;
     overflow: hidden;
-    .jnpf-content-wrapper-left {
+    .zhpt-content-wrapper-left {
       margin-right: 0;
       border-right: 1px solid @border-color-base1;
     }
@@ -914,7 +914,7 @@
       }
     }
   }
-  .jnpf-basic-caption {
+  .zhpt-basic-caption {
     border-bottom: 0 !important;
   }
   .ant-collapse {
@@ -953,7 +953,7 @@
     padding: 0 11px;
   }
   .ant-switch,
-  .jnpf-color-picker,
+  .zhpt-color-picker,
   .ant-slider {
     margin: 0 11px;
   }
@@ -963,7 +963,7 @@
       background-color: @component-background !important;
     }
     .ant-switch,
-    .jnpf-color-picker,
+    .zhpt-color-picker,
     .ant-slider {
       margin: 0;
     }
@@ -1061,18 +1061,18 @@
   cursor: move;
   font-size: 20px;
 }
-.jnpf-common-search-box {
+.zhpt-common-search-box {
   padding-top: 10px;
   flex-shrink: 0;
   position: relative;
-  &.jnpf-common-search-box-modal {
+  &.zhpt-common-search-box-modal {
     padding: 10px 10px 0;
   }
-  .jnpf-common-search-box-right {
+  .zhpt-common-search-box-right {
     position: absolute;
     right: 10px;
     top: 15px;
-    .jnpf-common-search-box-right-icon {
+    .zhpt-common-search-box-right-icon {
       margin-left: 10px;
       svg {
         width: 1.3em;
@@ -1103,12 +1103,12 @@
     font-size: 14px;
   }
 }
-.ant-modal.jnpf-cron-modal {
+.ant-modal.zhpt-cron-modal {
   .ant-modal-body {
     padding: 0 10px;
   }
 }
-.jnpf-import-modal {
+.zhpt-import-modal {
   .import-main {
     margin: 20px 0;
     height: 480px;
@@ -1206,7 +1206,7 @@
     }
   }
 }
-.jnpf-sso-modal {
+.zhpt-sso-modal {
   .scrollbar {
     padding: 0 !important;
     overflow: hidden;
@@ -1219,7 +1219,7 @@
     }
   }
 }
-.jnpf-tenant-social-modal {
+.zhpt-tenant-social-modal {
   .ant-modal-header {
     display: none;
   }
@@ -1297,7 +1297,7 @@
     }
   }
 }
-.jnpf-release-modal {
+.zhpt-release-modal {
   .ant-modal-body > .scrollbar {
     padding: 12px 55px !important;
   }
@@ -1377,7 +1377,7 @@
   cursor: pointer;
   user-select: none;
 }
-.jnpf-basic-table {
+.zhpt-basic-table {
   .link-text {
     overflow: hidden;
     white-space: nowrap;
@@ -1424,7 +1424,7 @@
     padding-top: 4px;
   }
 }
-.jnpf-content-table-tabs {
+.zhpt-content-table-tabs {
   &.ant-tabs-card {
     & > .ant-tabs-nav {
       margin-bottom: 0;
@@ -1436,7 +1436,7 @@
     }
   }
 }
-.jnpf-super-query-modal {
+.zhpt-super-query-modal {
   .super-query-main {
     .query-noData {
       text-align: center;
@@ -1452,7 +1452,7 @@
     }
   }
 }
-.jnpf-condition-modal {
+.zhpt-condition-modal {
   .ant-modal-body > .scrollbar {
     padding: 20px !important;
   }
@@ -1471,7 +1471,7 @@
   .ant-picker {
     width: 100%;
   }
-  .jnpf-color-picker {
+  .zhpt-color-picker {
     display: block !important;
   }
 }
@@ -1742,11 +1742,11 @@
   color: #475059 !important;
 }
 .ant-form-item-control {
-  .jnpf-color-picker {
+  .zhpt-color-picker {
     display: block !important;
   }
 }
-.ant-modal.jnpf-modal-portal {
+.ant-modal.zhpt-modal-portal {
   .ant-modal-body {
     height: 60vh;
     > .scrollbar {
@@ -1797,7 +1797,7 @@
     }
   }
 }
-.jnpf-log-detail-modal {
+.zhpt-log-detail-modal {
   .scrollbar {
     padding: 0 !important;
   }
@@ -1880,7 +1880,7 @@
     background-color: @error-color;
   }
 }
-.jnpf-transfer-modal {
+.zhpt-transfer-modal {
   .ant-modal-body {
     height: 320px;
   }

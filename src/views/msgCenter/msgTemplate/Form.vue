@@ -19,7 +19,7 @@
         </a-col>
         <a-col :span="12">
           <a-form-item label="消息来源" name="messageSource">
-            <jnpf-select
+            <zhpt-select
               v-model:value="dataForm.messageSource"
               placeholder="请选择"
               :disabled="!!dataForm.id"
@@ -29,7 +29,7 @@
         </a-col>
         <a-col :span="12">
           <a-form-item label="消息类型" name="messageType">
-            <jnpf-select
+            <zhpt-select
               v-model:value="dataForm.messageType"
               placeholder="请选择"
               :disabled="!!dataForm.id"
@@ -96,7 +96,7 @@
               </a-form-item>
               <a-form-item name="content" v-if="dataForm.messageType == 2">
                 <template #label>消息内容<BasicHelp :text="getTipLabel()" /></template>
-                <JnpfEditor v-model:value="dataForm.content" />
+                <ZhptEditor v-model:value="dataForm.content" />
               </a-form-item>
               <a-form-item name="content" v-else-if="dataForm.messageType != 1">
                 <template #label>消息内容<BasicHelp :text="getTipLabel()" /></template>
@@ -122,7 +122,7 @@
                 <a-col :span="12" offset="12"></a-col>
                 <a-col :span="12" v-if="dataForm.messageType == 7">
                   <a-form-item label="跳转方式" name="wxSkip">
-                    <jnpf-select v-model:value="dataForm.wxSkip" placeholder="请选择" :options="wxSkipList" />
+                    <zhpt-select v-model:value="dataForm.wxSkip" placeholder="请选择" :options="wxSkipList" />
                   </a-form-item>
                 </a-col>
                 <a-col :span="12" v-if="dataForm.messageType == 7 && dataForm.wxSkip == 1">
@@ -146,7 +146,7 @@
                         <a-input v-model:value="record.smsField" placeholder="请输入" allowClear />
                       </template>
                       <template v-if="column.key === 'field'">
-                        <jnpf-select
+                        <zhpt-select
                           v-model:value="record.field"
                           placeholder="请选择"
                           :options="parameterList"

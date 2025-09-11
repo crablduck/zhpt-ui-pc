@@ -1,9 +1,9 @@
 <template>
-  <BasicModal v-bind="$attrs" @register="registerModal" defaultFullscreen :footer="null" :closable="false" :keyboard="false" class="jnpf-full-modal full-modal">
+  <BasicModal v-bind="$attrs" @register="registerModal" defaultFullscreen :footer="null" :closable="false" :keyboard="false" class="zhpt-full-modal full-modal">
     <template #title>
-      <div class="jnpf-full-modal-header">
+      <div class="zhpt-full-modal-header">
         <div class="header-title">
-          <img src="../../../assets/images/jnpf.png" class="header-logo" />
+          <img src="../../../assets/images/zhpt.png" class="header-logo" />
           <p class="header-txt"> · 打印预览</p>
         </div>
         <div class="header-page" v-if="isBatchPrint">
@@ -42,10 +42,10 @@
   import JsBarcode from 'jsbarcode';
   import { toDataURL } from 'qrcode';
   import { useUserStore } from '/@/store/modules/user';
-  import { getAmountChinese } from '/@/utils/jnpf';
+  import { getAmountChinese } from '/@/utils/zhpt';
   import dayjs from 'dayjs';
   import { useBaseStore } from '/@/store/modules/base';
-  import { getDateFormat } from '/@/utils/jnpf';
+  import { getDateFormat } from '/@/utils/zhpt';
 
   interface State {
     data: any;
@@ -227,7 +227,7 @@
         // 替换普通值;
         if (tag == 'td') {
           let value = getValueFun(elementText);
-          let spanText = elementText.match(/<span class="jnpf-print-tag-span.*?[^}]}.*?<\/span>/);
+          let spanText = elementText.match(/<span class="zhpt-print-tag-span.*?[^}]}.*?<\/span>/);
           if (spanText) spanText = spanText[0];
           let fieldStr = spanText.match(/{.*}/g);
           let newVal = spanText.replace(fieldStr[0], value);
@@ -276,11 +276,11 @@
   }
   // 替换普通值
   function replaceCommonValue() {
-    const list: any[] = state.printTemplate.match(/<span class="jnpf-print-tag-span.*?[^}]}.*?<\/span>/g) || [];
+    const list: any[] = state.printTemplate.match(/<span class="zhpt-print-tag-span.*?[^}]}.*?<\/span>/g) || [];
     for (let i = 0; i < list.length; i++) {
       if (list[i].includes('{') && list[i].includes('data-tag')) {
         let value = getValue(list[i]);
-        let spanText = list[i].match(/<span class="jnpf-print-tag-span.*?[^}]}.*?<\/span>/);
+        let spanText = list[i].match(/<span class="zhpt-print-tag-span.*?[^}]}.*?<\/span>/);
         if (spanText?.length) {
           spanText = spanText[0];
           let fieldStr = spanText.match(/{.*}/g);
@@ -336,7 +336,7 @@
     let tdDoms = dom.querySelectorAll('span');
     for (let tdDom of tdDoms) {
       let dataTag = tdDom.getAttribute('data-tag');
-      if (['thousands', 'isAmountChinese', 'jnpfDictionary', 'jnpfDate'].includes(dataTag)) {
+      if (['thousands', 'isAmountChinese', 'zhptDictionary', 'zhptDate'].includes(dataTag)) {
         tdDom = tdDom.querySelector('span');
         dataTag = tdDom && tdDom.getAttribute('data-tag');
       }
@@ -486,7 +486,7 @@
         };
         createPrintLog(data);
       };
-      document.title = 'JNPF快速开发平台';
+      document.title = 'ZHPT快速开发平台';
       iframe.contentWindow.print();
       document.title = oldTitle;
       document.body.removeChild(iframe);
@@ -569,17 +569,17 @@
       let content = '';
       for (let i = 0; i < recordList.length; i++) {
         const record = recordList[i];
-        content += `<tr><td style="width: 20%;" data-mce-style="width: 20%;"><span class="jnpf-print-tag-span jnpf-tiny-color--common" contenteditable="false">${
+        content += `<tr><td style="width: 20%;" data-mce-style="width: 20%;"><span class="zhpt-print-tag-span zhpt-tiny-color--common" contenteditable="false">${
           record.nodeName
-        }</span></td><td style="width: 20%;" data-mce-style="width: 20%;"><span class="jnpf-print-tag-span jnpf-tiny-color--common" contenteditable="false">${
+        }</span></td><td style="width: 20%;" data-mce-style="width: 20%;"><span class="zhpt-print-tag-span zhpt-tiny-color--common" contenteditable="false">${
           record.userName
-        }</span></td><td style="width: 20%;" data-mce-style="width: 20%;"><span class="jnpf-print-tag-span jnpf-tiny-color--common" contenteditable="false">${dayjs(
+        }</span></td><td style="width: 20%;" data-mce-style="width: 20%;"><span class="zhpt-print-tag-span zhpt-tiny-color--common" contenteditable="false">${dayjs(
           record.handleTime,
         ).format(
           'YYYY-MM-DD HH:mm:ss',
-        )}</span></td><td style="width: 20%;" data-mce-style="width: 20%;"><span class="jnpf-print-tag-span jnpf-tiny-color--common" contenteditable="false">${getHandleName(
+        )}</span></td><td style="width: 20%;" data-mce-style="width: 20%;"><span class="zhpt-print-tag-span zhpt-tiny-color--common" contenteditable="false">${getHandleName(
           record.handleStatus,
-        )}</span></td><td style="width: 20%;" data-mce-style="width: 20%;"><span class="jnpf-print-tag-span jnpf-tiny-color--common" contenteditable="false">${
+        )}</span></td><td style="width: 20%;" data-mce-style="width: 20%;"><span class="zhpt-print-tag-span zhpt-tiny-color--common" contenteditable="false">${
           record.handleOpinion || ''
         }</span></td></tr>`;
       }

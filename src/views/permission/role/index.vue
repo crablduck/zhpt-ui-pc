@@ -1,6 +1,6 @@
 <template>
-  <div class="jnpf-content-wrapper">
-    <div class="jnpf-content-wrapper-left">
+  <div class="zhpt-content-wrapper">
+    <div class="zhpt-content-wrapper-left">
       <BasicLeftTree
         title="组织机构"
         :treeData="treeData"
@@ -9,8 +9,8 @@
         @select="handleTreeSelect"
         :dropDownActions="leftDropDownActions" />
     </div>
-    <div class="jnpf-content-wrapper-center">
-      <div class="jnpf-content-wrapper-content">
+    <div class="zhpt-content-wrapper-center">
+      <div class="zhpt-content-wrapper-content">
         <BasicTable @register="registerTable" :searchInfo="searchInfo" ref="tableRef">
           <template #tableTitle>
             <a-button type="primary" preIcon="icon-ym icon-ym-btn-add" @click="addOrUpdateHandle()">{{ t('common.addText') }}</a-button>

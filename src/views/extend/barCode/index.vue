@@ -1,7 +1,7 @@
 <template>
-  <div class="jnpf-content-wrapper bg-white jnpf-extend-barCode">
-    <div class="jnpf-content-wrapper-center">
-      <a-tabs v-model:activeKey="activeKey" type="card" class="jnpf-content-wrapper-tabs" destroyInactiveTabPane>
+  <div class="zhpt-content-wrapper bg-white zhpt-extend-barCode">
+    <div class="zhpt-content-wrapper-center">
+      <a-tabs v-model:activeKey="activeKey" type="card" class="zhpt-content-wrapper-tabs" destroyInactiveTabPane>
         <a-tab-pane key="1" tab="生成二维码">
           <a-row class="mt-20px">
             <a-col :span="16">

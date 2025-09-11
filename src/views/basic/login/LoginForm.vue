@@ -40,10 +40,10 @@
   </div>
   <a-button type="primary" class="sso-login-btn enter-x" size="large" :loading="loading" @click="handleSsoLogin" v-show="isSso && !ssoLoading">登录</a-button>
 
-  <BasicModal v-bind="$attrs" @register="registerSsoModal" title="登录" :footer="null" :width="1000" class="jnpf-sso-modal" :closeFunc="onSsoModalClose">
+  <BasicModal v-bind="$attrs" @register="registerSsoModal" title="登录" :footer="null" :width="1000" class="zhpt-sso-modal" :closeFunc="onSsoModalClose">
     <iframe width="100%" height="100%" :src="ssoUrl" frameborder="0" v-if="showIframe"></iframe>
   </BasicModal>
-  <BasicModal v-bind="$attrs" @register="registerTenantSocialModal" :closable="false" :footer="null" :width="700" class="jnpf-tenant-social-modal">
+  <BasicModal v-bind="$attrs" @register="registerTenantSocialModal" :closable="false" :footer="null" :width="700" class="zhpt-tenant-social-modal">
     <div class="other-main">
       <div class="other-title">
         <div class="other-icon"><i class="icon-ym icon-ym-user" /></div>
@@ -167,7 +167,7 @@
         code: state.formData.code,
         origin: state.formData.origin,
         timestamp: state.timestamp,
-        jnpf_ticket: state.ssoTicket,
+        zhpt_ticket: state.ssoTicket,
         goHome: true,
       });
       if (!userInfo) {
@@ -223,7 +223,7 @@
       }
       state.socialsList.forEach(item => {
         if (enname == item.enname) {
-          const renderUrl = item.renderUrl.replace('JNPF_TICKET', state.ssoTicket);
+          const renderUrl = item.renderUrl.replace('ZHPT_TICKET', state.ssoTicket);
           state.redirectUrl = renderUrl;
         }
       });

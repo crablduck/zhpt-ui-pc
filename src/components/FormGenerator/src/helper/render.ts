@@ -45,7 +45,7 @@ export default defineComponent({
     }
 
     function buildDataObject(confClone, dataObject, formData) {
-      const jnpfKey = confClone.__config__.jnpfKey;
+      const zhptKey = confClone.__config__.zhptKey;
       Object.keys(confClone).forEach(key => {
         const val = confClone[key];
         if (key === '__vModel__') {
@@ -62,17 +62,17 @@ export default defineComponent({
           dataObject[key] = val;
         }
       });
-      if (['calculate', 'table', 'barcode', 'qrcode', 'popupSelect', 'popupTableSelect', 'autoComplete'].includes(jnpfKey)) {
+      if (['calculate', 'table', 'barcode', 'qrcode', 'popupSelect', 'popupTableSelect', 'autoComplete'].includes(zhptKey)) {
         dataObject['formData'] = formData;
       }
-      if (['table'].includes(jnpfKey)) {
+      if (['table'].includes(zhptKey)) {
         dataObject['relations'] = props.relations;
         dataObject['vModel'] = confClone.__vModel__;
         dataObject['ref'] = 'tableRef';
       }
-      if (['relationForm', 'popupSelect'].includes(jnpfKey)) {
+      if (['relationForm', 'popupSelect'].includes(zhptKey)) {
         dataObject['field'] = confClone.__config__.tableName
-          ? confClone.__vModel__ + '_jnpfTable_' + confClone.__config__.tableName + (confClone.__config__.isSubTable ? '0' : '1')
+          ? confClone.__vModel__ + '_zhptTable_' + confClone.__config__.tableName + (confClone.__config__.isSubTable ? '0' : '1')
           : confClone.__vModel__;
       }
       // 清理属性
@@ -97,10 +97,10 @@ export default defineComponent({
       emitEvents(confClone);
       // 将json表单配置转化为vue render可以识别的数据对象(dataObject)
       buildDataObject(confClone, dataObject, props.formData);
-      const jnpfKey = upperFirst(props.conf.__config__.jnpfKey) === 'Table' ? 'InputTable' : upperFirst(props.conf.__config__.jnpfKey);
-      const Comp = componentMap.get(jnpfKey as ComponentType) as ReturnType<typeof defineComponent>;
+      const zhptKey = upperFirst(props.conf.__config__.zhptKey) === 'Table' ? 'InputTable' : upperFirst(props.conf.__config__.zhptKey);
+      const Comp = componentMap.get(zhptKey as ComponentType) as ReturnType<typeof defineComponent>;
       if (!Comp) return null;
-      const realDataObject = getRealProps(dataObject, props.conf.__config__.jnpfKey);
+      const realDataObject = getRealProps(dataObject, props.conf.__config__.zhptKey);
       return h(Comp, realDataObject as any);
     };
   },

@@ -6,7 +6,7 @@
       :model="dataForm"
       ref="formElRef">
       <a-form-item label="分支选择" name="branchList" :rules="[{ required: true, message: `必填`, trigger: 'change', type: 'array' }]" v-if="branchList.length">
-        <jnpf-select v-model:value="dataForm.branchList" multiple placeholder="请选择" allowClear @change="onBranchChange" :options="branchList" showSearch />
+        <zhpt-select v-model:value="dataForm.branchList" multiple placeholder="请选择" allowClear @change="onBranchChange" :options="branchList" showSearch />
       </a-form-item>
       <a-form-item
         :label="item.nodeName + item.label"
@@ -22,10 +22,10 @@
           :formData="state.formData"
           :nodeId="item.nodeId"
           v-if="item.hasCandidates" />
-        <jnpf-user-select v-model:value="item.value" multiple placeholder="请选择" modalTitle="候选人员" v-else />
+        <zhpt-user-select v-model:value="item.value" multiple placeholder="请选择" modalTitle="候选人员" v-else />
       </a-form-item>
       <a-form-item label="抄送人员" name="copyIds" v-if="isCustomCopy">
-        <jnpf-user-select v-model:value="dataForm.copyIds" multiple allowClear />
+        <zhpt-user-select v-model:value="dataForm.copyIds" multiple allowClear />
       </a-form-item>
     </a-form>
   </BasicModal>

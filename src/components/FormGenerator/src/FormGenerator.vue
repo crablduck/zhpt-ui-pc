@@ -8,7 +8,7 @@
             <draggable
               class="components-draggable"
               v-model="item.list"
-              item-key="__config__.jnpfKey"
+              item-key="__config__.zhptKey"
               filter=".disabled"
               :sort="false"
               draggable=".components-item"
@@ -364,7 +364,7 @@
         for (let i = 0; i < list.length; i++) {
           const e = list[i];
           const config = e.__config__;
-          if (config.layout === 'colFormItem' && !noVModelList.includes(config.jnpfKey) && !e.__vModel__) {
+          if (config.layout === 'colFormItem' && !noVModelList.includes(config.zhptKey) && !e.__vModel__) {
             reject({ msg: `${config.label}的控件字段不能为空`, target: 1 });
             break;
           }
@@ -372,13 +372,13 @@
             reject({ msg: `${config.label}的控件字段不能为空`, target: 1 });
             break;
           }
-          if (config.jnpfKey === 'billRule') {
+          if (config.zhptKey === 'billRule') {
             if (!config.rule) {
               reject({ msg: '单据组件“单据模板”属性为必填项', target: 1 });
               break;
             }
           }
-          if (config.jnpfKey === 'relationForm') {
+          if (config.zhptKey === 'relationForm') {
             if (!e.modelId) {
               reject({ msg: '关联表单控件“关联功能”属性为必填项', target: 1 });
               break;
@@ -388,7 +388,7 @@
               break;
             }
           }
-          if (config.jnpfKey === 'popupSelect') {
+          if (config.zhptKey === 'popupSelect') {
             if (!e.interfaceId) {
               reject({ msg: '弹窗选择控件“远端数据”属性为必填项', target: 1 });
               break;
@@ -402,7 +402,7 @@
               break;
             }
           }
-          if (config.jnpfKey === 'popupTableSelect') {
+          if (config.zhptKey === 'popupTableSelect') {
             if (!e.interfaceId) {
               reject({ msg: '下拉表格控件“远端数据”属性为必填项', target: 1 });
               break;
@@ -416,7 +416,7 @@
               break;
             }
           }
-          if (config.jnpfKey === 'autoComplete') {
+          if (config.zhptKey === 'autoComplete') {
             if (!e.interfaceId) {
               reject({ msg: '下拉补全控件“远端数据”属性为必填项', target: 1 });
               break;
@@ -430,19 +430,19 @@
             reject({ msg: `您的${config.label}控件中没有组件`, target: 1 });
             break;
           }
-          if (config.jnpfKey === 'uploadFile') {
+          if (config.zhptKey === 'uploadFile') {
             if (e.pathType === 'selfPath' && e.isAccount === 0 && !e.folder) {
               reject({ msg: '请设置自定义路径', target: 1 });
               break;
             }
           }
-          if (config.jnpfKey === 'uploadImg') {
+          if (config.zhptKey === 'uploadImg') {
             if (e.pathType === 'selfPath' && e.isAccount === 0 && !e.folder) {
               reject({ msg: '请设置自定义路径', target: 1 });
               break;
             }
           }
-          if (config.jnpfKey === 'link' || config.jnpfKey === 'iframe') {
+          if (config.zhptKey === 'link' || config.zhptKey === 'iframe') {
             if (e.href && !isUrl(e.href)) {
               reject({ msg: '请输入正确的链接地址', target: 1 });
               break;
@@ -481,17 +481,17 @@
     config.formId = ++state.idGlobal;
     config.renderKey = +new Date(); // 改变renderKey后可以实现强制更新组件
     if (config.layout === 'colFormItem') {
-      if (noVModelList.indexOf(config.jnpfKey) < 0 || item.isStorage) {
-        item.__vModel__ = !generatorStore.getHasTable ? toggleVmodelCase(`${config.jnpfKey}Field${state.idGlobal}`) : '';
+      if (noVModelList.indexOf(config.zhptKey) < 0 || item.isStorage) {
+        item.__vModel__ = !generatorStore.getHasTable ? toggleVmodelCase(`${config.zhptKey}Field${state.idGlobal}`) : '';
       }
-      if (parent?.__vModel__ && parent?.__config__.jnpfKey === 'table') {
+      if (parent?.__vModel__ && parent?.__config__.zhptKey === 'table') {
         item.__config__.parentVModel = parent.__vModel__;
       }
     } else if (config.layout === 'rowFormItem') {
-      if (config.jnpfKey === 'table') {
-        item.__vModel__ = toggleVmodelCase(`${config.jnpfKey}Field${state.idGlobal}`);
+      if (config.zhptKey === 'table') {
+        item.__vModel__ = toggleVmodelCase(`${config.zhptKey}Field${state.idGlobal}`);
       }
-      config.componentName = `${config.jnpfKey}${state.idGlobal}`;
+      config.componentName = `${config.zhptKey}${state.idGlobal}`;
       !Array.isArray(config.children) && (config.children = []);
     }
     if (Array.isArray(config.children)) {
@@ -608,8 +608,8 @@
   //  阻止表格中嵌套行容器
   function shouldClone(_to, _from, target, _event, conf) {
     const targetConf = target._underlying_vm_;
-    if (conf.__config__.jnpfKey === 'table') {
-      if (noTableAllowList.includes(targetConf.__config__.jnpfKey)) {
+    if (conf.__config__.zhptKey === 'table') {
+      if (noTableAllowList.includes(targetConf.__config__.zhptKey)) {
         return false;
       }
       if (targetConf.__config__.layout === 'rowFormItem') return false;
@@ -625,7 +625,7 @@
       state.activeItem = targetConf;
       state.activeTableItem = conf;
     }
-    if (conf.__config__.jnpfKey === 'tableGridTd' && targetConf.__config__.jnpfKey === 'tableGrid') return false;
+    if (conf.__config__.zhptKey === 'tableGridTd' && targetConf.__config__.zhptKey === 'tableGrid') return false;
     return true;
   }
   // 预览表单
@@ -677,7 +677,7 @@
       col.__config__.children = [];
     });
     newRow.__config__.formId = ++state.idGlobal;
-    newRow.__config__.jnpfKey = 'tableGridTr';
+    newRow.__config__.zhptKey = 'tableGridTr';
     element.__config__.children.splice(rowIdx, 0, newRow);
   }
   function handleTableAddCol(element, insertPos) {
@@ -686,7 +686,7 @@
     row.forEach(item => {
       let newCol = {
         __config__: {
-          jnpfKey: 'tableGridTd',
+          zhptKey: 'tableGridTd',
           merged: false,
           colspan: 1,
           rowspan: 1,

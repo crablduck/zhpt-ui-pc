@@ -1,6 +1,6 @@
 <template>
-  <div class="jnpf-content-wrapper jnpf-content-wrapper-form">
-    <div class="jnpf-content-wrapper-form-body px-10px">
+  <div class="zhpt-content-wrapper zhpt-content-wrapper-form">
+    <div class="zhpt-content-wrapper-form-body px-10px">
       <ScrollContainer>
         <div class="my-10px">
           <a-alert message="文本域、HTML编辑器" type="warning" :show-icon="false" />
@@ -10,7 +10,7 @@
             <a-textarea v-model:value="dataForm.textarea" placeholder="文本域" :autoSize="{ minRows: 3, maxRows: 10 }" />
           </a-form-item>
           <a-form-item label="HTML编辑器">
-            <jnpf-editor v-model:value="dataForm.editor" />
+            <zhpt-editor v-model:value="dataForm.editor" />
           </a-form-item>
         </a-form>
       </ScrollContainer>

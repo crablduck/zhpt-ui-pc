@@ -1,6 +1,6 @@
 <template>
   <div class="password">
-    <jnpf-group-title content="修改密码" class="mb-20px" />
+    <zhpt-group-title content="修改密码" class="mb-20px" />
     <a-row>
       <a-col :span="12">
         <a-form :colon="false" :labelCol="{ style: { width: '100px' } }" :model="dataForm" :rules="dataRule" ref="formElRef">

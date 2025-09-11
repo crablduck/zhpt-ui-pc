@@ -1,6 +1,6 @@
 <template>
-  <div class="jnpf-content-wrapper jnpf-content-wrapper-form">
-    <div class="jnpf-common-page-header">
+  <div class="zhpt-content-wrapper zhpt-content-wrapper-form">
+    <div class="zhpt-common-page-header">
       <span></span>
       <a-space>
         <a-button type="link" @click="resetForm">
@@ -12,7 +12,7 @@
         <a-button type="primary" :loading="btnLoading" @click="handleSubmit">提交验证</a-button>
       </a-space>
     </div>
-    <div class="jnpf-content-wrapper-form-body px-10px">
+    <div class="zhpt-content-wrapper-form-body px-10px">
       <ScrollContainer>
         <div class="my-10px">
           <a-alert message="表单验证" type="warning" :show-icon="false" />

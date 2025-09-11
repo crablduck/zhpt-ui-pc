@@ -5,7 +5,7 @@
   import type { Rule } from 'ant-design-vue/es/Form';
   import type { TableActionType } from '/@/components/Table';
   import { Col, Form } from 'ant-design-vue';
-  import { JnpfDivider } from '/@/components/Jnpf';
+  import { ZhptDivider } from '/@/components/Zhpt';
   import { componentMap } from '../componentMap';
   import { isBoolean, isFunction, isNull, isArray } from '/@/utils/is';
   import { getSlot } from '/@/utils/helper/tsxHelper';
@@ -322,7 +322,7 @@
         if (component === 'Divider') {
           return (
             <Col span={24}>
-              <JnpfDivider {...unref(getComponentsProps)} />
+              <ZhptDivider {...unref(getComponentsProps)} />
             </Col>
           );
         } else {

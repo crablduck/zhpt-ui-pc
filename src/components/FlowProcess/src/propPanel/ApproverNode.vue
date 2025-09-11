@@ -33,7 +33,7 @@
           </a-input>
         </a-form-item>
         <a-form-item label="审批设置">
-          <jnpf-radio v-model:value="formConf.assigneeType" :options="typeOptions" class="type-radio" @change="onAssigneeTypeChange" />
+          <zhpt-radio v-model:value="formConf.assigneeType" :options="typeOptions" class="type-radio" @change="onAssigneeTypeChange" />
           <div :class="{ 'mb-10px': formConf.assigneeType !== 2 && formConf.assigneeType !== 3, 'mt-10px': true }">
             <div v-if="formConf.assigneeType === 1" class="common-tip">发起者主管将作为审批人处理审批单</div>
             <div v-if="formConf.assigneeType === 2" class="common-tip">发起者的部门主管将作为审批人处理审批单</div>
@@ -58,7 +58,7 @@
                 <a-select-option :value="4">角色</a-select-option>
                 <a-select-option :value="5">分组</a-select-option>
               </a-select>
-              <jnpf-select
+              <zhpt-select
                 v-model:value="formConf.formField"
                 placeholder="请选择"
                 :options="usedFormItems"
@@ -68,14 +68,14 @@
             </a-input-group>
           </a-form-item>
           <a-form-item label="审批节点" class="!mb-0" v-if="formConf.assigneeType === 5">
-            <jnpf-select v-model:value="formConf.nodeId" placeholder="请选择" showSearch :options="nodeOptions" />
+            <zhpt-select v-model:value="formConf.nodeId" placeholder="请选择" showSearch :options="nodeOptions" />
           </a-form-item>
           <a-form-item class="!mb-0" v-if="formConf.assigneeType === 9">
             <template #label>请求路径<BasicHelp text='请求自带参数：taskId、taskNodeId，返回结构：JSON对象{"handleId":"id1,id2"}' /></template>
             <a-input v-model:value="formConf.getUserUrl" placeholder="请输入http或https接口地址" addon-before="POST" />
           </a-form-item>
           <div v-if="formConf.assigneeType === 6 || formConf.assigneeType === 7">
-            <jnpf-users-select
+            <zhpt-users-select
               v-model:value="formConf.approvers"
               buttonType="button"
               :modalTitle="formConf.assigneeType === 6 ? '添加审批人' : '添加候选人'"
@@ -85,16 +85,16 @@
           </div>
           <a-form-item class="!mb-0 !mt-10px" v-if="formConf.assigneeType === 6">
             <template #label>审批人范围<BasicHelp text="指定成员增加人员选择范围附加条件" /></template>
-            <jnpf-select v-model:value="formConf.extraRule" placeholder="请选择" :options="extraRuleOptions" />
+            <zhpt-select v-model:value="formConf.extraRule" placeholder="请选择" :options="extraRuleOptions" />
           </a-form-item>
         </a-form-item>
         <a-form-item label="审批方式">
-          <jnpf-radio v-model:value="formConf.counterSign" :options="counterSignOptions" class="counterSign-radio" />
+          <zhpt-radio v-model:value="formConf.counterSign" :options="counterSignOptions" class="counterSign-radio" />
         </a-form-item>
         <a-form-item label="设置会签流转规则" v-if="formConf.counterSign == 1 || formConf.counterSign==2">
           <div class="countersign-cell mb-10px">
             <span class="w-70px inline-block">同意规则</span>
-            <jnpf-select v-model:value="formConf.counterSignConfig.auditType" :options="auditTypeOptions" class="!w-120px !mx-10px" />
+            <zhpt-select v-model:value="formConf.counterSignConfig.auditType" :options="auditTypeOptions" class="!w-120px !mx-10px" />
             <a-select v-model:value="formConf.counterSignConfig.auditRatio" class="!w-120px !mr-10px" v-if="formConf.counterSignConfig.auditType === 1">
               <a-select-option v-for="item in 10" :key="item" :value="item * 10">{{ item * 10 + '%' }}</a-select-option>
             </a-select>
@@ -110,7 +110,7 @@
           </div>
           <div class="countersign-cell">
             <span class="w-70px inline-block">不同意规则</span>
-            <jnpf-select v-model:value="formConf.counterSignConfig.rejectType" :options="rejectTypeOptions" class="!w-120px !mx-10px" />
+            <zhpt-select v-model:value="formConf.counterSignConfig.rejectType" :options="rejectTypeOptions" class="!w-120px !mx-10px" />
             <a-select v-model:value="formConf.counterSignConfig.rejectRatio" class="!w-120px !mr-10px" v-if="formConf.counterSignConfig.rejectType === 1">
               <a-select-option v-for="item in 10" :key="item" :value="item * 10">{{ item * 10 + '%' }}</a-select-option>
             </a-select>
@@ -139,7 +139,7 @@
               </a-select>
           </a-form-item>
           <a-form-item label="转交给指定人" class="!mb-0" v-if="formConf.noAssignee === 4">
-          <jnpf-users-select v-model:value="formConf.autoTransferAssignee" buttonType="button" modalTitle="转交给指定人" multiple />
+          <zhpt-users-select v-model:value="formConf.autoTransferAssignee" buttonType="button" modalTitle="转交给指定人" multiple />
           </a-form-item>
 
 
@@ -156,7 +156,7 @@
             </a-radio-group>
           </a-form-item>
           <a-form-item label="设置退回到的节点" class="!mb-0px">
-            <jnpf-select v-model:value="formConf.rejectStep" placeholder="请选择" :options="rejectStepOptions" showSearch />
+            <zhpt-select v-model:value="formConf.rejectStep" placeholder="请选择" :options="rejectStepOptions" showSearch />
           </a-form-item>
         </a-form-item>
         <a-form-item label="进度设置">
@@ -165,10 +165,10 @@
           </a-select>
         </a-form-item>
         <a-form-item label="抄送设置">
-          <jnpf-users-select v-model:value="formConf.circulateUser" buttonType="button" modalTitle="添加抄送人" multiple />
+          <zhpt-users-select v-model:value="formConf.circulateUser" buttonType="button" modalTitle="添加抄送人" multiple />
           <a-form-item class="!pt-10px">
             <template #label>抄送人范围<BasicHelp text="抄送人员增加人员选择范围附加条件" /></template>
-            <jnpf-select v-model:value="formConf.extraCopyRule" :options="extraCopyRuleOptions" />
+            <zhpt-select v-model:value="formConf.extraCopyRule" :options="extraCopyRuleOptions" />
           </a-form-item>
           <a-checkbox v-model:checked="formConf.isCustomCopy">允许自选抄送人</a-checkbox>
           <div class="mt-10px">
@@ -187,7 +187,7 @@
                 <a-select-option :value="4">角色</a-select-option>
                 <a-select-option :value="5">分组</a-select-option>
               </a-select>
-              <jnpf-select
+              <zhpt-select
                 v-model:value="formConf.copyFormField"
                 placeholder="请选择"
                 :options="usedFormItems"
@@ -231,7 +231,7 @@
             </div>
             <div class="btn-cell" v-if="formConf.hasPrintBtn">
               <p class="w-90px flex-shrink-0"></p>
-              <jnpf-tree-select
+              <zhpt-tree-select
                 v-model:value="formConf.printId"
                 placeholder="请选择"
                 :options="printTplOptions"
@@ -270,11 +270,11 @@
             <a-switch v-model:checked="formConf.hasOpinion" />
           </a-form-item>
           <a-form-item label="说明" class="normal-item-content">
-            <jnpf-textarea v-model:value="formConf.description" placeholder="请输入" />
+            <zhpt-textarea v-model:value="formConf.description" placeholder="请输入" />
           </a-form-item>
 
           <a-form-item label="扩展绑定外部表单能力,查看详情response" class="normal-item-content">
-            <jnpf-textarea v-model:value="formConf.thirdIframeUrl" placeholder="请输入" />
+            <zhpt-textarea v-model:value="formConf.thirdIframeUrl" placeholder="请输入" />
           </a-form-item>
 
         </a-form>
@@ -299,10 +299,10 @@
                   {{ record.field }}{{ record.fieldName ? '(' + record.fieldName + ')' : '' }}
                 </template>
                 <template v-if="column.key === 'sourceType'">
-                  <jnpf-select v-model:value="record.sourceType" :options="sourceTypeOptions" class="!w-84px" @change="record.relationField = ''" />
+                  <zhpt-select v-model:value="record.sourceType" :options="sourceTypeOptions" class="!w-84px" @change="record.relationField = ''" />
                 </template>
                 <template v-if="column.key === 'relationField'">
-                  <jnpf-select
+                  <zhpt-select
                     v-model:value="record.relationField"
                     :options="record.required ? funcRequiredOptions : funcOptions"
                     allowClear
@@ -313,13 +313,13 @@
                     @change="onRelationFieldChange($event, record)"
                     v-if="record.sourceType === 1" />
                   <template v-else>
-                    <jnpf-input-number
+                    <zhpt-input-number
                       v-if="['int', 'decimal'].includes(record.dataType)"
                       v-model:value="record.relationField"
                       placeholder="请输入"
                       :disabled="record.sourceType == 3"
                       clearable />
-                    <jnpf-date-picker
+                    <zhpt-date-picker
                       v-else-if="record.dataType == 'datetime'"
                       class="!w-full"
                       v-model:value="record.relationField"
@@ -353,10 +353,10 @@
                   {{ record.field }}{{ record.fieldName ? '(' + record.fieldName + ')' : '' }}
                 </template>
                 <template v-if="column.key === 'sourceType'">
-                  <jnpf-select v-model:value="record.sourceType" :options="sourceTypeOptions" class="!w-84px" @change="record.relationField = ''" />
+                  <zhpt-select v-model:value="record.sourceType" :options="sourceTypeOptions" class="!w-84px" @change="record.relationField = ''" />
                 </template>
                 <template v-if="column.key === 'relationField'">
-                  <jnpf-select
+                  <zhpt-select
                     v-model:value="record.relationField"
                     :options="record.required ? funcRequiredOptions : funcOptions"
                     allowClear
@@ -367,13 +367,13 @@
                     @change="onRelationFieldChange($event, record)"
                     v-if="record.sourceType === 1" />
                   <template v-else>
-                    <jnpf-input-number
+                    <zhpt-input-number
                       v-if="['int', 'decimal'].includes(record.dataType)"
                       v-model:value="record.relationField"
                       placeholder="请输入"
                       :disabled="record.sourceType == 3"
                       clearable />
-                    <jnpf-date-picker
+                    <zhpt-date-picker
                       v-else-if="record.dataType == 'datetime'"
                       class="!w-full"
                       v-model:value="record.relationField"
@@ -407,10 +407,10 @@
                   {{ record.field }}{{ record.fieldName ? '(' + record.fieldName + ')' : '' }}
                 </template>
                 <template v-if="column.key === 'sourceType'">
-                  <jnpf-select v-model:value="record.sourceType" :options="sourceTypeOptions" class="!w-84px" @change="record.relationField = ''" />
+                  <zhpt-select v-model:value="record.sourceType" :options="sourceTypeOptions" class="!w-84px" @change="record.relationField = ''" />
                 </template>
                 <template v-if="column.key === 'relationField'">
-                  <jnpf-select
+                  <zhpt-select
                     v-model:value="record.relationField"
                     :options="record.required ? funcRequiredOptions : funcOptions"
                     allowClear
@@ -421,13 +421,13 @@
                     @change="onRelationFieldChange($event, record)"
                     v-if="record.sourceType === 1" />
                   <template v-else>
-                    <jnpf-input-number
+                    <zhpt-input-number
                       v-if="['int', 'decimal'].includes(record.dataType)"
                       v-model:value="record.relationField"
                       placeholder="请输入"
                       :disabled="record.sourceType == 3"
                       clearable />
-                    <jnpf-date-picker
+                    <zhpt-date-picker
                       v-else-if="record.dataType == 'datetime'"
                       class="!w-full"
                       v-model:value="record.relationField"
@@ -461,10 +461,10 @@
                   {{ record.field }}{{ record.fieldName ? '(' + record.fieldName + ')' : '' }}
                 </template>
                 <template v-if="column.key === 'sourceType'">
-                  <jnpf-select v-model:value="record.sourceType" :options="sourceTypeOptions" class="!w-84px" @change="record.relationField = ''" />
+                  <zhpt-select v-model:value="record.sourceType" :options="sourceTypeOptions" class="!w-84px" @change="record.relationField = ''" />
                 </template>
                 <template v-if="column.key === 'relationField'">
-                  <jnpf-select
+                  <zhpt-select
                     v-model:value="record.relationField"
                     :options="record.required ? funcRequiredOptions : funcOptions"
                     allowClear
@@ -475,13 +475,13 @@
                     @change="onRelationFieldChange($event, record)"
                     v-if="record.sourceType === 1" />
                   <template v-else>
-                    <jnpf-input-number
+                    <zhpt-input-number
                       v-if="['int', 'decimal'].includes(record.dataType)"
                       v-model:value="record.relationField"
                       placeholder="请输入"
                       :disabled="record.sourceType == 3"
                       clearable />
-                    <jnpf-date-picker
+                    <zhpt-date-picker
                       v-else-if="record.dataType == 'datetime'"
                       class="!w-full"
                       v-model:value="record.relationField"
@@ -515,10 +515,10 @@
                   {{ record.field }}{{ record.fieldName ? '(' + record.fieldName + ')' : '' }}
                 </template>
                 <template v-if="column.key === 'sourceType'">
-                  <jnpf-select v-model:value="record.sourceType" :options="sourceTypeOptions" class="!w-84px" @change="record.relationField = ''" />
+                  <zhpt-select v-model:value="record.sourceType" :options="sourceTypeOptions" class="!w-84px" @change="record.relationField = ''" />
                 </template>
                 <template v-if="column.key === 'relationField'">
-                  <jnpf-select
+                  <zhpt-select
                     v-model:value="record.relationField"
                     :options="record.required ? funcRequiredOptions : funcOptions"
                     allowClear
@@ -529,13 +529,13 @@
                     @change="onRelationFieldChange($event, record)"
                     v-if="record.sourceType === 1" />
                   <template v-else>
-                    <jnpf-input-number
+                    <zhpt-input-number
                       v-if="['int', 'decimal'].includes(record.dataType)"
                       v-model:value="record.relationField"
                       placeholder="请输入"
                       :disabled="record.sourceType == 3"
                       clearable />
-                    <jnpf-date-picker
+                    <zhpt-date-picker
                       v-else-if="record.dataType == 'datetime'"
                       class="!w-full"
                       v-model:value="record.relationField"
@@ -559,7 +559,7 @@
         <a-form :colon="false" :model="formConf" layout="vertical" class="config-form">
           <a-form-item>
             <template #label>节点同意<BasicHelp text="当前节点审核人同意的时候" /></template>
-            <jnpf-select v-model:value="formConf.approveMsgConfig.on" :options="nodeNoticeOptions" />
+            <zhpt-select v-model:value="formConf.approveMsgConfig.on" :options="nodeNoticeOptions" />
           </a-form-item>
           <a-form-item v-if="formConf.approveMsgConfig.on === 1">
             <div class="ant-form-item-label"><label class="ant-form-item-no-colon">发送配置</label></div>
@@ -579,7 +579,7 @@
                   </div>
                 </template>
                 <template v-if="column.key === 'field'">
-                  <jnpf-select
+                  <zhpt-select
                     v-model:value="item.relationField"
                     :options="funcOptions"
                     allowClear
@@ -600,7 +600,7 @@
           </a-form-item>
           <a-form-item>
             <template #label>节点退回<BasicHelp text="当前节点审核人退回的时候" /></template>
-            <jnpf-select v-model:value="formConf.rejectMsgConfig.on" :options="nodeNoticeOptions" />
+            <zhpt-select v-model:value="formConf.rejectMsgConfig.on" :options="nodeNoticeOptions" />
           </a-form-item>
           <a-form-item v-if="formConf.rejectMsgConfig.on === 1">
             <div class="ant-form-item-label"><label class="ant-form-item-no-colon">发送配置</label></div>
@@ -620,7 +620,7 @@
                   </div>
                 </template>
                 <template v-if="column.key === 'field'">
-                  <jnpf-select
+                  <zhpt-select
                     v-model:value="item.relationField"
                     :options="funcOptions"
                     allowClear
@@ -641,7 +641,7 @@
           </a-form-item>
           <a-form-item>
             <template #label>节点抄送<BasicHelp text="当前节点抄送的时候" /></template>
-            <jnpf-select v-model:value="formConf.copyMsgConfig.on" :options="nodeNoticeOptions" />
+            <zhpt-select v-model:value="formConf.copyMsgConfig.on" :options="nodeNoticeOptions" />
           </a-form-item>
           <a-form-item v-if="formConf.copyMsgConfig.on === 1">
             <div class="ant-form-item-label"><label class="ant-form-item-no-colon">发送配置</label></div>
@@ -661,7 +661,7 @@
                   </div>
                 </template>
                 <template v-if="column.key === 'field'">
-                  <jnpf-select
+                  <zhpt-select
                     v-model:value="item.relationField"
                     :options="funcOptions"
                     allowClear
@@ -682,7 +682,7 @@
           </a-form-item>
           <a-form-item>
             <template #label>节点超时<BasicHelp text="当前节点超时的时候" /></template>
-            <jnpf-select v-model:value="formConf.overTimeMsgConfig.on" :options="nodeNoticeOptions" />
+            <zhpt-select v-model:value="formConf.overTimeMsgConfig.on" :options="nodeNoticeOptions" />
           </a-form-item>
           <a-form-item v-if="formConf.overTimeMsgConfig.on === 1">
             <div class="ant-form-item-label"><label class="ant-form-item-no-colon">发送配置</label></div>
@@ -702,7 +702,7 @@
                   </div>
                 </template>
                 <template v-if="column.key === 'field'">
-                  <jnpf-select
+                  <zhpt-select
                     v-model:value="item.relationField"
                     :options="funcOptions"
                     allowClear
@@ -723,7 +723,7 @@
           </a-form-item>
           <a-form-item>
             <template #label>节点提醒<BasicHelp text="当前节点提醒的时候" /></template>
-            <jnpf-select v-model:value="formConf.noticeMsgConfig.on" :options="nodeNoticeOptions" />
+            <zhpt-select v-model:value="formConf.noticeMsgConfig.on" :options="nodeNoticeOptions" />
           </a-form-item>
           <a-form-item v-if="formConf.noticeMsgConfig.on === 1">
             <div class="ant-form-item-label"><label class="ant-form-item-no-colon">发送配置</label></div>
@@ -743,7 +743,7 @@
                   </div>
                 </template>
                 <template v-if="column.key === 'field'">
-                  <jnpf-select
+                  <zhpt-select
                     v-model:value="item.relationField"
                     :options="funcOptions"
                     allowClear
@@ -766,14 +766,14 @@
       </div>
       <a-form :colon="false" :model="formConf" layout="vertical" class="config-form" v-show="activeKey === '6'">
         <a-form-item label="限时设置">
-          <jnpf-select v-model:value="formConf.timeLimitConfig.on" :options="nodeOverTimeMsgOptions" />
+          <zhpt-select v-model:value="formConf.timeLimitConfig.on" :options="nodeOverTimeMsgOptions" />
         </a-form-item>
         <a-form-item v-if="formConf.timeLimitConfig.on === 1">
           <div class="ant-form-item-label"><label class="ant-form-item-no-colon">节点限定时长起始值</label></div>
-          <jnpf-select v-model:value="formConf.timeLimitConfig.nodeLimit" :options="overTimeOptions" />
+          <zhpt-select v-model:value="formConf.timeLimitConfig.nodeLimit" :options="overTimeOptions" />
           <div class="mt-12px" v-if="formConf.timeLimitConfig.nodeLimit === 2">
             <div class="ant-form-item-label"><label class="ant-form-item-no-colon">表单字段</label></div>
-            <jnpf-select v-model:value="formConf.timeLimitConfig.formField" :options="usedFormItems" showSearch allowClear placeholder="请选择" />
+            <zhpt-select v-model:value="formConf.timeLimitConfig.formField" :options="usedFormItems" showSearch allowClear placeholder="请选择" />
           </div>
           <a-row :gutter="20" class="mt-12px">
             <a-col :span="8" class="ant-form-item-label !pb-0"><label class="ant-form-item-no-colon !h-32px">节点处理限定时长(时)</label></a-col>
@@ -784,7 +784,7 @@
         </a-form-item>
         <a-form-item>
           <template #label>超时设置<BasicHelp text="超过设置的节点处理限定时间即为超时" /></template>
-          <jnpf-select v-model:value="formConf.overTimeConfig.on" :options="nodeOverTimeMsgOptions" />
+          <zhpt-select v-model:value="formConf.overTimeConfig.on" :options="nodeOverTimeMsgOptions" />
         </a-form-item>
         <a-form-item v-if="formConf.overTimeConfig.on === 1">
           <a-row>
@@ -829,7 +829,7 @@
         </a-form-item>
         <a-form-item>
           <template #label>提醒设置<BasicHelp text="还未到达设置的节点处理限定时间即为提醒" /></template>
-          <jnpf-select v-model:value="formConf.noticeConfig.on" :options="nodeOverTimeMsgOptions" />
+          <zhpt-select v-model:value="formConf.noticeConfig.on" :options="nodeOverTimeMsgOptions" />
         </a-form-item>
         <a-form-item v-if="formConf.noticeConfig.on === 1">
           <a-row>
@@ -891,7 +891,7 @@
           <a-row :gutter="10" v-for="(child, cIndex) in item.ruleList" :key="cIndex" class="mb-10px">
             <a-col :span="2" class="rule-cell">上节点</a-col>
             <a-col :span="7" class="rule-cell">
-              <jnpf-select
+              <zhpt-select
                 v-model:value="child.parentField"
                 :options="[...sysFieldList, ...item.formFieldList]"
                 :fieldNames="{ options: 'options1' }"
@@ -903,7 +903,7 @@
             <a-col :span="4" class="rule-cell mid">赋值给</a-col>
             <a-col :span="2" class="rule-cell">本节点</a-col>
             <a-col :span="7" class="rule-cell">
-              <jnpf-select
+              <zhpt-select
                 v-model:value="child.childField"
                 :options="formFieldsOptions"
                 :fieldNames="{ options: 'options1' }"
@@ -1149,7 +1149,7 @@
       if (formId && props.processData.properties.allFormMap && props.processData.properties.allFormMap['form_' + formId]) {
         formFieldList = props.processData.properties.allFormMap['form_' + formId] || [];
       }
-      formFieldList = formFieldList.filter(o => o.__config__.jnpfKey !== 'table');
+      formFieldList = formFieldList.filter(o => o.__config__.zhptKey !== 'table');
       return {
         nodeId: o.nodeId,
         title: o.properties.title,

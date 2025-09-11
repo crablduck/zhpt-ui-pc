@@ -20,13 +20,13 @@
           </a-form-item>
           <template v-if="dataForm.btnType == 1">
             <a-form-item label="选择表单" name="modelId">
-              <jnpf-tree-select v-model:value="dataForm.modelId" :options="treeData" placeholder="请选择" lastLevel allowClear @change="onModeIdChange" />
+              <zhpt-tree-select v-model:value="dataForm.modelId" :options="treeData" placeholder="请选择" lastLevel allowClear @change="onModeIdChange" />
             </a-form-item>
             <a-form-item label="弹窗标题" name="popupTitle">
               <a-input v-model:value="dataForm.popupTitle" placeholder="请输入" allowClear />
             </a-form-item>
             <a-form-item label="弹窗类型" name="popupType" v-if="showType === 'pc'">
-              <jnpf-select v-model:value="dataForm.popupType" placeholder="请选择" :options="popupTypeOptions" />
+              <zhpt-select v-model:value="dataForm.popupType" placeholder="请选择" :options="popupTypeOptions" />
             </a-form-item>
             <a-form-item label="弹窗宽度" name="popupWidth" v-if="showType === 'pc'">
               <a-select v-model:value="dataForm.popupWidth">
@@ -37,7 +37,7 @@
             <a-table :data-source="dataForm.formOptions" :columns="formOptionsColumns" size="small" :pagination="false">
               <template #bodyCell="{ column, record, index }">
                 <template v-if="column.key === 'currentField'">
-                  <jnpf-select
+                  <zhpt-select
                     v-model:value="record.currentField"
                     placeholder="请选择"
                     :options="formFieldsOptions"
@@ -47,7 +47,7 @@
                 </template>
                 <template v-if="column.key === 'type'">赋值给</template>
                 <template v-if="column.key === 'field'">
-                  <jnpf-select v-model:value="record.field" placeholder="请选择" :options="fieldOptions" showSearch @dropdownVisibleChange="visibleChange" />
+                  <zhpt-select v-model:value="record.field" placeholder="请选择" :options="fieldOptions" showSearch @dropdownVisibleChange="visibleChange" />
                 </template>
                 <template v-if="column.key === 'action'">
                   <a-button class="action-btn" type="link" color="error" @click="handleDelItem(index)" size="small">删除</a-button>
@@ -76,7 +76,7 @@
                     {{ record.field }}{{ record.fieldName ? '(' + record.fieldName + ')' : '' }}
                   </template>
                   <template v-if="column.key === 'sourceType'">
-                    <jnpf-select
+                    <zhpt-select
                       v-model:value="record.sourceType"
                       placeholder="请选择"
                       :options="sourceTypeOptions"
@@ -84,7 +84,7 @@
                       @change="record.relationField = ''" />
                   </template>
                   <template v-if="column.key === 'relationField'">
-                    <jnpf-select
+                    <zhpt-select
                       v-model:value="record.relationField"
                       placeholder="请选择"
                       :options="fieldOptions"
@@ -93,13 +93,13 @@
                       @dropdownVisibleChange="visibleChange"
                       v-if="record.sourceType === 1" />
                     <template v-else>
-                      <jnpf-input-number
+                      <zhpt-input-number
                         v-if="['int', 'decimal'].includes(record.dataType)"
                         v-model:value="record.relationField"
                         placeholder="请输入"
                         :disabled="record.sourceType == 3"
                         clearable />
-                      <jnpf-date-picker
+                      <zhpt-date-picker
                         v-else-if="record.dataType == 'datetime'"
                         class="!w-full"
                         v-model:value="record.relationField"
@@ -129,7 +129,7 @@
                   {{ record.field }}{{ record.fieldName ? '(' + record.fieldName + ')' : '' }}
                 </template>
                 <template v-if="column.key === 'sourceType'">
-                  <jnpf-select
+                  <zhpt-select
                     v-model:value="record.sourceType"
                     placeholder="请选择"
                     :options="sourceTypeOptions"
@@ -137,7 +137,7 @@
                     @change="record.relationField = ''" />
                 </template>
                 <template v-if="column.key === 'relationField'">
-                  <jnpf-select
+                  <zhpt-select
                     v-model:value="record.relationField"
                     placeholder="请选择"
                     :options="formFieldsOptions"
@@ -146,13 +146,13 @@
                     showSearch
                     v-if="record.sourceType === 1" />
                   <template v-else>
-                    <jnpf-input-number
+                    <zhpt-input-number
                       v-if="['int', 'decimal'].includes(record.dataType)"
                       v-model:value="record.relationField"
                       placeholder="请输入"
                       :disabled="record.sourceType == 3"
                       clearable />
-                    <jnpf-date-picker
+                    <zhpt-date-picker
                       v-else-if="record.dataType == 'datetime'"
                       class="!w-full"
                       v-model:value="record.relationField"
@@ -262,7 +262,7 @@
     showType.value = data.showType || 'pc';
     state.dataForm = { ...cloneDeep(defaultData), ...data.dataForm };
     formFieldsOptions.value = cloneDeep(data.formFieldsOptions)
-      .filter(o => !noAllowSelectList.includes(o.__config__.jnpfKey) && o.id.indexOf('-') < 0)
+      .filter(o => !noAllowSelectList.includes(o.__config__.zhptKey) && o.id.indexOf('-') < 0)
       .map(o => ({ ...o, disabled: false }));
     formFieldsOptions.value.unshift({ fullName: '@表单ID', id: '@formId' });
     getFeatureList();

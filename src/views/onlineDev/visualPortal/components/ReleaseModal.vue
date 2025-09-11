@@ -1,5 +1,5 @@
 <template>
-  <BasicModal v-bind="$attrs" @register="registerModal" title="同步门户" @ok="handleSubmit" class="jnpf-release-modal">
+  <BasicModal v-bind="$attrs" @register="registerModal" title="同步门户" @ok="handleSubmit" class="zhpt-release-modal">
     <a-form :colon="false" :model="dataForm" :rules="rules" :labelCol="{ style: { width: '45px' } }" ref="formElRef">
       <div class="release-title">生成主页门户</div>
       <div class="release-main">
@@ -21,13 +21,13 @@
       <div class="release-form-main">
         <template v-if="!record.pcPortalIsRelease">
           <a-form-item label="应用" name="pcPortalSystemId" v-if="dataForm.pcPortal">
-            <JnpfSelect v-model:value="dataForm.pcPortalSystemId" :options="treeData" multiple placeholder="请选择" :allowClear="false" />
+            <ZhptSelect v-model:value="dataForm.pcPortalSystemId" :options="treeData" multiple placeholder="请选择" :allowClear="false" />
           </a-form-item>
         </template>
         <template v-if="!record.appPortalIsRelease">
           <a-form-item v-if="(!dataForm.pcPortal || record.pcPortalIsRelease) && dataForm.appPortal"></a-form-item>
           <a-form-item label="应用" name="appPortalSystemId" v-if="dataForm.appPortal">
-            <JnpfSelect v-model:value="dataForm.appPortalSystemId" :options="treeData" multiple placeholder="请选择" :allowClear="false" />
+            <ZhptSelect v-model:value="dataForm.appPortalSystemId" :options="treeData" multiple placeholder="请选择" :allowClear="false" />
           </a-form-item>
         </template>
       </div>
@@ -51,7 +51,7 @@
       <div class="release-form-main">
         <template v-if="!record.pcIsRelease">
           <a-form-item label="上级" name="pcModuleParentId" v-if="dataForm.pc">
-            <JnpfTreeSelect
+            <ZhptTreeSelect
               v-model:value="dataForm.pcModuleParentId"
               :options="menuTreeData"
               placeholder="请选择"
@@ -63,7 +63,7 @@
         <template v-if="!record.appIsRelease">
           <a-form-item v-if="(!dataForm.pc || record.pcIsRelease) && dataForm.app"></a-form-item>
           <a-form-item label="上级" name="appModuleParentId" v-if="dataForm.app">
-            <JnpfTreeSelect
+            <ZhptTreeSelect
               v-model:value="dataForm.appModuleParentId"
               :options="appMenuTreeData"
               placeholder="请选择"

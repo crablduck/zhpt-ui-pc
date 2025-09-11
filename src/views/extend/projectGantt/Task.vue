@@ -1,6 +1,6 @@
 <template>
   <BasicPopup v-bind="$attrs" @register="registerPopup" title="项目任务" class="full-popup" :destroy-on-close="true">
-    <BasicTable :columns="columns" @register="registerTable" class="jnpf-task-table jnpf-sub-table">
+    <BasicTable :columns="columns" @register="registerTable" class="zhpt-task-table zhpt-sub-table">
       <template #toolbar>
         <a-button type="primary" preIcon="icon-ym icon-ym-btn-add" @click="addOrUpdateHandle()">新建任务</a-button>
       </template>

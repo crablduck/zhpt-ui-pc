@@ -11,7 +11,7 @@
         <div class="main" v-html="state.dataForm.bodyText"></div>
       </div>
       <div class="file-list" v-if="state.dataForm.files.length">
-        <JnpfUploadFile v-model:value="state.dataForm.files" disabled detailed />
+        <ZhptUploadFile v-model:value="state.dataForm.files" disabled detailed />
       </div>
     </div>
   </BasicModal>

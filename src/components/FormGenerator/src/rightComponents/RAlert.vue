@@ -3,7 +3,7 @@
     <a-input v-model:value="activeData.title" placeholder="请输入" />
   </a-form-item>
   <a-form-item label="辅助文本">
-    <jnpf-textarea v-model:value="activeData.description" placeholder="请输入" :rows="2" />
+    <zhpt-textarea v-model:value="activeData.description" placeholder="请输入" :rows="2" />
   </a-form-item>
   <a-form-item label="样式效果">
     <div class="type-list">

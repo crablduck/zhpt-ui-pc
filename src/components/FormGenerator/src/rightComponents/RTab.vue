@@ -1,9 +1,9 @@
 <template>
   <a-form-item label="风格类型" v-if="showType === 'pc'">
-    <jnpf-radio v-model:value="activeData.type" :options="typeOptions" optionType="button" button-style="solid" class="right-radio" />
+    <zhpt-radio v-model:value="activeData.type" :options="typeOptions" optionType="button" button-style="solid" class="right-radio" />
   </a-form-item>
   <a-form-item label="选项卡位置" v-if="showType === 'pc'">
-    <jnpf-radio v-model:value="activeData.tabPosition" :options="positionOptions" optionType="button" button-style="solid" class="right-radio" />
+    <zhpt-radio v-model:value="activeData.tabPosition" :options="positionOptions" optionType="button" button-style="solid" class="right-radio" />
   </a-form-item>
   <a-divider>标签页配置</a-divider>
   <div class="options-list">
@@ -57,7 +57,7 @@
       title: 'New Tab ' + uuid,
       name: uuid,
       __config__: {
-        jnpfKey: 'tabItem',
+        zhptKey: 'tabItem',
         children: [],
       },
     });

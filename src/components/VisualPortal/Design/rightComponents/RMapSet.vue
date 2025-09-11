@@ -1,7 +1,7 @@
 <template>
   <div>
     <a-form-item label="地图选择">
-      <jnpf-cascader
+      <zhpt-cascader
         :changeOnSelect="true"
         v-model:value="activeData.option.mapType"
         :options="mapOptions"
@@ -12,10 +12,10 @@
         @change="cascaderChange" />
     </a-form-item>
     <a-form-item label="背景色">
-      <jnpf-color-picker v-model:value="activeData.option.bgColor" size="small" />
+      <zhpt-color-picker v-model:value="activeData.option.bgColor" size="small" />
     </a-form-item>
     <a-form-item label="区域颜色">
-      <jnpf-color-picker v-model:value="activeData.option.geoAreaColor" size="small" />
+      <zhpt-color-picker v-model:value="activeData.option.geoAreaColor" size="small" />
     </a-form-item>
     <a-form-item label="区域名称">
       <a-switch v-model:checked="activeData.option.geoLabelShow" />
@@ -28,21 +28,21 @@
         <a-switch v-model:checked="activeData.option.geoLabelFontWeight" />
       </a-form-item>
       <a-form-item label="字体颜色">
-        <jnpf-color-picker v-model:value="activeData.option.geoLabelColor" size="small" />
+        <zhpt-color-picker v-model:value="activeData.option.geoLabelColor" size="small" />
       </a-form-item>
     </template>
     <a-form-item label="区域线">
       <a-slider v-model:value="activeData.option.geoBorderWidth" :min="0" :max="10" :step="1" />
     </a-form-item>
     <a-form-item label="区域线颜色">
-      <jnpf-color-picker v-model:value="activeData.option.geoBorderColor" size="small" />
+      <zhpt-color-picker v-model:value="activeData.option.geoBorderColor" size="small" />
     </a-form-item>
     <template v-if="showType == 'pc'">
       <a-form-item label="阴影大小">
         <a-slider v-model:value="activeData.option.geoShadowOffset" :min="0" :max="5" :step="1" />
       </a-form-item>
       <a-form-item label="阴影颜色">
-        <jnpf-color-picker v-model:value="activeData.option.geoShadowColor" size="small" />
+        <zhpt-color-picker v-model:value="activeData.option.geoShadowColor" size="small" />
       </a-form-item>
       <a-form-item label="鼠标缩放">
         <a-switch v-model:checked="activeData.option.geoRoam" />
@@ -65,13 +65,13 @@
         <a-switch v-model:checked="activeData.option.drillDownFontWeight" />
       </a-form-item>
       <a-form-item label="字体颜色">
-        <jnpf-color-picker v-model:value="activeData.option.drillDownColor" size="small" />
+        <zhpt-color-picker v-model:value="activeData.option.drillDownColor" size="small" />
       </a-form-item>
     </template>
     <template v-if="showType == 'pc'">
       <a-divider>视觉设置</a-divider>
       <a-form-item label="视觉类型">
-        <jnpf-radio v-model:value="activeData.option.visualMapType" :options="visualMapTypeList" optionType="button" button-style="solid" class="right-radio" />
+        <zhpt-radio v-model:value="activeData.option.visualMapType" :options="visualMapTypeList" optionType="button" button-style="solid" class="right-radio" />
       </a-form-item>
       <a-form-item label="最小值">
         <a-input-number v-model:value="activeData.option.visualMapMin" :min="0" @change="onVisualMapMinChange" />
@@ -83,7 +83,7 @@
     <template v-if="activeData.option.styleType == 1 || activeData.option.styleType == 4">
       <a-divider>散点设置</a-divider>
       <a-form-item label="散点类型" v-show="showType == 'pc'">
-        <jnpf-radio v-model:value="activeData.option.seriesType" :options="seriesTypeList" optionType="button" button-style="solid" class="right-radio" />
+        <zhpt-radio v-model:value="activeData.option.seriesType" :options="seriesTypeList" optionType="button" button-style="solid" class="right-radio" />
       </a-form-item>
       <a-form-item>
         <template #label>显示数量<BasicHelp text="置空时，则显示全部数据" /></template>
@@ -106,7 +106,7 @@
         <a-switch v-model:checked="activeData.option.barTitleTextStyleFontWeight" />
       </a-form-item>
       <a-form-item label="字体颜色">
-        <jnpf-color-picker v-model:value="activeData.option.barTitleTextStyleColor" size="small" />
+        <zhpt-color-picker v-model:value="activeData.option.barTitleTextStyleColor" size="small" />
       </a-form-item>
       <a-form-item label="底边距">
         <a-slider v-model:value="activeData.option.berGridBottom" :min="0" :max="600" :step="1" />

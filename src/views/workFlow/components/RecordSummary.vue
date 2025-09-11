@@ -23,7 +23,7 @@
                     {{ child.handleOpinion }}
                   </div>
                   <div class="file-List" v-if="child.fileList.length && child.handleStatus != 2">
-                    <jnpf-upload-file v-model:value="child.fileList" type="workFlow" detailed disabled simple />
+                    <zhpt-upload-file v-model:value="child.fileList" type="workFlow" detailed disabled simple />
                   </div>
                 </div>
               </div>
@@ -31,7 +31,7 @@
           </div>
         </a-card>
       </template>
-      <jnpf-empty v-else />
+      <zhpt-empty v-else />
     </div>
   </div>
 </template>

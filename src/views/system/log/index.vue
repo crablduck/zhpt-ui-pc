@@ -1,7 +1,7 @@
 <template>
-  <div class="jnpf-content-wrapper">
-    <div class="jnpf-content-wrapper-center">
-      <div class="jnpf-content-wrapper-search-box">
+  <div class="zhpt-content-wrapper">
+    <div class="zhpt-content-wrapper-center">
+      <div class="zhpt-content-wrapper-search-box">
         <BasicForm
           class="search-form"
           @register="registerForm"
@@ -10,8 +10,8 @@
           @submit="handleSubmit"
           @reset="handleReset" />
       </div>
-      <div class="jnpf-content-wrapper-content bg-white">
-        <a-tabs v-model:activeKey="activeKey" type="card" class="jnpf-content-wrapper-tabs" destroyInactiveTabPane>
+      <div class="zhpt-content-wrapper-content bg-white">
+        <a-tabs v-model:activeKey="activeKey" type="card" class="zhpt-content-wrapper-tabs" destroyInactiveTabPane>
           <a-tab-pane key="1" tab="登录日志">
             <BasicTable @register="registerLoginTable" :columns="loginTableColumns" :searchInfo="getSearchInfo">
               <template #tableTitle>

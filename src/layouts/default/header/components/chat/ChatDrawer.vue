@@ -18,7 +18,7 @@
               </div>
             </div>
           </template>
-          <jnpf-empty v-if="!replyList.length" />
+          <zhpt-empty v-if="!replyList.length" />
         </ScrollContainer>
       </a-tab-pane>
       <a-tab-pane key="contacts" tab="联系人">
@@ -35,7 +35,7 @@
               </p>
             </div>
           </div>
-          <jnpf-empty v-if="!userList.length" />
+          <zhpt-empty v-if="!userList.length" />
         </ScrollContainer>
       </a-tab-pane>
     </a-tabs>
@@ -52,7 +52,7 @@
   import { reactive, toRefs, nextTick, ref } from 'vue';
   import { Badge } from 'ant-design-vue';
   import { useGlobSetting } from '/@/hooks/setting';
-  import { toDateText } from '/@/utils/jnpf';
+  import { toDateText } from '/@/utils/zhpt';
   import { useContextMenu } from '/@/hooks/web/useContextMenu';
   import { useWebSocket } from '/@/hooks/web/useWebSocket';
   import Im from './Im.vue';

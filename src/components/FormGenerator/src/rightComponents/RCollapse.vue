@@ -43,7 +43,7 @@
       title: '新面板' + uuid,
       name: uuid,
       __config__: {
-        jnpfKey: 'collapseItem',
+        zhptKey: 'collapseItem',
         children: [],
       },
     });

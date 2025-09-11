@@ -1,5 +1,5 @@
 <template>
-  <div class="jnpf-content-wrapper bg-white">
+  <div class="zhpt-content-wrapper bg-white">
     <FlowList @select="onSelect" />
     <FlowParser @register="registerFlowParser" />
   </div>

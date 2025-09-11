@@ -29,18 +29,18 @@ export function useCommon(activeData) {
   const globSetting = useGlobSetting();
 
   const getOption = computed(() => activeData.option);
-  const getJnpfKey = computed(() => activeData.jnpfKey);
+  const getZhptKey = computed(() => activeData.zhptKey);
 
   watch(
     () => unref(getOption).styleType,
     val => {
-      if (unref(getJnpfKey) == 'rankList' && (val == 3 || val == 4)) handleRankList();
+      if (unref(getZhptKey) == 'rankList' && (val == 3 || val == 4)) handleRankList();
     },
   );
   watch(
     () => activeData.dataType,
     () => {
-      if (arrayList.includes(unref(getJnpfKey))) {
+      if (arrayList.includes(unref(getZhptKey))) {
         getOption.value.defaultValue = [];
         state.list = [];
       }
@@ -49,14 +49,14 @@ export function useCommon(activeData) {
   watch(
     () => unref(getOption).defaultValue,
     val => {
-      if (arrayList.includes(unref(getJnpfKey))) {
+      if (arrayList.includes(unref(getZhptKey))) {
         state.list = JSON.parse(JSON.stringify(val));
       } else {
         state.value = JSON.parse(JSON.stringify(val));
       }
-      if (unref(getJnpfKey) == 'rankList' && (getOption.value.styleType == 3 || getOption.value.styleType == 4)) handleRankList();
-      if (unref(getJnpfKey) == 'timeAxis') handleTimeAxis();
-      if (unref(getJnpfKey) == 'video' && getOption.value.styleType == 1 && val.url) state.value = globSetting.apiUrl + val.url;
+      if (unref(getZhptKey) == 'rankList' && (getOption.value.styleType == 3 || getOption.value.styleType == 4)) handleRankList();
+      if (unref(getZhptKey) == 'timeAxis') handleTimeAxis();
+      if (unref(getZhptKey) == 'video' && getOption.value.styleType == 1 && val.url) state.value = globSetting.apiUrl + val.url;
     },
     { immediate: true, deep: true },
   );
@@ -75,10 +75,10 @@ export function useCommon(activeData) {
       state.list = [];
       state.value = '';
       getDataInterfaceRes(val).then(res => {
-        if (arrayList.includes(unref(getJnpfKey))) {
+        if (arrayList.includes(unref(getZhptKey))) {
           if (Array.isArray(res.data)) state.list = res.data;
-          if (unref(getJnpfKey) == 'rankList' && (unref(getOption).styleType == 3 || unref(getOption).styleType == 4)) handleRankList();
-          if (unref(getJnpfKey) == 'timeAxis') handleTimeAxis();
+          if (unref(getZhptKey) == 'rankList' && (unref(getOption).styleType == 3 || unref(getOption).styleType == 4)) handleRankList();
+          if (unref(getZhptKey) == 'timeAxis') handleTimeAxis();
         } else {
           state.value = res.data;
         }
@@ -99,14 +99,14 @@ export function useCommon(activeData) {
   }
   function handleData(val) {
     const option = activeData.option;
-    if (arrayList.includes(unref(getJnpfKey))) {
+    if (arrayList.includes(unref(getZhptKey))) {
       state.list = JSON.parse(JSON.stringify(val));
     } else {
       state.value = JSON.parse(JSON.stringify(val));
     }
-    if (unref(getJnpfKey) == 'rankList' && (option.styleType == 3 || option.styleType == 4)) handleRankList();
-    if (unref(getJnpfKey) == 'timeAxis') handleTimeAxis();
-    if (unref(getJnpfKey) == 'video' && option.styleType == 1 && val.url) state.value = globSetting.apiUrl + val.url;
+    if (unref(getZhptKey) == 'rankList' && (option.styleType == 3 || option.styleType == 4)) handleRankList();
+    if (unref(getZhptKey) == 'timeAxis') handleTimeAxis();
+    if (unref(getZhptKey) == 'video' && option.styleType == 1 && val.url) state.value = globSetting.apiUrl + val.url;
   }
   function handleRankList() {
     state.firstData = {};

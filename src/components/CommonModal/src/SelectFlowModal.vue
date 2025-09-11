@@ -1,5 +1,5 @@
 <template>
-  <BasicModal v-bind="$attrs" @register="registerModal" title="请选择流程" width="400px" :footer="null" destroyOnClose class="jnpf-flow-list-modal">
+  <BasicModal v-bind="$attrs" @register="registerModal" title="请选择流程" width="400px" :footer="null" destroyOnClose class="zhpt-flow-list-modal">
     <div class="template-search">
       <a-input-search :placeholder="t('common.enterKeyword')" allowClear v-model:value="state.keyword" />
     </div>
@@ -8,7 +8,7 @@
         <div class="template-item" v-for="item in getFlowList" :key="item.id" @click="selectFlow(item)">
           {{ item.fullName }}
         </div>
-        <jnpf-empty v-if="!getFlowList.length" />
+        <zhpt-empty v-if="!getFlowList.length" />
       </ScrollContainer>
     </div>
   </BasicModal>

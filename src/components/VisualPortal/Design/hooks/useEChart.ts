@@ -82,7 +82,7 @@ export function useEChart(activeData, chartRef) {
     });
   }
   function initChartData() {
-    const jnpfKey = activeData.jnpfKey;
+    const zhptKey = activeData.zhptKey;
     const styleType = activeData.option.styleType;
     const option = activeData.option;
     const optionData = JSON.parse(JSON.stringify(state.chartData)) || [];
@@ -94,10 +94,10 @@ export function useEChart(activeData, chartRef) {
       let obj = {
         name: title,
         type: type,
-        stack: styleType == 5 || styleType == 6 || styleType == 7 || (styleType != 4 && jnpfKey == 'lineChart') ? title : 'total',
+        stack: styleType == 5 || styleType == 6 || styleType == 7 || (styleType != 4 && zhptKey == 'lineChart') ? title : 'total',
       };
       let chartArr = optionData.filter(item => title === item.type);
-      if (jnpfKey == 'pieChart') {
+      if (zhptKey == 'pieChart') {
         obj['data'] = chartArr.map(item => {
           return {
             value: item.value,
@@ -106,7 +106,7 @@ export function useEChart(activeData, chartRef) {
         });
         if (option.sortable) getPieData(obj['data']);
         if (option.showZero) obj['data'] = obj['data'].filter(item => item.value != 0);
-      } else if (jnpfKey == 'radarChart') {
+      } else if (zhptKey == 'radarChart') {
         const typeList = chartArr.map(item => item.type);
         const element = {
           value: chartArr.map(item => item.value),
@@ -237,7 +237,7 @@ export function useEChart(activeData, chartRef) {
         const list: any[] = (seriesData || []).map((ele: any, index) => {
           let label: any = {
             show: option.seriesLabelShow,
-            position: jnpfKey == 'pieChart' ? option.seriesLabelPosition : 'top',
+            position: zhptKey == 'pieChart' ? option.seriesLabelPosition : 'top',
             fontSize: option.seriesLabelFontSize,
             fontWeight: option.seriesLabelFontWeight ? 'bolder' : 'normal',
             color: option.seriesLabelColor,
@@ -246,8 +246,8 @@ export function useEChart(activeData, chartRef) {
           let itemStyle: any = {
             borderRadius: option.seriesItemStyleBarBorderRadius,
           };
-          if (jnpfKey == 'barChart' || jnpfKey == 'lineChart' || jnpfKey == 'radarChart') itemStyle.color = getColor(index);
-          if (jnpfKey == 'lineChart') {
+          if (zhptKey == 'barChart' || zhptKey == 'lineChart' || zhptKey == 'radarChart') itemStyle.color = getColor(index);
+          if (zhptKey == 'lineChart') {
             ele.smooth = styleType == 2;
             ele.step = styleType == 3;
             ele.lineStyle = {
@@ -256,7 +256,7 @@ export function useEChart(activeData, chartRef) {
             ele.symbolSize = option.seriesSymbolRotate;
             if (option.areaStyle) ele.areaStyle = {};
           }
-          if (jnpfKey == 'pieChart') {
+          if (zhptKey == 'pieChart') {
             if (styleType == 1) ele.radius = '60%';
             if (styleType == 2) ele.radius = ['30%', '60%'];
             if (option.roseType) ele.roseType = 'area';
@@ -293,11 +293,11 @@ export function useEChart(activeData, chartRef) {
         return list;
       })(),
     };
-    if (jnpfKey == 'barChart' || jnpfKey == 'lineChart') {
-      if (jnpfKey == 'lineChart' && option.areaStyle) xAxis.boundaryGap = false;
+    if (zhptKey == 'barChart' || zhptKey == 'lineChart') {
+      if (zhptKey == 'lineChart' && option.areaStyle) xAxis.boundaryGap = false;
       newOption.xAxis = xAxis;
       newOption.yAxis = yAxis;
-    } else if (jnpfKey == 'radarChart') {
+    } else if (zhptKey == 'radarChart') {
       newOption.radar = [];
       typeArr.map(item => {
         const indicator = axisData.map(items => {
@@ -321,7 +321,7 @@ export function useEChart(activeData, chartRef) {
         };
         newOption.radar.push(radarObj);
       });
-    } else if (jnpfKey == 'pieChart') {
+    } else if (zhptKey == 'pieChart') {
       if (option.seriesLabelShowInfo.includes('count') && option.seriesLabelShowInfo.includes('percent')) {
         newOption.tooltip.formatter = '{b}: {c} ({d}%)';
       } else if (option.seriesLabelShowInfo.includes('count')) {
@@ -336,19 +336,19 @@ export function useEChart(activeData, chartRef) {
     setOptions(newOption, true);
   }
   function getType(title) {
-    const jnpfKey = activeData.jnpfKey;
+    const zhptKey = activeData.zhptKey;
     const option = activeData.option;
-    if (jnpfKey == 'barChart') {
+    if (zhptKey == 'barChart') {
       if (option.styleType == 7) {
         const arr = option.barType.find(ele => title == ele.title);
         if (arr && arr.type) return arr.type;
       }
       return 'bar';
-    } else if (jnpfKey == 'lineChart') {
+    } else if (zhptKey == 'lineChart') {
       return 'line';
-    } else if (jnpfKey == 'pieChart') {
+    } else if (zhptKey == 'pieChart') {
       return 'pie';
-    } else if (jnpfKey == 'radarChart') {
+    } else if (zhptKey == 'radarChart') {
       return 'radar';
     }
   }
@@ -378,9 +378,9 @@ export function useEChart(activeData, chartRef) {
     }
   }
   function initStaticData(val) {
-    const jnpfKey = activeData.jnpfKey;
+    const zhptKey = activeData.zhptKey;
     activeData.option.defaultValue = [];
-    if (jnpfKey == 'barChart') {
+    if (zhptKey == 'barChart') {
       if (val == 1 || val == 4) activeData.option.defaultValue = defaultChartData.baseBarData;
       if (val == 2 || val == 5) activeData.option.defaultValue = defaultChartData.mulBarData;
       if (val == 6) activeData.option.defaultValue = defaultChartData.plusMinusBarData;
@@ -388,12 +388,12 @@ export function useEChart(activeData, chartRef) {
         activeData.option.defaultValue = defaultChartData.brokenColumnBarData;
         initBarType();
       }
-    } else if (jnpfKey == 'lineChart') {
+    } else if (zhptKey == 'lineChart') {
       if (val == 1 || val == 2 || val == 3) activeData.option.defaultValue = defaultChartData.baseBarData;
       if (val == 4) activeData.option.defaultValue = defaultChartData.mulBarData;
-    } else if (jnpfKey == 'pieChart') {
+    } else if (zhptKey == 'pieChart') {
       activeData.option.defaultValue = defaultChartData.baseBarData;
-    } else if (jnpfKey == 'radarChart') {
+    } else if (zhptKey == 'radarChart') {
       activeData.option.defaultValue = defaultChartData.radarData;
     }
   }

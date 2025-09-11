@@ -41,7 +41,7 @@
           </div>
         </template>
         <div class="portal-common-noData" v-else>
-          <jnpf-empty />
+          <zhpt-empty />
         </div>
       </template>
     </div>

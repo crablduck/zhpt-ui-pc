@@ -6,12 +6,12 @@
     :footer="null"
     :closable="false"
     :keyboard="false"
-    class="jnpf-full-modal full-modal"
+    class="zhpt-full-modal full-modal"
     :class="`${prefixCls}`">
     <template #title>
-      <div class="jnpf-full-modal-header">
+      <div class="zhpt-full-modal-header">
         <div class="header-title">
-          <img src="../../../assets/images/jnpf.png" class="header-logo" />
+          <img src="../../../assets/images/zhpt.png" class="header-logo" />
           <a-tooltip :title="record.fullName">
             <p class="header-txt"> · {{ record.fullName }}</p>
           </a-tooltip>

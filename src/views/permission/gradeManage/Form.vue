@@ -3,7 +3,7 @@
     <a-alert message="设置当前组织部门的管理员和相关操作权限" type="warning" showIcon class="!mb-20px" />
     <a-form :colon="false" :labelCol="{ style: { width: '100px' } }" :model="dataForm" :rules="dataRule" ref="formElRef">
       <a-form-item label="设置管理员" name="userId">
-        <jnpf-user-select v-model:value="dataForm.userId" placeholder="请选择" @change="initData" :disabled="!!dataForm.id" v-if="getIsAdmin" />
+        <zhpt-user-select v-model:value="dataForm.userId" placeholder="请选择" @change="initData" :disabled="!!dataForm.id" v-if="getIsAdmin" />
         <grade-user-select v-model:value="dataForm.userId" placeholder="请选择" @change="initData" :disabled="!!dataForm.id" v-else />
       </a-form-item>
     </a-form>
@@ -29,47 +29,47 @@
           {{ record.fullName }}
         </template>
         <template v-if="column.key === 'thisLayer'">
-          <JnpfCheckboxSingle label="查看" checked disabled v-if="record.thisLayerSelect === 2" />
-          <JnpfCheckboxSingle label="查看" disabled v-if="record.thisLayerSelect === 3" />
+          <ZhptCheckboxSingle label="查看" checked disabled v-if="record.thisLayerSelect === 2" />
+          <ZhptCheckboxSingle label="查看" disabled v-if="record.thisLayerSelect === 3" />
           <template v-if="record.thisLayerSelect === 0 || record.thisLayerSelect === 1">
-            <JnpfCheckboxSingle label="查看" v-model:value="record.thisLayerSelect" @change="onThisLayerSelectChange($event, record)" />
+            <ZhptCheckboxSingle label="查看" v-model:value="record.thisLayerSelect" @change="onThisLayerSelectChange($event, record)" />
           </template>
-          <JnpfCheckboxSingle label="添加" checked disabled v-if="record.thisLayerAdd === 2" />
-          <JnpfCheckboxSingle label="添加" disabled v-if="record.thisLayerAdd === 3" />
+          <ZhptCheckboxSingle label="添加" checked disabled v-if="record.thisLayerAdd === 2" />
+          <ZhptCheckboxSingle label="添加" disabled v-if="record.thisLayerAdd === 3" />
           <template v-if="record.thisLayerAdd === 0 || record.thisLayerAdd === 1">
-            <JnpfCheckboxSingle label="添加" v-model:value="record.thisLayerAdd" :disabled="!record.thisLayerSelect" />
+            <ZhptCheckboxSingle label="添加" v-model:value="record.thisLayerAdd" :disabled="!record.thisLayerSelect" />
           </template>
-          <JnpfCheckboxSingle label="编辑" checked disabled v-if="record.thisLayerEdit === 2" />
-          <JnpfCheckboxSingle label="编辑" disabled v-if="record.thisLayerEdit === 3" />
+          <ZhptCheckboxSingle label="编辑" checked disabled v-if="record.thisLayerEdit === 2" />
+          <ZhptCheckboxSingle label="编辑" disabled v-if="record.thisLayerEdit === 3" />
           <template v-if="record.thisLayerEdit === 0 || record.thisLayerEdit === 1">
-            <JnpfCheckboxSingle label="编辑" v-model:value="record.thisLayerEdit" :disabled="!record.thisLayerSelect" />
+            <ZhptCheckboxSingle label="编辑" v-model:value="record.thisLayerEdit" :disabled="!record.thisLayerSelect" />
           </template>
-          <JnpfCheckboxSingle label="删除" checked disabled v-if="record.thisLayerDelete === 2" />
-          <JnpfCheckboxSingle label="删除" disabled v-if="record.thisLayerDelete === 3" />
+          <ZhptCheckboxSingle label="删除" checked disabled v-if="record.thisLayerDelete === 2" />
+          <ZhptCheckboxSingle label="删除" disabled v-if="record.thisLayerDelete === 3" />
           <template v-if="record.thisLayerDelete === 0 || record.thisLayerDelete === 1">
-            <JnpfCheckboxSingle label="删除" v-model:value="record.thisLayerDelete" :disabled="!record.thisLayerSelect" />
+            <ZhptCheckboxSingle label="删除" v-model:value="record.thisLayerDelete" :disabled="!record.thisLayerSelect" />
           </template>
         </template>
         <template v-if="column.key === 'subLayer'">
-          <JnpfCheckboxSingle label="查看" checked disabled v-if="record.subLayerSelect === 2" />
-          <JnpfCheckboxSingle label="查看" disabled v-if="record.subLayerSelect === 3" />
+          <ZhptCheckboxSingle label="查看" checked disabled v-if="record.subLayerSelect === 2" />
+          <ZhptCheckboxSingle label="查看" disabled v-if="record.subLayerSelect === 3" />
           <template v-if="record.subLayerSelect === 0 || record.subLayerSelect === 1">
-            <JnpfCheckboxSingle label="查看" v-model:value="record.subLayerSelect" @change="onSubLayerSelectChange($event, record)" />
+            <ZhptCheckboxSingle label="查看" v-model:value="record.subLayerSelect" @change="onSubLayerSelectChange($event, record)" />
           </template>
-          <JnpfCheckboxSingle label="添加" checked disabled v-if="record.subLayerAdd === 2" />
-          <JnpfCheckboxSingle label="添加" disabled v-if="record.subLayerAdd === 3" />
+          <ZhptCheckboxSingle label="添加" checked disabled v-if="record.subLayerAdd === 2" />
+          <ZhptCheckboxSingle label="添加" disabled v-if="record.subLayerAdd === 3" />
           <template v-if="record.subLayerAdd === 0 || record.subLayerAdd === 1">
-            <JnpfCheckboxSingle label="添加" v-model:value="record.subLayerAdd" :disabled="!record.subLayerSelect" />
+            <ZhptCheckboxSingle label="添加" v-model:value="record.subLayerAdd" :disabled="!record.subLayerSelect" />
           </template>
-          <JnpfCheckboxSingle label="编辑" checked disabled v-if="record.subLayerEdit === 2" />
-          <JnpfCheckboxSingle label="编辑" disabled v-if="record.subLayerEdit === 3" />
+          <ZhptCheckboxSingle label="编辑" checked disabled v-if="record.subLayerEdit === 2" />
+          <ZhptCheckboxSingle label="编辑" disabled v-if="record.subLayerEdit === 3" />
           <template v-if="record.subLayerEdit === 0 || record.subLayerEdit === 1">
-            <JnpfCheckboxSingle label="编辑" v-model:value="record.subLayerEdit" :disabled="!record.subLayerSelect" />
+            <ZhptCheckboxSingle label="编辑" v-model:value="record.subLayerEdit" :disabled="!record.subLayerSelect" />
           </template>
-          <JnpfCheckboxSingle label="删除" checked disabled v-if="record.subLayerDelete === 2" />
-          <JnpfCheckboxSingle label="删除" disabled v-if="record.subLayerDelete === 3" />
+          <ZhptCheckboxSingle label="删除" checked disabled v-if="record.subLayerDelete === 2" />
+          <ZhptCheckboxSingle label="删除" disabled v-if="record.subLayerDelete === 3" />
           <template v-if="record.subLayerDelete === 0 || record.subLayerDelete === 1">
-            <JnpfCheckboxSingle label="删除" v-model:value="record.subLayerDelete" :disabled="!record.subLayerSelect" />
+            <ZhptCheckboxSingle label="删除" v-model:value="record.subLayerDelete" :disabled="!record.subLayerSelect" />
           </template>
         </template>
       </template>
@@ -231,7 +231,7 @@
 </script>
 <style lang="less">
   .grade-modal {
-    .jnpf-tree,
+    .zhpt-tree,
     .ant-table {
       height: 439px;
       overflow: auto;

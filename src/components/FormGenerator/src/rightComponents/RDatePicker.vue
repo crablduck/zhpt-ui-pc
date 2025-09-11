@@ -1,9 +1,9 @@
 <template>
   <a-form-item label="格式">
-    <jnpf-select v-model:value="activeData.format" placeholder="请选择" :options="formatOptions" @change="onFormatChange" />
+    <zhpt-select v-model:value="activeData.format" placeholder="请选择" :options="formatOptions" @change="onFormatChange" />
   </a-form-item>
   <a-form-item label="默认值">
-    <jnpf-date-picker
+    <zhpt-date-picker
       v-model:value="activeData.__config__.defaultValue"
       placeholder="请选择"
       :format="activeData.format"
@@ -21,22 +21,22 @@
   </a-form-item>
   <template v-if="activeData.__config__.startTimeRule">
     <a-form-item label="类型">
-      <jnpf-select v-model:value="activeData.__config__.startTimeType" placeholder="请选择" :options="typeOptions" @change="onStartTimeTypeChange" />
+      <zhpt-select v-model:value="activeData.__config__.startTimeType" placeholder="请选择" :options="typeOptions" @change="onStartTimeTypeChange" />
       <div class="mt-10px">
         <template v-if="activeData.__config__.startTimeType == 1">
-          <jnpf-date-picker
+          <zhpt-date-picker
             v-model:value="activeData.__config__.startTimeValue"
             placeholder="请选择"
             :format="activeData.format"
             @change="onStartTimeValueChange" />
         </template>
         <template v-else-if="activeData.__config__.startTimeType == 2">
-          <jnpf-select v-model:value="activeData.__config__.startRelationField" placeholder="请选择" :options="formFieldsOptions" />
+          <zhpt-select v-model:value="activeData.__config__.startRelationField" placeholder="请选择" :options="formFieldsOptions" />
         </template>
         <template v-else-if="activeData.__config__.startTimeType == 4 || activeData.__config__.startTimeType == 5">
           <a-input-number v-model:value="activeData.__config__.startTimeValue" :min="1" :precision="0" @change="onStartValueChange">
             <template #addonAfter>
-              <jnpf-select v-model:value="activeData.__config__.startTimeTarget" :options="getUnitOptions" class="!w-60px" />
+              <zhpt-select v-model:value="activeData.__config__.startTimeTarget" :options="getUnitOptions" class="!w-60px" />
             </template>
           </a-input-number>
         </template>
@@ -51,22 +51,22 @@
   </a-form-item>
   <template v-if="activeData.__config__.endTimeRule">
     <a-form-item label="类型">
-      <jnpf-select v-model:value="activeData.__config__.endTimeType" placeholder="请选择" :options="typeOptions" @change="onEndTimeTypeChange" />
+      <zhpt-select v-model:value="activeData.__config__.endTimeType" placeholder="请选择" :options="typeOptions" @change="onEndTimeTypeChange" />
       <div class="mt-10px">
         <template v-if="activeData.__config__.endTimeType == 1">
-          <jnpf-date-picker
+          <zhpt-date-picker
             v-model:value="activeData.__config__.endTimeValue"
             placeholder="请选择"
             :format="activeData.format"
             @change="onEndTimeValueChange" />
         </template>
         <template v-else-if="activeData.__config__.endTimeType == 2">
-          <jnpf-select v-model:value="activeData.__config__.endRelationField" placeholder="请选择" :options="formFieldsOptions" />
+          <zhpt-select v-model:value="activeData.__config__.endRelationField" placeholder="请选择" :options="formFieldsOptions" />
         </template>
         <template v-else-if="activeData.__config__.endTimeType == 4 || activeData.__config__.endTimeType == 5">
           <a-input-number v-model:value="activeData.__config__.endTimeValue" :min="1" :precision="0" @change="onEndValueChange">
             <template #addonAfter>
-              <jnpf-select v-model:value="activeData.__config__.endTimeTarget" :options="getUnitOptions" class="!w-60px" />
+              <zhpt-select v-model:value="activeData.__config__.endTimeTarget" :options="getUnitOptions" class="!w-60px" />
             </template>
           </a-input-number>
         </template>
@@ -119,8 +119,8 @@
         loop(data.__config__.children, data);
       }
       if (Array.isArray(data)) data.forEach(d => loop(d, parent));
-      if (data.__vModel__ && data.__config__.jnpfKey === 'datePicker' && data.__vModel__ !== props.activeData.__vModel__) {
-        const isTableChild = parent && parent.__config__ && parent.__config__.jnpfKey === 'table';
+      if (data.__vModel__ && data.__config__.zhptKey === 'datePicker' && data.__vModel__ !== props.activeData.__vModel__) {
+        const isTableChild = parent && parent.__config__ && parent.__config__.zhptKey === 'table';
         list.push({
           id: isTableChild ? parent.__vModel__ + '-' + data.__vModel__ : data.__vModel__,
           fullName: isTableChild ? parent.__config__.label + '-' + data.__config__.label : data.__config__.label,
@@ -133,9 +133,9 @@
   });
 
   function isIncludesTable(data) {
-    if ((!data.__config__.layout || data.__config__.layout === 'rowFormItem') && data.__config__.jnpfKey !== 'table') return true;
+    if ((!data.__config__.layout || data.__config__.layout === 'rowFormItem') && data.__config__.zhptKey !== 'table') return true;
     if (props.activeData.__config__.isSubTable) return props.activeData.__config__.parentVModel === data.__vModel__;
-    return data.__config__.jnpfKey !== 'table';
+    return data.__config__.zhptKey !== 'table';
   }
   function onFormatChange() {
     resetValue();

@@ -66,7 +66,7 @@
           </div>
         </div>
         <div class="writeBox">
-          <jnpf-textarea placeholder="点击这里，直接输入消息咨询" v-model:value.trim="messageContent" @keyup.enter.native="sendMessage()" />
+          <zhpt-textarea placeholder="点击这里，直接输入消息咨询" v-model:value.trim="messageContent" @keyup.enter.native="sendMessage()" />
           <div class="btns">
             <a-button type="primary" @click="sendMessage()">发送</a-button>
           </div>
