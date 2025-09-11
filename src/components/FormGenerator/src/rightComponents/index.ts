@@ -40,4 +40,6 @@ export { default as RTableGridTd } from './RTableGridTd.vue';
 export { default as RAutoComplete } from './RAutoComplete.vue';
 export { default as RLocation } from './RLocation/index.vue';
 export { default as RSign } from './RSign.vue';
+export { default as RSignature } from './RSignature.vue';
 export { default as RIframe } from './RIframe.vue';
+export { default as RSteps } from './RSteps.vue';

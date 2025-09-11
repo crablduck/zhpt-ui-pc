@@ -47,34 +47,10 @@
   import { getToken } from '/@/utils/auth';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { createImgPreview } from '/@/components/Preview/index';
+  import { uploadImgSingleProps, units } from './props';
 
   defineOptions({ name: 'ZhptUploadImgSingle', inheritAttrs: false });
-  const props = defineProps({
-    value: {
-      type: String,
-      default: '',
-    },
-    tipText: {
-      type: String,
-      default: '',
-    },
-    subTipText: {
-      type: String,
-      default: '',
-    },
-    type: {
-      type: String,
-      default: 'annexpic',
-    },
-    accept: {
-      type: String,
-      default: 'image/*',
-    },
-    disabled: {
-      type: Boolean,
-      default: false,
-    },
-  });
+  const props = defineProps(uploadImgSingleProps);
   const emit = defineEmits(['update:value', 'change']);
   const { createMessage } = useMessage();
   const globSetting = useGlobSetting();
@@ -102,8 +78,15 @@
       createMessage.error(`请上传图片`);
       return isAccept;
     }
+    if (!props.fileSize) return true;
+    const unitNum = units[props.sizeUnit];
+    const isRightSize = file.size / unitNum < props.fileSize;
+    if (!isRightSize) {
+      createMessage.error(`图片大小超过${props.fileSize}${props.sizeUnit}`);
+      return false;
+    }
     loading.value = true;
-    return isAccept;
+    return true;
   }
 
   function handleChange({ file }: UploadChangeParam) {

@@ -23,14 +23,13 @@
 
   interface State {
     list: any[];
-    winUrl: any;
     listenerLoad: boolean;
   }
 
+  let winUrl: any = '';
   const { createMessage, createConfirm } = useMessage();
   const state = reactive<State>({
     list: [],
-    winUrl: '',
     listenerLoad: false,
   });
   const { list } = toRefs(state);
@@ -63,16 +62,16 @@
   function handleBind(name) {
     bindListener();
     socialsBind(name).then(res => {
-      if (state.winUrl && !state.winUrl.closed) {
-        state.winUrl.location.replace(res.msg);
-        state.winUrl.focus();
+      if (winUrl && !winUrl.closed) {
+        winUrl.location.replace(res.msg);
+        winUrl.focus();
         return;
       }
       const iWidth = 750;
       const iHeight = 500;
       const iLeft = (window.screen.width - iWidth) / 2;
       const iTop = (window.screen.height - iHeight) / 2;
-      state.winUrl = window.open(
+      winUrl = window.open(
         res.msg,
         '_blank',
         `height=${iHeight},innerHeight=${iHeight},width=${iWidth},innerWidth=${iWidth},top=${iTop},left=${iLeft},toolbar=no,menubar=no,scrollbars=auto,resizeable=no,location=no,status=no`,

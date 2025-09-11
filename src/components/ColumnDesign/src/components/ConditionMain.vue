@@ -283,6 +283,7 @@
   import { dyOptionsList } from '/@/components/FormGenerator/src/helper/config';
   import { ZhptRelationForm } from '/@/components/Zhpt';
   import { isEmpty } from '/@/utils/is';
+  import { getParamList } from '/@/utils/zhpt';
 
   interface State {
     conditionList: any[];
@@ -316,6 +317,7 @@
     'alert',
     'table',
     'sign',
+    'signature',
   ];
   const emptyChildItem = {
     field: '',
@@ -426,7 +428,7 @@
         }
         if (config.dataType === 'dynamic' && config.propsUrl) {
           cur.options = [];
-          const query = { paramList: config.templateJson ? config.templateJson : [] };
+          const query = { paramList: getParamList(config.templateJson) };
           getDataInterfaceRes(config.propsUrl, query).then(res => {
             cur.options = Array.isArray(res.data) ? res.data : [];
           });

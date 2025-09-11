@@ -184,7 +184,7 @@
       },
       {
         label: '发布预览',
-        ifShow: record.isRelease === 1,
+        ifShow: record.enabledMark === 1,
         onClick: handlePreview.bind(null, record.id, 1),
       },
       {

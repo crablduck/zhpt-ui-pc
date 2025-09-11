@@ -55,8 +55,8 @@
   import ResetPassword from './ResetPassword.vue';
   import OrgTree from './OrgTree.vue';
   import SocialsBind from './SocialsBind.vue';
-  import ExportModal from './ExportModal.vue';
-  import ImportModal from './ImportModal.vue';
+  import ExportModal from '/@/views/permission/common/components/ExportModal.vue';
+  import ImportModal from '/@/views/permission/common/components/ImportModal.vue';
   import WorkHandoverModal from './WorkHandoverModal.vue';
   import { createLocalStorage } from '/@/utils/cache';
   import { useRouter } from 'vue-router';

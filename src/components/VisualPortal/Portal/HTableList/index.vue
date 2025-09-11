@@ -7,7 +7,7 @@
       <a-table :data-source="list" v-bind="getTableBindValues" ref="tableElRef" v-if="getOption.styleType == 1" :class="{ 'custom-table': getBorder }" />
       <template v-else>
         <template v-if="list.length">
-          <div class="item" v-for="(item, i) in list" :key="i" :style="getItemStyle(i)">
+          <div class="item" v-for="(item, i) in list" :key="i" :style="getItemStyle(i)" @click="handleRowClick(item)">
             <div class="top-box">
               <span class="name" :style="getColumnsStyle(0)"> {{ item[getColumns[0].filedName] }}</span>
               <span class="time" :style="getColumnsStyle(2)" v-if="getOption.styleType == 2">{{ item[getColumns[2].filedName] }}</span>
@@ -28,11 +28,16 @@
   import { useTable } from '../../Design/hooks/useTable';
 
   const props = defineProps(['activeData']);
-  const { getTableBindValues, list, getColumns, getOption, getItemStyle, getColumnsStyle, tableListRef, tableElRef, getBorder } = useTable(props.activeData);
+  const { getTableBindValues, list, getColumns, getOption, getItemStyle, getColumnsStyle, tableListRef, tableElRef, getBorder, handleRowClick } = useTable(
+    props.activeData,
+  );
 </script>
 <style lang="less" scoped>
   .portal-card-table {
     overflow-y: auto !important;
+    &:hover {
+      cursor: pointer;
+    }
     .item {
       display: flex;
       flex-direction: column;

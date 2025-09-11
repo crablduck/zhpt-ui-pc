@@ -39,7 +39,7 @@
 <script lang="ts" setup>
   import { onMounted } from 'vue';
   import { getFlowLaunchList, delFlowLaunch } from '/@/api/workFlow/flowLaunch';
-  import { getFlowEngineListAll, getFlowList } from '/@/api/workFlow/flowEngine';
+  import { getTreeList, getFlowList } from '/@/api/workFlow/flowEngine';
   import { BasicTable, useTable, TableAction, BasicColumn, ActionItem } from '/@/components/Table';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useI18n } from '/@/hooks/web/useI18n';
@@ -49,7 +49,6 @@
   import FlowParser from '/@/views/workFlow/components/FlowParser.vue';
   import { useDefineSetting } from '/@/hooks/setting/useDefineSetting';
   import dayjs from 'dayjs';
-
   defineOptions({ name: 'workFlow-flowLaunch' });
 
   const { createMessage } = useMessage();
@@ -99,8 +98,8 @@
         {
           field: 'templateId',
           label: '所属流程',
-          component: 'Select',
-          componentProps: { placeholder: '请选择', showSearch: true, fieldNames: { options: 'children' }, onChange: onTemplateIdChange },
+          component: 'TreeSelect',
+          componentProps: { placeholder: '请选择', lastLevel: true, onChange: onTemplateIdChange },
         },
         {
           field: 'flowId',
@@ -202,9 +201,8 @@
     });
   }
   function getFlowEngineList() {
-    getFlowEngineListAll().then(res => {
-      const options = res.data.list.filter(o => o.children && o.children.length);
-      getForm().updateSchema({ field: 'templateId', componentProps: { options } });
+    getTreeList().then(res => {
+      getForm().updateSchema({ field: 'templateId', componentProps: { options: res.data.list || [] } });
     });
   }
   async function getOptions() {

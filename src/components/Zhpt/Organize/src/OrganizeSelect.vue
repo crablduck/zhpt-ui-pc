@@ -98,6 +98,7 @@
     showSearch: false,
     showArrow: true,
     class: unref(attrs).class ? 'w-full ' + unref(attrs).class : 'w-full',
+    style: Reflect.has(unref(attrs), 'style') ? unref(attrs).style : {},
   }));
   const getFieldNames = computed(() => ({ children: 'children', label: 'fullName', value: 'id', key: 'id' }));
 

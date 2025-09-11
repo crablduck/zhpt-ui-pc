@@ -14,6 +14,8 @@
         <BasicTable @register="registerTable" :searchInfo="searchInfo" ref="tableRef">
           <template #tableTitle>
             <a-button type="primary" preIcon="icon-ym icon-ym-btn-add" @click="addOrUpdateHandle()">{{ t('common.addText') }}</a-button>
+            <a-button type="link" @click="handleExport"><i class="icon-ym icon-ym-btn-download button-preIcon"></i>{{ t('common.exportText') }}</a-button>
+            <a-button type="link" @click="handleImport"><i class="icon-ym icon-ym-btn-upload button-preIcon"></i>{{ t('common.importText') }}</a-button>
           </template>
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'enabledMark'">
@@ -30,6 +32,8 @@
     <OrgTree @register="registerOrgTree" />
     <Member @register="registerMember" />
     <PermissionPopup @register="registerPermission" />
+    <ExportModal @register="registerExportModal" />
+    <ImportModal @register="registerImportModal" @reload="reload" />
   </div>
 </template>
 <script lang="ts" setup>
@@ -48,6 +52,8 @@
   import OrgTree from '../user/OrgTree.vue';
   import PermissionPopup from '../organize/Permission.vue';
   import { useBaseStore } from '/@/store/modules/base';
+  import ImportModal from '/@/views/permission/common/components/ImportModal.vue';
+  import ExportModal from '/@/views/permission/common/components/ExportModal.vue';
 
   defineOptions({ name: 'permission-position' });
 
@@ -59,6 +65,8 @@
   const [registerForm, { openModal: openFormModal }] = useModal();
   const [registerOrgTree, { openPopup: openOrgTreePopup }] = usePopup();
   const [registerPermission, { openPopup: openPermissionPopup }] = usePopup();
+  const [registerImportModal, { openModal: openImportModal }] = useModal();
+  const [registerExportModal, { openModal: openExportModal }] = useModal();
 
   const columns: BasicColumn[] = [
     { title: '岗位名称', dataIndex: 'fullName', width: 200 },
@@ -81,7 +89,7 @@
   const treeLoading = ref(false);
   const treeData = ref<TreeItem[]>([]);
   const organizeIdTree = ref([]);
-  const [registerTable, { reload, setLoading, getForm }] = useTable({
+  const [registerTable, { reload, setLoading, getForm, getFetchParams }] = useTable({
     api: getPositionList,
     columns,
     immediate: false,
@@ -196,6 +204,17 @@
   }
   function viewMember(id, fullName) {
     openMemberModal(true, { id, fullName });
+  }
+  function handleImport() {
+    openImportModal(true, { type: 'position' });
+  }
+  function handleExport() {
+    const listQuery = {
+      ...getFetchParams(),
+      organizeId: getFetchParams().organizeId || '',
+      keyword: getFetchParams().keyword || '',
+    };
+    openExportModal(true, { listQuery, type: 'position' });
   }
 
   onMounted(() => {

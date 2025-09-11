@@ -21,7 +21,7 @@
           v-model:value="record.defaultValue"
           :options="record.source === 1 ? parameterJson : record.source === 4 ? pageParameters : echoParameters"
           :fieldNames="{ label: 'field', value: 'field' }"
-          :placeholder="record.source === 1 ? '请选择' : '请选择'"
+          placeholder="请选择"
           allowClear
           @change="onTableChange(record, index)" />
         <zhpt-tree-select

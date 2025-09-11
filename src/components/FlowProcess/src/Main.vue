@@ -30,7 +30,7 @@
     activeData: any;
   }
 
-  const props = defineProps(['conf', 'formInfo', 'verifyMode', 'isPreview']);
+  const props = defineProps(['conf', 'formInfo', 'verifyMode', 'isPreview', 'isEnd']);
   const emit = defineEmits(['viewSubFlow']);
   const state = reactive<State>({
     data: {}, // 流程图数据

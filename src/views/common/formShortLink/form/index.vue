@@ -22,7 +22,7 @@
         {{ config.fullName }}
       </div>
       <div class="short-link-content short-link-form">
-        <Parser ref="parserRef" :formConf="formConf" @submit="submitForm" :key="key" v-if="!loading" />
+        <Parser ref="parserRef" :formConf="formConf" :isShortLink="true" @submit="submitForm" :key="key" v-if="!loading" />
       </div>
       <div class="short-link-footer">
         <a-button type="primary" @click="handleSubmit" :loading="btnLoading">{{ formConf.confirmButtonText || '确定' }}</a-button>
@@ -97,9 +97,10 @@
     'tableGrid',
     'tableGridTr',
     'tableGridTd',
-    'sign',
     'location',
     'iframe',
+    'steps',
+    'stepItem',
   ];
   const selectFieldsList = ['radio', 'checkbox', 'select', 'treeSelect', 'cascader'];
 

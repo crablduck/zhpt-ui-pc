@@ -81,6 +81,10 @@
               <a-checkbox v-model:checked="formConf.hasPressBtn">催办</a-checkbox>
               <a-input v-model:value="formConf.pressBtnText" placeholder="请输入" />
             </div>
+           <div class="btn-cell">
+              <a-checkbox v-model:checked="formConf.hasRestartBtn">复活</a-checkbox>
+              <a-input v-model:value="formConf.restartBtnText" placeholder="请输入" />
+            </div>
             <div class="btn-cell">
               <a-checkbox v-model:checked="formConf.hasPrintBtn">打印</a-checkbox>
               <a-input v-model:value="formConf.printBtnText" placeholder="请输入" />
@@ -115,12 +119,16 @@
           <a-form-item label="撤回后数据规则">
             <zhpt-select v-model:value="formConf.revokeDataRule" :options="revokeDataRuleOptions" v-if="formConf.revokeRule == 2" />
           </a-form-item>
-
-          <a-form-item label="复活取值规则">
-            <zhpt-select v-model:value="formConf.resurgenceDataRule" :options="resurgenceDataRuleOptions" />
-          </a-form-item>
         </a-form>
         <a-form :colon="false" :model="formConf" labelAlign="left" :labelCol="{ style: { width: '100px' } }" class="config-form">
+          <a-form-item class="normal-item-content">
+            <template #label>允许撤回流程<BasicHelp text="发起人是否允许撤回流程" /></template>
+            <a-switch v-model:checked="formConf.hasRevokeFlag" />
+          </a-form-item>
+          <a-form-item class="normal-item-content">
+            <template #label>允许撤销流程<BasicHelp text="发起人是否允许撤销流程" /></template>
+            <a-switch v-model:checked="formConf.hasCancelFlag" />
+          </a-form-item>
           <a-form-item class="normal-item-content">
             <template #label>手写签名<BasicHelp text="发起人在进行流程撤回操作时需手写签名" /></template>
             <a-switch v-model:checked="formConf.hasSign" />
@@ -144,6 +152,21 @@
             <template #label>流程评论<BasicHelp text="流程内涉及的用户均可进行意见评论" /></template>
             <a-switch v-model:checked="formConf.isComment" />
           </a-form-item>
+          <template v-if="formConf.isComment">
+            <a-form-item class="normal-item-content">
+              <template #label>显示删除<BasicHelp text="评论删除后内容在评论区是否显示【该评论已被删除】" /></template>
+              <a-switch v-model:checked="formConf.isShowDelComment" />
+            </a-form-item>
+            <a-form-item label="提醒方式" class="normal-item-content">
+              <zhpt-select v-model:value="formConf.commentMsgConfig.on" :options="noticeOptions" />
+            </a-form-item>
+            <a-form-item label="发送配置" class="normal-item-content" v-if="formConf.commentMsgConfig.on === 1">
+              <msg-modal
+                :value="formConf.commentMsgConfig.msgId"
+                :title="formConf.commentMsgConfig.msgName"
+                @change="(val, data) => onMsgChange(keyMap.commentMsgConfig, val, data)" />
+            </a-form-item>
+          </template>
           <a-form-item class="normal-item-content">
             <template #label>批量审批<BasicHelp text="流程待审批工单可进行批量操作" /></template>
             <a-switch v-model:checked="formConf.isBatchApproval" />
@@ -156,119 +179,43 @@
             <a-switch v-model:checked="formConf.initFuncConfig.on" />
           </a-form-item>
 
-          <a-form-item label="是否异步" class="normal-item-content">
+          <a-form-item label="是否异步" class="normal-item-content" v-if="formConf.initFuncConfig.on">
             <a-switch v-model:checked="formConf.initFuncConfig.asyncEvent" />
           </a-form-item>
 
           <a-form-item class="!-mt-12px" v-if="formConf.initFuncConfig.on">
             <div class="ant-form-item-label"><label class="ant-form-item-no-colon">接口设置</label></div>
-            <interface-modal
+            <select-interface
               :value="formConf.initFuncConfig.interfaceId"
               :title="formConf.initFuncConfig.interfaceName"
-              @change="(val, data) => onFuncChange(keyMap.initFuncConfig, val, data)" />
-            <div class="ant-form-item-label mt-12px"><label class="ant-form-item-no-colon">参数设置</label></div>
-            <a-table :data-source="formConf.initFuncConfig.templateJson" :columns="templateJsonColumns" size="small" :pagination="false">
-              <template #bodyCell="{ column, record }">
-                <template v-if="column.key === 'field'">
-                  <span class="required-sign">{{ record.required ? '*' : '' }}</span>
-                  {{ record.field }}{{ record.fieldName ? '(' + record.fieldName + ')' : '' }}
-                </template>
-                <template v-if="column.key === 'sourceType'">
-                  <zhpt-select v-model:value="record.sourceType" :options="sourceTypeOptions" class="!w-84px" @change="record.relationField = ''" />
-                </template>
-                <template v-if="column.key === 'relationField'">
-                  <zhpt-select
-                    v-model:value="record.relationField"
-                    :options="record.required ? funcRequiredOptions : funcOptions"
-                    allowClear
-                    showSearch
-                    :fieldNames="{ label: 'label', options: 'options1' }"
-                    optionLabelProp="label"
-                    class="!w-204px"
-                    @change="onRelationFieldChange($event, record)"
-                    v-if="record.sourceType === 1" />
-                  <template v-else>
-                    <zhpt-input-number
-                      v-if="['int', 'decimal'].includes(record.dataType)"
-                      v-model:value="record.relationField"
-                      placeholder="请输入"
-                      :disabled="record.sourceType == 3"
-                      clearable />
-                    <zhpt-date-picker
-                      v-else-if="record.dataType == 'datetime'"
-                      class="!w-full"
-                      v-model:value="record.relationField"
-                      placeholder="请选择"
-                      format="YYYY-MM-DD HH:mm:ss"
-                      :disabled="record.sourceType == 3"
-                      clearable />
-                    <a-input v-else v-model:value="record.relationField" placeholder="请输入" :disabled="record.sourceType == 3" clearable />
-                  </template>
-                </template>
-              </template>
-              <template #emptyText>
-                <p class="leading-60px">暂无数据</p>
-              </template>
-            </a-table>
+              :templateJson="formConf.initFuncConfig.templateJson"
+              :fieldOptions="funcOptions"
+              :sourceType="3"
+              showSystemFullLabel
+              isFlow
+              @change="(val, data) => onFuncChange(keyMap.initFuncConfig, val, data)"
+              @fieldChange="onRelationFieldChange" />
           </a-form-item>
           <a-form-item label="结束事件" class="normal-item-content">
             <a-switch v-model:checked="formConf.endFuncConfig.on" />
           </a-form-item>
 
-          <a-form-item label="是否异步" class="normal-item-content">
+          <a-form-item label="是否异步" class="normal-item-content" v-if="formConf.endFuncConfig.on">
             <a-switch v-model:checked="formConf.endFuncConfig.asyncEvent" />
           </a-form-item>
 
           <a-form-item class="!-mt-12px" v-if="formConf.endFuncConfig.on">
             <div class="ant-form-item-label"><label class="ant-form-item-no-colon">接口设置</label></div>
-            <interface-modal
+            <select-interface
               :value="formConf.endFuncConfig.interfaceId"
               :title="formConf.endFuncConfig.interfaceName"
-              @change="(val, data) => onFuncChange(keyMap.endFuncConfig, val, data)" />
-            <div class="ant-form-item-label mt-12px"><label class="ant-form-item-no-colon">参数设置</label></div>
-            <a-table :data-source="formConf.endFuncConfig.templateJson" :columns="templateJsonColumns" size="small" :pagination="false">
-              <template #bodyCell="{ column, record }">
-                <template v-if="column.key === 'field'">
-                  <span class="required-sign">{{ record.required ? '*' : '' }}</span>
-                  {{ record.field }}{{ record.fieldName ? '(' + record.fieldName + ')' : '' }}
-                </template>
-                <template v-if="column.key === 'sourceType'">
-                  <zhpt-select v-model:value="record.sourceType" :options="sourceTypeOptions" class="!w-84px" @change="record.relationField = ''" />
-                </template>
-                <template v-if="column.key === 'relationField'">
-                  <zhpt-select
-                    v-model:value="record.relationField"
-                    :options="record.required ? funcRequiredOptions : funcOptions"
-                    allowClear
-                    showSearch
-                    :fieldNames="{ label: 'label', options: 'options1' }"
-                    optionLabelProp="label"
-                    class="!w-204px"
-                    @change="onRelationFieldChange($event, record)"
-                    v-if="record.sourceType === 1" />
-                  <template v-else>
-                    <zhpt-input-number
-                      v-if="['int', 'decimal'].includes(record.dataType)"
-                      v-model:value="record.relationField"
-                      placeholder="请输入"
-                      :disabled="record.sourceType == 3"
-                      clearable />
-                    <zhpt-date-picker
-                      v-else-if="record.dataType == 'datetime'"
-                      class="!w-full"
-                      v-model:value="record.relationField"
-                      placeholder="请选择"
-                      format="YYYY-MM-DD HH:mm:ss"
-                      :disabled="record.sourceType == 3"
-                      clearable />
-                    <a-input v-else v-model:value="record.relationField" placeholder="请输入" :disabled="record.sourceType == 3" clearable />
-                  </template>
-                </template>
-              </template>
-              <template #emptyText>
-                <p class="leading-60px">暂无数据</p>
-              </template>
-            </a-table>
+              :templateJson="formConf.endFuncConfig.templateJson"
+              :fieldOptions="funcOptions"
+              :sourceType="3"
+              showSystemFullLabel
+              isFlow
+              @change="(val, data) => onFuncChange(keyMap.endFuncConfig, val, data)"
+              @fieldChange="onRelationFieldChange" />
           </a-form-item>
 
 
@@ -277,60 +224,22 @@
             <a-switch v-model:checked="formConf.cancelFuncConfig.on" />
           </a-form-item>
 
-          <a-form-item label="是否异步" class="normal-item-content">
+          <a-form-item label="是否异步" class="normal-item-content" v-if="formConf.cancelFuncConfig.on">
             <a-switch v-model:checked="formConf.cancelFuncConfig.asyncEvent" />
           </a-form-item>
 
-          <a-form-item class="!-mt-12px" v-if="formConf.cancelFuncConfig.on">
+          <a-form-item class="!-mt-12px" v-if="formConf.endFuncConfig.on">
             <div class="ant-form-item-label"><label class="ant-form-item-no-colon">接口设置</label></div>
-            <interface-modal
+            <select-interface
               :value="formConf.cancelFuncConfig.interfaceId"
               :title="formConf.cancelFuncConfig.interfaceName"
-              @change="(val, data) => onFuncChange(keyMap.cancelFuncConfig, val, data)" />
-            <div class="ant-form-item-label mt-12px"><label class="ant-form-item-no-colon">参数设置</label></div>
-            <a-table :data-source="formConf.cancelFuncConfig.templateJson" :columns="templateJsonColumns" size="small" :pagination="false">
-              <template #bodyCell="{ column, record }">
-                <template v-if="column.key === 'field'">
-                  <span class="required-sign">{{ record.required ? '*' : '' }}</span>
-                  {{ record.field }}{{ record.fieldName ? '(' + record.fieldName + ')' : '' }}
-                </template>
-                <template v-if="column.key === 'sourceType'">
-                  <zhpt-select v-model:value="record.sourceType" :options="sourceTypeOptions" class="!w-84px" @change="record.relationField = ''" />
-                </template>
-                <template v-if="column.key === 'relationField'">
-                  <zhpt-select
-                    v-model:value="record.relationField"
-                    :options="record.required ? funcRequiredOptions : funcOptions"
-                    allowClear
-                    showSearch
-                    :fieldNames="{ label: 'label', options: 'options1' }"
-                    optionLabelProp="label"
-                    class="!w-204px"
-                    @change="onRelationFieldChange($event, record)"
-                    v-if="record.sourceType === 1" />
-                  <template v-else>
-                    <zhpt-input-number
-                      v-if="['int', 'decimal'].includes(record.dataType)"
-                      v-model:value="record.relationField"
-                      placeholder="请输入"
-                      :disabled="record.sourceType == 3"
-                      clearable />
-                    <zhpt-date-picker
-                      v-else-if="record.dataType == 'datetime'"
-                      class="!w-full"
-                      v-model:value="record.relationField"
-                      placeholder="请选择"
-                      format="YYYY-MM-DD HH:mm:ss"
-                      :disabled="record.sourceType == 3"
-                      clearable />
-                    <a-input v-else v-model:value="record.relationField" placeholder="请输入" :disabled="record.sourceType == 3" clearable />
-                  </template>
-                </template>
-              </template>
-              <template #emptyText>
-                <p class="leading-60px">暂无数据</p>
-              </template>
-            </a-table>
+              :templateJson="formConf.cancelFuncConfig.templateJson"
+              :fieldOptions="funcOptions"
+              :sourceType="3"
+              showSystemFullLabel
+              isFlow
+              @change="(val, data) => onFuncChange(keyMap.cancelFuncConfig, val, data)"
+              @fieldChange="onRelationFieldChange" />
           </a-form-item>
 
 
@@ -340,60 +249,22 @@
             <a-switch v-model:checked="formConf.flowRecallFuncConfig.on" />
           </a-form-item>
 
-          <a-form-item label="是否异步" class="normal-item-content">
+          <a-form-item label="是否异步" class="normal-item-content" v-if="formConf.flowRecallFuncConfig.on">
             <a-switch v-model:checked="formConf.flowRecallFuncConfig.asyncEvent" />
           </a-form-item>
 
           <a-form-item class="!-mt-12px" v-if="formConf.flowRecallFuncConfig.on">
             <div class="ant-form-item-label"><label class="ant-form-item-no-colon">接口设置</label></div>
-            <interface-modal
+            <select-interface
               :value="formConf.flowRecallFuncConfig.interfaceId"
               :title="formConf.flowRecallFuncConfig.interfaceName"
-              @change="(val, data) => onFuncChange(keyMap.flowRecallFuncConfig, val, data)" />
-            <div class="ant-form-item-label mt-12px"><label class="ant-form-item-no-colon">参数设置</label></div>
-            <a-table :data-source="formConf.flowRecallFuncConfig.templateJson" :columns="templateJsonColumns" size="small" :pagination="false">
-              <template #bodyCell="{ column, record }">
-                <template v-if="column.key === 'field'">
-                  <span class="required-sign">{{ record.required ? '*' : '' }}</span>
-                  {{ record.field }}{{ record.fieldName ? '(' + record.fieldName + ')' : '' }}
-                </template>
-                <template v-if="column.key === 'sourceType'">
-                  <zhpt-select v-model:value="record.sourceType" :options="sourceTypeOptions" class="!w-84px" @change="record.relationField = ''" />
-                </template>
-                <template v-if="column.key === 'relationField'">
-                  <zhpt-select
-                    v-model:value="record.relationField"
-                    :options="record.required ? funcRequiredOptions : funcOptions"
-                    allowClear
-                    showSearch
-                    :fieldNames="{ label: 'label', options: 'options1' }"
-                    optionLabelProp="label"
-                    class="!w-204px"
-                    @change="onRelationFieldChange($event, record)"
-                    v-if="record.sourceType === 1" />
-                  <template v-else>
-                    <zhpt-input-number
-                      v-if="['int', 'decimal'].includes(record.dataType)"
-                      v-model:value="record.relationField"
-                      placeholder="请输入"
-                      :disabled="record.sourceType == 3"
-                      clearable />
-                    <zhpt-date-picker
-                      v-else-if="record.dataType == 'datetime'"
-                      class="!w-full"
-                      v-model:value="record.relationField"
-                      placeholder="请选择"
-                      format="YYYY-MM-DD HH:mm:ss"
-                      :disabled="record.sourceType == 3"
-                      clearable />
-                    <a-input v-else v-model:value="record.relationField" placeholder="请输入" :disabled="record.sourceType == 3" clearable />
-                  </template>
-                </template>
-              </template>
-              <template #emptyText>
-                <p class="leading-60px">暂无数据</p>
-              </template>
-            </a-table>
+              :templateJson="formConf.flowRecallFuncConfig.templateJson"
+              :fieldOptions="funcOptions"
+              :sourceType="3"
+              showSystemFullLabel
+              isFlow
+              @change="(val, data) => onFuncChange(keyMap.flowRecallFuncConfig, val, data)"
+              @fieldChange="onRelationFieldChange" />
           </a-form-item>
         </a-form>
       </div>
@@ -405,10 +276,10 @@
             <zhpt-select v-model:value="formConf.waitMsgConfig.on" :options="noticeOptions" />
           </a-form-item>
 
-          <a-form-item label="是否异步" class="normal-item-content">
+          <a-form-item label="是否异步" class="normal-item-content" v-if="formConf.waitMsgConfig.on">
             <a-switch v-model:checked="formConf.waitMsgConfig.asyncEvent" />
           </a-form-item>
-
+          <zhpt-users-select v-model:value="formConf.waitMsgConfig.notifyUsers" buttonType="button" modalTitle="添加额外通知人" multiple @labelChange="onLabelChange" />
           <a-form-item v-if="formConf.waitMsgConfig.on === 1">
             <div class="ant-form-item-label"><label class="ant-form-item-no-colon">发送配置</label></div>
             <msg-modal
@@ -429,7 +300,7 @@
                 <template v-if="column.key === 'field'">
                   <zhpt-select
                     v-model:value="item.relationField"
-                    :options="funcOptions"
+                    :options="msgOptions"
                     allowClear
                     showSearch
                     :fieldNames="{ label: 'label', options: 'options1' }"
@@ -456,6 +327,7 @@
           <a-form-item label="是否异步" class="normal-item-content">
             <a-switch v-model:checked="formConf.endMsgConfig.asyncEvent" />
           </a-form-item>
+          <zhpt-users-select v-model:value="formConf.endMsgConfig.notifyUsers" buttonType="button" modalTitle="添加额外通知人" multiple @labelChange="onLabelChange" />
 
           <a-form-item v-if="formConf.endMsgConfig.on === 1">
             <div class="ant-form-item-label"><label class="ant-form-item-no-colon">发送配置</label></div>
@@ -477,7 +349,7 @@
                 <template v-if="column.key === 'field'">
                   <zhpt-select
                     v-model:value="item.relationField"
-                    :options="funcOptions"
+                    :options="msgOptions"
                     allowClear
                     showSearch
                     :fieldNames="{ label: 'label', options: 'options1' }"
@@ -504,7 +376,7 @@
           <a-form-item label="是否异步" class="normal-item-content">
             <a-switch v-model:checked="formConf.rejectMsgConfig.asyncEvent" />
           </a-form-item>
-
+          <zhpt-users-select v-model:value="formConf.rejectMsgConfig.notifyUsers" buttonType="button" modalTitle="添加额外通知人" multiple @labelChange="onLabelChange" />
           <a-form-item v-if="formConf.rejectMsgConfig.on === 1">
             <div class="ant-form-item-label"><label class="ant-form-item-no-colon">发送配置</label></div>
             <msg-modal
@@ -525,7 +397,7 @@
                 <template v-if="column.key === 'field'">
                   <zhpt-select
                     v-model:value="item.relationField"
-                    :options="funcOptions"
+                    :options="msgOptions"
                     allowClear
                     showSearch
                     :fieldNames="{ label: 'label', options: 'options1' }"
@@ -550,7 +422,7 @@
           <a-form-item label="是否异步" class="normal-item-content">
             <a-switch v-model:checked="formConf.copyMsgConfig.asyncEvent" />
           </a-form-item>
-
+          <zhpt-users-select v-model:value="formConf.copyMsgConfig.notifyUsers" buttonType="button" modalTitle="添加额外通知人" multiple @labelChange="onLabelChange" />
           <a-form-item v-if="formConf.copyMsgConfig.on === 1">
             <div class="ant-form-item-label"><label class="ant-form-item-no-colon">发送配置</label></div>
             <msg-modal
@@ -571,7 +443,7 @@
                 <template v-if="column.key === 'field'">
                   <zhpt-select
                     v-model:value="item.relationField"
-                    :options="funcOptions"
+                    :options="msgOptions"
                     allowClear
                     showSearch
                     :fieldNames="{ label: 'label', options: 'options1' }"
@@ -596,7 +468,7 @@
           <a-form-item label="是否异步" class="normal-item-content">
             <a-switch v-model:checked="formConf.overTimeMsgConfig.asyncEvent" />
           </a-form-item>
-
+          <zhpt-users-select v-model:value="formConf.overTimeMsgConfig.notifyUsers" buttonType="button" modalTitle="添加额外通知人" multiple @labelChange="onLabelChange" />
           <a-form-item v-if="formConf.overTimeMsgConfig.on === 1">
             <div class="ant-form-item-label"><label class="ant-form-item-no-colon">发送配置</label></div>
             <msg-modal
@@ -617,7 +489,7 @@
                 <template v-if="column.key === 'field'">
                   <zhpt-select
                     v-model:value="item.relationField"
-                    :options="funcOptions"
+                    :options="msgOptions"
                     allowClear
                     showSearch
                     :fieldNames="{ label: 'label', options: 'options1' }"
@@ -643,7 +515,7 @@
             <a-switch v-model:checked="formConf.noticeMsgConfig.asyncEvent" />
           </a-form-item>
 
-
+          <zhpt-users-select v-model:value="formConf.noticeMsgConfig.notifyUsers" buttonType="button" modalTitle="添加额外通知人" multiple @labelChange="onLabelChange" />
           <a-form-item v-if="formConf.noticeMsgConfig.on === 1">
             <div class="ant-form-item-label"><label class="ant-form-item-no-colon">发送配置</label></div>
             <msg-modal
@@ -664,7 +536,7 @@
                 <template v-if="column.key === 'field'">
                   <zhpt-select
                     v-model:value="item.relationField"
-                    :options="funcOptions"
+                    :options="msgOptions"
                     allowClear
                     showSearch
                     :fieldNames="{ label: 'label', options: 'options1' }"
@@ -685,94 +557,99 @@
       </div>
       <a-form :colon="false" :model="formConf" layout="vertical" class="config-form" v-show="activeKey === '6'">
         <a-form-item label="限时设置">
-          <zhpt-select v-model:value="formConf.timeLimitConfig.on" :options="overTimeMsgOptions" />
+          <zhpt-select v-model:value="formConf.timeLimitConfig.on" :options="overTimeMsgOptions" @change="onTimeLimitChange($event)" />
         </a-form-item>
         <a-form-item v-if="formConf.timeLimitConfig.on === 1">
-          <div class="ant-form-item-label"><label class="ant-form-item-no-colon">节点限定时长起始值</label></div>
-          <zhpt-select v-model:value="formConf.timeLimitConfig.nodeLimit" :options="overTimeOptions" disabled />
-          <a-row :gutter="20" class="mt-12px">
-            <a-col :span="8" class="ant-form-item-label !pb-0"><label class="ant-form-item-no-colon !h-32px">节点处理限定时长(时)</label></a-col>
-            <a-col :span="16">
-              <a-input-number v-model:value="formConf.timeLimitConfig.duringDeal" :min="1" :precision="0" />
-            </a-col>
-          </a-row>
+          <div class="ant-form-item-label"><label class="ant-form-item-no-colon font-semibold">节点处理截止时间</label></div>
+          <div class="countersign-cell">
+            <zhpt-select class="!w-500px" v-model:value="formConf.timeLimitConfig.nodeLimit" :options="overTimeOptions" disabled />
+            <span class="!ml-10px">开始</span>
+          </div>
+          <div class="mt-10px" v-if="formConf.timeLimitConfig.nodeLimit === 2">
+            <zhpt-select
+              class="!w-500px"
+              v-model:value="formConf.timeLimitConfig.formField"
+              :options="usedFormItems"
+              showSearch
+              allowClear
+              placeholder="请选择字段" />
+          </div>
+          <div class="countersign-cell mt-12px">
+            <span class="w-120px inline-block">流程到达审批节点</span>
+            <a-input-number v-model:value="formConf.timeLimitConfig.duringDeal" :min="1" :precision="0" class="!w-200px !mx-10px" />
+            <span>小时未处理，视为超时。</span>
+          </div>
+          <a-form-item>
+            <div class="ant-form-item-label mt-12px"><label class="ant-form-item-no-colon font-semibold">限时提醒规则</label></div>
+            <zhpt-select v-model:value="formConf.noticeConfig.on" :options="overTimeMsgOptions" />
+          </a-form-item>
+          <a-form-item v-if="formConf.noticeConfig.on === 1">
+            <div class="countersign-cell">
+              <span class="w-120px inline-block">流程到达审批节点</span>
+              <a-input-number v-model:value="formConf.noticeConfig.firstOver" :min="1" :precision="0" class="!w-200px !mx-10px" />
+              <span>小时，开始提醒通知。</span>
+            </div>
+            <div class="countersign-cell mt-12px">
+              <span class="w-120px inline-block">每间隔</span>
+              <a-input-number v-model:value="formConf.noticeConfig.overTimeDuring" :min="1" :precision="0" class="!w-200px !mx-10px" />
+              <span>小时，提醒通知一次。</span>
+            </div>
+            <div class="ant-form-item-label !mt-12px"><label class="ant-form-item-no-colon">提醒事务</label></div>
+            <a-row class="leading-32px">
+              <a-checkbox v-model:checked="formConf.noticeConfig.overNotice">
+                提醒通知<BasicHelp text="勾选后才能进行提醒消息发送（站内信系统默认发送，第三方超时消息需在节点通知内配置）" />
+              </a-checkbox>
+            </a-row>
+            <a-row class="leading-32px">
+              <a-checkbox v-model:checked="formConf.noticeConfig.overEvent">提醒事件<BasicHelp text="请在节点事件内配置提醒事件" /></a-checkbox>
+            </a-row>
+            <div class="countersign-cell mt-12px" v-if="formConf.noticeConfig.overEvent">
+              <span class="w-120px inline-block">在提醒通知第</span>
+              <a-input-number v-model:value="formConf.noticeConfig.overEventTime" :min="1" :precision="0" class="!w-200px !mx-10px" />
+              <span>次时，执行提醒事件。</span>
+            </div>
+          </a-form-item>
         </a-form-item>
         <a-form-item>
-          <template #label>超时设置<BasicHelp text="超过设置的节点处理限定时间即为超时" /></template>
-          <zhpt-select v-model:value="formConf.overTimeConfig.on" :options="overTimeMsgOptions" />
+          <template #label>超时设置</template>
+          <zhpt-select v-model:value="formConf.overTimeConfig.on" :options="overTimeMsgOptions" :disabled="formConf.timeLimitConfig.on == 0" />
         </a-form-item>
         <a-form-item v-if="formConf.overTimeConfig.on === 1">
-          <a-row>
-            <a-col :span="8" class="ant-form-item-label !pb-0"><label class="ant-form-item-no-colon !h-32px">第一次超时时间(时)</label></a-col>
-            <a-col :span="16">
-              <a-input-number v-model:value="formConf.overTimeConfig.firstOver" :min="0" :precision="0" />
-            </a-col>
-          </a-row>
-          <a-row class="mt-12px">
-            <a-col :span="8" class="ant-form-item-label !pb-0"><label class="ant-form-item-no-colon !h-32px">超时间隔(时)</label></a-col>
-            <a-col :span="16">
-              <a-input-number v-model:value="formConf.overTimeConfig.overTimeDuring" :min="0" :precision="0" />
-            </a-col>
-          </a-row>
+          <div class="countersign-cell">
+            <span class="w-120px inline-block">超时</span>
+            <a-input-number v-model:value="formConf.overTimeConfig.firstOver" :min="0" :precision="0" class="!w-200px !mx-10px" />
+            <span>小时，开始超时通知。</span>
+          </div>
+          <div class="countersign-cell mt-12px">
+            <span class="w-120px inline-block">每间隔</span>
+            <a-input-number v-model:value="formConf.overTimeConfig.overTimeDuring" :min="1" :precision="0" class="!w-200px !mx-10px" />
+            <span>小时，超时通知一次。</span>
+          </div>
           <div class="ant-form-item-label !mt-12px"><label class="ant-form-item-no-colon">超时事务</label></div>
           <a-row class="leading-32px">
             <a-checkbox v-model:checked="formConf.overTimeConfig.overNotice">
-              超时通知<BasicHelp text="勾选后才能进行超时消息发送（站内信系统默认发送，第三方超时消息需在流程通知内配置）" />
+              超时通知<BasicHelp text="勾选后才能进行提醒消息发送（站内信系统默认发送，第三方超时消息需在节点通知内配置）" />
             </a-checkbox>
           </a-row>
+          <a-row class="leading-32px">
+            <a-checkbox v-model:checked="formConf.overTimeConfig.overEvent">超时事件<BasicHelp text="请在节点事件内配置提醒事件" /></a-checkbox>
+          </a-row>
+          <div class="countersign-cell" v-if="formConf.overTimeConfig.overEvent">
+            <span class="w-120px inline-block">在超时通知第</span>
+            <a-input-number v-model:value="formConf.overTimeConfig.overEventTime" :min="1" :precision="0" class="!w-200px !mx-10px" />
+            <span>次时，执行超时事件。</span>
+          </div>
           <a-row class="leading-32px">
             <a-checkbox v-model:checked="formConf.overTimeConfig.overAutoApprove">
-              超时自动审批<BasicHelp text="当前审批节点表单必填字段为空会使工单流转失败，下一审批节点设置候选人员、选择分支时当前审批节点规则失效" />
+              超时自动审批
+              <BasicHelp text="当前审批节点表单必填字段为空工单流转时不做校验，下一审批节点设置候选人员、选择分支、异常节点时当前审批节点规则失效" />
             </a-checkbox>
           </a-row>
-          <a-row>
-            <a-col :span="8" class="ant-form-item-label !pb-0"><label class="ant-form-item-no-colon !h-32px">超时次数(次)</label></a-col>
-            <a-col :span="16">
-              <a-input-number v-model:value="formConf.overTimeConfig.overAutoApproveTime" :min="1" :precision="0" />
-            </a-col>
-          </a-row>
-          <a-row class="leading-32px">
-            <a-checkbox v-model:checked="formConf.overTimeConfig.overEvent">超时事件<BasicHelp text="请在流程事件内配置超时事件" /></a-checkbox>
-          </a-row>
-          <a-row>
-            <a-col :span="8" class="ant-form-item-label !pb-0"><label class="ant-form-item-no-colon !h-32px">超时次数(次)</label></a-col>
-            <a-col :span="16">
-              <a-input-number v-model:value="formConf.overTimeConfig.overEventTime" :min="1" :precision="0" />
-            </a-col>
-          </a-row>
-        </a-form-item>
-        <a-form-item>
-          <template #label>提醒设置<BasicHelp text="还未到达设置的节点处理限定时间即为提醒" /></template>
-          <zhpt-select v-model:value="formConf.noticeConfig.on" :options="overTimeMsgOptions" />
-        </a-form-item>
-        <a-form-item v-if="formConf.noticeConfig.on === 1">
-          <a-row>
-            <a-col :span="8" class="ant-form-item-label !pb-0"><label class="ant-form-item-no-colon !h-32px">第一次提醒时间(时)</label></a-col>
-            <a-col :span="16">
-              <a-input-number v-model:value="formConf.noticeConfig.firstOver" :min="0" :precision="0" />
-            </a-col>
-          </a-row>
-          <a-row class="mt-12px">
-            <a-col :span="8" class="ant-form-item-label !pb-0"><label class="ant-form-item-no-colon !h-32px">提醒间隔(时)</label></a-col>
-            <a-col :span="16">
-              <a-input-number v-model:value="formConf.noticeConfig.overTimeDuring" :min="0" :precision="0" />
-            </a-col>
-          </a-row>
-          <div class="ant-form-item-label !mt-12px"><label class="ant-form-item-no-colon">提醒事务</label></div>
-          <a-row class="leading-32px">
-            <a-checkbox v-model:checked="formConf.noticeConfig.overNotice">
-              提醒通知<BasicHelp text="勾选后才能进行提醒消息发送（站内信系统默认发送，第三方超时消息需在流程通知内配置）" />
-            </a-checkbox>
-          </a-row>
-          <a-row class="leading-32px">
-            <a-checkbox v-model:checked="formConf.noticeConfig.overEvent">提醒事件<BasicHelp text="请在流程事件内配置提醒事件" /></a-checkbox>
-          </a-row>
-          <a-row>
-            <a-col :span="8" class="ant-form-item-label !pb-0"><label class="ant-form-item-no-colon !h-32px">提醒次数(次)</label></a-col>
-            <a-col :span="16">
-              <a-input-number v-model:value="formConf.noticeConfig.overEventTime" :min="1" :precision="0" />
-            </a-col>
-          </a-row>
+          <div class="countersign-cell" v-if="formConf.overTimeConfig.overAutoApprove">
+            <span class="w-120px inline-block">在超时通知第</span>
+            <a-input-number v-model:value="formConf.overTimeConfig.overAutoApproveTime" :min="1" :precision="0" class="!w-200px !mx-10px" />
+            <span>次时，执行超时自动审批。</span>
+          </div>
         </a-form-item>
       </a-form>
     </ScrollContainer>
@@ -806,8 +683,8 @@
   import FlowFormModal from './FlowFormModal.vue';
   import MsgModal from './MsgModal.vue';
   import MsgTemplateDetail from './MsgTemplateDetail.vue';
-  import { InterfaceModal } from '/@/components/CommonModal';
-  import { noticeOptions, overTimeMsgOptions, overTimeOptions, sourceTypeOptions } from '../helper/define';
+  import { SelectInterface } from '/@/components/Interface';
+  import { noticeOptions, overTimeMsgOptions, overTimeOptions } from '../helper/define';
   import { useModal } from '/@/components/Modal';
 
   interface State {
@@ -833,7 +710,9 @@
     'formFieldsOptions',
     'usedFormItems',
     'funcOptions',
+    'msgOptions',
     'funcRequiredOptions',
+    'funcSystemFieldOptions',
     'initFormOperates',
     'updateAllNodeFormOperates',
     'getFormFieldList',
@@ -864,7 +743,7 @@
   const revokeDataRuleOptions = [
     { id: 2, fullName: '清空之前产生的数据' },
     { id: 1, fullName: '不清空' },
-  ];  
+  ];
   const resurgenceDataRuleOptions = [
     { id: 0, fullName: '复活后，取最后流转数据' },
     { id: 1, fullName: '复活后，恢复到当时数据' },
@@ -892,13 +771,8 @@
     copyMsgConfig: 'copyMsgConfig',
     overTimeMsgConfig: 'overTimeMsgConfig',
     noticeMsgConfig: 'noticeMsgConfig',
+    commentMsgConfig: 'commentMsgConfig',
   };
-  const templateJsonColumns = [
-    { width: 50, title: '序号', align: 'center', customRender: ({ index }) => index + 1 },
-    { title: '参数名称', dataIndex: 'field', key: 'field' },
-    { title: '参数来源', dataIndex: 'sourceType', key: 'sourceType', width: 100 },
-    { title: '参数值', dataIndex: 'relationField', key: 'relationField', width: 220 },
-  ];
   const msgTemplateJsonColumns = [
     { width: 50, title: '序号', align: 'center', customRender: ({ index }) => index + 1 },
     { title: '模板名称', dataIndex: 'msgTemplateName', key: 'msgTemplateName' },
@@ -997,7 +871,7 @@
   }
   function onRelationFieldChange(val, row) {
     if (!val) return;
-    let list = props.funcOptions.filter(o => o.id === val);
+    let list = props.msgOptions.filter(o => o.id === val);
     if (!list.length) return;
     let item = list[0];
     row.isSubTable = item.__config__ && item.__config__.isSubTable ? item.__config__.isSubTable : false;
@@ -1036,5 +910,8 @@
   }
   function handleCheckedChange() {
     updateCheckStatus();
+  }
+  function onTimeLimitChange(val) {
+    if (val == 0) props.formConf.overTimeConfig.on = 0;
   }
 </script>

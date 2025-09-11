@@ -5,7 +5,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, computed, onMounted } from 'vue';
+  import { ref, computed, onMounted, watch } from 'vue';
   import { isUrl } from '/@/utils/is';
   import { getToken } from '/@/utils/auth';
   import { encryptByBase64 } from '/@/utils/cipher';
@@ -29,6 +29,18 @@
     if (getIsUrl.value) return 'a';
     return 'router-link';
   });
+
+  watch(
+    () => {
+      props.urlAddress;
+    },
+    () => {
+      if (props.linkType) init();
+    },
+    {
+      deep: true,
+    },
+  );
 
   function init() {
     let path = '/' + props.urlAddress;

@@ -1,11 +1,26 @@
 <template>
   <div :class="getClass">
     <img class="sign-img" :src="innerValue" @click="handlePreview" v-if="innerValue" />
-    <div @click="openSignModal" class="sign-tip" :class="{ 'disabled-btn': disabled }" v-if="!detailed">
-      <i class="icon-ym icon-ym-signature sign-icon"></i>
-      <span class="sign-text" v-if="!innerValue">{{ signTip }}</span>
-    </div>
+    <template v-if="!detailed">
+      <a-dropdown trigger="click" v-if="isInvoke && !disabled">
+        <div class="sign-tip" :class="{ 'disabled-btn': disabled }">
+          <i class="icon-ym icon-ym-signature sign-icon"></i>
+          <span class="sign-text" v-if="!innerValue">{{ signTip }}</span>
+        </div>
+        <template #overlay>
+          <a-menu>
+            <a-menu-item @click="openSignModal">手写签名</a-menu-item>
+            <a-menu-item @click="openSignListModal">调用签名</a-menu-item>
+          </a-menu>
+        </template>
+      </a-dropdown>
+      <div @click="openSignModal" class="sign-tip" :class="{ 'disabled-btn': disabled }" v-else>
+        <i class="icon-ym icon-ym-signature sign-icon"></i>
+        <span class="sign-text" v-if="!innerValue">{{ signTip }}</span>
+      </div>
+    </template>
     <SignModal ref="signModalRef" :isDefault="isDefault" :submitOnConfirm="submitOnConfirm" @confirm="handleSubmit" />
+    <SignListModal ref="signListModalRef" @confirm="handleSubmit" />
   </div>
 </template>
 
@@ -17,11 +32,13 @@
   import { ThemeEnum } from '/@/enums/appEnum';
   import { createImgPreview } from '/@/components/Preview/index';
   import SignModal from './SignModal.vue';
+  import SignListModal from './SignListModal.vue';
 
   defineOptions({ name: 'ZhptSign', inheritAttrs: false });
   const props = defineProps({
     value: String,
-    signTip: { type: String, default: '手写签名' },
+    signTip: { type: String, default: '添加签名' },
+    isInvoke: { type: Boolean, default: false },
     disabled: { type: Boolean, default: false },
     detailed: { type: Boolean, default: false },
     isDefault: { type: Number, default: 0 },
@@ -31,6 +48,7 @@
   const { prefixCls } = useDesign('sign');
   const formItemContext = Form.useInjectFormItemContext();
   const signModalRef = ref(null);
+  const signListModalRef = ref(null);
   const innerValue = ref('');
   const { getDarkMode } = useRootSetting();
 
@@ -57,6 +75,11 @@
     if (props.disabled) return;
     const signRef = unref(signModalRef) as any;
     signRef?.openModal();
+  }
+  function openSignListModal() {
+    if (props.disabled) return;
+    const signListRef = unref(signListModalRef) as any;
+    signListRef?.openModal(innerValue.value);
   }
   function handleSubmit(value) {
     innerValue.value = value;

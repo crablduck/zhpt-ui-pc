@@ -14,7 +14,16 @@
           class="search-form">
         </BasicForm>
       </div>
-      <div class="zhpt-content-wrapper-content">
+      <div class="zhpt-content-wrapper-content bg-white">
+        <a-tabs
+          v-model:activeKey="tabActiveKey"
+          type="card"
+          class="zhpt-content-wrapper-tabs zhpt-content-wrapper-tabs-header"
+          destroyInactiveTabPane
+          @change="onTabChange"
+          v-if="[1, 4].includes(columnData.type) && tabList.length">
+          <a-tab-pane v-for="item in tabList" :key="item.id" :tab="item.fullName"></a-tab-pane>
+        </a-tabs>
         <BasicTable @register="registerTable" v-bind="getTableBindValue" ref="tableRef" @columns-change="handleColumnChange">
           <template #tableTitle>
             <a-button
@@ -60,6 +69,9 @@
                     </template>
                     <template v-if="column.zhptKey === 'sign'">
                       <zhpt-sign v-model:value="childRecord[column.dataIndex]" detailed />
+                    </template>
+                    <template v-if="column.zhptKey === 'signature'">
+                      <zhpt-signature v-model:value="childRecord[column.dataIndex]" detailed />
                     </template>
                     <template v-if="column.zhptKey === 'rate'">
                       <zhpt-rate v-model:value="childRecord[column.dataIndex]" :count="column.count" :allowHalf="column.allowHalf" disabled />
@@ -131,7 +143,8 @@
                     :sizeUnit="column.sizeUnit"
                     :limit="column.limit"
                     :pathType="column.pathType"
-                    :isAccount="column.isAccount"
+                    :sortRule="column.sortRule"
+                    :timeFormat="column.timeFormat"
                     :folder="column.folder"
                     :tipText="column.tipText"
                     :disabled="column.disabled" />
@@ -145,7 +158,8 @@
                     :buttonText="column.buttonText"
                     :limit="column.limit"
                     :pathType="column.pathType"
-                    :isAccount="column.isAccount"
+                    :sortRule="column.sortRule"
+                    :timeFormat="column.timeFormat"
                     :folder="column.folder"
                     :tipText="column.tipText"
                     :disabled="column.disabled" />
@@ -342,8 +356,8 @@
                     :addonBefore="column.addonBefore"
                     :addonAfter="column.addonAfter"
                     :maxlength="column.maxlength"
-                    :showPassword="column.showPassword">
-                  </zhpt-input>
+                    :showCount="column.showCount"
+                    :showPassword="column.showPassword" />
                 </template>
                 <template v-else-if="column.zhptKey === 'location'">
                   <zhpt-location
@@ -357,7 +371,10 @@
                     :disabled="column.disabled" />
                 </template>
                 <template v-else-if="column.zhptKey === 'sign'">
-                  <zhpt-sign v-model:value="record[column.prop]" :disabled="column.disabled" />
+                  <zhpt-sign v-model:value="record[column.prop]" :isInvoke="column.isInvoke" :disabled="column.disabled" />
+                </template>
+                <template v-else-if="column.zhptKey === 'signature'">
+                  <zhpt-signature v-model:value="record[column.prop]" :ableIds="column.ableIds" :disabled="column.disabled" />
                 </template>
                 <template v-else-if="systemComponentsList.includes(column.zhptKey)">
                   {{ record[column.prop + '_name'] || record[column.prop] }}
@@ -385,6 +402,9 @@
                 </template>
                 <template v-else-if="column.zhptKey === 'sign'">
                   <zhpt-sign v-model:value="record[column.prop + '_name']" detailed />
+                </template>
+                <template v-else-if="column.zhptKey === 'signature'">
+                  <zhpt-signature v-model:value="record[column.prop + '_name']" detailed />
                 </template>
                 <template v-else-if="column.zhptKey === 'rate'">
                   <zhpt-rate v-model:value="record[column.prop + '_name']" :count="column.count" :allowHalf="column.allowHalf" disabled />
@@ -418,7 +438,7 @@
             </template>
             <template v-else>
               <template v-for="(item, index) in childColumnList" v-if="getChildTableStyle !== 2 && childColumnList.length">
-                <template v-if="column.id?.includes('-') && item.children && item.children[0] && column.key === item.children[0]?.dataIndex">
+                <template v-if="column.id?.includes('-') && item.children && item.children[0] && column.id === item.children[0]?.id">
                   <ChildTableColumn
                     :data="record[item.prop]"
                     :head="item.children"
@@ -446,6 +466,9 @@
                 </template>
                 <template v-if="column.zhptKey === 'sign'">
                   <zhpt-sign v-model:value="record[column.prop]" detailed />
+                </template>
+                <template v-if="column.zhptKey === 'signature'">
+                  <zhpt-signature v-model:value="record[column.prop]" detailed />
                 </template>
                 <template v-if="column.zhptKey === 'rate'">
                   <zhpt-rate v-model:value="record[column.prop]" :count="column.count" :allowHalf="column.allowHalf" disabled />
@@ -513,7 +536,7 @@
     <ExportModal @register="registerExportModal" @download="handleDownload" />
     <ImportModal @register="registerImportModal" @reload="reload" />
     <SuperQueryModal @register="registerSuperQueryModal" @superQuery="handleSuperQuery" />
-    <CustomForm ref="customFormRef" />
+    <CustomForm ref="customFormRef" @reload="reload" />
     <PrintSelect @register="registerPrintSelect" @change="handleShowBrowse" />
     <PrintBrowse @register="registerPrintBrowse" />
     <SelectFlowModal @register="registerSelectFlowModal" @change="selectFlow" />
@@ -525,6 +548,7 @@
   import { create as createFlowForm, update as updateFlowForm } from '/@/api/workFlow/workFlowForm';
   import { getCandidates } from '/@/api/workFlow/flowBefore';
   import { getDataInterfaceRes } from '/@/api/systemData/dataInterface';
+  import { getOrgByOrganizeCondition } from '/@/api/permission/organize';
   import { ref, reactive, onMounted, toRefs, computed, unref, nextTick, toRaw, provide } from 'vue';
   import { getFlowList } from '/@/api/workFlow/flowEngine';
   import { useMessage } from '/@/hooks/web/useMessage';
@@ -546,7 +570,7 @@
   import { ExportModal, ImportModal, SuperQueryModal, SelectFlowModal } from '/@/components/CommonModal';
   import { downloadByUrl } from '/@/utils/file/download';
   import { useRoute } from 'vue-router';
-  import { getScriptFunc, onlineUtils, getDateTimeUnit, getTimeUnit, thousandsFormat } from '/@/utils/zhpt';
+  import { getScriptFunc, onlineUtils, getDateTimeUnit, getTimeUnit, thousandsFormat, getParamList } from '/@/utils/zhpt';
   import { FilterOutlined } from '@ant-design/icons-vue';
   import { getSearchFormSchemas } from '/@/components/FormGenerator/src/helper/transform';
   import { dyOptionsList, systemComponentsList } from '/@/components/FormGenerator/src/helper/config';
@@ -590,6 +614,9 @@
     leftTreeActiveInfo: any;
     customRow: any;
     customCell: any;
+    tabActiveKey: any;
+    tabList: any[];
+    tabQueryJson: any;
   }
 
   const props = defineProps(['config', 'modelId', 'isPreview']);
@@ -657,8 +684,11 @@
     leftTreeActiveInfo: {},
     customRow: null,
     customCell: null,
+    tabActiveKey: '',
+    tabList: [],
+    tabQueryJson: {},
   });
-  const { columnData, childColumnList, searchSchemas } = toRefs(state);
+  const { columnData, childColumnList, searchSchemas, tabActiveKey, tabList } = toRefs(state);
   const [registerSearchForm, { updateSchema, resetFields, submit: searchFormSubmit }] = useForm({
     baseColProps: { span: 6 },
     showActionButtonGroup: true,
@@ -722,19 +752,21 @@
 
   provide('getLeftTreeActiveInfo', () => state.leftTreeActiveInfo);
 
-  const getHasBatchBtn = computed(() => state.headerBtnsList.some(o => ['batchRemove', 'batchPrint', 'download'].includes(o.value)));
+  const getHasBatchBtn = computed(() =>
+    state.headerBtnsList.some(o => ['batchRemove', 'batchPrint', 'download'].includes(o.value) && state.config.webType != '4'),
+  );
   const getLeftTreeBindValue = computed(() => {
     const key = +new Date();
     const data: any = {
       title: state.columnData.treeTitle,
-      showSearch: state.columnData.hasTreeQuery && state.columnData.treeSynType == 0,
+      showSearch: state.columnData.hasTreeQuery && state.columnData.treeSyncType == 0,
       fieldNames: state.treeFieldNames,
-      defaultExpandAll: state.columnData.treeSynType == 0,
+      defaultExpandAll: state.columnData.treeSyncType == 0,
       treeData: state.leftTreeData,
       loading: state.leftTreeLoading,
       key,
     };
-    if (state.columnData.treeSynType == 1) data.loadData = onLoadData;
+    if (state.columnData.treeSyncType == 1) data.loadData = onLoadData;
     return data;
   });
   const getPagination = computed(() => {
@@ -867,6 +899,12 @@
         if (o.value === 'edit') item.disabled = [1, 2, 4, 5, 6].includes(record.flowState);
         if (o.value === 'remove') item.disabled = [1, 2, 3, 5, 6].includes(record.flowState);
         if (o.value === 'detail') item.disabled = !record.flowState;
+      } else {
+        if (o?.event?.enableFunc) {
+          const parameter = { row: record, rowIndex: index, onlineUtils };
+          const func: any = getScriptFunc(o.event.enableFunc);
+          item.disabled = (func && !func(parameter)) || false;
+        }
       }
       return item;
     });
@@ -883,10 +921,19 @@
     return list;
   }
   function getDropDownActions(record, index): ActionItem[] {
-    return state.customBtnsList.map(o => ({
-      label: o.label,
-      onClick: customBtnsHandle.bind(null, o, record, index),
-    }));
+    const list = state.customBtnsList.map(o => {
+      const item: ActionItem = {
+        label: o.label,
+        onClick: customBtnsHandle.bind(null, o, record, index),
+      };
+      if (o?.event?.enableFunc) {
+        const parameter = { row: record, rowIndex: index, onlineUtils };
+        const func: any = getScriptFunc(o.event?.enableFunc);
+        item.disabled = (func && !func(parameter)) || false;
+      }
+      return item;
+    });
+    return list;
   }
   // 获取子流程list
   function getFlowOptions() {
@@ -920,7 +967,12 @@
     let leftTreeActiveInfo: any = {};
     const isMultiple = !state.treeRelationObj ? false : state.treeRelationObj.searchMultiple;
     if (state.treeRelationObj?.zhptKey && ['organizeSelect', 'cascader', 'areaSelect'].includes(state.treeRelationObj.zhptKey)) {
-      const currValue = state.treeActiveNodePath.map(o => o[state.treeFieldNames.key]);
+      let currValue = [];
+      if (state.columnData.treeDataSource === 'formField' && state.treeRelationObj.zhptKey === 'organizeSelect') {
+        currValue = state.treeActiveNodePath[state.treeActiveNodePath.length - 1].organizeIds;
+      } else {
+        currValue = state.treeActiveNodePath.map(o => o[state.treeFieldNames.key]);
+      }
       queryJson = { [state.columnData.treeRelation]: isMultiple ? [currValue] : currValue };
       leftTreeActiveInfo = { [state.columnData.treeRelation]: state.treeRelationObj.multiple ? [currValue] : currValue };
     } else {
@@ -1003,14 +1055,15 @@
     // 新建
     if (key === 'add') return addHandle();
     // 导出
-    if (key == 'download') return openExportModal(true, { columnList: state.exportList, selectIds: getSelectRowKeys() });
+    if (key == 'download') return openExportModal(true, { columnList: state.exportList, selectIds: getSelectRowKeys(), webType: state.config.webType });
     // 导入
-    if (key == 'upload') return openImportModal(true, { modelId: props.modelId, enableFlow: state.config.enableFlow, flowList: state.flowList });
+    if (key == 'upload')
+      return openImportModal(true, { modelId: props.modelId, menuId: searchInfo.menuId, enableFlow: state.config.enableFlow, flowList: state.flowList });
     if (props.isPreview) return;
     // 批量删除
-    if (key === 'batchRemove') handelBatchRemove();
+    if (key === 'batchRemove') handleBatchRemove();
     // 批量打印
-    if (key === 'batchPrint') handelBatchPrint();
+    if (key === 'batchPrint') handleBatchPrint();
   }
   // 导出
   function handleDownload(data) {
@@ -1032,7 +1085,7 @@
       });
   }
   // 批量删除
-  function handelBatchRemove() {
+  function handleBatchRemove() {
     const ids = getSelectRowKeys();
     if (!ids.length) return createMessage.error('请选择一条数据');
     createConfirm({
@@ -1049,7 +1102,7 @@
     });
   }
   // 批量打印
-  function handelBatchPrint() {
+  function handleBatchPrint() {
     if (state.config.isPreview) return createMessage.warning('功能预览不支持打印');
     if (!state.columnData.printIds?.length) return createMessage.error('未配置打印模板');
     const ids = getSelectRowKeys();
@@ -1255,15 +1308,10 @@
       });
     };
     const handlerInterface = data => {
-      if (item.templateJson && item.templateJson.length) {
-        item.templateJson.forEach(e => {
-          const value = data[e.relationField] || data[e.relationField] == 0 || data[e.relationField] == false ? data[e.relationField] : '';
-          e.defaultValue = e.sourceType == 1 && e.relationField == '@formId' ? record.id : e.sourceType == 1 ? value : e.relationField;
-        });
-      }
-      const query = { paramList: item.templateJson || [] };
+      const query = { paramList: getParamList(item.templateJson, { ...data, id: record.id }) || [] };
       getDataInterfaceRes(item.interfaceId, query).then(res => {
         createMessage.success(res.msg);
+        if (item.isRefresh) reload();
       });
     };
     const handleFun = () => {
@@ -1323,37 +1371,81 @@
     getSearchSchemas();
     getColumnList();
     if (state.columnData.type == 4) buildOptions();
+    if ([1, 4].includes(state.columnData.type)) getTabList();
     if (props.isPreview) return setLoading(false);
     if (state.columnData.type === 2) {
       state.treeFieldNames.key = state.columnData.treePropsValue || 'id';
       state.treeFieldNames.title = state.columnData.treePropsLabel || 'fullName';
       state.treeFieldNames.children = state.columnData.treePropsChildren || 'children';
-      getTreeView(true);
+      getTreeView();
     } else {
       nextTick(() => {
         state.columnData.searchList?.length ? searchFormSubmit() : reload({ page: 1 });
       });
     }
   }
-  async function getTreeView(isInit = false) {
+  async function getTreeView() {
     state.leftTreeLoading = true;
+    state.leftTreeActiveInfo = {};
+    state.treeQueryJson = {};
     state.leftTreeData = [];
+    state.treeActiveId = '';
+    state.treeActiveNodePath = [];
     let leftTreeData: any[] = [];
     if (state.columnData.treeDataSource === 'dictionary') {
       if (!state.columnData.treeDictionary) return (state.leftTreeLoading = false);
       leftTreeData = await baseStore.getDicDataSelector(state.columnData.treeDictionary);
     }
-    if (state.columnData.treeDataSource === 'organize' || state.columnData.treeDataSource === 'department') {
+    if (state.columnData.treeDataSource === 'organize') {
       leftTreeData = await organizeStore.getOrganizeTree();
     }
     if (state.columnData.treeDataSource === 'api') {
       if (!state.columnData.treePropsUrl) return (state.leftTreeLoading = false);
-      const res = await getDataInterfaceRes(state.columnData.treePropsUrl);
+      const query = { paramList: getParamList(state.columnData.treeTemplateJson) || [] };
+      const res = await getDataInterfaceRes(state.columnData.treePropsUrl, query);
       leftTreeData = Array.isArray(res.data) ? res.data : [];
+    }
+    if (state.columnData.treeDataSource === 'formField') {
+      const treeRelationObj: any = state.treeRelationObj;
+      const zhptKey = treeRelationObj?.__config__?.zhptKey || '';
+      if (state.columnData.treeRelation && ['organizeSelect', 'depSelect'].includes(zhptKey)) {
+        if (treeRelationObj.selectType === 'all') leftTreeData = await organizeStore.getOrganizeTree();
+        if (treeRelationObj.selectType === 'custom' && treeRelationObj.ableIds?.length) {
+          const departIds = zhptKey === 'organizeSelect' ? treeRelationObj.ableIds.map(o => o[o.length - 1]) : treeRelationObj.ableIds;
+          const res = await getOrgByOrganizeCondition({ departIds });
+          leftTreeData = res.data.list;
+        }
+      }
     }
     state.leftTreeData = leftTreeData;
     state.leftTreeLoading = false;
-    if (isInit) state.columnData.searchList?.length ? searchFormSubmit() : reload({ page: 1 });
+    nextTick(() => {
+      state.columnData.searchList?.length ? searchFormSubmit() : reload({ page: 1 });
+    });
+  }
+  //获取标签面板数据、设置标签面板默认值
+  async function getTabList() {
+    state.tabList = [];
+    if (!state.columnData.tabConfig || !state.columnData.tabConfig.on || !state.columnData.tabConfig.relationField) return;
+    state.columnData.tabConfig?.hasAllTab && state.tabList.push({ fullName: '全部', id: '' });
+    const list: any[] = state.columnData.columnOptions.filter(o => o.__vModel__ == state.columnData.tabConfig.relationField) || [];
+    if (list?.length) {
+      if (list[0].__config__.dataType == 'dictionary' && list[0].__config__.dictionaryType) {
+        const data = (await baseStore.getDicDataSelector(list[0].__config__.dictionaryType)) || [];
+        const options = list[0].props.value == 'enCode' ? data.map(o => ({ ...o, id: o.enCode })) : data;
+        state.tabList = [...state.tabList, ...options];
+      } else {
+        state.tabList = [...state.tabList, ...list[0].options];
+      }
+    }
+    if (state.tabList?.length) {
+      state.tabActiveKey = state.tabList[0].id || '';
+      state.tabQueryJson = { [state.columnData.tabConfig.relationField]: state.tabList[0].id };
+    }
+  }
+  function onTabChange(val) {
+    state.tabQueryJson = { [state.columnData.tabConfig.relationField]: val };
+    state.columnData.searchList?.length ? resetFields() : handleSearchSubmit({});
   }
   function getHeaderBtnsList(btnsList) {
     if (props.isPreview || !state.columnData.useBtnPermission) return (state.headerBtnsList = btnsList);
@@ -1463,6 +1555,7 @@
     let complexHeaderList: any[] = state.columnData.complexHeaderList || [];
     if (!complexHeaderList.length) return columns;
     let childColumns: any[] = [];
+    let firstChildColumns: string[] = [];
     for (let i = 0; i < complexHeaderList.length; i++) {
       const e = complexHeaderList[i];
       e.title = e.fullName;
@@ -1477,17 +1570,26 @@
           const item = e.childColumns[k];
           for (let j = 0; j < columns.length; j++) {
             const o = columns[j];
-            if (o.__vModel__ == item && o.fixed !== 'left' && o.fixed !== 'right' && !o.__config__.isSubTable) e.children.push({ ...o });
+            if (o.prop == item && o.fixed !== 'left' && o.fixed !== 'right') e.children.push({ ...o });
           }
         }
       }
+      if (e.children.length) firstChildColumns.push(e.children[0].prop);
     }
     complexHeaderList = complexHeaderList.filter(o => o.children.length);
+    let list: any[] = [];
     for (let i = 0; i < columns.length; i++) {
-      const item = columns[i];
-      if (!childColumns.includes(item.__vModel__) || item.__config__.isSubTable) complexHeaderList.push(item);
+      const e = columns[i];
+      if (!childColumns.includes(e.prop) || e.fixed === 'left' || e.fixed === 'right') {
+        list.push(e);
+      } else {
+        if (firstChildColumns.includes(e.prop)) {
+          const item = complexHeaderList.find(o => o.childColumns.includes(e.prop));
+          list.push(item);
+        }
+      }
     }
-    return complexHeaderList;
+    return list;
   }
   function getChildComplexColumns(columnList) {
     let list: any[] = [];
@@ -1596,15 +1698,15 @@
   // 左侧树异步加载
   function onLoadData(node) {
     return new Promise((resolve: (value?: unknown) => void) => {
-      if (!state.columnData.treeInterfaceId) return resolve();
-      if (state.columnData.treeTemplateJson?.length) {
-        for (let i = 0; i < state.columnData.treeTemplateJson.length; i++) {
-          const e = state.columnData.treeTemplateJson[i];
+      if (!state.columnData.treeSyncInterfaceId) return resolve();
+      if (state.columnData.treeSyncTemplateJson?.length) {
+        for (let i = 0; i < state.columnData.treeSyncTemplateJson.length; i++) {
+          const e = state.columnData.treeSyncTemplateJson[i];
           e.defaultValue = node[e.relationField] || '';
         }
       }
-      const query = { paramList: state.columnData.treeTemplateJson || [] };
-      getDataInterfaceRes(state.columnData.treeInterfaceId, query).then(res => {
+      const query = { paramList: getParamList(state.columnData.treeSyncTemplateJson) || [] };
+      getDataInterfaceRes(state.columnData.treeSyncInterfaceId, query).then(res => {
         const data = Array.isArray(res.data) ? res.data : [];
         leftTreeRef.value?.updateNodeByKey(node.eventKey, { children: data, isLeaf: !data.length });
         resolve();
@@ -1621,7 +1723,7 @@
     clearSelectedRowKeys();
     let obj = {};
     for (let [key, value] of Object.entries(data)) {
-      if (value) {
+      if (value || value === 0 || value === false) {
         if (Array.isArray(value)) {
           if (value.length) obj[key] = value;
         } else {
@@ -1629,7 +1731,7 @@
         }
       }
     }
-    obj = { ...obj, ...(state.treeQueryJson || {}) };
+    obj = { ...obj, ...(state.treeQueryJson || {}), ...(state.tabQueryJson || {}) };
     searchInfo.queryJson = JSON.stringify(obj) === '{}' ? '' : JSON.stringify(obj);
     reload({ page: 1 });
   }

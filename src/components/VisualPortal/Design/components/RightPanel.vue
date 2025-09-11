@@ -40,9 +40,11 @@
             </template>
             <Data :key="13" :activeData="activeData" :showType="showType" v-if="needDataSetList.includes(activeData.zhptKey)" />
             <TableSet :key="14" :activeData="activeData" :showType="showType" v-if="activeData.zhptKey == 'tableList'" />
+            <Jump :key="19" :activeData="activeData" :showType="showType" v-if="needJumpSetList.includes(activeData.zhptKey)" />
             <TabSet :key="15" :activeData="activeData" :showType="showType" v-if="activeData.zhptKey == 'tab'" />
             <ScheduleSet :key="16" :activeData="activeData" :showType="showType" v-if="activeData.zhptKey == 'schedule'" />
             <NoticeSet :key="17" :activeData="activeData" :showType="showType" v-if="activeData.zhptKey == 'notice'" />
+            <CustomEcharts :key="18" :activeData="activeData" :showType="showType" v-if="activeData.zhptKey == 'customEcharts'" />
           </a-collapse>
           <a-form-item label="多端显示" class="!mt-10px">
             <zhpt-checkbox v-model:value="activeData.visibility" :options="getVisibilityOptions" />
@@ -59,11 +61,12 @@
   import { reactive, toRefs, onMounted, computed } from 'vue';
   import { ScrollContainer } from '/@/components/Container';
   import { getSelectorAll } from '/@/api/system/menu';
-  import { chartList, needDataSetList, systemList, layoutList } from '../helper/dataMap';
+  import { chartList, needDataSetList, needJumpSetList, systemList, layoutList } from '../helper/dataMap';
   import Refresh from '../rightComponents/RRefresh.vue';
   import Card from '../rightComponents/RCard.vue';
   import Common from '../rightComponents/RCommon.vue';
   import Data from '../rightComponents/RData.vue';
+  import Jump from '../rightComponents/RJump.vue';
   import MainTitle from '../rightComponents/RMainTitle.vue';
   import SubTitle from '../rightComponents/RSubTitle.vue';
   import BarStyle from '../rightComponents/RBarStyle.vue';
@@ -78,6 +81,7 @@
   import TabSet from '../rightComponents/RTabSet.vue';
   import ScheduleSet from '../rightComponents/RScheduleSet.vue';
   import NoticeSet from '../rightComponents/RNoticeSet.vue';
+  import CustomEcharts from '../rightComponents/RCustomEcharts.vue';
 
   interface State {
     activeKey: number;
@@ -94,7 +98,7 @@
   });
   const { activeKey, activeName, menuList, appMenuList } = toRefs(state);
   const props = defineProps(['activeData', 'showType', 'refresh']);
-  const noNeedTypeSetList = [...layoutList, ...systemList, 'schedule', 'tableList'];
+  const noNeedTypeSetList = [...layoutList, ...systemList, 'schedule', 'tableList', 'customEcharts'];
 
   const getVisibilityOptions = computed(() => {
     return [

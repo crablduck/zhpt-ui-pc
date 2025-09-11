@@ -10,7 +10,7 @@ import * as echarts from 'echarts';
 import { useRootSetting } from '/@/hooks/setting/useRootSetting';
 import { useMenuSetting } from '/@/hooks/setting/useMenuSetting';
 
-export function useECharts(elRef: Ref<HTMLDivElement>, theme: 'light' | 'dark' | 'default' = 'default') {
+export function useECharts(elRef: Ref<HTMLDivElement>, theme: 'light' | 'dark' | 'default' = 'default', handleClick) {
   const { getDarkMode: getSysDarkMode } = useRootSetting();
   const { getCollapsed } = useMenuSetting();
 
@@ -53,6 +53,7 @@ export function useECharts(elRef: Ref<HTMLDivElement>, theme: 'light' | 'dark' |
         resizeFn();
       }, 30);
     }
+    if (handleClick && typeof handleClick === 'function') chartInstance.on('click', handleClick);
   }
 
   function setOptions(options: EChartsOption, clear = true) {

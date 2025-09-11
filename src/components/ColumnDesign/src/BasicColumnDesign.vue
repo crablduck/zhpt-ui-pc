@@ -25,7 +25,7 @@
   import { omit } from 'lodash-es';
   import { useAppStore } from '/@/store/modules/app';
 
-  const props = defineProps(['columnData', 'appColumnData', 'formInfo', 'viewFields', 'interfaceParam']);
+  const props = defineProps(['columnData', 'appColumnData', 'formInfo', 'viewFields', 'interfaceParam', 'interfaceHasPage']);
   const emit = defineEmits(['toggleWebType']);
   defineExpose({ getData });
   const { prefixCls } = useDesign('basic-column-design');

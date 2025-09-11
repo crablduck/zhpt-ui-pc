@@ -1,14 +1,13 @@
 {
   "name": "zhpt-web-vue3",
-  "version": "3.6.0",
+  "version": "3.7.0",
   "description": "ZHPT快速开发平台",
   "author": {
-    "name": "综合平台",
+    "name": "福建引迈信息技术有限公司",
     "email": "support@yinmaisoft.com",
     "url": "https://www.zhptsoft.com"
   },
   "homepage": "https://www.zhptsoft.com",
-  "license": "MIT",
   "scripts": {
     "commit": "czg",
     "bootstrap": "pnpm install --registry=https://registry.npmmirror.com",
@@ -142,7 +141,6 @@
     "@types/sortablejs": "^1.15.1",
     "@typescript-eslint/eslint-plugin": "^5.57.0",
     "@typescript-eslint/parser": "^5.57.0",
-    "@vitejs/plugin-legacy": "^4.0.3",
     "@vitejs/plugin-vue": "^4.2.3",
     "@vitejs/plugin-vue-jsx": "^3.0.1",
     "@vue/compiler-sfc": "^3.2.47",
@@ -194,7 +192,6 @@
     "vue-eslint-parser": "^9.1.1",
     "vue-tsc": "^1.6.5"
   },
-  "packageManager": "^pnpm@8.1.0",
   "engines": {
     "node": ">=16.15.0",
     "pnpm": ">=8.1.0"

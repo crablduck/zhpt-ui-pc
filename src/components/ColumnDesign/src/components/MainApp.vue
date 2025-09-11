@@ -175,7 +175,7 @@
       <div class="right-main">
         <div class="h-full" v-show="activeKey === 'search'">
           <a-table
-            :data-source="state.searchOptions"
+            :data-source="getSearchOptions"
             :columns="rightColumns"
             size="small"
             :pagination="false"
@@ -207,11 +207,29 @@
               <a-button block @click="editDefaultSortConfig">默认排序配置</a-button>
             </a-form-item>
             <a-form-item label="分页设置">
-              <a-switch v-model:checked="columnData.hasPage" />
+              <a-switch v-model:checked="columnData.hasPage" :disabled="!!interfaceHasPage" />
             </a-form-item>
             <a-form-item label="分页条数" v-if="columnData.hasPage">
               <zhpt-radio v-model:value="columnData.pageSize" :options="pageSizeOptions" optionType="button" button-style="solid" class="right-radio" />
             </a-form-item>
+            <template v-if="[1, 4].includes(columnData.type)">
+              <a-form-item label="标签面板">
+                <a-switch v-model:checked="columnData.tabConfig.on" />
+              </a-form-item>
+              <template v-if="columnData?.tabConfig?.on">
+                <a-form-item label="筛选字段">
+                  <zhpt-select
+                    v-model:value="columnData.tabConfig.relationField"
+                    :options="state.tabRelationFieldOptions"
+                    :fieldNames="{ options: 'options1' }"
+                    showSearch
+                    @change="onRelationChange" />
+                </a-form-item>
+                <a-form-item label="全部标签">
+                  <a-switch v-model:checked="columnData.tabConfig.hasAllTab" />
+                </a-form-item>
+              </template>
+            </template>
             <a-divider>按钮配置</a-divider>
             <a-checkbox-group v-model:value="state.btnsList" class="btnsList" v-if="webType != 4">
               <div v-for="item in btnsOption" :key="item.value">
@@ -222,11 +240,15 @@
               </div>
             </a-checkbox-group>
             <a-checkbox-group v-model:value="state.columnBtnsList" class="btnsList" v-if="webType != 4">
-              <div v-for="item in columnBtnsOption" :key="item.value">
+              <div v-for="(item, index) in columnBtnsOption" :key="item.value" class="flex">
                 <a-checkbox :value="item.value">
-                  <span class="btn-label">{{ getBtnText(item.value) }}</span>
-                  <a-input v-model:value="item.label" placeholder="按钮名称" />
+                  <span class="btn-label">{{ getBtnText(item.value) }}<BasicHelp text="流程列表不支持启用规则" v-if="modelType == 1" /></span>
                 </a-checkbox>
+                <a-input class="!mb-10px" v-model:value="item.label" placeholder="按钮名称">
+                  <template #addonAfter v-if="modelType == 1">
+                    <span class="cursor-pointer" @click="handleEnableRule(item, index)">启用规则</span>
+                  </template>
+                </a-input>
               </div>
             </a-checkbox-group>
             <div v-if="modelType == 1">
@@ -299,6 +321,7 @@
     getSearchMultiple,
     defaultFuncsData,
     defaultAppColumnData,
+    defaultBtnEnableFunc,
   } from '../helper/config';
   import { cloneDeep } from 'lodash-es';
   import draggable from 'vuedraggable';
@@ -313,10 +336,12 @@
   import { dyOptionsList } from '/@/components/FormGenerator/src/helper/config';
   import { getDictionaryDataSelector } from '/@/api/systemData/dictionary';
   import { getDataInterfaceRes } from '/@/api/systemData/dataInterface';
+  import { getParamList } from '/@/utils/zhpt';
 
   interface State {
     columnData: any;
     groupFieldOptions: any[];
+    tabRelationFieldOptions: any[];
     columnOptions: any[];
     searchOptions: any[];
     btnsList: any[];
@@ -328,7 +353,7 @@
     activeSearchRowIndex: number;
   }
 
-  const props = defineProps(['conf', 'formInfo', 'viewFields', 'interfaceParam']);
+  const props = defineProps(['conf', 'formInfo', 'viewFields', 'interfaceParam', 'interfaceHasPage']);
   defineExpose({ getData });
 
   const pageSizeOptions = [
@@ -339,9 +364,9 @@
   ];
   const btnsOption = ref([{ value: 'add', icon: 'icon-ym icon-ym-btn-add', label: '新增' }]);
   const columnBtnsOption = ref([
-    { value: 'edit', icon: 'icon-ym icon-ym-btn-edit', label: '编辑' },
-    { value: 'remove', icon: 'icon-ym icon-ym-btn-clearn', label: '删除' },
-    { value: 'detail', icon: 'icon-ym icon-ym-generator-menu', label: '详情' },
+    { value: 'edit', icon: 'icon-ym icon-ym-btn-edit', label: '编辑', event: { enableFunc: defaultBtnEnableFunc } },
+    { value: 'remove', icon: 'icon-ym icon-ym-btn-clearn', label: '删除', event: { enableFunc: defaultBtnEnableFunc } },
+    { value: 'detail', icon: 'icon-ym icon-ym-generator-menu', label: '详情', event: { enableFunc: defaultBtnEnableFunc } },
   ]);
   const rightColumns = [{ title: '字段', dataIndex: 'fullName', key: 'fullName' }];
   const columnColumns = [
@@ -379,6 +404,7 @@
   const state = reactive<State>({
     columnData: cloneDeep(defaultAppColumnData),
     groupFieldOptions: [],
+    tabRelationFieldOptions: [],
     columnOptions: [],
     searchOptions: [],
     btnsList: [],
@@ -449,6 +475,11 @@
     }
     return list;
   });
+  const getSearchOptions = computed(() =>
+    state.columnData.tabConfig.relationField && state.columnData.tabConfig.on
+      ? state.searchOptions.filter(o => o.id !== state.columnData.tabConfig.relationField)
+      : state.searchOptions,
+  );
   const getIsKeywordDisabled = computed(() => state.columnData.searchList.filter(o => o.isKeyword).length >= 3);
 
   // 供父组件使用 获取表单JSON
@@ -555,8 +586,17 @@
     if (!state.columnData.funcs[state.activeFunc]) state.columnData.funcs[state.activeFunc] = defaultFuncsData[state.activeFunc];
     openScriptModal(true, { text: state.columnData.funcs[state.activeFunc], funcName });
   }
-  function updateScript(data) {
-    state.columnData.funcs[state.activeFunc] = data;
+  function handleEnableRule(item, index) {
+    state.activeBtn = index;
+    if (!item?.event?.enableFunc) item.event = { enableFunc: defaultBtnEnableFunc };
+    openScriptModal(true, { text: item.event.enableFunc, funcName: 'btnEnableRule' });
+  }
+  function updateScript(data, funcName) {
+    if (funcName == 'btnEnableRule') {
+      unref(columnBtnsOption)[state.activeBtn].event.enableFunc = data;
+    } else {
+      state.columnData.funcs[state.activeFunc] = data;
+    }
   }
   function editDefaultSortConfig() {
     openDefaultSortConfigModal(true, {
@@ -710,10 +750,17 @@
             __config__: { isFromParam: true, zhptKey },
           };
         });
-      searchOptions = searchOptions.filter(o => !interfaceParam.some(e => e.id === o.id));
-      searchOptions = [...interfaceParam, ...searchOptions];
+      if (props.interfaceHasPage) {
+        searchOptions = interfaceParam;
+      } else {
+        searchOptions = searchOptions.filter(o => !interfaceParam.some(e => e.id === o.id));
+        searchOptions = [...interfaceParam, ...searchOptions];
+      }
     }
     state.groupFieldOptions = list.filter(o => o.id.indexOf('-') < 0 && !noGroupList.includes(o.__config__.zhptKey)).map(o => ({ ...o, disabled: false }));
+    state.tabRelationFieldOptions = list.filter(
+      o => o.id.indexOf('-') < 0 && ['radio', 'select'].includes(o.__config__.zhptKey) && o.__config__.dataType != 'dynamic' && !o.multiple,
+    );
     state.columnOptions = columnOptions.map(o => ({
       label: o.fullName,
       prop: o.id,
@@ -764,13 +811,18 @@
         }
         if (config.dataType === 'dynamic' && config.propsUrl) {
           cur.options = [];
-          const query = { paramList: config.templateJson || [] };
+          const query = { paramList: getParamList(config.templateJson) };
           getDataInterfaceRes(config.propsUrl, query).then(res => {
             cur.options = Array.isArray(res.data) ? res.data : [];
           });
         }
       }
     });
+  }
+  function onRelationChange(val) {
+    if (!val) return;
+    state.columnData.searchList = state.columnData.searchList.filter(o => o.id !== val);
+    state.columnData.searchList = setListValue(state.columnData.searchList, cloneDeep(state.searchOptions), 'search');
   }
 
   onMounted(() => {

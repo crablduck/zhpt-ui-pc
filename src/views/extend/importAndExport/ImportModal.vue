@@ -49,7 +49,7 @@
       </div>
     </div>
     <div class="import-main" v-show="activeStep == 1">
-      <a-table :data-source="list" :columns="columns" size="small" :pagination="false" :scroll="{ x: 'max-content', y: '440px' }" class="import-preview-table">
+      <a-table :data-source="list" :columns="columns" size="small" :pagination="false" :scroll="{ x: 'max-content', y: '420px' }" class="import-preview-table">
         <template #bodyCell="{ column, record, index }">
           <template v-for="item in tableData">
             <template v-if="column.key === item.key">
@@ -69,17 +69,16 @@
         <p class="success-tip">您已成功导入{{ result.snum }}条数据</p>
       </div>
       <div class="unsuccess" v-if="result.resultType">
-        <a-alert message="错误提醒：导入失败数据展示" type="warning" show-icon />
         <div class="upload error-show">
           <div class="up_left">
             <img src="../../../assets/images/tip.png" />
           </div>
           <div class="up_right">
             <p class="tip success-tip">
-              正常数量条数：<span>{{ result.snum }}条</span>
+              正常数据条数：<span>{{ result.snum }}条</span>
             </p>
             <p class="tip error-tip">
-              异常数量条数：<span>{{ result.fnum }}条</span>
+              异常数据条数：<span>{{ result.fnum }}条</span>
             </p>
           </div>
         </div>
@@ -215,9 +214,18 @@
     }
   }
   function beforeUpload(file) {
+    const fileType = file.name.replace(/.+\./, '');
+    const isAccept = ['xls', 'xlsx'].indexOf(fileType.toLowerCase()) !== -1;
+    if (!isAccept) {
+      createMessage.error('文件格式不正确');
+      return AUpload.LIST_IGNORE;
+    }
     const isRightSize = file.size / 1024 < 500;
-    if (!isRightSize) createMessage.error(`文件大小不能超过500KB`);
-    return isRightSize;
+    if (!isRightSize) {
+      createMessage.error('文件大小超过500KB');
+      return AUpload.LIST_IGNORE;
+    }
+    return true;
   }
   function handleFileRemove(file) {
     return new Promise<void>((resolve, reject) => {

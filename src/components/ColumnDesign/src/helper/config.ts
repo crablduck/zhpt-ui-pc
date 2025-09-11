@@ -18,6 +18,7 @@ const noUploadList = [
   'popupSelect',
   'calculate',
   'sign',
+  'signature',
   'location',
 ];
 
@@ -42,6 +43,7 @@ const getDefaultValue = item => {
 };
 
 const defaultBtnFunc = '({ data, index, refresh, onlineUtils }) => {\r\n   \r\n}';
+const defaultBtnEnableFunc = '({ row, rowIndex, onlineUtils }) => {\r\n\r\n  return true \r\n}';
 const defaultFuncsData = {
   afterOnload: '({ data, tableRef, onlineUtils }) => {\r\n   \r\n}',
   rowStyle: '({ row, rowIndex }) => {\r\n   \r\n}',
@@ -68,12 +70,13 @@ const defaultColumnData = {
   treeDataSource: 'dictionary', // 树形数据来源
   treeDictionary: '', //数据字典
   treeRelation: '', // 关联字段
-  treeSynType: 0, //数据加载 同步、异步
-  treeInterfaceId: '',
-  treeInterfaceName: '',
-  treeTemplateJson: [],
+  treeSyncType: 0, //数据加载 同步、异步
+  treeSyncInterfaceId: '',
+  treeSyncInterfaceName: '',
+  treeSyncTemplateJson: [],
   treePropsUrl: '', // 数据选择id
   treePropsName: '', // 数据选择名称
+  treeTemplateJson: [],
   treePropsValue: 'id', // 主键字段
   treePropsChildren: 'children', // 子级字段
   treePropsLabel: 'fullName', // 显示字段
@@ -87,9 +90,9 @@ const defaultColumnData = {
   customBtnsList: [],
   btnsList: [{ value: 'add', icon: 'icon-ym icon-ym-btn-add', label: '新增' }], // 按钮
   columnBtnsList: [
-    { value: 'edit', icon: 'icon-ym icon-ym-btn-edit', label: '编辑' },
-    { value: 'remove', icon: 'icon-ym icon-ym-btn-clearn', label: '删除' },
-    { value: 'detail', icon: 'icon-ym icon-ym-generator-menu', label: '详情' },
+    { value: 'edit', icon: 'icon-ym icon-ym-btn-edit', label: '编辑', event: { enableFunc: defaultBtnEnableFunc } },
+    { value: 'remove', icon: 'icon-ym icon-ym-btn-clearn', label: '删除', event: { enableFunc: defaultBtnEnableFunc } },
+    { value: 'detail', icon: 'icon-ym icon-ym-generator-menu', label: '详情', event: { enableFunc: defaultBtnEnableFunc } },
   ], // 列按钮
   funcs: {
     afterOnload: '({ data, tableRef, onlineUtils }) => {\r\n   \r\n}',
@@ -98,6 +101,7 @@ const defaultColumnData = {
   },
   uploaderTemplateJson: {},
   complexHeaderList: [],
+  tabConfig: { on: false, relationField: '', hasAllTab: true }, //标签面板
 };
 const defaultAppColumnData = {
   ruleListApp: { matchLogic: 'and', conditionList: [] }, // 过滤规则
@@ -118,13 +122,14 @@ const defaultAppColumnData = {
   customBtnsList: [],
   btnsList: [{ value: 'add', icon: 'icon-ym icon-ym-btn-add', label: '新增' }], // 按钮
   columnBtnsList: [
-    { value: 'edit', icon: 'icon-ym icon-ym-btn-edit', label: '编辑' },
-    { value: 'remove', icon: 'icon-ym icon-ym-btn-clearn', label: '删除' },
-    { value: 'detail', icon: 'icon-ym icon-ym-generator-menu', label: '详情' },
+    { value: 'edit', icon: 'icon-ym icon-ym-btn-edit', label: '编辑', event: { enableFunc: defaultBtnEnableFunc } },
+    { value: 'remove', icon: 'icon-ym icon-ym-btn-clearn', label: '删除', event: { enableFunc: defaultBtnEnableFunc } },
+    { value: 'detail', icon: 'icon-ym icon-ym-generator-menu', label: '详情', event: { enableFunc: defaultBtnEnableFunc } },
   ], // 列按钮
   funcs: {
     afterOnload: '({ data, tableRef, onlineUtils }) => {\r\n   \r\n}',
   },
+  tabConfig: { on: false, relationField: '', hasAllTab: true }, //标签面板
 };
 
 export {
@@ -137,6 +142,7 @@ export {
   getSearchMultiple,
   getDefaultValue,
   defaultBtnFunc,
+  defaultBtnEnableFunc,
   defaultFuncsData,
   defaultColumnData,
   defaultAppColumnData,

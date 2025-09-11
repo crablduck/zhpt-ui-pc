@@ -2,6 +2,7 @@ import { reactive, defineAsyncComponent, markRaw } from 'vue';
 import { getAuthPortal, UpdateCustomPortal } from '/@/api/onlineDev/portal';
 import { getDataInterfaceRes } from '/@/api/systemData/dataInterface';
 import { importViewsFile } from '/@/utils';
+import { getParamList } from '/@/utils/zhpt';
 
 interface State {
   portalId: string;
@@ -123,7 +124,8 @@ export function usePortal() {
     if (item.dataType === 'dynamic' && chartList.includes(item.zhptKey)) {
       item.option.defaultValue = [];
       if (!item.propsApi) return;
-      getDataInterfaceRes(item.propsApi).then(res => {
+      const query = { paramList: getParamList(item.templateJson) };
+      getDataInterfaceRes(item.propsApi, query).then(res => {
         const realData = res.data;
         item.option.defaultValue = Array.isArray(realData) ? realData : [];
       });

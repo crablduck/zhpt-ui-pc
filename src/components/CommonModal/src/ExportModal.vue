@@ -11,11 +11,11 @@
         <a-radio-group v-model:value="dataType">
           <a-radio :value="0">当前页面数据</a-radio>
           <a-radio :value="1">全部页面数据</a-radio>
-          <a-radio :value="2" :disabled="!selectIds || !selectIds.length">当前选择数据</a-radio>
+          <a-radio :value="2" :disabled="!selectIds || !selectIds.length" v-if="webType != '4'">当前选择数据</a-radio>
         </a-radio-group>
       </a-form-item>
       <div class="export-line">
-        <p class="export-label">列表数据<span>请选择导出字段</span></p>
+        <p class="export-label">导出数据<span>请选择导出字段</span></p>
       </div>
       <a-checkbox :indeterminate="isIndeterminate" v-model:checked="checkAll" @change="handleCheckAllChange">全选</a-checkbox>
       <a-checkbox-group v-model:value="checkedList" class="options-list" @change="handleCheckedChange">
@@ -37,6 +37,7 @@
   const [registerModal, { changeOkLoading }] = useModalInner(init);
   const { createMessage } = useMessage();
   const dataType = ref(0);
+  const webType = ref('');
   const selectIds = ref([]);
   const isIndeterminate = ref(false);
   const checkAll = ref(false);
@@ -45,6 +46,7 @@
   const defaultCheckedList = ref<string[]>([]);
 
   function init(data) {
+    webType.value = data.webType || '';
     columnList.value = cloneDeep(data.columnList).filter(o => !noGroupList.includes(o.__config__.zhptKey));
     selectIds.value = data.selectIds || [];
     dataType.value = 0;

@@ -1,13 +1,22 @@
 <template>
   <a-form-item label="合计设置">
-    <zhpt-switch v-model:value="activeData.showSummary" />
+    <a-switch v-model:checked="activeData.showSummary" />
   </a-form-item>
   <a-form-item label="合计字段" v-if="activeData.showSummary">
     <zhpt-select v-model:value="activeData.summaryField" placeholder="请选择" :options="childrenList" allowClear showSearch multiple />
   </a-form-item>
-  <a-form-item label="复杂表头" v-show="showType === 'pc'">
-    <a-button block @click="handleComplexHeader">{{ activeData.__config__.complexHeaderList?.length ? '编辑复杂表头' : '复杂表头配置' }}</a-button>
-  </a-form-item>
+  <template v-if="showType === 'pc'">
+    <a-form-item>
+      <template #label>布局设置<BasicHelp text="平铺布局不支持子表内的控件冻结和批量删除按钮操作" /></template>
+      <zhpt-radio v-model:value="activeData.layoutType" :options="layoutTypeOptions" optionType="button" buttonStyle="solid" />
+    </a-form-item>
+    <a-form-item label="复杂表头" v-show="activeData.layoutType === 'table'">
+      <a-button block @click="handleComplexHeader">{{ activeData.__config__.complexHeaderList?.length ? '编辑复杂表头' : '复杂表头配置' }}</a-button>
+    </a-form-item>
+    <a-form-item label="默认展开" v-show="activeData.layoutType === 'list'">
+      <a-switch v-model:checked="activeData.defaultExpandAll" />
+    </a-form-item>
+  </template>
   <a-divider>子表字段</a-divider>
   <div class="custom-draggable-list">
     <draggable v-model="activeData.__config__.children" :animation="300" group="selectItem" handle=".option-drag" itemKey="value">
@@ -73,7 +82,7 @@
           <div class="close-btn custom-line-icon" @click="activeData.footerBtnsList.splice(index, 1)" v-if="index > 1">
             <i class="icon-ym icon-ym-btn-clearn" />
           </div>
-          <div class="edit-btn custom-line-icon" @click="editBtnConfig(element)">
+          <div class="edit-btn custom-line-icon ml-10px" @click="editBtnConfig(element)">
             <i class="icon-ym icon-ym-btn-edit" />
           </div>
         </div>
@@ -97,7 +106,7 @@
   import { useGeneratorStore } from '/@/store/modules/generator';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { cloneDeep } from 'lodash-es';
-  import { buildBitUUID } from '../../../../../utils/uuid';
+  import { buildBitUUID } from '/@/utils/uuid';
 
   const defaultAddTableConf = {
     popupTitle: '选择数据',
@@ -113,6 +122,10 @@
     columnOptions: [],
     relationOptions: [],
   };
+  const layoutTypeOptions = [
+    { id: 'table', fullName: '表格' },
+    { id: 'list', fullName: '平铺' },
+  ];
 
   defineOptions({ inheritAttrs: false });
   const generatorStore = useGeneratorStore();

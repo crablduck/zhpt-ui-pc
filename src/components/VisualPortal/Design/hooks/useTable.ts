@@ -3,6 +3,9 @@ import { useElementBounding } from '@vueuse/core';
 import { getDataInterfaceRes } from '/@/api/systemData/dataInterface';
 import { getNoticeList } from '/@/api/onlineDev/portal';
 import dayjs from 'dayjs';
+import { getParamList } from '/@/utils/zhpt';
+import { useGo } from '/@/hooks/web/usePage';
+import { encryptByBase64 } from '/@/utils/cipher';
 
 export function useTable(activeData) {
   const tableListRef = ref();
@@ -11,6 +14,7 @@ export function useTable(activeData) {
   const headerHeight = ref(39);
   const { height } = useElementBounding(tableListRef);
   const lastHeight = ref(0);
+  const go = useGo();
 
   const getOption = computed(() => activeData.option);
   const getBorder = computed(() => unref(getOption).border);
@@ -69,6 +73,11 @@ export function useTable(activeData) {
       scroll: { y: lastHeight.value - (activeData.option.showHeader ? headerHeight.value : 0) },
       showHeader: activeData.option.showHeader,
       bordered: unref(getBorder),
+      customRow: record => {
+        return {
+          onClick: () => handleRowClick(record), // 点击事件处理
+        };
+      },
     };
   });
 
@@ -92,7 +101,7 @@ export function useTable(activeData) {
     },
   );
   watch(
-    () => [unref(getOption).headerFontSize,unref(getOption).border],
+    () => [unref(getOption).headerFontSize, unref(getOption).border],
     () => {
       nextTick(() => getHeaderHeight());
     },
@@ -111,7 +120,8 @@ export function useTable(activeData) {
         list.value = [];
         const propsApi = activeData.propsApi;
         if (!propsApi) return;
-        getDataInterfaceRes(propsApi).then(res => {
+        const query = { paramList: getParamList(activeData.templateJson) };
+        getDataInterfaceRes(propsApi, query).then(res => {
           list.value = res.data || [];
           handleData();
         });
@@ -171,6 +181,20 @@ export function useTable(activeData) {
     const color = unref(getColumns)[type].fontColor;
     return { 'font-weight': fontWeight, 'font-size': fontSize, color } as any;
   }
+  function handleRowClick(row) {
+    if (!activeData.option?.urlAddress) return;
+    let urlAddress = JSON.parse(JSON.stringify(activeData.option.urlAddress));
+    const regex = /\${[^{}]+}/g;
+    urlAddress = urlAddress.replace(regex, match => {
+      const key = match.slice(2, -1);
+      return row[key] || match;
+    });
+    if (activeData.option.target == '_self') {
+      go(`/externalLink?href=${encodeURIComponent(encryptByBase64(urlAddress))}`);
+    } else {
+      window.open(urlAddress, activeData.option.target);
+    }
+  }
 
   onMounted(() => initData());
 
@@ -184,5 +208,6 @@ export function useTable(activeData) {
     tableListRef,
     tableElRef,
     getBorder,
+    handleRowClick,
   };
 }

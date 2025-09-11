@@ -173,7 +173,7 @@
         // 秒传结果
       } else if (res.data.merge) {
         // 需要合并
-        handelSuccess(file);
+        handleSuccess(file);
       } else {
         // 上传错误
         file.cancel();
@@ -186,7 +186,7 @@
     file.cancel();
     createMessage.error(`上传失败`);
   }
-  function handelSuccess(file) {
+  function handleSuccess(file) {
     const query = {
       identifier: file.uniqueIdentifier,
       fileName: file.name.replaceAll('#', ''),

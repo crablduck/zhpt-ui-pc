@@ -57,7 +57,7 @@
               </BasicTable>
             </div>
             <div class="table-add-action" @click="addTemplateData">
-              <a-button type="link" preIcon="icon-ym icon-ym-btn-add">添加模板</a-button>
+              <a-button type="link" preIcon="icon-ym icon-ym-btn-add">{{ t('common.addText') }}</a-button>
             </div>
           </div>
         </a-col>

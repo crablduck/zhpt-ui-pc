@@ -17,7 +17,7 @@
           <a-form-item label="数据库连接 To" name="dbConnectionTo">
             <zhpt-select v-model:value="dataForm.dbConnectionTo" show-search placeholder="请选择" :options="dbOptions" :fieldNames="{ options: 'children' }" />
             <a-button type="primary" @click="handleConnect" class="ml-10px">验证连接</a-button>
-            <a-button preIcon="icon-ym icon-ym-btn-add" @click="handelAddConfigure" class="ml-10px">规则配置</a-button>
+            <a-button preIcon="icon-ym icon-ym-btn-add" @click="handleAddConfigure" class="ml-10px">规则配置</a-button>
           </a-form-item>
         </a-form>
         <div class="title-content">
@@ -263,7 +263,7 @@
         state.tableLoading = false;
       });
   }
-  function handelAddConfigure() {
+  function handleAddConfigure() {
     if (!state.verification) return createMessage.error('请验证连接');
     state.configureList = JSON.parse(JSON.stringify(state.defaultConfigureList));
     openFormModal(true, {

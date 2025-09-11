@@ -44,28 +44,7 @@
     <template v-if="activeData.zhptKey == 'mapChart'">
       <map-set :activeData="activeData" :mapOptions="mapOptions" :showType="showType" />
     </template>
-    <template v-if="activeData.zhptKey == 'rankList'">
-      <a-divider>列表字段</a-divider>
-      <div class="options-list">
-        <draggable v-model="activeData.option.columnOptions" :animation="300" group="selectItem" handle=".option-drag" itemKey="id">
-          <template #item="{ element, index }">
-            <div class="select-item">
-              <div class="select-line-icon option-drag">
-                <i class="icon-ym icon-ym-darg" />
-              </div>
-              <a-input v-model:value="element.label" placeholder="列名" />
-              <a-input v-model:value="element.value" placeholder="字段" />
-              <div class="close-btn select-line-icon" :class="{ 'opacity-50': activeData.option.columnOptions.length == 1 }" @click="handleDel(index)">
-                <i class="icon-ym icon-ym-btn-clearn" />
-              </div>
-            </div>
-          </template>
-        </draggable>
-        <div class="add-btn">
-          <a-button type="link" preIcon="icon-ym icon-ym-btn-add" @click="addSelectItem">添加字段</a-button>
-        </div>
-      </div>
-    </template>
+
     <template v-if="activeData.zhptKey == 'timeAxis'">
       <a-form-item>
         <template #label>标签布局<BasicHelp text="APP不支持所有交错类型，默认显示轴右侧" /></template>
@@ -90,10 +69,15 @@
         <a-input v-if="activeData.option.styleType == 1" v-model:value="activeData.option.defaultValue" placeholder="请输入" />
         <A-button v-if="activeData.option.styleType == 2" @click="showEditor()">设置</A-button>
       </a-form-item>
-      <a-form-item label="数据接口" v-else>
-        <interface-modal :value="activeData.propsApi" :title="activeData.propsName" popupTitle="数据接口" @change="onPropsApiChange" />
-      </a-form-item>
-      <Refresh v-if="activeData.dataType === 'dynamic' && activeData.propsApi" :refresh="activeData.refresh" />
+      <template v-else>
+        <a-form-item label="数据接口">
+          <interface-modal :value="activeData.propsApi" :title="activeData.propsName" popupTitle="数据接口" @change="onPropsApiChange" />
+        </a-form-item>
+        <a-form-item label="参数设置" v-if="activeData.templateJson?.length">
+          <select-interface-btn :templateJson="activeData.templateJson" :showSystemFormId="false" :type="2" />
+        </a-form-item>
+        <Refresh v-if="activeData.propsApi" :refresh="activeData.refresh" />
+      </template>
       <template v-if="activeData.option.styleType != 2">
         <a-form-item label="文本大小">
           <a-input-number v-model:value="activeData.option.textFontSize" :min="12" :max="25" placeholder="请输入" />
@@ -152,10 +136,15 @@
         <template #label>图片地址<BasicHelp text="地址以http://或https://为开头" /></template>
         <a-input v-model:value="activeData.option.defaultValue" placeholder="请输入" />
       </a-form-item>
-      <a-form-item label="数据接口" v-else>
-        <interface-modal :value="activeData.propsApi" :title="activeData.propsName" popupTitle="数据接口" @change="onPropsApiChange" />
-      </a-form-item>
-      <Refresh v-if="activeData.dataType === 'dynamic' && activeData.propsApi" :refresh="activeData.refresh" />
+      <template v-else>
+        <a-form-item label="数据接口">
+          <interface-modal :value="activeData.propsApi" :title="activeData.propsName" popupTitle="数据接口" @change="onPropsApiChange" />
+        </a-form-item>
+        <a-form-item label="参数设置" v-if="activeData.templateJson?.length">
+          <select-interface-btn :templateJson="activeData.templateJson" :showSystemFormId="false" :type="2" />
+        </a-form-item>
+        <Refresh v-if="activeData.propsApi" :refresh="activeData.refresh" />
+      </template>
       <a-form-item label="填充方式">
         <zhpt-select v-model:value="activeData.option.imageFillStyle" :options="fillStyleList" placeholder="请选择" showSearch />
       </a-form-item>
@@ -228,6 +217,9 @@
       <template v-else>
         <a-form-item label="数据接口">
           <interface-modal :value="activeData.propsApi" :title="activeData.propsName" popupTitle="数据接口" @change="onPropsApiChange" />
+        </a-form-item>
+        <a-form-item label="参数设置" v-if="activeData.templateJson?.length">
+          <select-interface-btn :templateJson="activeData.templateJson" :showSystemFormId="false" :type="2" />
         </a-form-item>
         <Refresh v-if="activeData.dataType === 'dynamic' && activeData.propsApi" :refresh="activeData.refresh" />
       </template>
@@ -361,10 +353,15 @@
       <a-form-item label="数据类型">
         <zhpt-radio v-model:value="activeData.dataType" :options="dataTypeList" optionType="button" button-style="solid" @change="dataBoardDataTypeChange" />
       </a-form-item>
-      <a-form-item label="数据接口" v-if="activeData.dataType === 'dynamic'">
-        <interface-modal :value="activeData.propsApi" :title="activeData.propsName" popupTitle="数据接口" @change="onPropsApiChange" />
-      </a-form-item>
-      <Refresh :refresh="activeData.refresh" v-if="activeData.dataType === 'dynamic'" />
+      <template v-if="activeData.dataType === 'dynamic'">
+        <a-form-item label="数据接口">
+          <interface-modal :value="activeData.propsApi" :title="activeData.propsName" popupTitle="数据接口" @change="onPropsApiChange" />
+        </a-form-item>
+        <a-form-item label="参数设置" v-if="activeData.templateJson?.length">
+          <select-interface-btn :templateJson="activeData.templateJson" :showSystemFormId="false" :type="2" />
+        </a-form-item>
+        <Refresh :refresh="activeData.refresh" v-if="activeData.propsApi" />
+      </template>
       <a-form-item label="选项">
         <a-button @click="openDataBoard">设置</a-button>
       </a-form-item>
@@ -403,7 +400,6 @@
 </template>
 <script lang="ts" setup>
   import { computed, onMounted, reactive, toRefs } from 'vue';
-  import draggable from 'vuedraggable';
   import { getAtlas } from '/@/api/onlineDev/portal';
   import { InterfaceModal } from '/@/components/CommonModal';
   import { useModal } from '/@/components/Modal';
@@ -416,6 +412,7 @@
   import TodoModal from './RTodoModal.vue';
   import CommonFunModal from './RCommonFunModal.vue';
   import DataBoardModal from './RDataBoardModal.vue';
+  import { SelectInterfaceBtn } from '/@/components/Interface';
   import {
     barStyleList,
     lineStyleList,
@@ -510,12 +507,6 @@
       if (val == '3') props.activeData.dataType = 'dynamic';
     }
   }
-  function addSelectItem() {
-    props.activeData.option.columnOptions.push({ value: '', label: '' });
-  }
-  function handleDel(index) {
-    if (props.activeData.option.columnOptions.length > 1) props.activeData.option.columnOptions.splice(index, 1);
-  }
   function initMapData() {
     getAtlas().then(res => {
       state.mapOptions = res.data;
@@ -539,10 +530,12 @@
     if (props.activeData.dataType == 'static') props.activeData.option.defaultValue = 'ZHPT快速开发平台';
     props.activeData.propsApi = '';
     props.activeData.propsName = '';
+    props.activeData.templateJson = [];
   }
   function dataBoardDataTypeChange() {
     props.activeData.propsApi = '';
     props.activeData.propsName = '';
+    props.activeData.templateJson = [];
     renderKeyChange();
   }
   function onPropsApiChange(val, item) {
@@ -550,9 +543,11 @@
       props.activeData.propsApi = val;
       props.activeData.propsName = item.fullName;
       props.activeData.refresh.autoRefresh = false;
+      props.activeData.templateJson = item.parameterJson ? JSON.parse(item.parameterJson).map(o => ({ ...o, relationField: '', sourceType: 2 })) : [];
     } else {
       props.activeData.propsApi = '';
       props.activeData.propsName = '';
+      props.activeData.templateJson = [];
     }
     renderKeyChange();
   }

@@ -9,7 +9,7 @@ ENV TZ=Asia/Shanghai
 WORKDIR /temp
 
 # 安装pnpm
-RUN npm install -g pnpm
+RUN npm install -g pnpm@8.15.7
 
 # 复制项目
 COPY . .

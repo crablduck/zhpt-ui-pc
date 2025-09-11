@@ -64,13 +64,14 @@ export default {
   login: {
     welcome: 'Welcome',
     subTitle: 'Login with account password',
-    subTitle1: 'Login with mobile verification code, or switch to',
-    subTitle2: 'Login with account password, or switch to',
+    subTitle1: 'Login with mobile verification code, or switch to ',
+    subTitle2: 'Login with account password, or switch to ',
+    subTitle3: 'Login with scan code, or switch to ',
     otherLogin: 'Other login',
     backSignIn: 'Back sign in',
     signInFormTitle: 'account password',
     mobileSignInFormTitle: 'mobile verification code',
-    qrSignInFormTitle: 'Qr code sign in',
+    qrSignInFormTitle: 'Scan code sign in',
     signUpFormTitle: 'Sign up',
     forgetFormTitle: 'Reset password',
 
@@ -121,5 +122,10 @@ export default {
     company: 'Please enter company name',
     contacts: 'Please enter contact',
     rule: "Sub Account: mobile{'@'}account example:18577778888{'@'}101001",
+    scanSuccessful: 'Scanned',
+    confirmLogin: 'Confirm login on phone',
+    refreshCode: 'Refresh',
+    recoverCode: 'Cancel',
+    expired: 'Qrcode has expired',
   },
 };

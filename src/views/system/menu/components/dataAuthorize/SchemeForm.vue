@@ -136,7 +136,7 @@
   const systemFieldOptions = [
     { id: 'input', fullName: '任意文本' },
     { id: '@userId', fullName: '当前用户' },
-    { id: '@userAraSubordinates', fullName: '当前用户及下属' },
+    { id: '@userAndSubordinates', fullName: '当前用户及下属' },
     { id: '@organizeId', fullName: '当前组织' },
     { id: '@organizationAndSuborganization', fullName: '当前组织及子组织' },
     { id: '@branchManageOrganize', fullName: '当前分管组织' },
@@ -152,8 +152,8 @@
       matchLogic: 'and',
     },
     dataRule: {
-      fullName: [{ required: true, message: '方案名称不能为空', trigger: 'blur' }],
-      enCode: [{ required: true, message: '编码不能为空', trigger: 'blur' }],
+      fullName: [{ required: true, message: '必填', trigger: 'blur' }],
+      enCode: [{ required: true, message: '必填', trigger: 'blur' }],
     },
     condition: [
       {
@@ -372,7 +372,7 @@
     }
   }
   function onSymbolChange(val, item) {
-    const systemFieldOptions = ['@userId', '@userAraSubordinates', '@organizeId', '@organizationAndSuborganization', '@branchManageOrganize'];
+    const systemFieldOptions = ['@userId', '@userAndSubordinates', '@organizeId', '@organizationAndSuborganization', '@branchManageOrganize'];
     item.value = systemFieldOptions.includes(item.conditionText) && !['null', 'notNull'].includes(val) ? item.conditionText : undefined;
     item.valueLabel = '';
     item.disabled = ['null', 'notNull'].includes(val);

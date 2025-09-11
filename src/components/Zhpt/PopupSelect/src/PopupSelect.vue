@@ -193,7 +193,7 @@
     };
   });
   const getColumns = computed<any[]>(() => {
-    const columns = (props.columnOptions as any).map(o => ({ title: o.label, dataIndex: o.value }));
+    const columns = (props.columnOptions as any).map(o => ({ title: o.label, dataIndex: o.value, ellipsis: true }));
     return [indexColumn, ...columns];
   });
   const searchInfo = computed(() => {
@@ -258,6 +258,7 @@
       showArrow: true,
       allowClear: props.disabled ? false : props.allowClear,
       class: className,
+      style: Reflect.has(unref(attrs), 'style') ? unref(attrs).style : {},
     };
   });
 
@@ -405,7 +406,7 @@
     let templateJson: any[] = props.templateJson;
     if (!props.formData) return templateJson;
     for (let i = 0; i < templateJson.length; i++) {
-      if (templateJson[i].relationField) {
+      if (templateJson[i].relationField && templateJson[i].sourceType == 1) {
         if (templateJson[i].relationField.includes('-')) {
           let tableVModel = templateJson[i].relationField.split('-')[0];
           let childVModel = templateJson[i].relationField.split('-')[1];

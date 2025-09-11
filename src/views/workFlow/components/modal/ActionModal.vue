@@ -25,7 +25,7 @@
           name="signImg"
           v-if="properties.hasSign && eventType === 'transfer'"
           :rules="[{ required: true, message: '必填', trigger: 'change' }]">
-          <zhpt-sign v-model:value="dataForm.signImg" />
+          <zhpt-sign v-model:value="dataForm.signImg" isInvoke />
         </a-form-item>
       </template>
       <template v-else>
@@ -38,7 +38,7 @@
           </a-form-item>
         </template>
         <a-form-item label="手写签名" name="signImg" v-if="properties.hasSign" :rules="[{ required: true, message: `请签名`, trigger: 'change' }]">
-          <zhpt-sign v-model:value="dataForm.signImg" submitOnConfirm :isDefault="1" />
+          <zhpt-sign v-model:value="dataForm.signImg" isInvoke />
         </a-form-item>
       </template>
     </a-form>

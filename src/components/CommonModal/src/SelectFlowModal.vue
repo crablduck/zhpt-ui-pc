@@ -35,6 +35,7 @@
   const getFlowList = computed(() => (state.keyword ? state.flowList.filter(o => o.fullName.indexOf(state.keyword) !== -1) : state.flowList));
 
   function init(data) {
+    state.keyword = '';
     state.flowList = data.flowList || [];
   }
   function selectFlow(item) {

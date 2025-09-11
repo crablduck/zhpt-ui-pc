@@ -5,7 +5,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { getDepartmentSelector } from '/@/api/permission/organize';
+  import { getDepartmentSelectorByAuth } from '/@/api/permission/organize';
   import { reactive, toRefs } from 'vue';
   import { BasicPopup, usePopupInner } from '/@/components/Popup';
   import { Vue3TreeOrg } from 'vue3-tree-org';
@@ -23,7 +23,7 @@
 
   function init() {
     changeLoading(true);
-    getDepartmentSelector().then(res => {
+    getDepartmentSelectorByAuth().then(res => {
       state.list = {
         id: '-1',
         fullName: '组织架构图',

@@ -67,10 +67,15 @@
       <a-form-item label="数据设置" v-if="activeData.dataType === 'static'">
         <a-button @click="showData(activeData.option.defaultValue)">设置</a-button>
       </a-form-item>
-      <a-form-item label="数据接口" v-if="activeData.dataType === 'dynamic'">
-        <interface-modal :value="activeData.propsApi" :title="activeData.propsName" popupTitle="数据接口" @change="onPropsApiChange" />
-      </a-form-item>
-      <Refresh v-if="activeData.propsApi" :refresh="activeData.refresh" />
+      <template v-if="activeData.dataType === 'dynamic'">
+        <a-form-item label="数据接口">
+          <interface-modal :value="activeData.propsApi" :title="activeData.propsName" popupTitle="数据接口" @change="onPropsApiChange" />
+        </a-form-item>
+        <a-form-item label="参数设置" v-if="activeData.templateJson?.length">
+          <select-interface-btn :templateJson="activeData.templateJson" :showSystemFormId="false" :type="2" />
+        </a-form-item>
+        <Refresh v-if="activeData.propsApi" :refresh="activeData.refresh" />
+      </template>
       <a-form-item :label="activeData.option.styleType == 1 ? '列数据' : '行数据'">
         <a-button
           @click="showColumnData(activeData.option.styleType == 1 ? activeData.option.columnData : activeData.option.rowData, activeData.option.styleType)">
@@ -88,9 +93,14 @@
       <a-form-item label="数据设置" v-if="activeData.dataType === 'static'">
         <a-button @click="showData(activeData.option.defaultValue)">设置</a-button>
       </a-form-item>
-      <a-form-item label="数据接口" v-if="activeData.dataType === 'dynamic'">
-        <interface-modal :value="activeData.propsApi" :title="activeData.propsName" popupTitle="数据接口" @change="onPropsApiChange" />
-      </a-form-item>
+      <template v-if="activeData.dataType === 'dynamic'">
+        <a-form-item label="数据接口">
+          <interface-modal :value="activeData.propsApi" :title="activeData.propsName" popupTitle="数据接口" @change="onPropsApiChange" />
+        </a-form-item>
+        <a-form-item label="参数设置" v-if="activeData.templateJson?.length">
+          <select-interface-btn :templateJson="activeData.templateJson" :showSystemFormId="false" :type="2" />
+        </a-form-item>
+      </template>
       <refresh v-if="activeData.propsApi" :refresh="activeData.refresh" />
       <a-form-item label="行数据">
         <a-button @click="showColumnData(activeData.option.appColumnList)"> 设置 </a-button>
@@ -130,6 +140,7 @@
   import Refresh from './RRefresh.vue';
   import JsonModal from './RJsonModal.vue';
   import ColumnModal from './RColumnModal.vue';
+  import { SelectInterfaceBtn } from '/@/components/Interface';
 
   const props = defineProps(['activeData', 'showType', 'mapOptions']);
   const styleTypeOptions = [
@@ -147,6 +158,7 @@
     props.activeData.propsApi = '';
     props.activeData.propsName = '';
     props.activeData.option.defaultValue = [];
+    props.activeData.templateJson = [];
     renderKeyChange();
   }
   function onPropsApiChange(val, item) {
@@ -154,9 +166,11 @@
       props.activeData.propsApi = val;
       props.activeData.propsName = item.fullName;
       props.activeData.refresh.autoRefresh = false;
+      props.activeData.templateJson = item.parameterJson ? JSON.parse(item.parameterJson).map(o => ({ ...o, relationField: '', sourceType: 2 })) : [];
     } else {
       props.activeData.propsApi = '';
       props.activeData.propsName = '';
+      props.activeData.templateJson = [];
     }
     renderKeyChange();
   }

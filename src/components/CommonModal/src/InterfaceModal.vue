@@ -60,7 +60,13 @@
     disabled: { type: Boolean, default: false },
     allowClear: { type: Boolean, default: true },
     size: { type: String, default: 'default' },
-    hasPage: { type: Number, default: 0 },
+    /**
+     * sourceType
+     * 1 - 过滤掉：鉴权、真分页、SQL的增加、修改、删除类型
+     * 2 - 过滤掉：鉴权、SQL的增加、修改、删除类型
+     * 3 - 过滤掉：鉴权、真分页、SQL的查询类型
+     */
+    sourceType: { type: Number, default: 1 },
   });
   const emit = defineEmits(['update:value', 'change']);
   const formItemContext = Form.useInjectFormItemContext();
@@ -77,7 +83,7 @@
   ];
   const searchInfo = reactive({
     category: '',
-    hasPage: props.hasPage,
+    sourceType: props.sourceType,
   });
   const leftTreeRef = ref<Nullable<TreeActionType>>(null);
   const treeLoading = ref(false);
@@ -103,7 +109,6 @@
           field: 'type',
           label: '类型',
           component: 'Select',
-          defaultValue: props.dataType || '',
           componentProps: {
             options: [
               { id: '2', fullName: '静态数据' },
@@ -111,7 +116,6 @@
               { id: '3', fullName: 'API操作' },
             ],
           },
-          show: !props.dataType,
         },
       ],
     },
@@ -205,7 +209,7 @@
   function handleTreeSelect(id) {
     if (!id || searchInfo.category === id) return;
     searchInfo.category = id;
-    searchInfo.hasPage = props.hasPage;
+    searchInfo.sourceType = props.sourceType;
     getForm().resetFields();
   }
   function handleCancel() {

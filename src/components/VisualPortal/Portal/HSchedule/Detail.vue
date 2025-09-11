@@ -55,7 +55,6 @@
   import { Modal } from 'ant-design-vue';
   import dayjs from 'dayjs';
   import { useMessage } from '/@/hooks/web/useMessage';
-  import { ZhptUploadFile } from '../../../Zhpt/Upload/index';
 
   interface State {
     dataForm: any;

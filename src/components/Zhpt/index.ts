@@ -33,6 +33,7 @@ import { ZhptSelect } from '/@/components/Zhpt/Select';
 import { ZhptRate } from '/@/components/Zhpt/Rate';
 import { ZhptSlider } from '/@/components/Zhpt/Slider';
 import { ZhptSign } from '/@/components/Zhpt/Sign';
+import { ZhptSignature } from '/@/components/Zhpt/Signature';
 import { ZhptSwitch } from '/@/components/Zhpt/Switch';
 import { ZhptText } from '/@/components/Zhpt/Text';
 import { ZhptTreeSelect } from '/@/components/Zhpt/TreeSelect';
@@ -105,6 +106,7 @@ export {
   ZhptSelect,
   ZhptSlider,
   ZhptSign,
+  ZhptSignature,
   ZhptSwitch,
   ZhptText,
   ZhptTreeSelect,

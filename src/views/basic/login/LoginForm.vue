@@ -1,8 +1,15 @@
 <template>
   <div class="login-cap">{{ t('sys.login.welcome') }}</div>
-  <div class="login-sub-title">{{ !isSso && !ssoLoading ? t('sys.login.subTitle') : '' }}</div>
+  <template v-if="!isSso && !ssoLoading">
+    <div class="login-sub-title" v-if="activeTab == 1">
+      {{ t('sys.login.subTitle2') }}<span @click="activeTab = 2">{{ t('sys.login.qrSignInFormTitle') }}</span>
+    </div>
+    <div class="login-sub-title" v-if="activeTab == 2">
+      {{ t('sys.login.subTitle3') }}<span @click="activeTab = 1">{{ t('sys.login.signInFormTitle') }}</span>
+    </div>
+  </template>
   <div v-show="!isSso && !ssoLoading">
-    <Form class="enter-x" :model="formData" :rules="getFormRules" ref="formRef">
+    <Form class="enter-x" :model="formData" :rules="getFormRules" ref="formRef" v-show="activeTab == 1">
       <FormItem name="account" class="enter-x">
         <Input size="large" v-model:value="formData.account" :placeholder="t('sys.login.username')" class="fix-auto-fill" @blur="onAccountChange" />
       </FormItem>
@@ -29,6 +36,7 @@
         </FormItem>
       </div>
     </Form>
+    <QrCodeForm v-if="activeTab == 2" />
     <div class="socials-box" v-if="socialsList.length">
       <a-divider>{{ t('sys.login.otherLogin') }}</a-divider>
       <div class="socials-list">
@@ -78,13 +86,14 @@
   import { onKeyStroke } from '@vueuse/core';
   import { getLoginConfig, getTicket, getTicketStatus, socialsLogin, getConfig } from '/@/api/basic/user';
   import { createLocalStorage } from '/@/utils/cache';
-  import { useRouter } from 'vue-router';
+  import { useRouter, useRoute } from 'vue-router';
   import { PageEnum } from '/@/enums/pageEnum';
   import { BasicModal, useModal } from '/@/components/Modal';
   import { formatToDateTime } from '/@/utils/dateUtil';
   import { h } from 'vue';
   import { isString } from '/@/utils/is';
   import { AesEncryption } from '/@/utils/cipher';
+  import QrCodeForm from './QrCodeForm.vue';
 
   interface State {
     formData: any;
@@ -104,6 +113,8 @@
     codeLength: number;
     timestamp: number;
     codeImgUrl: string;
+    activeTab: number;
+    redirect: string;
   }
 
   const FormItem = Form.Item;
@@ -113,6 +124,8 @@
   const userStore = useUserStore();
   const ls = createLocalStorage();
   const router = useRouter();
+  const route = useRoute();
+  const query = route.query;
   const globSetting = useGlobSetting();
   const apiUrl = ref(globSetting.apiUrl);
   const [registerSsoModal, { openModal: openSsoModal, closeModal: closeSsoModal }] = useModal();
@@ -147,8 +160,10 @@
     codeLength: 4,
     timestamp: 0,
     codeImgUrl: '',
+    activeTab: 1,
+    redirect: '',
   });
-  const { formData, socialsList, isSso, ssoLoading, ssoUrl, showIframe, tenantSocialList, codeImgUrl } = toRefs(state);
+  const { formData, socialsList, isSso, ssoLoading, ssoUrl, showIframe, tenantSocialList, codeImgUrl, activeTab } = toRefs(state);
   const { validForm } = useFormValid(formRef);
 
   onKeyStroke('Enter', handleLogin);
@@ -168,7 +183,6 @@
         origin: state.formData.origin,
         timestamp: state.timestamp,
         zhpt_ticket: state.ssoTicket,
-        goHome: true,
       });
       if (!userInfo) {
         if (state.needCode) {
@@ -178,6 +192,7 @@
         loading.value = false;
         return;
       }
+      router.push(state.redirect || PageEnum.BASE_HOME);
       if (userInfo.prevLogin == 1) {
         notification.open({
           message: t('sys.login.lastLoginInfo'),
@@ -193,7 +208,6 @@
       }
     } catch (error) {
       if (isString(error)) createMessage.error(error);
-    } finally {
       loading.value = false;
     }
   }
@@ -264,7 +278,7 @@
           case 1: //登陆成功
             userStore.updateToken(res.data.value);
             nextTick(() => {
-              router.push(PageEnum.BASE_HOME);
+              router.push(state.redirect || PageEnum.BASE_HOME);
             });
             break;
           case 4: //未绑定
@@ -275,6 +289,9 @@
           case 6: //多租户绑定多个
             state.tenantSocialList = typeof res.data.value === 'string' ? JSON.parse(res.data.value) : res.data.value;
             openTenantSocialModal(true);
+            break;
+          case 7: //免登
+            createMessage.error('第三方账号未绑定账号，请绑定后重试！');
             break;
           default:
             createMessage.error(res.data.value || '账号异常！');
@@ -309,7 +326,7 @@
     socialsLogin({ ...data, tenantLogin: true }).then(res => {
       userStore.updateToken(res.data.token);
       nextTick(() => {
-        router.push(PageEnum.BASE_HOME);
+        router.push(state.redirect || PageEnum.BASE_HOME);
       });
     });
   }
@@ -336,6 +353,11 @@
   onMounted(() => {
     if (state.formData.account) handleGetConfig(state.formData.account);
     if (state.needCode) handleChangeImg();
+    state.redirect = (query?.redirect as string) || '';
+    if (query?.ZHPT_TICKET) {
+      state.ssoTicket = query.ZHPT_TICKET as string;
+      handleGetTicketStatus();
+    }
     handleGetLoginConfig();
   });
   onUnmounted(() => {

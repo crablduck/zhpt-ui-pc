@@ -42,7 +42,6 @@
     { title: '业务名称', dataIndex: 'fullName' },
     { title: '业务编码', dataIndex: 'enCode', width: 200 },
     { title: '业务分类', dataIndex: 'category', width: 150 },
-    { title: '流水起始', dataIndex: 'startNumber', width: 120 },
     { title: '当前流水号', dataIndex: 'outputNumber', width: 200 },
     { title: '创建人', dataIndex: 'creatorUser', width: 120 },
     { title: '创建时间', dataIndex: 'creatorTime', width: 150, format: 'date|YYYY-MM-DD HH:mm:ss' },

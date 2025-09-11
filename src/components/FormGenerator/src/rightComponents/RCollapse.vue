@@ -18,7 +18,7 @@
       </template>
     </draggable>
     <div class="add-btn">
-      <a-button type="link" preIcon="icon-ym icon-ym-btn-add" @click="addItem">添加面板</a-button>
+      <a-button type="link" preIcon="icon-ym icon-ym-btn-add" @click="addItem" class="!px-0">添加面板</a-button>
     </div>
   </div>
 </template>

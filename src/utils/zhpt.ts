@@ -1,4 +1,3 @@
-import cryptoJs from 'crypto-js';
 import { defHttp } from '/@/utils/http/axios';
 import { getToken } from '/@/utils/auth';
 import { isString, isNumber } from '/@/utils/is';
@@ -336,3 +335,14 @@ export const onlineUtils = {
     createMessage[type] && createMessage[type](config);
   },
 };
+export function getParamList(templateJson, data?) {
+  if (!templateJson?.length) return [];
+  for (let i = 0; i < templateJson.length; i++) {
+    const e = templateJson[i];
+    if (e.sourceType == 1 && data) {
+      e.defaultValue = data[e.relationField] || data[e.relationField] == 0 || data[e.relationField] == false ? data[e.relationField] : '';
+    }
+    if (e.sourceType == 4 && e.relationField == '@formId') e.defaultValue = data.id || '';
+  }
+  return templateJson;
+}

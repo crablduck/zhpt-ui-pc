@@ -6,6 +6,22 @@
     </a-tabs>
     <ScrollContainer class="config-content">
       <a-form :colon="false" layout="vertical" :model="formConf" class="config-form" v-show="activeKey === '1'">
+        <a-form-item label="子流程类型">
+          <a-radio-group v-model:value="formConf.isAsync" class="common-radio">
+            <a-radio :value="false">同步</a-radio>
+            <a-radio :value="true">异步</a-radio>
+          </a-radio-group>
+        </a-form-item>
+        <a-form-item label="子流程表单">
+          <FlowModal :value="formConf.flowId" :title="formConf.flowName" :flowType="flowType" @change="onSubFlowIdChange" placeholder="请选择" />
+        </a-form-item>
+        <a-form-item label="子流程传递">
+          <a-input :value="formConf.assignList.length ? '已设置' : ''" placeholder="请设置子流程传递规则" readonly class="hand" @click="openTransmitRuleBox">
+            <template #suffix>
+              <span class="ant-select-arrow"><down-outlined /></span>
+            </template>
+          </a-input>
+        </a-form-item>
         <a-form-item label="发起设置">
           <zhpt-radio v-model:value="formConf.initiateType" :options="typeOptions" class="type-radio" @change="formConf.initiator = []" />
           <div :class="{ 'mb-10px': formConf.initiateType !== 3, 'mt-10px': true }">
@@ -37,7 +53,7 @@
                 <a-select-option :value="4">角色</a-select-option>
                 <a-select-option :value="5">分组</a-select-option>
               </a-select>
-              <zhpt-select v-model:value="formConf.formField" placeholder="请选择" :options="usedFormItems" showSearch style="width: calc(100% - 100px)" />
+              <zhpt-select v-model:value="formConf.formField" placeholder="请选择" :options="childFieldOptions" showSearch style="width: calc(100% - 100px)" />
             </a-input-group>
           </a-form-item>
           <a-form-item label="审批节点" class="!mb-0" v-if="formConf.initiateType === 5">
@@ -45,7 +61,15 @@
           </a-form-item>
           <a-form-item class="!mb-0" v-if="formConf.initiateType === 9">
             <template #label>请求路径<BasicHelp text='请求自带参数：taskId、taskNodeId，返回结构：JSON对象{"handleId":"id1,id2"}' /></template>
-            <a-input v-model:value="formConf.getUserUrl" placeholder="请输入http或https接口地址" addon-before="POST" />
+            <select-interface
+              :value="formConf.interfaceConfig.interfaceId"
+              :title="formConf.interfaceConfig.interfaceName"
+              :templateJson="formConf.interfaceConfig.templateJson"
+              :fieldOptions="childFieldOptions"
+              showSystemFullLabel
+              isFlow
+              @change="(val, data) => onFuncChange(keyMap.interfaceConfig, val, data)"
+              @fieldChange="onRelationFieldChange" />
           </a-form-item>
           <div v-if="formConf.initiateType === 6 || formConf.initiateType === 7">
             <zhpt-users-select
@@ -55,22 +79,6 @@
               multiple
               @labelChange="onLabelChange" />
           </div>
-        </a-form-item>
-        <a-form-item label="子流程类型">
-          <a-radio-group v-model:value="formConf.isAsync" class="common-radio">
-            <a-radio :value="false">同步</a-radio>
-            <a-radio :value="true">异步</a-radio>
-          </a-radio-group>
-        </a-form-item>
-        <a-form-item label="子流程表单">
-          <FlowModal :value="formConf.flowId" :title="formConf.flowName" :flowType="flowType" @change="onSubFlowIdChange" placeholder="请选择" />
-        </a-form-item>
-        <a-form-item label="子流程传递">
-          <a-input :value="formConf.assignList.length ? '已设置' : ''" placeholder="请设置子流程传递规则" readonly class="hand" @click="openTransmitRuleBox">
-            <template #suffix>
-              <span class="ant-select-arrow"><down-outlined /></span>
-            </template>
-          </a-input>
         </a-form-item>
         <a-form-item>
           <template #label>异常处理<BasicHelp text="子流程发起节点人员异常时遵循该规则" /></template>
@@ -112,7 +120,7 @@
                 <template v-if="column.key === 'field'">
                   <zhpt-select
                     v-model:value="item.relationField"
-                    :options="funcOptions"
+                    :options="msgOptions"
                     allowClear
                     showSearch
                     :fieldNames="{ label: 'label', options: 'options1' }"
@@ -174,7 +182,7 @@
   </section>
 </template>
 <script lang="ts" setup>
-  import { reactive, toRefs } from 'vue';
+  import { reactive, toRefs, watch } from 'vue';
   import { ScrollContainer } from '/@/components/Container';
   import FlowModal from './FlowModal.vue';
   import MsgModal from './MsgModal.vue';
@@ -185,6 +193,7 @@
   import { cloneDeep } from 'lodash-es';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { getFlowFormInfo } from '/@/api/workFlow/flowEngine';
+  import { SelectInterface } from '/@/components/Interface';
 
   interface State {
     activeKey: string;
@@ -204,7 +213,9 @@
     'formFieldsOptions',
     'usedFormItems',
     'funcOptions',
+    'msgOptions',
     'funcRequiredOptions',
+    'funcSystemFieldOptions',
     'initFormOperates',
     'updateAllNodeFormOperates',
     'getFormFieldList',
@@ -226,6 +237,7 @@
   ];
   const keyMap = {
     launchMsgConfig: 'launchMsgConfig',
+    interfaceConfig: 'interfaceConfig',
   };
   const msgTemplateJsonColumns = [
     { width: 50, title: '序号', align: 'center', customRender: ({ index }) => index + 1 },
@@ -242,6 +254,14 @@
     childFieldOptions: [],
   });
   const { activeKey, childFieldOptions } = toRefs(state);
+
+  watch(
+    () => props.formConf.flowId,
+    val => {
+      getSubFlowFormInfo(val);
+    },
+    { immediate: true, deep: true },
+  );
 
   function onLabelChange(val) {
     state.userLabel = val;
@@ -267,6 +287,18 @@
     props.formConf.flowName = item.fullName;
     props.formConf.assignList = [];
   }
+  function onFuncChange(key, val, row) {
+    if (!val) {
+      props.formConf[key].interfaceId = '';
+      props.formConf[key].interfaceName = '';
+      props.formConf[key].templateJson = [];
+      return;
+    }
+    if (props.formConf[key].interfaceId === val) return;
+    props.formConf[key].interfaceId = val;
+    props.formConf[key].interfaceName = row.fullName;
+    props.formConf[key].templateJson = row.templateJson.map(o => ({ ...o, sourceType: 1 })) || [];
+  }
   function onMsgChange(key, val, row) {
     if (!val) {
       props.formConf[key].msgId = '';
@@ -281,27 +313,32 @@
   }
   function onRelationFieldChange(val, row) {
     if (!val) return;
-    let list = props.funcOptions.filter(o => o.id === val);
+    let list = props.msgOptions.filter(o => o.id === val);
     if (!list.length) return;
     let item = list[0];
     row.isSubTable = item.__config__ && item.__config__.isSubTable ? item.__config__.isSubTable : false;
   }
   function openTransmitRuleBox() {
     if (!props.formConf.flowId) return createMessage.error('请选择子流程表单');
-    getFlowFormInfo(props.formConf.flowId).then(res => {
+    const assignList = props.formConf.assignList ? cloneDeep(props.formConf.assignList) : [];
+    getRealAssignList(assignList);
+    openRuleModal(true);
+  }
+  function getSubFlowFormInfo(flowId) {
+    if (!flowId) return (state.childFieldOptions = []);
+    getFlowFormInfo(flowId).then(res => {
       let { formType = 1, propertyJson } = res.data;
       let formJson: any = {},
-        fieldList: any[] = [];
+        fieldList: any[] = [],
+        fieldOptions: any[] = [];
       if (propertyJson) formJson = JSON.parse(propertyJson);
       if (formType == 1) {
         fieldList = props.transformFormJson(formJson);
       } else {
         fieldList = formJson.fields;
       }
-      state.childFieldOptions = props.transformFieldList(fieldList).filter(o => o.__config__.zhptKey !== 'table');
-      const assignList = props.formConf.assignList ? cloneDeep(props.formConf.assignList) : [];
-      getRealAssignList(assignList);
-      openRuleModal(true);
+      fieldOptions = props.transformFieldList(fieldList).filter(o => o.__config__.zhptKey !== 'table');
+      state.childFieldOptions = fieldOptions.map(o => ({ ...o, label: o.fullName ? o.id + '(' + o.fullName + ')' : o.id }));
     });
   }
   function getRealAssignList(assignList) {

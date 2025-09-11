@@ -55,7 +55,7 @@
         label: '排序',
         defaultValue: 0,
         component: 'InputNumber',
-        componentProps: { min: 0, max: 999999 },
+        componentProps: { min: 0, max: 999999, placeholder: '请输入' },
       },
       {
         field: 'enabledMark',

@@ -87,7 +87,7 @@
     let templateJson: any[] = props.templateJson;
     if (!props.formData) return templateJson;
     for (let i = 0; i < templateJson.length; i++) {
-      if (templateJson[i].relationField) {
+      if (templateJson[i].relationField && templateJson[i].sourceType == 1) {
         if (templateJson[i].relationField.includes('-')) {
           let tableVModel = templateJson[i].relationField.split('-')[0];
           let childVModel = templateJson[i].relationField.split('-')[1];

@@ -4,10 +4,14 @@ const defaultStep = [
   { id: '2', fullName: '自选审批节点' },
 ];
 const typeOptions = [
-  { fullName: '指定成员', id: 6 },
   { fullName: '发起者本人', id: 3 },
   { fullName: '发起者主管', id: 1 },
   { fullName: '部门主管', id: 2 },
+  { fullName: '连续多级主管', id: 10 },
+  { fullName: '连续多级部门主管', id: 11 },
+  { fullName: '指定成员', id: 6 },
+  { fullName: '多部门负责人', id: 12 },
+  { fullName: '部门控件对应主管', id: 13 },
   { fullName: '表单变量', id: 4 },
   { fullName: '流程环节', id: 5 },
   { fullName: '接口服务', id: 9 },
@@ -39,7 +43,22 @@ const systemFieldOptions = [
 const sourceTypeOptions = [
   { id: 1, fullName: '字段' },
   { id: 2, fullName: '自定义' },
+  { id: 4, fullName: '系统变量' },
   { id: 3, fullName: '为空' },
+];
+const interfaceSystemOptions = [
+  { id: '@formId', fullName: '@表单ID' },
+  { id: '@userId', fullName: '@当前用户' },
+  { id: '@userAndSubordinates', fullName: '@当前用户及下属' },
+  { id: '@organizeId', fullName: '@当前组织' },
+  { id: '@organizationAndSuborganization', fullName: '@当前组织及子组织' },
+  { id: '@branchManageOrganize', fullName: '@当前分管组织' },
+];
+const templateJsonColumns = [
+  { width: 50, title: '序号', align: 'center', customRender: ({ index }) => index + 1 },
+  { title: '参数名称', dataIndex: 'field', key: 'field' },
+  { title: '参数来源', dataIndex: 'sourceType', key: 'sourceType', width: 100 },
+  { title: '参数值', dataIndex: 'relationField', key: 'relationField', width: 220 },
 ];
 
 export {
@@ -52,4 +71,6 @@ export {
   nodeNoticeOptions,
   systemFieldOptions,
   sourceTypeOptions,
+  interfaceSystemOptions,
+  templateJsonColumns,
 };

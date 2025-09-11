@@ -36,6 +36,7 @@ export default {
   'system-smsTemplate': '短信模板',
   'system-messageTemplate': '消息模板',
   'system-printDev': '打印模板',
+  'system-signature': '簽章管理',
   systemData: '數據應用',
   'systemData-dataSource': '數據連接',
   'systemData-dataModel': '數據建模',

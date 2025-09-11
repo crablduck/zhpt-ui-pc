@@ -141,7 +141,7 @@
   function isSameSource(data) {
     const isSubTable = props.activeData.__config__.isSubTable;
     if (isSubTable) return data.__config__.isSubTable && props.activeData.__config__.parentVModel === data.__config__.parentVModel;
-    return !data.__config__.isSubTable;
+    return true;
   }
 
   onMounted(() => {

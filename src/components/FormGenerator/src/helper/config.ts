@@ -8,21 +8,7 @@ const dyStorageList = ['relationFormAttr', 'popupAttr', 'calculate'];
 // 不添加vModel
 const noVModelList = [...vModelIgnoreList, ...dyStorageList];
 // 不可以添加到子表组件
-const noTableAllowList = [
-  ...vModelIgnoreList,
-  'editor',
-  'radio',
-  'checkbox',
-  'createUser',
-  'createTime',
-  'modifyUser',
-  'modifyTime',
-  'currOrganize',
-  'currDept',
-  'currPosition',
-  'colorPicker',
-  'table',
-];
+const noTableAllowList = [...vModelIgnoreList, 'editor', 'radio', 'checkbox', 'colorPicker', 'table'];
 // 不可以添加到列表展示
 const noColumnShowList = [...vModelIgnoreList, 'colorPicker', 'editor', 'relationFormAttr', 'popupAttr'];
 // 不可以添加到搜索
@@ -37,6 +23,7 @@ const noSearchList = [
   'uploadImg',
   'uploadFile',
   'sign',
+  'signature',
 ];
 // 搜索时控件为input
 const useInputList = ['input', 'textarea', 'billRule', 'location'];
@@ -51,7 +38,7 @@ const noAllowRelationList = ['table', 'uploadImg', 'uploadFile', 'modifyUser', '
 // 不允许关联表单选择的控件
 const noAllowSelectList = [...noAllowRelationList, ...systemComponentsList, 'relationForm', 'popupSelect'];
 // 不允许分组和排序
-const noGroupList = ['sign', 'location', 'uploadImg', 'uploadFile', 'editor'];
+const noGroupList = ['sign', 'signature', 'location', 'uploadImg', 'uploadFile', 'editor'];
 const calculateItem: GenItem = {
   __config__: {
     zhptKey: 'calculate',
@@ -62,6 +49,8 @@ const calculateItem: GenItem = {
     required: false,
     tag: 'ZhptCalculate',
     tagIcon: 'icon-ym icon-ym-generator-count',
+    tableAlign: 'left',
+    tableFixed: 'none',
     className: [],
     defaultValue: null,
     layout: 'colFormItem',
@@ -79,63 +68,7 @@ const calculateItem: GenItem = {
   isAmountChinese: false,
   precision: 2,
 };
-// 在线开发-功能设计/流程设计/移动设计独有组件
-const onlinePeculiarList: GenItem[] = [
-  {
-    __config__: {
-      zhptKey: 'qrcode',
-      label: '二维码',
-      tipLabel: '',
-      labelWidth: undefined,
-      showLabel: true,
-      tag: 'ZhptQrcode',
-      tagIcon: 'icon-ym icon-ym-generator-qrcode',
-      className: [],
-      defaultValue: '',
-      layout: 'colFormItem',
-      span: 24,
-      dragDisabled: false,
-      visibility: ['pc', 'app'],
-      tableName: '',
-      noShow: false,
-      regList: [],
-    },
-    colorDark: '#000',
-    colorLight: '#fff',
-    width: 100,
-    dataType: 'static',
-    staticText: '二维码',
-    relationField: '',
-  },
-  {
-    __config__: {
-      zhptKey: 'barcode',
-      label: '条形码',
-      tipLabel: '',
-      labelWidth: undefined,
-      showLabel: true,
-      tag: 'ZhptBarcode',
-      tagIcon: 'icon-ym icon-ym-generator-barcode',
-      className: [],
-      defaultValue: '',
-      layout: 'colFormItem',
-      span: 24,
-      dragDisabled: false,
-      visibility: ['pc', 'app'],
-      tableName: '',
-      noShow: false,
-      regList: [],
-    },
-    format: 'code128',
-    lineColor: '#000',
-    background: '#fff',
-    width: 4,
-    height: 40,
-    dataType: 'static',
-    staticText: '10241024',
-    relationField: '',
-  },
-];
+
 export {
   dyOptionsList,
   noVModelList,
@@ -143,7 +76,6 @@ export {
   noColumnShowList,
   noSearchList,
   calculateItem,
-  onlinePeculiarList,
   useInputList,
   useDateList,
   useSelectList,

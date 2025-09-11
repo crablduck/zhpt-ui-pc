@@ -10,6 +10,7 @@
   import { useMessage } from '/@/hooks/web/useMessage';
   import { getTaskInfo, getTaskSelector, createTask, updateTask } from '/@/api/extend/projectGantt';
   import { getUserInfoList } from '/@/api/permission/user';
+  import { useI18n } from '/@/hooks/web/useI18n';
 
   interface State {
     dataForm: any;
@@ -18,6 +19,7 @@
   const state = reactive<State>({
     dataForm: {},
   });
+  const { t } = useI18n();
   const checkStartTime = async (_rule, value) => {
     if (!getFieldsValue().endTime) return Promise.resolve();
     if (getFieldsValue().endTime < value) return Promise.reject('开始时间应该小于结束时间');
@@ -101,7 +103,7 @@
       componentProps: { placeholder: '请输入', rows: 3 },
     },
   ];
-  const getTitle = computed(() => (!state.dataForm.id ? '新建任务' : '编辑任务'));
+  const getTitle = computed(() => (!state.dataForm.id ? t('common.addText') : t('common.editText')));
   const emit = defineEmits(['register', 'reload']);
   const { createMessage } = useMessage();
   const [registerForm, { setFieldsValue, getFieldsValue, validate, resetFields, updateSchema }] = useForm({ labelWidth: 80, schemas: schemas });

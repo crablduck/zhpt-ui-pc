@@ -13,6 +13,8 @@
               </template>
               <a-button type="primary" preIcon="icon-ym icon-ym-btn-add">{{ t('common.addText') }}<DownOutlined /></a-button>
             </a-dropdown>
+            <a-button type="link" @click="handleExport"><i class="icon-ym icon-ym-btn-download button-preIcon" />{{ t('common.exportText') }}</a-button>
+            <a-button type="link" @click="handleImport"><i class="icon-ym icon-ym-btn-upload button-preIcon" />{{ t('common.importText') }}</a-button>
           </template>
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'fullName'"><i :class="'mr-6px ' + record.icon"></i>{{ record.fullName }}</template>
@@ -27,6 +29,8 @@
     <DepForm @register="registerDepForm" @reload="reload" />
     <Member @register="registerMember" />
     <PermissionPopup @register="registerPermission" />
+    <ExportModal @register="registerExportModal" />
+    <ImportModal @register="registerImportModal" @reload="reload" />
   </div>
 </template>
 <script lang="ts" setup>
@@ -42,6 +46,8 @@
   import Member from './Member.vue';
   import { DownOutlined } from '@ant-design/icons-vue';
   import PermissionPopup from '../organize/Permission.vue';
+  import ImportModal from '/@/views/permission/common/components/ImportModal.vue';
+  import ExportModal from '/@/views/permission/common/components/ExportModal.vue';
 
   defineOptions({ name: 'permission-organize' });
 
@@ -52,6 +58,8 @@
   const [registerMember, { openModal: openMemberModal }] = useModal();
   const [registerForm, { openPopup: openFormPopup }] = usePopup();
   const [registerPermission, { openPopup: openPermissionPopup }] = usePopup();
+  const [registerImportModal, { openModal: openImportModal }] = useModal();
+  const [registerExportModal, { openModal: openExportModal }] = useModal();
 
   const columns: BasicColumn[] = [
     { title: '名称', dataIndex: 'fullName' },
@@ -61,7 +69,7 @@
     { title: '创建时间', dataIndex: 'creatorTime', width: 150, format: 'date|YYYY-MM-DD HH:mm:ss' },
     { title: '排序', dataIndex: 'sortCode', width: 70, align: 'center' },
   ];
-  const [registerTable, { reload }] = useTable({
+  const [registerTable, { reload, getFetchParams }] = useTable({
     api: getOrganizeList,
     columns,
     isTreeTable: true,
@@ -156,5 +164,15 @@
   }
   function viewMember(id, fullName) {
     openMemberModal(true, { id, fullName });
+  }
+  function handleImport() {
+    openImportModal(true, { type: 'company' });
+  }
+  function handleExport() {
+    const listQuery = {
+      ...getFetchParams(),
+      keyword: getFetchParams().keyword || '',
+    };
+    openExportModal(true, { listQuery, type: 'company' });
   }
 </script>

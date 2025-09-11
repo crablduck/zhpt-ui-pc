@@ -11,7 +11,7 @@
     </a-select>
   </a-form-item>
   <a-form-item label="远端数据">
-    <interface-modal :value="activeData.interfaceId" :title="activeData.interfaceName" :hasPage="1" popupTitle="远端数据" @change="onInterfaceIdChange" />
+    <interface-modal :value="activeData.interfaceId" :title="activeData.interfaceName" :sourceType="2" popupTitle="远端数据" @change="onInterfaceIdChange" />
   </a-form-item>
   <a-form-item label="存储字段">
     <a-auto-complete
@@ -33,25 +33,9 @@
     <template #label> 填充字段<BasicHelp text="选择数据后，将远端数据的字段值填充到当前表单字段。" /> </template>
     <a-button block @click="handleTransferRules()">{{ activeData.__config__.transferList?.length ? '编辑填充规则' : '填充规则配置' }}</a-button>
   </a-form-item>
-  <a-table :data-source="activeData.templateJson" :columns="columns" size="small" :pagination="false" v-if="activeData.templateJson.length">
-    <template #bodyCell="{ column, record }">
-      <template v-if="column.key === 'field'">
-        <span class="required-sign">{{ record.required ? '*' : '' }}</span>
-        {{ record.field }}{{ record.fieldName ? '(' + record.fieldName + ')' : '' }}
-      </template>
-      <template v-if="column.key === 'relationField'">
-        <zhpt-select
-          v-model:value="record.relationField"
-          placeholder="请选择"
-          :options="formFieldsOptions"
-          allowClear
-          showSearch
-          :fieldNames="{ options: 'options1' }"
-          class="!w-135px"
-          @change="onRelationFieldChange($event, record)" />
-      </template>
-    </template>
-  </a-table>
+  <a-form-item label="参数设置" v-if="activeData.templateJson?.length">
+    <select-interface-btn :templateJson="activeData.templateJson" :fieldOptions="formFieldsOptions" :type="3" @fieldChange="onRelationFieldChange" />
+  </a-form-item>
   <a-divider>列表字段</a-divider>
   <div class="options-list">
     <draggable v-model="activeData.columnOptions" :animation="300" group="selectItem" handle=".option-drag" itemKey="uuid">
@@ -103,6 +87,7 @@
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useModal } from '/@/components/Modal';
   import RuleModal from './RRelationForm/RuleModal.vue';
+  import { SelectInterfaceBtn } from '/@/components/Interface';
 
   defineOptions({ inheritAttrs: false });
   const { createMessage } = useMessage();
@@ -111,11 +96,7 @@
   const zhptKey = computed(() => unref(props.activeData).__config__?.zhptKey);
   const { options, allOptions, debounceOnSearch, onFocus, initFieldData } = useField(props.activeData);
   const { showType, formFieldsOptions, formFieldsSelectOptions, onRelationFieldChange, onMultipleChange } = useDynamic(props.activeData);
-  const columns = [
-    { width: 50, title: '序号', align: 'center', customRender: ({ index }) => index + 1 },
-    { title: '参数名称', dataIndex: 'field', key: 'field', width: 135 },
-    { title: '表单字段', dataIndex: 'relationField', key: 'relationField', width: 135 },
-  ];
+
   const popupTypeOptions = [
     { id: 'dialog', fullName: '居中弹窗' },
     { id: 'drawer', fullName: '右侧弹窗' },
@@ -140,10 +121,10 @@
       initFieldData();
       return;
     }
-    if (props.activeData.__config__.propsUrl === val) return;
+    if (props.activeData.interfaceId === val) return;
     props.activeData.interfaceId = val;
     props.activeData.interfaceName = row.fullName;
-    props.activeData.templateJson = row.parameterJson ? JSON.parse(row.parameterJson) : [];
+    props.activeData.templateJson = row.parameterJson ? JSON.parse(row.parameterJson).map(o => ({ ...o, relationField: '', sourceType: 1 })) : [];
     props.activeData.__config__.defaultValue = '';
     props.activeData.interfaceHasPage = row.hasPage;
     if (row.hasPage) props.activeData.hasPage = true;

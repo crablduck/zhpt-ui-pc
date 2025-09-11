@@ -64,7 +64,12 @@
 
   const getAction = computed(() => globSetting.uploadUrl + '/' + props.type);
   const getHeaders = computed(() => ({ Authorization: getToken() as string }));
-  const getUploadData = computed(() => ({ pathType: props.pathType, isAccount: props.isAccount, folder: props.folder }));
+  const getUploadData = computed(() => ({
+    pathType: props.pathType,
+    sortRule: (props.sortRule || []).join(),
+    timeFormat: props.timeFormat,
+    folder: props.folder,
+  }));
 
   watch(
     () => props.value,
@@ -77,7 +82,7 @@
   function beforeUpload(file) {
     const isTopLimit = props.limit ? imgList.value.length >= props.limit : false;
     if (isTopLimit) {
-      createMessage.error(`当前限制最多可以上传${props.limit}张图片`);
+      createMessage.error(`最多可以上传${props.limit}张图片`);
       return AUpload.LIST_IGNORE;
     }
     const isAccept = new RegExp('image/*').test(file.type);
@@ -109,7 +114,7 @@
         const isTopLimit = props.limit ? imgList.value.length >= props.limit : false;
         if (isTopLimit) {
           fileList.value = fileList.value.filter(o => o.uid != file.uid);
-          createMessage.error(`当前限制最多可以上传${props.limit}张图片`);
+          createMessage.error(`最多可以上传${props.limit}张图片`);
           return;
         }
         imgList.value.push({

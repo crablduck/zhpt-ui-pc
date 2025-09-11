@@ -341,6 +341,7 @@
       }
       state.tables = [...state.tables, ...checkList];
     }
+    state.loading = false;
   }
   function changeTable(record) {
     state.relationTable = record.table;

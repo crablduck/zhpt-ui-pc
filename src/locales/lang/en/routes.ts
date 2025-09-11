@@ -35,6 +35,7 @@ export default {
   'system-smsTemplate': 'SmsTemplate',
   'system-messageTemplate': 'MessageTemplate',
   'system-printDev': 'PrintTemplate',
+  'system-signature': 'Signature',
   systemData: 'SystemData',
   'systemData-dataSource': 'DataSource',
   'systemData-dataModel': 'DataModel',

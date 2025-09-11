@@ -56,14 +56,21 @@
         </a-form-item>
         <template v-if="actionConfig.dataSource == 'dynamic'">
           <a-form-item label="远端数据">
-            <interface-modal :value="actionConfig.interfaceId" :title="actionConfig.interfaceName" :hasPage="1" @change="onInterfaceChange" />
+            <interface-modal :value="actionConfig.interfaceId" :title="actionConfig.interfaceName" :sourceType="2" @change="onInterfaceChange" />
           </a-form-item>
           <a-form-item label="参数设置" style="margin-bottom: 0"></a-form-item>
-          <a-table :data-source="actionConfig.templateJson" :columns="columns" size="small" :pagination="false">
+          <a-table :data-source="actionConfig.templateJson" :columns="templateJsonColumns" size="small" :pagination="false">
             <template #bodyCell="{ column, record }">
               <template v-if="column.key === 'field'">
                 <span class="required-sign">{{ record.required ? '*' : '' }}</span>
                 {{ record.field }}{{ record.fieldName ? '(' + record.fieldName + ')' : '' }}
+              </template>
+              <template v-if="column.key === 'sourceType'">
+                <zhpt-select
+                  v-model:value="record.sourceType"
+                  :options="getSourceTypeOptions(record.required)"
+                  class="!w-100px"
+                  @change="record.relationField = ''" />
               </template>
               <template v-if="column.key === 'relationField'">
                 <zhpt-select
@@ -73,7 +80,20 @@
                   allowClear
                   showSearch
                   :fieldNames="{ options: 'options1' }"
-                  @change="onRelationFieldChange($event, record)" />
+                  class="!w-204px"
+                  @change="onRelationFieldChange($event, record)"
+                  v-if="record.sourceType === 1" />
+                <template v-else-if="record.sourceType == 2">
+                  <zhpt-input-number v-if="['int', 'decimal'].includes(record.dataType)" v-model:value="record.relationField" placeholder="请输入" clearable />
+                  <zhpt-date-picker
+                    v-else-if="record.dataType == 'datetime'"
+                    class="!w-full"
+                    v-model:value="record.relationField"
+                    placeholder="请选择"
+                    format="YYYY-MM-DD HH:mm:ss"
+                    clearable />
+                  <a-input v-else v-model:value="record.relationField" placeholder="请输入" clearable />
+                </template>
               </template>
             </template>
             <template #emptyText>
@@ -86,6 +106,9 @@
         </a-form-item>
         <a-form-item label="设置列表字段" style="margin-bottom: 0" :labelCol="{ style: { width: '100px' } }"></a-form-item>
         <a-table :data-source="actionConfig.columnOptions" :columns="getColumnOptionsColumns" size="small" :pagination="false">
+          <template #headerCell="{ column }">
+            <template v-if="column.key === 'width'">{{ column.title }}<BasicHelp text="移动端不支持宽度设置" /></template>
+          </template>
           <template #bodyCell="{ column, record, index }">
             <template v-if="column.key === 'label'">
               <a-input v-model:value="record.label" placeholder="请输入" />
@@ -99,6 +122,12 @@
                 @focus="onFocus(record.value)"
                 @search="debounceOnSearch(record.value)" />
               <zhpt-select v-else v-model:value="record.value" placeholder="请选择" :options="fieldOptions" showSearch @change="onChange($event, record)" />
+            </template>
+            <template v-if="column.key === 'width'">
+              <a-input-number v-model:value="record.width" placeholder="请输入" :min="0" :precision="0" />
+            </template>
+            <template v-if="column.key === 'ifShow'">
+              <a-checkbox v-model:checked="record.ifShow" />
             </template>
             <template v-if="column.key === 'action'">
               <a-button class="action-btn" type="link" color="error" @click="handleDelItem(index, 'columnOptions')" size="small">删除</a-button>
@@ -115,7 +144,7 @@
         <a-table :data-source="actionConfig.relationOptions" :columns="relationOptionsColumns" size="small" :pagination="false">
           <template #bodyCell="{ column, record, index }">
             <template v-if="column.key === 'field'">
-              <zhpt-select v-model:value="record.field" placeholder="请选择" :options="childList" showSearch class="!w-124px" />
+              <zhpt-select v-model:value="record.field" placeholder="请选择" :options="childList" showSearch class="!w-134px" />
             </template>
             <template v-if="column.key === 'type'">
               <zhpt-select v-model:value="record.type" placeholder="请选择" :options="typeOptions" @change="onTypeChange(record)" />
@@ -161,6 +190,8 @@
   import { getFormDataFields } from '/@/api/onlineDev/visualDev';
   import type { FormInstance } from 'ant-design-vue';
   import { noAllowSelectList } from '/@/components/FormGenerator/src/helper/config';
+  import { sourceTypeOptions, templateJsonColumns } from '/@/components/FlowProcess/src/helper/define';
+  import { useMessage } from '/@/hooks/web/useMessage';
 
   interface State {
     options: any[];
@@ -192,11 +223,6 @@
     { id: 1, fullName: '字段' },
     { id: 2, fullName: '自定义' },
   ];
-  const columns = [
-    { width: 50, title: '序号', align: 'center', customRender: ({ index }) => index + 1 },
-    { title: '参数名称', dataIndex: 'field', key: 'field', width: 200 },
-    { title: '表单字段', dataIndex: 'relationField', key: 'relationField' },
-  ];
   const formRules = {
     label: [{ required: true, message: '必填', trigger: 'blur' }],
   };
@@ -208,6 +234,7 @@
     { title: '操作', dataIndex: 'action', key: 'action', width: 50 },
   ];
 
+  const { createMessage } = useMessage();
   const getDrawingList: (() => any[]) | undefined = inject('getDrawingList');
   const drawingList = computed(() => (getDrawingList as () => any[])());
   const emit = defineEmits(['register', 'confirm']);
@@ -240,8 +267,10 @@
   const getColumnOptionsColumns = computed(() => {
     const list = [
       { width: 50, title: '序号', align: 'center', customRender: ({ index }) => index + 1 },
-      { title: '列名', dataIndex: 'label', key: 'label', width: 200 },
+      { title: '列名', dataIndex: 'label', key: 'label', width: 150 },
       { title: '字段', dataIndex: 'value', key: 'value' },
+      { title: '宽度', dataIndex: 'width', key: 'width', width: 100 },
+      { title: '显示', dataIndex: 'ifShow', key: 'ifShow', width: 50, align: 'center' },
       { title: '操作', dataIndex: 'action', key: 'action', width: 50 },
     ];
     return state.actionConfig.dataSource == 'dynamic' ? list : list.filter(o => o.key !== 'label');
@@ -269,6 +298,8 @@
     (state.actionConfig.columnOptions as any).push({
       value: '',
       label: '',
+      width: null,
+      ifShow: true,
     });
   }
   function handleAddRelationOption() {
@@ -293,12 +324,7 @@
     if (state.actionConfig.interfaceId === id) return;
     state.actionConfig.interfaceId = id;
     state.actionConfig.interfaceName = row.fullName;
-    state.actionConfig.templateJson = row.templateJson
-      ? row.templateJson.map(o => ({
-          ...o,
-          relationField: '',
-        }))
-      : [];
+    state.actionConfig.templateJson = row.templateJson ? row.templateJson.map(o => ({ ...o, relationField: '', sourceType: 1 })) : [];
     initFieldData();
   }
   function onRelationFieldChange(val, row) {
@@ -312,9 +338,22 @@
     try {
       const values = await formElRef.value?.validate();
       if (!values) return;
+      if (!exist()) return;
       emit('confirm', state.dataForm);
       closeModal();
     } catch (_) {}
+  }
+  function exist() {
+    let isOk = true;
+    for (let i = 0; i < state.actionConfig.columnOptions?.length; i++) {
+      const e = state.actionConfig.columnOptions[i];
+      if (!e.value) {
+        createMessage.error('列表字段中字段不能为空');
+        isOk = false;
+        break;
+      }
+    }
+    return isOk;
   }
   function initFieldData() {
     if (!state.actionConfig.interfaceId) return (state.allOptions = []);
@@ -365,5 +404,8 @@
   function onChange(val, item) {
     const list = state.fieldOptions.filter(o => o.vmodel === val) || [];
     if (list.length) item.label = list[0].label;
+  }
+  function getSourceTypeOptions(isRequired) {
+    return isRequired ? sourceTypeOptions.filter(o => o.id != 3 && o.id != 4) : sourceTypeOptions.filter(o => o.id != 4);
   }
 </script>

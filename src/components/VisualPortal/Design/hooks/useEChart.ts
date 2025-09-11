@@ -1,9 +1,12 @@
 import CardHeader from '../../Portal/CardHeader/index.vue';
 import * as echarts from 'echarts';
 import { getDataInterfaceRes } from '/@/api/systemData/dataInterface';
-import { reactive, toRefs, watch, Ref, inject, nextTick } from 'vue';
+import { reactive, toRefs, watch, Ref, inject, nextTick, computed } from 'vue';
 import { chartData as defaultChartData } from '../helper/dataMap';
 import { useECharts } from '/@/hooks/web/useECharts';
+import { getParamList } from '/@/utils/zhpt';
+import { useGo } from '/@/hooks/web/usePage';
+import { encryptByBase64 } from '/@/utils/cipher';
 
 export function useEChart(activeData, chartRef) {
   interface State {
@@ -15,8 +18,9 @@ export function useEChart(activeData, chartRef) {
     chartData: [],
   });
   const { chartData, currOption } = toRefs(state);
-  const { setOptions, resize } = useECharts(chartRef as Ref<HTMLDivElement>);
+  const { setOptions, resize } = useECharts(chartRef as Ref<HTMLDivElement>, '', handleClick);
   const emitter: any = inject('emitter');
+  const go = useGo();
 
   watch(
     () => activeData.option,
@@ -33,6 +37,7 @@ export function useEChart(activeData, chartRef) {
       if (val == 'static') initStaticData(activeData.option.styleType);
       initBarType();
     },
+    { deep: true },
   );
   watch(
     () => activeData.option.styleType,
@@ -56,18 +61,27 @@ export function useEChart(activeData, chartRef) {
     () => activeData.propsApi,
     val => {
       if (activeData.dataType === 'static' || !val) return;
-      getDataInterfaceRes(val).then(res => {
+      const query = { paramList: getParamList(activeData.templateJson) };
+      getDataInterfaceRes(val, query).then(res => {
         state.chartData = res.data;
         initChartData();
         initBarType();
       });
     },
   );
+  watch(
+    () => activeData.mappingConfig,
+    () => {
+      initChartData();
+    },
+    { deep: true },
+  );
 
   function init() {
     if (activeData.dataType === 'dynamic') {
-      if (!activeData.propsApi) return;
-      getDataInterfaceRes(activeData.propsApi).then(res => {
+      if (!activeData.propsApi) return (state.chartData = []);
+      const query = { paramList: getParamList(activeData.templateJson) };
+      getDataInterfaceRes(activeData.propsApi, query).then(res => {
         state.chartData = res.data;
         initChartData();
       });
@@ -81,11 +95,28 @@ export function useEChart(activeData, chartRef) {
       nextTick(() => resize());
     });
   }
+  function mappingConfig() {
+    let optionData = JSON.parse(JSON.stringify(state.chartData)) || [];
+    if (!activeData.mappingConfig || activeData.dataType === 'static') return optionData;
+    if (['barChart', 'pieChart', 'lineChart'].includes(activeData.zhptKey))
+      return optionData.map(o => ({
+        type: o[activeData.mappingConfig[0].value ? activeData.mappingConfig[0].value : 'type'],
+        name: o[activeData.mappingConfig[1].value ? activeData.mappingConfig[1].value : 'name'],
+        value: o[activeData.mappingConfig[2].value ? activeData.mappingConfig[2].value : 'value'],
+      }));
+    if (activeData.zhptKey == 'radarChart')
+      return optionData.map(o => ({
+        type: o[activeData.mappingConfig[0].value ? activeData.mappingConfig[0].value : 'type'],
+        name: o[activeData.mappingConfig[1].value ? activeData.mappingConfig[1].value : 'name'],
+        value: o[activeData.mappingConfig[2].value ? activeData.mappingConfig[2].value : 'value'],
+        max: o[activeData.mappingConfig[3].value ? activeData.mappingConfig[3].value : 'max'],
+      }));
+  }
   function initChartData() {
     const zhptKey = activeData.zhptKey;
     const styleType = activeData.option.styleType;
     const option = activeData.option;
-    const optionData = JSON.parse(JSON.stringify(state.chartData)) || [];
+    const optionData = mappingConfig();
     let typeArr = Array.from(new Set(optionData.map(item => item.type)));
     let axisData = Array.from(new Set(optionData.map(item => item.name)));
     let seriesData: any[] = [];
@@ -412,6 +443,24 @@ export function useEChart(activeData, chartRef) {
         });
       }
     });
+  }
+  function handleClick(item) {
+    if (!activeData.option?.urlAddress) return;
+    let urlAddress = JSON.parse(JSON.stringify(activeData.option.urlAddress));
+    const regex = /\${[^{}]+}/g;
+    urlAddress = urlAddress.replace(regex, match => {
+      const key = match.slice(2, -1);
+      let value = '';
+      if (key === 'type') value = item.seriesName;
+      if (key === 'name') value = item.name;
+      if (key === 'value') value = item.value;
+      return value || match;
+    });
+    if (activeData.option.target == '_self') {
+      go(`/externalLink?href=${encodeURIComponent(encryptByBase64(urlAddress))}`);
+    } else {
+      window.open(urlAddress, activeData.option.target);
+    }
   }
 
   return {

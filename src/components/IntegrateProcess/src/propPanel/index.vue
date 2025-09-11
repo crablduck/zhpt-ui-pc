@@ -91,8 +91,10 @@
     const formFieldsList: any[] = cloneDeep(
       unref(integrateType) != 2 ? props.processData.properties.formFieldList || [] : props.processData.childNode.properties.formFieldList || [],
     );
-    const boo = formFieldsList.some(o => o.id === '@formId');
-    if (!boo) formFieldsList.unshift({ fullName: '@表单ID', id: '@formId', label: '@formId(@表单ID)' });
+    if (!isDataInterfaceNode() && !isGetDataNode()) {
+      const boo = formFieldsList.some(o => o.id === '@formId');
+      if (!boo) formFieldsList.unshift({ fullName: '@表单ID', id: '@formId', label: '@formId(@表单ID)' });
+    }
     return formFieldsList;
   });
   // 不包含子表的表单字段(更新条件/删除条件用到)

@@ -118,7 +118,10 @@
       });
   }
   function handleReset() {
-    getParser().handleReset();
+    fillFormData(state.formConf, {});
+    nextTick(() => {
+      getParser().handleReset();
+    });
   }
   function handleSubmit() {
     if (state.config.isPreview) return createMessage.warning('功能预览不支持数据保存');

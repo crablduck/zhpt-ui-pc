@@ -10,7 +10,7 @@ export function getBillRuleList(data) {
 }
 // 获取单据规则下拉框列表
 export function getBillRuleSelector(data) {
-  return defHttp.get({ url: Api.Prefix + `/Selector/`, data });
+  return defHttp.get({ url: Api.Prefix + `/Selector`, data });
 }
 // 新建单据规则
 export function createBillRule(data) {

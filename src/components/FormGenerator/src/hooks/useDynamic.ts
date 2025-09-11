@@ -3,6 +3,7 @@ import { buildBitUUID } from '/@/utils/uuid';
 import { getDictionaryDataSelector } from '/@/api/systemData/dictionary';
 import { getDataInterfaceRes } from '/@/api/systemData/dataInterface';
 import { noAllowRelationList, noAllowSelectList } from '/@/components/FormGenerator/src/helper/config';
+import { getParamList } from '/@/utils/zhpt';
 
 export function useDynamic(activeData, initFieldData?) {
   const dataTypeOptions = [
@@ -117,8 +118,8 @@ export function useDynamic(activeData, initFieldData?) {
     const list = row.parameterJson ? JSON.parse(row.parameterJson) : [];
     activeData.__config__.propsUrl = val;
     activeData.__config__.propsName = row.fullName;
-    activeData.__config__.templateJson = list.map(o => ({ ...o, relationField: '' }));
-    const query = { paramList: activeData.__config__.templateJson || [] };
+    activeData.__config__.templateJson = list.map(o => ({ ...o, relationField: '', sourceType: 1 }));
+    const query = { paramList: getParamList(activeData.__config__.templateJson) };
     getDataInterfaceRes(val, query)
       .then(res => {
         activeData.options = Array.isArray(res.data) ? res.data : [];

@@ -1,10 +1,12 @@
 <template>
   <BasicModal v-bind="$attrs" @register="registerModal" :title="getTitle" :width="900" @ok="handleSubmit" class="grade-modal">
-    <a-alert message="设置当前组织部门的管理员和相关操作权限" type="warning" showIcon class="!mb-20px" />
     <a-form :colon="false" :labelCol="{ style: { width: '100px' } }" :model="dataForm" :rules="dataRule" ref="formElRef">
-      <a-form-item label="设置管理员" name="userId">
-        <zhpt-user-select v-model:value="dataForm.userId" placeholder="请选择" @change="initData" :disabled="!!dataForm.id" v-if="getIsAdmin" />
-        <grade-user-select v-model:value="dataForm.userId" placeholder="请选择" @change="initData" :disabled="!!dataForm.id" v-else />
+      <a-form-item label="管理组" name="managerGroup">
+        <a-input v-model:value="dataForm.managerGroup" placeholder="请输入" />
+      </a-form-item>
+      <a-form-item label="管理员" name="userId">
+        <zhpt-user-select v-model:value="dataForm.userId" placeholder="请选择" @change="onChange" :disabled="!!dataForm.id" v-if="getIsAdmin" />
+        <grade-user-select v-model:value="dataForm.userId" placeholder="请选择" @change="onChange" :disabled="!!dataForm.id" v-else />
       </a-form-item>
     </a-form>
     <a-tabs v-model:activeKey="activeName">
@@ -122,9 +124,11 @@
     dataForm: {
       id: '',
       userId: '',
+      managerGroup: '',
     },
     dataRule: {
       userId: [{ required: true, message: '必填', trigger: 'change' }],
+      managerGroup: [{ required: true, message: '必填', trigger: 'blur' }],
     },
     loading: false,
     key: +new Date(),
@@ -154,13 +158,18 @@
   function init(data) {
     state.dataForm.id = data.id;
     state.dataForm.userId = data.id || '';
+    state.dataForm.managerGroup = '';
     state.activeName = 'module';
     nextTick(() => {
       formElRef.value?.clearValidate();
-      initData();
+      initData(true);
     });
   }
-  function initData() {
+  function onChange(val) {
+    if (!val) return;
+    initData();
+  }
+  function initData(isInit = false) {
     state.loading = true;
     getSelectorOrgList(state.dataForm.userId)
       .then(res => {
@@ -169,6 +178,7 @@
         state.systemIds = res.data.systemIds || [];
         state.systemPermissionList = res.data.systemPermissionList || [];
         state.orgAdminList = res.data.orgAdminList || [];
+        if (isInit) state.dataForm.managerGroup = res.data.managerGroup || '';
         state.loading = false;
         state.key = +new Date();
         setTreeCheckedKeys();
@@ -176,6 +186,7 @@
       .catch(() => {
         state.loading = false;
         state.dataForm.userId = '';
+        state.dataForm.managerGroup = '';
       });
   }
   function setTreeCheckedKeys() {

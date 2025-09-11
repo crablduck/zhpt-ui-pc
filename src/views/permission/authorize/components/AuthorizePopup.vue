@@ -211,13 +211,13 @@
   }
   function handlePrev() {
     state.activeStep -= 1;
-    handelInitData();
+    handleInitData();
   }
   function handleNext() {
     state.activeStep += 1;
-    handelInitData();
+    handleInitData();
   }
-  function handelInitData() {
+  function handleInitData() {
     if (state.activeStep === 6) return getRoleList();
     const key = getKey();
     state.params.type = key === 'systemIds' ? 'system' : key;

@@ -52,3 +52,15 @@ export function getTicketStatus(ticket) {
 export function socialsLogin(params) {
   return defHttp.post({ url: Api.Prefix + `/Login/socials`, params, headers: { 'Content-Type': ContentTypeEnum.FORM_URLENCODED } });
 }
+// 扫码登陆获取凭证
+export function getCodeCertificate() {
+  return defHttp.get({ url: Api.Prefix + `/codeCertificate` });
+}
+// 扫码登陆获取凭证状态
+export function getCodeCertificateStatus(ticket) {
+  return defHttp.get({ url: Api.Prefix + `/codeCertificateStatus/${ticket}` });
+}
+// 扫码登陆设置凭证状态
+export function setCodeCertificateStatus(ticket, status) {
+  return defHttp.get({ url: Api.Prefix + `/setCodeCertificateStatus/${ticket}/${status}` });
+}

@@ -42,6 +42,9 @@
   import { getDataInterfaceRes } from '/@/api/systemData/dataInterface';
   import { mapChartData } from '../../Design/helper/dataMap';
   import { Breadcrumb, BreadcrumbItem } from 'ant-design-vue';
+  import { getParamList } from '/@/utils/zhpt';
+  import { useGo } from '/@/hooks/web/usePage';
+  import { encryptByBase64 } from '/@/utils/cipher';
 
   interface State {
     chart: any;
@@ -58,6 +61,7 @@
     count: number;
     hashMap: any;
     showBarTitle: boolean;
+    chartMapData: any[];
   }
 
   const state = reactive<State>({
@@ -75,12 +79,15 @@
     count: 0,
     hashMap: new Map(),
     showBarTitle: false,
+    chartMapData: [],
   });
   const updateMapChart = useDebounceFn(resetChart, 200);
   const updateBarChart = useDebounceFn(setBarMapChart, 200);
+  const updateResetChart = useDebounceFn(resetChart, 500);
   const chartRef = ref<any>();
   const props = defineProps(['activeData']);
   const emitter: any = inject('emitter');
+  const go = useGo();
 
   watch(
     () => props.activeData.option,
@@ -97,7 +104,7 @@
     val => {
       setTimeout(() => {
         state.chartData = val;
-        resetChart();
+        updateResetChart();
       }, 0);
     },
   );
@@ -122,11 +129,21 @@
     () => props.activeData.propsApi,
     val => {
       if (props.activeData.dataType === 'static' || !val) return;
-      getDataInterfaceRes(val).then(res => {
-        state.chartData = res.data;
-        resetChart();
+      const query = { paramList: getParamList(props.activeData.templateJson) };
+      getDataInterfaceRes(val, query).then(res => {
+        state.chartMapData = JSON.parse(JSON.stringify(res.data));
+        state.chartData = mappingConfig(res.data);
+        updateResetChart();
       });
     },
+  );
+  watch(
+    () => props.activeData.mappingConfig,
+    () => {
+      state.chartData = mappingConfig(state.chartMapData);
+      updateResetChart();
+    },
+    { deep: true },
   );
 
   function initMap() {
@@ -150,11 +167,11 @@
       if (option.autoCarousel) handleDispatchAction();
       clearHashMap();
       state.chart.on('click', param => {
-        if (!option.drillDown) return;
+        if (!option.drillDown) return handleClick(param);
         if (!state.allAtlasList.length) return;
         const item = state.allAtlasList.find(i => i.fullName === param.name);
         if (item) {
-          if (state.currMapCode == item.enCode) return;
+          if (state.currMapCode == item.enCode) return handleClick(param);
           state.currMapCode = item.enCode;
           getMapData({ code: item.enCode }).then(res => {
             state.code = item.enCode;
@@ -185,6 +202,26 @@
       });
     });
   }
+  function handleClick(item) {
+    if (!props.activeData.option?.urlAddress) return;
+    let urlAddress = JSON.parse(JSON.stringify(props.activeData.option.urlAddress));
+    const regex = /\${[^{}]+}/g;
+    urlAddress = urlAddress.replace(regex, match => {
+      const key = match.slice(2, -1);
+      let value = '';
+      if (key === 'name') value = item.name;
+      if (!item.value) return value;
+      if (key === 'value') value = item.value[2];
+      if (key === 'long') value = item.value[0];
+      if (key === 'lat') value = item.value[1];
+      return value || match;
+    });
+    if (props.activeData.option.target == '_self') {
+      go(`/externalLink?href=${encodeURIComponent(encryptByBase64(urlAddress))}`);
+    } else {
+      window.open(urlAddress, props.activeData.option.target);
+    }
+  }
   function resetChart() {
     if (!state.geoJson) return;
     state.isEmpty = JSON.stringify(state.currOption) === '{}';
@@ -196,6 +233,20 @@
       setBarMapChart();
       if (props.activeData.option.autoCarousel) handleDispatchAction();
     }
+  }
+  function mappingConfig(chartData: any[]) {
+    let optionData = JSON.parse(JSON.stringify(chartData)) || [];
+    if (!props.activeData.mappingConfig || props.activeData.dataType === 'static') return optionData;
+    let mappingName = props.activeData.mappingConfig[0].value ? props.activeData.mappingConfig[0].value : 'name';
+    let mappingValue = props.activeData.mappingConfig[1].value ? props.activeData.mappingConfig[1].value : 'value';
+    let mappingLong = props.activeData.mappingConfig[2].value ? props.activeData.mappingConfig[2].value : 'long';
+    let mappingLat = props.activeData.mappingConfig[3].value ? props.activeData.mappingConfig[3].value : 'lat';
+    return optionData.map(o => ({
+      name: o[mappingName],
+      value: o[mappingValue],
+      long: o[mappingLong],
+      lat: o[mappingLat],
+    }));
   }
   function initCurrOption() {
     const option = props.activeData.option;
@@ -325,7 +376,7 @@
   function setBarMapChart() {
     const option = props.activeData.option;
     if (option.styleType != 3) return;
-    const data = option.defaultValue;
+    const data = state.chartData;
     if (data && data.length) {
       data.map((ele, idx) => {
         if (!ele.long || !ele.lat) return;
@@ -398,8 +449,15 @@
   function setBarRankMapChart() {
     const option = props.activeData.option;
     if (option.styleType != 4) return;
-    let myData = [['value', 'name']];
-    let mapData = JSON.parse(JSON.stringify(state.chartData));
+    let myData: any = [];
+    if (!props.activeData.mappingConfig || props.activeData.dataType === 'static') {
+      myData = [['value', 'name']];
+    } else {
+      let mappingName = props.activeData.mappingConfig[0].value ? props.activeData.mappingConfig[0].value : 'name';
+      let mappingValue = props.activeData.mappingConfig[1].value ? props.activeData.mappingConfig[1].value : 'value';
+      myData = [[mappingValue, mappingName]];
+    }
+    let mapData = state.chartData;
     if (option.showNumber) {
       mapData = mapData.slice(0, option.showNumber);
     }
@@ -543,8 +601,10 @@
     const option = props.activeData.option;
     if (props.activeData.dataType === 'dynamic') {
       if (!props.activeData.propsApi) return initMap();
-      getDataInterfaceRes(props.activeData.propsApi).then(res => {
-        state.chartData = res.data;
+      const query = { paramList: getParamList(props.activeData.templateJson) };
+      getDataInterfaceRes(props.activeData.propsApi, query).then(res => {
+        state.chartMapData = JSON.parse(JSON.stringify(res.data));
+        state.chartData = mappingConfig(res.data);
         initMap();
       });
     } else {

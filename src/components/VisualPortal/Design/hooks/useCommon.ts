@@ -3,6 +3,7 @@ import webLink from '../../Portal/Link/index.vue';
 import { getDataInterfaceRes } from '/@/api/systemData/dataInterface';
 import { computed, onMounted, reactive, toRefs, unref, watch } from 'vue';
 import { useGlobSetting } from '/@/hooks/setting';
+import { getParamList } from '/@/utils/zhpt';
 
 export function useCommon(activeData) {
   interface State {
@@ -74,7 +75,8 @@ export function useCommon(activeData) {
       if (activeData.dataType === 'static' || !val) return;
       state.list = [];
       state.value = '';
-      getDataInterfaceRes(val).then(res => {
+      const query = { paramList: getParamList(activeData.templateJson) };
+      getDataInterfaceRes(val, query).then(res => {
         if (arrayList.includes(unref(getZhptKey))) {
           if (Array.isArray(res.data)) state.list = res.data;
           if (unref(getZhptKey) == 'rankList' && (unref(getOption).styleType == 3 || unref(getOption).styleType == 4)) handleRankList();
@@ -85,17 +87,34 @@ export function useCommon(activeData) {
       });
     },
   );
+  watch(
+    () => activeData.mappingConfig,
+    () => {
+      handleTimeAxis();
+    },
+    { deep: true },
+  );
 
   function initData() {
     if (activeData.dataType === 'dynamic') {
       const propsApi = activeData.propsApi;
       if (!propsApi) return;
-      getDataInterfaceRes(propsApi).then(res => {
+      const query = { paramList: getParamList(activeData.templateJson) };
+      getDataInterfaceRes(propsApi, query).then(res => {
         handleData(res.data);
       });
     } else {
       handleData(activeData.option.defaultValue);
     }
+  }
+  function mappingConfig() {
+    let optionData = JSON.parse(JSON.stringify(state.list)) || [];
+    if (!activeData.mappingConfig || activeData.dataType === 'static') return optionData;
+    if (activeData.zhptKey == 'timeAxis')
+      return optionData.map(o => ({
+        content: o[activeData.mappingConfig[0].value ? activeData.mappingConfig[0].value : 'content'],
+        timestamp: o[activeData.mappingConfig[1].value ? activeData.mappingConfig[1].value : 'timestamp'],
+      }));
   }
   function handleData(val) {
     const option = activeData.option;
@@ -120,7 +139,8 @@ export function useCommon(activeData) {
   }
   function handleTimeAxis() {
     const showNumber = unref(getOption).showNumber || 50;
-    const list = state.list.slice(0, showNumber);
+    let mappingConfigList = mappingConfig();
+    const list = mappingConfigList.slice(0, showNumber);
     state.timeList = JSON.parse(JSON.stringify(list));
     if (activeData.option.sortable == 2) state.timeList.reverse();
   }

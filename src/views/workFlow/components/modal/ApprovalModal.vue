@@ -74,7 +74,7 @@
         name="signImg"
         v-if="properties.hasSign"
         :rules="[{ required: true, message: `请签名`, trigger: 'change' }]">
-        <zhpt-sign v-model:value="dataForm.signImg" submitOnConfirm :isDefault="1" />
+        <zhpt-sign v-model:value="dataForm.signImg" isInvoke />
       </a-form-item>
     </a-form>
   </BasicModal>

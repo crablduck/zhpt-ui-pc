@@ -6,7 +6,7 @@
     <div class="portal-card-body portal-card-timeline" :class="{ 'portal-card-timeline-vertical': getOption.layout > 4 }">
       <template v-if="timeList.length">
         <timeline v-if="getOption.layout === 1 || getOption.layout === 2 || getOption.layout === 3 || getOption.layout === 4" :mode="getMode(getOption.layout)">
-          <timeline-item v-for="(item, index) in timeList" :color="getColor(index)" :position="getPosition(index)">
+          <timeline-item v-for="(item, index) in timeList" :color="getColor(index)" :position="getPosition(index)" @click="handleClick(item)">
             <template v-if="getOption.styleType == 1">
               <p class="timestamp">{{ item.timestamp }}</p>
               <p>{{ item.content }}</p>
@@ -29,7 +29,7 @@
             'card-timeline-box': getOption.styleType == 2,
           }"
           v-else>
-          <timeline-item v-for="(item, index) in timeList" :color="getColor(index)" :position="getPosition(index)">
+          <timeline-item v-for="(item, index) in timeList" :color="getColor(index)" :position="getPosition(index)" @click="handleClick(item)">
             <template v-if="getOption.styleType == 1">
               <p class="timestamp">{{ item.timestamp }}</p>
               <p>{{ item.content }}</p>
@@ -52,9 +52,12 @@
 <script lang="ts" setup>
   import { useCommon } from '../../Design/hooks/useCommon';
   import { Timeline, TimelineItem } from 'ant-design-vue';
+  import { useGo } from '/@/hooks/web/usePage';
+  import { encryptByBase64 } from '/@/utils/cipher';
 
   const props = defineProps(['activeData']);
   const { CardHeader, timeList, getOption } = useCommon(props.activeData);
+  const go = useGo();
 
   function getPosition(index) {
     const layout = getOption.value.layout;
@@ -74,6 +77,23 @@
     if (index == 0) return '#3ED538';
     if (timeList.value?.length - 1 == index) return '#1990FA';
     return '#E4E7ED';
+  }
+  function handleClick(row) {
+    if (!props.activeData.option?.urlAddress) return;
+    let urlAddress = JSON.parse(JSON.stringify(props.activeData.option.urlAddress));
+    const regex = /\${[^{}]+}/g;
+    urlAddress = urlAddress.replace(regex, match => {
+      const key = match.slice(2, -1);
+      let value = '';
+      if (key == 'name') value = row['content'];
+      if (key == 'timestamp') value = row['timestamp'];
+      return value || match;
+    });
+    if (props.activeData.option.target == '_self') {
+      go(`/externalLink?href=${encodeURIComponent(encryptByBase64(urlAddress))}`);
+    } else {
+      window.open(urlAddress, props.activeData.option.target);
+    }
   }
 </script>
 <style lang="less" scoped>

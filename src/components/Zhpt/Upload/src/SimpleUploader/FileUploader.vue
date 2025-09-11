@@ -117,7 +117,7 @@
   function beforeUpload(file) {
     const isTopLimit = props.limit ? props.value.length >= props.limit : false;
     if (isTopLimit) {
-      createMessage.error({ content: `当前限制最多可以上传${props.limit}个文件`, key: messageKey });
+      createMessage.error({ content: `最多可以上传${props.limit}个文件`, key: messageKey });
       return false;
     }
     if (!props.fileSize) return true;
@@ -210,7 +210,7 @@
         // 秒传结果
       } else if (res.data.merge) {
         // 需要合并
-        handelSuccess(file);
+        handleSuccess(file);
       } else {
         // 上传错误
         file.cancel();
@@ -225,7 +225,7 @@
     file.cancel();
     createMessage.error(`上传失败`);
   }
-  function handelSuccess(file) {
+  function handleSuccess(file) {
     const query = {
       identifier: file.uniqueIdentifier,
       fileName: file.name.replaceAll('#', ''),
@@ -234,7 +234,8 @@
       extension: file.getExtension(),
       type: props.type,
       pathType: props.pathType,
-      isAccount: props.isAccount,
+      sortRule: (props.sortRule || []).join(),
+      timeFormat: props.timeFormat,
       folder: props.folder,
     };
     chunkMerge(query)

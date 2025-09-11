@@ -92,10 +92,10 @@
   import ModalClose from '/@/components/Modal/src/components/ModalClose.vue';
   import { useI18n } from '/@/hooks/web/useI18n';
   import { useDesign } from '/@/hooks/web/useDesign';
-  import { useUserStore } from '/@/store/modules/user';
   import DrawerFooter from '/@/components/Drawer/src/components/DrawerFooter.vue';
   import { RedoOutlined } from '@ant-design/icons-vue';
   import type { FormInstance } from 'ant-design-vue';
+  import { useUserStore } from '/@/store/modules/user';
 
   interface State {
     list: any[];
@@ -146,7 +146,9 @@
     return [formPrefixCls, `${formPrefixCls}--compact`, 'search-form'];
   });
   const getColumns = computed<any[]>(() => {
-    const columns = (props.config.columnOptions as any).map(o => ({ title: o.label, dataIndex: o.value, ellipsis: true, width: 100 }));
+    const columns = (props.config.columnOptions as any)
+      .filter(o => o.ifShow || o.ifShow === undefined)
+      .map(o => ({ title: o.label, dataIndex: o.value, ellipsis: true, width: o.width || 100 }));
     return [indexColumn, ...columns];
   });
   const searchInfo = computed(() => {
@@ -248,26 +250,18 @@
     let templateJson: any[] = props.config.templateJson;
     if (!props.formData) return templateJson;
     for (let i = 0; i < templateJson.length; i++) {
-      templateJson[i].defaultValue = props.formData[templateJson[i].relationField] || '';
-      if (templateJson[i].zhptKey === 'createUser') {
-        templateJson[i].defaultValue = unref(getUserInfo).userId;
+      const e = templateJson[i];
+      const data = props.formData;
+      if (e.sourceType == 1) {
+        e.defaultValue = data[e.relationField] || data[e.relationField] == 0 || data[e.relationField] == false ? data[e.relationField] : '';
       }
-      if (templateJson[i].zhptKey === 'createTime') {
-        templateJson[i].defaultValue = new Date().getTime();
-      }
-      if (templateJson[i].zhptKey === 'currOrganize') {
-        templateJson[i].defaultValue = unref(getUserInfo).organizeId;
-      }
-      if (templateJson[i].zhptKey === 'currPosition') {
-        if (unref(getUserInfo).positionIds && unref(getUserInfo).positionIds.length) {
-          let item: any = unref(getUserInfo).positionIds[0];
-          templateJson[i].defaultValue = item.id;
-        }
-      }
+      if (e.zhptKey === 'createUser') e.defaultValue = unref(getUserInfo).userId;
+      if (e.zhptKey === 'createTime') e.defaultValue = new Date().getTime();
+      if (e.zhptKey === 'currOrganize') e.defaultValue = unref(getUserInfo).organizeId;
+      if (e.zhptKey === 'currPosition' && unref(getUserInfo).positionIds?.length) e.defaultValue = unref(getUserInfo).positionIds[0].id;
     }
     return templateJson;
   }
-
   function handleSearch() {
     state.listQuery.currentPage = 1;
     state.listQuery.pageSize = 20;

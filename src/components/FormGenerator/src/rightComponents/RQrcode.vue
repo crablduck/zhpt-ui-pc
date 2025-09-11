@@ -16,11 +16,17 @@
   </a-form-item>
 </template>
 <script lang="ts" setup>
+  import { computed, unref } from 'vue';
   defineOptions({ inheritAttrs: false });
-  defineProps(['activeData', 'drawingOptions']);
-  const dataTypeOptions = [
-    { id: 'static', fullName: '固定值' },
-    { id: 'relation', fullName: '组件联动' },
-    { id: 'form', fullName: '当前表单路径' },
-  ];
+  const props = defineProps(['activeData', 'drawingOptions', 'formInfo']);
+
+  const modelType = computed(() => unref(props.formInfo).type);
+  const dataTypeOptions = computed(() => {
+    const options = [
+      { id: 'static', fullName: '固定值' },
+      { id: 'relation', fullName: '组件联动' },
+    ];
+    if (unref(modelType) == 1 || unref(modelType) == 6) options.push({ id: 'form', fullName: '当前表单路径' });
+    return options;
+  });
 </script>

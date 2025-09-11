@@ -124,6 +124,7 @@ export type ComponentType =
   | 'Select'
   | 'Slider'
   | 'Sign'
+  | 'Signature'
   | 'Switch'
   | 'Text'
   | 'TreeSelect'

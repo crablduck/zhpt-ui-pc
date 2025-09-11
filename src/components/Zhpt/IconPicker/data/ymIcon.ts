@@ -6,6 +6,27 @@ export const ymIconJson = {
   description: '',
   glyphs: [
     {
+      icon_id: '39664514',
+      name: 'generator-steps',
+      font_class: 'generator-steps',
+      unicode: 'e7ed',
+      unicode_decimal: 59373,
+    },
+    {
+      icon_id: '39661024',
+      name: 'portal-custom-echart',
+      font_class: 'portal-custom-echart',
+      unicode: 'e903',
+      unicode_decimal: 59651,
+    },
+    {
+      icon_id: '39339289',
+      name: 'signature1',
+      font_class: 'signature1',
+      unicode: 'e902',
+      unicode_decimal: 59650,
+    },
+    {
       icon_id: '38073409',
       name: 'launch',
       font_class: 'launch',
@@ -1348,13 +1369,6 @@ export const ymIconJson = {
       font_class: 'generator-number',
       unicode: 'e7ec',
       unicode_decimal: 59372,
-    },
-    {
-      icon_id: '28934341',
-      name: 'generator-steps',
-      font_class: 'generator-steps',
-      unicode: 'e7ed',
-      unicode_decimal: 59373,
     },
     {
       icon_id: '28934342',

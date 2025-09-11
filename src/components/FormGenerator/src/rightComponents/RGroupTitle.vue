@@ -3,7 +3,7 @@
     <a-input v-model:value="activeData.content" placeholder="请输入" />
   </a-form-item>
   <a-form-item label="标题提示">
-    <zhpt-textarea v-model:value="activeData.helpMessage" placeholder="请输入" :rows="2" />
+    <a-input v-model:value="activeData.helpMessage" placeholder="请输入" />
   </a-form-item>
   <a-form-item label="标签对齐">
     <zhpt-radio v-model:value="activeData.contentPosition" :options="positionOptions" optionType="button" button-style="solid" class="right-radio" />

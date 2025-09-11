@@ -30,10 +30,6 @@
       <a-row type="flex" justify="center" align="middle" class="basic-content" v-show="activeStep === 0">
         <a-col :span="12" :xxl="10" class="basic-form">
           <BasicForm @register="registerForm">
-            <template #tips>
-              <ZhptGroupTitle content="数据来源" class="mb-10px" />
-              <ZhptAlert message="默认打印的时候必须传业务主键@formId给SQL语句里面作为Where查询条件" type="warning" show-icon />
-            </template>
             <template #sqlTemplate>
               <a-form-item-rest>
                 <a-button preIcon="icon-ym icon-ym-btn-add" @click="handleAddSql()">新增SQL</a-button>
@@ -47,7 +43,48 @@
                 </a-row>
               </a-form-item-rest>
             </template>
+            <template #interfaceId="{ model, field }">
+              <interface-modal :value="model[field]" :title="dataForm.interfaceName" :hasPage="0" dataType="1,3" @change="onInterfaceChange" />
+            </template>
           </BasicForm>
+          <a-table
+            v-if="dataForm.interfaceId && state.dataForm.sourceType == 1"
+            :data-source="parameterJson"
+            :columns="templateJsonColumns"
+            size="small"
+            :pagination="false"
+            class="mb-20px">
+            <template #bodyCell="{ column, record }">
+              <template v-if="column.key === 'field'">
+                <span class="required-sign">{{ record.required ? '*' : '' }}</span>
+                {{ record.field }}{{ record.fieldName ? '(' + record.fieldName + ')' : '' }}
+              </template>
+              <template v-if="column.key === 'sourceType'">
+                <zhpt-select
+                  v-model:value="record.sourceType"
+                  :options="getSourceTypeOptions(record.required)"
+                  class="!w-100px"
+                  @change="handleSourceTypeChange(record)" />
+              </template>
+              <template v-if="column.key === 'relationField'">
+                <template v-if="record.sourceType === 2">
+                  <zhpt-input-number v-if="['int', 'decimal'].includes(record.dataType)" v-model:value="record.relationField" placeholder="请输入" clearable />
+                  <zhpt-date-picker
+                    v-else-if="record.dataType == 'datetime'"
+                    class="!w-full"
+                    v-model:value="record.relationField"
+                    format="YYYY-MM-DD HH:mm:ss"
+                    placeholder="请选择"
+                    clearable />
+                  <zhpt-input v-else v-model:value="record.relationField" placeholder="请输入" clearable />
+                </template>
+                <zhpt-select v-if="record.sourceType === 4" v-model:value="record.relationField" :options="interfaceSystemOptions" allowClear showSearch />
+              </template>
+            </template>
+            <template #emptyText>
+              <p class="leading-60px">暂无数据</p>
+            </template>
+          </a-table>
         </a-col>
       </a-row>
       <PrintDesign
@@ -62,7 +99,7 @@
   </BasicModal>
 </template>
 <script lang="ts" setup>
-  import { reactive, toRefs, watch, nextTick } from 'vue';
+  import { reactive, toRefs, watch, nextTick, unref } from 'vue';
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { useI18n } from '/@/hooks/web/useI18n';
   import PrintDesign from '/@/components/PrintDesign/index.vue';
@@ -71,6 +108,8 @@
   import formValidate from '/@/utils/formValidate';
   import { getDataSourceSelector } from '/@/api/systemData/dataSource';
   import { useMessage } from '/@/hooks/web/useMessage';
+  import { InterfaceModal } from '/@/components/CommonModal';
+  import { sourceTypeOptions, interfaceSystemOptions, templateJsonColumns } from '/@/components/FlowProcess/src/helper/define';
 
   const emit = defineEmits(['register', 'reload']);
 
@@ -84,8 +123,10 @@
     pageParam: any;
     dbOptions: any[];
     sqlTemplate: any[];
+    parameterJson: any[];
     showPrint: boolean;
     showPrintDesign: boolean;
+    fieldList: any[];
   }
 
   const state = reactive<State>({
@@ -107,6 +148,7 @@
       leftFields: '',
       printTemplate: '',
       description: '',
+      sourceType: 0,
     },
     pageParam: {
       type: '2',
@@ -120,10 +162,12 @@
     },
     dbOptions: [],
     sqlTemplate: [],
+    parameterJson: [],
     showPrint: true,
     showPrintDesign: true,
+    fieldList: [],
   });
-  const { activeStep, btnLoading, loading, treeData, dataForm, pageParam, sqlTemplate, nextBtnLoading, showPrintDesign } = toRefs(state);
+  const { activeStep, btnLoading, loading, treeData, dataForm, pageParam, sqlTemplate, nextBtnLoading, showPrintDesign, parameterJson } = toRefs(state);
   const { t } = useI18n();
   const { createMessage } = useMessage();
   const [registerModal, { closeModal, changeLoading }] = useModalInner(init);
@@ -188,12 +232,29 @@
         componentProps: { placeholder: '请输入' },
       },
       {
-        field: 'tips',
-        label: '',
-        component: 'Input',
-        slot: 'tips',
+        field: 'sourceType',
+        label: '数据来源',
+        defaultValue: 0,
+        component: 'Radio',
+        componentProps: {
+          options: [
+            { fullName: '自定义SQL', id: 0 },
+            { fullName: '数据接口', id: 1 },
+          ],
+          optionType: 'button',
+          buttonStyle: 'solid',
+          onChange: onSourceTypeChange,
+        },
       },
       {
+        ifShow: ({ values }) => values.sourceType == 0,
+        field: 'tips',
+        label: ' ',
+        component: 'Alert',
+        componentProps: { message: '默认打印的时候必须传业务主键@formId给SQL语句里面作为Where查询条件', type: 'warning', showIcon: true },
+      },
+      {
+        ifShow: ({ values }) => values.sourceType == 0,
         field: 'dbLinkId',
         label: '数据连接',
         component: 'Select',
@@ -202,11 +263,20 @@
         rules: [{ required: true, trigger: 'change', message: '必填' }],
       },
       {
+        ifShow: ({ values }) => values.sourceType == 0,
         field: 'sqlTemplate',
         label: 'SQL语句',
         component: 'Select',
         slot: 'sqlTemplate',
         required: true,
+      },
+      {
+        ifShow: ({ values }) => values.sourceType == 1,
+        field: 'interfaceId',
+        label: '数据接口',
+        slot: 'interfaceId',
+        component: 'Select',
+        rules: [{ required: true, trigger: 'change', message: '必填' }],
       },
     ],
   });
@@ -223,6 +293,8 @@
 
   function init(data) {
     state.sqlTemplate = [];
+    state.parameterJson = [];
+    state.fieldList = [];
     state.dataForm.printTemplate = '';
     state.showPrintDesign = true;
     resetFields();
@@ -238,9 +310,10 @@
         .then(res => {
           state.dataForm = res.data;
           state.sqlTemplate = (state.dataForm.sqlTemplate && JSON.parse(state.dataForm.sqlTemplate)) || [];
+          state.parameterJson = (state.dataForm.parameterJson && JSON.parse(state.dataForm.parameterJson)) || [];
+          state.fieldList = state.dataForm.fieldJson ? JSON.parse(state.dataForm.fieldJson) : [];
           let e = (res.data.pageParam && JSON.parse(res.data.pageParam)) || {};
           state.pageParam = e;
-          state.pageParam.direction = '纵向';
           setFieldsValue(state.dataForm);
           state.showPrint = true;
           changeLoading(false);
@@ -288,22 +361,28 @@
     if (state.activeStep < 1) {
       const values = await validate();
       if (!values) return;
-      if (!exist()) return;
-      state.dataForm = { ...state.dataForm, ...values, sqlTemplate: JSON.stringify(state.sqlTemplate) };
-      state.nextBtnLoading = true;
-      const query = {
-        dbLinkId: values.dbLinkId,
-        sqlTemplate: state.dataForm.sqlTemplate,
-      };
-      getFields(query)
-        .then(res => {
-          state.treeData = res.data;
-          state.activeStep += 1;
-          state.nextBtnLoading = false;
-        })
-        .catch(() => {
-          state.nextBtnLoading = false;
-        });
+      state.dataForm = { ...state.dataForm, ...values, sqlTemplate: JSON.stringify(state.sqlTemplate), parameterJson: JSON.stringify(state.parameterJson) };
+      if (values.sourceType == 0) {
+        if (!exist()) return;
+        state.nextBtnLoading = true;
+        const query = {
+          dbLinkId: values.dbLinkId,
+          sqlTemplate: state.dataForm.sqlTemplate,
+        };
+        getFields(query)
+          .then(res => {
+            state.treeData = res.data;
+            state.activeStep += 1;
+            state.nextBtnLoading = false;
+          })
+          .catch(() => {
+            state.nextBtnLoading = false;
+          });
+      } else {
+        if (!state.fieldList?.length) return createMessage.error('请先设置数据接口的字段列表！');
+        state.treeData = state.fieldList.map(o => ({ ...o, fullName: o.field + '(' + o.defaultValue + ')', id: o.defaultValue }));
+        state.activeStep += 1;
+      }
     }
   }
   function pageParamChange(pageParam) {
@@ -333,5 +412,39 @@
   }
   function onDesignChange(val) {
     state.dataForm.printTemplate = val;
+  }
+  function onSourceTypeChange(val) {
+    state.dataForm.sourceType = val;
+  }
+  function onInterfaceChange(id, row) {
+    state.fieldList = [];
+    if (!id) {
+      state.dataForm.interfaceId = '';
+      state.dataForm.interfaceName = '';
+      state.parameterJson = [];
+      handleInterfaceInfo();
+      return;
+    }
+    state.fieldList = row.fieldJson ? JSON.parse(row.fieldJson) : [];
+    if (state.dataForm.interfaceId === id) return;
+    state.dataForm.interfaceId = id;
+    state.dataForm.interfaceName = row.fullName;
+    state.parameterJson = row.templateJson ? row.templateJson.map(o => ({ ...o, relationField: '', sourceType: 2 })) : [];
+    handleInterfaceInfo();
+    setTimeout(() => {
+      clearValidate('interfaceId');
+    }, 0);
+  }
+  function handleInterfaceInfo() {
+    setFieldsValue({
+      interfaceId: state.dataForm.interfaceId,
+      interfaceName: state.dataForm.interfaceName,
+    });
+  }
+  function handleSourceTypeChange(record) {
+    record.relationField = record.sourceType == 4 ? unref(interfaceSystemOptions)[0]?.id : '';
+  }
+  function getSourceTypeOptions(isRequired) {
+    return isRequired ? sourceTypeOptions.filter(o => o.id != 3 && o.id != 1) : sourceTypeOptions.filter(o => o.id != 1);
   }
 </script>

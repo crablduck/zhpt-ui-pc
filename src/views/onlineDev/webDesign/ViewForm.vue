@@ -25,31 +25,50 @@
       <a-col :span="12" :xxl="10" class="basic-form">
         <BasicForm @register="registerForm">
           <template #interfaceId="{ model, field }">
-            <interface-modal :value="model[field]" :title="dataForm.interfaceName" :hasPage="0" dataType="1,3" @change="onInterfaceChange" />
+            <interface-modal :value="model[field]" :title="dataForm.interfaceName" :sourceType="2" @change="onInterfaceChange" />
           </template>
         </BasicForm>
-        <a-table :data-source="interfaceParam" :columns="columns" size="small" :pagination="false" v-if="interfaceParam && interfaceParam.length">
+        <a-table :data-source="interfaceParam" :columns="templateJsonColumns" size="small" :pagination="false" v-if="interfaceParam && interfaceParam.length">
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'field'">
               <span class="required-sign">{{ record.required ? '*' : '' }}</span>
               {{ record.field }}{{ record.fieldName ? '(' + record.fieldName + ')' : '' }}
             </template>
-            <template v-if="column.key === 'defaultValue'">
-              <zhpt-input-number
-                v-model:value="record.defaultValue"
-                placeholder="请输入"
-                allowClear
+            <template v-if="column.key === 'sourceType'">
+              <zhpt-select
+                v-model:value="record.sourceType"
+                :options="getSourceTypeOptions(record.required)"
+                class="!w-100px"
                 :disabled="record.disabled"
-                v-if="record.dataType === 'int' || record.dataType === 'decimal'" />
-              <zhpt-date-picker
-                class="!w-full"
-                v-model:value="record.defaultValue"
+                @change="onSourceTypeChange(record)" />
+            </template>
+            <template v-if="column.key === 'relationField'">
+              <template v-if="record.sourceType == 2">
+                <zhpt-input-number
+                  v-model:value="record.relationField"
+                  placeholder="请输入"
+                  allowClear
+                  :disabled="record.disabled"
+                  v-if="record.dataType === 'int' || record.dataType === 'decimal'" />
+                <zhpt-date-picker
+                  class="!w-full"
+                  v-model:value="record.relationField"
+                  placeholder="请选择"
+                  format="yyyy-MM-dd HH:mm:ss"
+                  allowClear
+                  :disabled="record.disabled"
+                  v-else-if="record.dataType === 'datetime'" />
+                <a-input v-model:value="record.relationField" placeholder="请输入" allowClear :disabled="record.disabled" v-else />
+              </template>
+              <zhpt-select
+                v-model:value="record.relationField"
                 placeholder="请选择"
-                format="yyyy-MM-dd HH:mm:ss"
+                :options="systemFieldsOptions"
+                :fieldNames="{ options: 'options1' }"
                 allowClear
+                class="!w-161px"
                 :disabled="record.disabled"
-                v-else-if="record.dataType === 'datetime'" />
-              <a-input v-model:value="record.defaultValue" placeholder="请输入" allowClear :disabled="record.disabled" v-else />
+                v-else-if="record.sourceType === 4" />
             </template>
             <template v-if="column.key === 'useSearch'">
               <a-checkbox v-model:checked="record.useSearch" @change="onUseSearchChange($event, record)" />
@@ -65,6 +84,7 @@
       :formInfo="dataForm"
       :viewFields="viewFields"
       :interfaceParam="interfaceParam"
+      :interfaceHasPage="interfaceHasPage"
       v-if="activeStep == 1" />
   </BasicModal>
 </template>
@@ -79,6 +99,7 @@
   import { BasicColumnDesign } from '/@/components/ColumnDesign';
   import { InterfaceModal } from '/@/components/CommonModal';
   import { getDataInterfaceInfo } from '/@/api/systemData/dataInterface';
+  import { sourceTypeOptions, interfaceSystemOptions } from '/@/components/FlowProcess/src/helper/define';
 
   interface State {
     activeStep: number;
@@ -90,6 +111,7 @@
     dataForm: Recordable;
     viewFields: any[];
     interfaceParam: any[];
+    interfaceHasPage: number;
     [prop: string]: any;
   }
   interface ComType {
@@ -177,15 +199,18 @@
     appColumnData: null,
     interfaceParam: [],
     viewFields: [],
+    interfaceHasPage: 0,
   });
   const columnDesignRef = ref<Nullable<ComType>>(null);
-  const { activeStep, maxStep, loading, btnLoading, columnData, appColumnData, dataForm, interfaceParam, viewFields } = toRefs(state);
-  const columns = [
+  const { activeStep, maxStep, loading, btnLoading, columnData, appColumnData, dataForm, interfaceParam, viewFields, interfaceHasPage } = toRefs(state);
+  const templateJsonColumns = [
     { title: '序号', width: 50, align: 'center', customRender: ({ index }) => index + 1 },
-    { title: '参数名称', dataIndex: 'field', key: 'field', width: 200 },
-    { title: '值', dataIndex: 'defaultValue', key: 'defaultValue' },
-    { title: '作为查询字段', dataIndex: 'useSearch', key: 'useSearch', width: 100, align: 'center' },
+    { title: '参数名称', dataIndex: 'field', key: 'field' },
+    { title: '参数来源', dataIndex: 'sourceType', key: 'sourceType', width: 100 },
+    { title: '参数值', dataIndex: 'relationField', key: 'relationField', width: 180 },
+    { title: '作为查询字段', dataIndex: 'useSearch', key: 'useSearch', width: 110, align: 'center' },
   ];
+  const systemFieldsOptions = interfaceSystemOptions.filter(o => o.id != '@formId');
   function init(data) {
     state.activeStep = 0;
     state.loading = true;
@@ -231,6 +256,7 @@
       const data = res.data;
       state.dataForm.interfaceName = data.fullName;
       state.viewFields = data.fieldJson ? JSON.parse(data.fieldJson) : [];
+      state.interfaceHasPage = data.hasPage;
       const parameterJson = (data.parameterJson ? JSON.parse(data.parameterJson) : []).map(o => ({ ...o, useSearch: false, disabled: false }));
       for (let i = 0; i < parameterJson.length; i++) {
         const findIndex = state.interfaceParam.findIndex(o => o.field === parameterJson[i].field);
@@ -247,6 +273,7 @@
       state.dataForm.interfaceName = '';
       state.interfaceParam = [];
       state.dataForm.interfaceParam = '';
+      state.interfaceHasPage = 0;
       setFieldsValue({
         interfaceId: state.dataForm.interfaceId,
         interfaceName: state.dataForm.interfaceName,
@@ -255,10 +282,17 @@
       return;
     }
     state.viewFields = row.fieldJson ? JSON.parse(row.fieldJson) : [];
+    state.interfaceHasPage = row.hasPage;
     if (state.dataForm.interfaceId === val) return;
     state.dataForm.interfaceId = val;
     state.dataForm.interfaceName = row.fullName;
-    state.interfaceParam = (row.parameterJson ? JSON.parse(row.parameterJson) : []).map(o => ({ ...o, useSearch: false, disabled: false }));
+    state.interfaceParam = (row.parameterJson ? JSON.parse(row.parameterJson) : []).map(o => ({
+      ...o,
+      useSearch: false,
+      sourceType: 2,
+      relationField: '',
+      disabled: false,
+    }));
     state.dataForm.interfaceParam = JSON.stringify(state.interfaceParam);
     setFieldsValue({
       interfaceId: state.dataForm.interfaceId,
@@ -326,7 +360,14 @@
       });
   }
   function onUseSearchChange(e, record) {
-    record.defaultValue = undefined;
+    record.sourceType = 2;
+    record.relationField = undefined;
     record.disabled = e.target.checked;
+  }
+  function onSourceTypeChange(record) {
+    record.relationField = record.sourceType == 4 ? systemFieldsOptions[0]?.id : '';
+  }
+  function getSourceTypeOptions(isRequired) {
+    return isRequired ? sourceTypeOptions.filter(o => o.id != 3 && o.id != 1) : sourceTypeOptions.filter(o => o.id != 1);
   }
 </script>

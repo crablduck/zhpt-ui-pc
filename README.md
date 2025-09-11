@@ -27,13 +27,13 @@
 | 项目                     | 分支   | 分支(Coding)  | 说明                   |
 | ------------------------ | ------ | ------------- | ---------------------- |
 | **后端**(任一后端服务)   |        |               |                        |
-| zhpt-java-boot           | v3.6.x | v3.6.x-stable | Java 单体项目源码      |
-| zhpt-java-cloud          | v3.6.x | v3.6.x-stable | Java 微服务项目源码    |
-| zhpt-dotnet              | v3.6.x | v3.6.x-stable | .NET 单体项目源码      |
-| zhpt-dotnet-cloud        | v3.6.x | v3.6.x-stable | .NET 微服务项目源码    |
+| zhpt-java-boot           | v3.7.x | v3.7.x-stable | Java 单体项目源码      |
+| zhpt-java-cloud          | v3.7.x | v3.7.x-stable | Java 微服务项目源码    |
+| zhpt-dotnet              | v3.7.x | v3.7.x-stable | .NET 单体项目源码      |
+| zhpt-dotnet-cloud        | v3.7.x | v3.7.x-stable | .NET 微服务项目源码    |
 | **前端**                 |        |               |                        |
-| zhpt-web-datascreen-vue3 | v3.6.x | v3.6.x-stable | 大屏前端项目源码(Vue3) |
-| zhpt-web-datareport      | v3.6.x | v3.6.x-stable | 报表前端项目源码       |
+| zhpt-web-datascreen-vue3 | v3.7.x | v3.7.x-stable | 大屏前端项目源码(Vue3) |
+| zhpt-web-datareport      | v3.7.x | v3.7.x-stable | 报表前端项目源码       |
 
 ## 四 使用说明
 

@@ -45,6 +45,7 @@
   const afterOnloadContent = `// data--列表行数据\nconsole.log(data)\n// tableRef--表格DOM元素\nconsole.log(tableRef)`;
   const rowStyleContent = `// row--列表行数据\n// rowIndex--列表行下标\n({ row, rowIndex }) => {\r\n   return {\r\n      background: rowIndex%2==0 ? 'red' : 'blue'\r\n   }\r\n}`;
   const cellStyleContent = `// row--列表行数据\n// column--列表列数据\n// rowIndex--列表行下标\n// columnIndex--列表列下标\n({ row, column, rowIndex, columnIndex }) => {\r\n    return {\r\n        color: rowIndex%2 == 0 ? 'blue' : 'red'\r\n    }\r\n}`;
+  const btnEnableContent = `// row--列表行数据\n// rowIndex--列表行下标\n({ row, rowIndex, onlineUtils}) => {\r\n   return row.status==1\r\n}`;
 
   function onVisibleChange(val) {
     if (!val) return;
@@ -71,6 +72,11 @@
     if (props.type === 'cellStyle') {
       state.currentContent = cellStyleContent;
       state.editorHeight = '180px';
+      return;
+    }
+    if (props.type === 'btnEnableRule') {
+      state.currentContent = btnEnableContent + commonContent;
+      state.editorHeight = '330px';
       return;
     }
     state.currentContent = formFieldContent + commonContent;

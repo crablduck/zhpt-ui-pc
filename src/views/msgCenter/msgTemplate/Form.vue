@@ -65,7 +65,7 @@
                   <div class="search-box">
                     <a-input-search class="search" v-model:value="keyword" placeholder="输入关键字" allowClear @input="handleSearch" />
                   </div>
-                  <BasicTable @register="registerTable" :data-source="parameterList">
+                  <BasicTable @register="registerTable" :data-source="parameterList" :scroll="tableScroll">
                     <template #bodyCell="{ column, record, index }">
                       <template v-if="column.key === 'field'">
                         <span @click="addContent(record)" class="cursor-pointer" :title="record.field">{{ record.field }}</span>
@@ -204,6 +204,7 @@
     keyword: string;
     wxSkipList: any[];
     isEdit: boolean;
+    tableScroll: any;
   }
 
   const state = reactive<State>({
@@ -249,14 +250,21 @@
       { id: 2, fullName: '页面' },
     ],
     isEdit: false,
+    tableScroll: { y: 294 },
   });
-  const { dataForm, dataRule, messageTypeList, messageSourceList, title, keyword, parameterList, wxSkipList, smsList, isEdit } = toRefs(state);
+  const { dataForm, dataRule, messageTypeList, messageSourceList, title, keyword, parameterList, wxSkipList, smsList, isEdit, tableScroll } = toRefs(state);
   const defaultParameterList = [
     { field: '@Title', fieldName: '标题' },
     { field: '@CreatorUserName', fieldName: '创建人' },
+    { field: '@SendTime', fieldName: '发送时间' },
   ];
   const noticeParameterList = [...defaultParameterList, { field: '@Content', fieldName: '内容' }, { field: '@Remark', fieldName: '摘要' }];
-  const flowParameterList = [...defaultParameterList, { field: '@FlowLink', fieldName: '流程链接' }];
+  const flowParameterList = [
+    ...defaultParameterList,
+    { field: '@FlowLink', fieldName: '流程链接' },
+    { field: '@Mandator', fieldName: '委托人' },
+    { field: '@Mandatary', fieldName: '被委托人' },
+  ];
   const systemParameterList = defaultParameterList;
   const scheduleParameterList = [
     ...defaultParameterList,
@@ -283,7 +291,6 @@
     pagination: false,
     showHeader: false,
     showIndexColumn: false,
-    scroll: { y: 294 },
   });
   const schemas: FormSchema[] = [
     {
@@ -503,6 +510,7 @@
     if (val == 3) state.parameterList = JSON.parse(JSON.stringify(systemParameterList));
     if (val == 4) state.parameterList = JSON.parse(JSON.stringify(scheduleParameterList));
     state.allParameterList = state.parameterList;
+    state.tableScroll = val == 4 ? { y: 314 } : { y: 294 };
   }
   function getIsSystem(val) {
     return val && val.startsWith('@') ? true : false;

@@ -132,6 +132,7 @@
   const getRuleOptions = computed(() => props.formConf.formFieldList.filter(o => o.id.indexOf('-') < 0 && !notSupportList.includes(o.__config__.zhptKey)));
 
   function onFormIdChange(id, item) {
+    if (id && props.formConf.formId === id) return;
     props.formConf.transferList = [];
     props.integrateType != 1 ? (props.formConf.ruleList = [cloneDeep(emptyItem)]) : (props.formConf.ruleList = []);
     props.formConf.flowId = '';
@@ -154,10 +155,6 @@
     props.formConf.transferList.splice(index, 1);
   }
   function addItem(index) {
-    if (props.integrateType != 1 && props.formConf.ruleList.length <= 1 && props.formConf.ruleList[0].groups.length <= 1) {
-      createMessage.error('必须保留一个条件');
-      return;
-    }
     props.formConf.ruleList[index].groups.push(cloneDeep(emptyChildItem));
   }
   function delItem(index, childIndex) {

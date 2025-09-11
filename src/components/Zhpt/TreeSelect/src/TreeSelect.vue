@@ -4,7 +4,7 @@
       <slot name="title" v-bind="data || {}">
         <div :key="data.id" class="custom-tree-node">
           <i :class="data.icon" v-if="data.icon && showIcon" class="custom-tree-node-icon"></i>
-          <span class="custom-tree-node-icon-name">{{ data[getFieldNames.label] }}</span>
+          <span class="custom-tree-node-icon-name">{{ data[getFieldNames.label] || innerValue }}</span>
         </div>
       </slot>
     </template>

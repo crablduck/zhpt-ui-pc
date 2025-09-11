@@ -26,6 +26,9 @@
           <div class="cell" v-else-if="headItem.zhptKey === 'sign'">
             <zhpt-sign v-model:value="item[headItem.dataIndex]" detailed />
           </div>
+          <div class="cell" v-else-if="headItem.zhptKey === 'signature'">
+            <zhpt-signature v-model:value="item[headItem.dataIndex]" detailed />
+          </div>
           <div class="cell" v-else-if="headItem.zhptKey === 'rate'">
             <zhpt-rate v-model:value="item[headItem.dataIndex]" :count="headItem.count" :allowHalf="headItem.allowHalf" disabled />
           </div>
@@ -75,6 +78,9 @@
           </div>
           <div class="cell" v-else-if="headItem.zhptKey === 'sign'">
             <zhpt-sign v-model:value="item[headItem.dataIndex]" detailed />
+          </div>
+          <div class="cell" v-else-if="headItem.zhptKey === 'signature '">
+            <zhpt-signature v-model:value="item[headItem.dataIndex]" detailed />
           </div>
           <div class="cell" v-else-if="headItem.zhptKey === 'rate'">
             <zhpt-rate v-model:value="item[headItem.dataIndex]" :count="headItem.count" :allowHalf="headItem.allowHalf" disabled />

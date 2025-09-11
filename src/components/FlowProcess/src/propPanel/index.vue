@@ -17,6 +17,9 @@
     <StartNode ref="startRef" v-bind="getBindValue" :formConf="startForm" @updateFormFieldList="updateFormFieldList" v-if="value && isStartNode()" />
     <!-- 定时器节点配置 -->
     <TimerNode ref="timerRef" v-bind="getBindValue" :formConf="state.timerForm" v-if="value && isTimerNode()" />
+
+    <CopyNode ref="copyRef" v-bind="getBindValue" :formConf="state.copyForm" v-if="value && isCopyNode()" />
+
     <!-- 条件节点配置 -->
     <ConditionNode ref="conditionRef" v-bind="getBindValue" :formConf="state.conditionForm" v-if="value && isConditionNode()" />
     <!-- 审批节点配置 -->
@@ -39,6 +42,7 @@
   import { BasicDrawer, useDrawer } from '/@/components/Drawer';
   import StartNode from './StartNode.vue';
   import TimerNode from './TimerNode.vue';
+  import CopyNode from './CopyNode.vue';
   import ConditionNode from './ConditionNode.vue';
   import ApproverNode from './ApproverNode.vue';
   import SubFlowNode from './SubFlowNode.vue';
@@ -51,6 +55,7 @@
     activeKey: string;
     startForm: any;
     timerForm: any;
+    copyForm: any;
     conditionForm: any;
     approverForm: any;
     subFlowForm: any;
@@ -78,6 +83,7 @@
     activeKey: '1',
     startForm: cloneDeep(nodeConfig.defaultStartForm),
     timerForm: {},
+    copyForm:{},
     conditionForm: {},
     approverForm: cloneDeep(nodeConfig.defaultApproverForm),
     subFlowForm: cloneDeep(nodeConfig.defaultSubFlowForm),
@@ -92,6 +98,7 @@
   const { properties, startForm } = toRefs(state);
   const startRef = ref<Nullable<OperateNodeType>>(null);
   const timerRef = ref<Nullable<ComType>>(null);
+  const copyRef = ref<Nullable<ComType>>(null);
   const conditionRef = ref<Nullable<ComType>>(null);
   const approverRef = ref<Nullable<OperateNodeType>>(null);
   const subFlowRef = ref<Nullable<ComType>>(null);
@@ -101,15 +108,23 @@
   const formFieldsOptions = computed(() => state.formFieldList.filter(o => o.__config__.zhptKey !== 'table').map(o => ({ ...o, disabled: false })));
   // 不包含子表的表单字段
   const usedFormItems = computed(() => unref(formFieldsOptions).filter(o => o.id.indexOf('-') < 0));
-  // 流程时间及通知等用到表单字段
+  // 流程时间表单字段
   const funcOptions = computed(() => {
+    const options = unref(formFieldsOptions);
+    return options.map(o => ({ ...o, label: o.fullName ? o.id + '(' + o.fullName + ')' : o.id }));
+  });
+  // 通知等用到表单字段
+  const msgOptions = computed(() => {
     const options = [...systemFieldOptions, ...unref(formFieldsOptions)];
     return options.map(o => ({ ...o, label: o.fullName ? o.id + '(' + o.fullName + ')' : o.id }));
   });
   // 必填字段
   const funcRequiredOptions = computed(() => {
-    const options = [...systemFieldOptions, ...unref(formFieldsOptions).filter(o => o.__config__ && o.__config__.required)];
+    const options = unref(formFieldsOptions).filter(o => o.__config__ && o.__config__.required);
     return options.map(o => ({ ...o, label: o.fullName ? o.id + '(' + o.fullName + ')' : o.id }));
+  });
+  const funcSystemFieldOptions = computed(() => {
+    return systemFieldOptions.map(o => ({ ...o, label: o.fullName ? o.id + '(' + o.fullName + ')' : o.id }));
   });
   const getBindValue = computed(() => ({
     ...props,
@@ -120,6 +135,8 @@
     usedFormItems: unref(usedFormItems),
     funcOptions: unref(funcOptions),
     funcRequiredOptions: unref(funcRequiredOptions),
+    msgOptions: unref(msgOptions),
+    funcSystemFieldOptions: unref(funcSystemFieldOptions),
     initFormOperates,
     updateAllNodeFormOperates,
     getFormFieldList,
@@ -172,6 +189,18 @@
     let properties = cloneDeep(props.value.properties);
     Object.assign(state.timerForm, properties);
   }
+
+  function initCopyNodeData() {
+    let properties = cloneDeep(props.value.properties);
+    Object.assign(state.copyForm, properties);
+  }
+  function copyNodeConfirm() {
+    Object.assign(state.properties, state.copyForm);
+    const content = unref(copyRef)?.getContent();
+    emit('confirm', state.properties, content);
+    closeDrawer();
+  }
+
   // 定时器节点确认保存
   function timerNodeConfirm() {
     Object.assign(state.properties, state.timerForm);
@@ -201,7 +230,8 @@
   function conditionNodeConfirm() {
     if (!conditionExist()) return;
     if (state.conditionForm.conditionType == 1 && !state.conditionForm.swerveNode) return createMessage.error('请设置转向节点');
-    Object.assign(state.properties, state.conditionForm);
+    const titleObj = { title: state.properties.title };
+    Object.assign(state.properties, state.conditionForm, titleObj);
     const content = unref(conditionRef)?.getContent();
     emit('confirm', state.properties, content || '请设置条件');
     closeDrawer();
@@ -230,7 +260,7 @@
     if (assigneeType == 6 && !state.approverForm.approvers.length) return createMessage.error('请设置审批人');
     if (assigneeType == 4 && !state.approverForm.formField) return createMessage.error('请选择表单字段');
     if (assigneeType == 5 && !state.approverForm.nodeId) return createMessage.error('请选择节点');
-    if (assigneeType == 9 && !state.approverForm.getUserUrl) return createMessage.error('请输入接口路径');
+    if (assigneeType == 9 && !state.approverForm.interfaceConfig.interfaceId) return createMessage.error('请选择接口模板');
     if (state.approverForm.hasAgreeRule && !state.approverForm.agreeRules.length) return createMessage.error('请选择同意规则配置');
     const titleObj = { title: state.properties.title };
     Object.assign(state.properties, state.approverForm, titleObj);
@@ -259,7 +289,7 @@
     if (initiateType == 6 && !state.subFlowForm.initiator.length) return createMessage.error('请设置发起人');
     if (initiateType == 4 && !state.subFlowForm.formField) return createMessage.error('请选择表单字段');
     if (initiateType == 5 && !state.subFlowForm.nodeId) return createMessage.error('请选择节点');
-    if (initiateType == 9 && !state.subFlowForm.getUserUrl) return createMessage.error('请输入接口路径');
+    if (initiateType == 9 && !state.subFlowForm.interfaceConfig.interfaceId) return createMessage.error('请选择接口模板');
     if (!state.subFlowForm.flowId) return createMessage.error('请选择子流程表单');
     if (state.subFlowForm.errorRule == 2 && !state.subFlowForm.errorRuleUser.length) return createMessage.error('请选择异常处理人');
     const titleObj = { title: state.properties.title };
@@ -464,7 +494,7 @@
   function getPrevNodeRealList() {
     const loop = data => {
       inner: for (let i = 0; i < data.length; i++) {
-        if (['condition', 'subFlow', 'timer'].includes(data[i].type)) {
+        if (['condition', 'subFlow', 'timer','copy'].includes(data[i].type)) {
           if (data[i].type === 'subFlow') state.isPrevNodeWithSubForm = true;
           let prevNode = NodeUtils.getPreviousNode(data[i].prevId, props.processData);
           let node = cloneDeep(prevNode);
@@ -567,6 +597,9 @@
   function isTimerNode() {
     return props.value ? NodeUtils.isTimerNode(props.value) : false;
   }
+  function isCopyNode() {
+    return props.value ? NodeUtils.isCopyNode(props.value) : false;
+  }  
   // 判断是否是条件节点
   function isConditionNode() {
     return props.value ? NodeUtils.isConditionNode(props.value) : false;
@@ -590,6 +623,7 @@
     }
     isStartNode() && initStartNodeData();
     isTimerNode() && initTimerNodeData();
+    isCopyNode() && initCopyNodeData();
     isConditionNode() && initConditionNodeData();
     isApproverNode() && initApproverNodeData();
     isSubFlowNode() && initSubFlowNodeData();
@@ -598,6 +632,7 @@
   function handleOk() {
     isStartNode() && startNodeConfirm();
     isTimerNode() && timerNodeConfirm();
+    isCopyNode() && copyNodeConfirm();
     isConditionNode() && conditionNodeConfirm();
     isApproverNode() && approverNodeConfirm();
     isSubFlowNode() && subFlowNodeConfirm();

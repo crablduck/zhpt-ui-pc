@@ -86,6 +86,7 @@ export interface InputGenItem extends BasicGenItem {
   prefixIcon: string;
   suffixIcon: string;
   maxlength: Nullable<number>;
+  showCount: boolean;
   showPassword: boolean;
   readonly: boolean;
   disabled: boolean;
@@ -96,6 +97,7 @@ export interface TextareaGenItem extends BasicGenItem {
   autoSize: any;
   clearable: boolean;
   maxlength: Nullable<number>;
+  showCount: boolean;
   readonly: boolean;
   disabled: boolean;
 }
@@ -180,7 +182,8 @@ export interface UploadImgGenItem extends BasicGenItem {
   buttonText: string;
   limit: Nullable<number>;
   pathType: string;
-  isAccount: number;
+  sortRule: string[];
+  timeFormat: string;
   folder: string;
   tipText: string;
 }
@@ -293,6 +296,8 @@ export interface TableGenItem extends BasicGenItem {
   defaultValue: any[];
   columnBtnsList: any[];
   footerBtnsList: any[];
+  layoutType: string;
+  defaultExpandAll: boolean;
 }
 // 弹窗选择
 export interface PopupSelectGenItem extends BasicGenItem {
@@ -356,6 +361,11 @@ export interface AreaSelectGenItem extends BasicGenItem {
   multiple: boolean;
   level: number;
 }
+// 个人签名
+export interface SignGenItem extends BasicGenItem {
+  isInvoke: boolean;
+  disabled: boolean;
+}
 // 定位
 export interface LocationGenItem extends BasicGenItem {
   autoLocation: boolean;
@@ -400,6 +410,11 @@ export interface CollapseGenItem extends BasicGenItem {
 export interface TabGenItem extends BasicGenItem {
   type: string;
   tabPosition: string;
+}
+// 步骤条
+export interface StepsGenItem extends BasicGenItem {
+  simple: boolean;
+  processStatus: string;
 }
 // 栅格容器
 export interface RowGenItem extends BasicGenItem {
@@ -454,6 +469,7 @@ export type GenItem =
   | AttrGenItem
   | AutoCompleteGenItem
   | AreaSelectGenItem
+  | SignGenItem
   | LocationGenItem
   | IframeGenItem
   | CurrOrganizeGenItem
@@ -461,6 +477,7 @@ export type GenItem =
   | GroupTitleGenItem
   | CollapseGenItem
   | TabGenItem
+  | StepsGenItem
   | RowGenItem
   | CardGenItem
   | TableGridGenItem;

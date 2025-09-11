@@ -60,7 +60,7 @@
       component: 'Input',
       componentProps: { placeholder: '请输入', maxlength: 50 },
       rules: [
-        { required: true, trigger: 'blur', message: '请输入' },
+        { required: true, trigger: 'blur', message: '必填' },
         { validator: formValidate('enCode', '只能输入英文、数字和小数点且小数点不能放在首尾'), trigger: 'blur' },
       ],
     },

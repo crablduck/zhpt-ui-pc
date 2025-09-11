@@ -117,7 +117,7 @@
   function uploadFile() {
     const isTopLimit = props.limit ? fileList.value.length >= props.limit : false;
     if (isTopLimit) {
-      createMessage.error(`当前限制最多可以上传${props.limit}个文件`);
+      createMessage.error(`最多可以上传${props.limit}个文件`);
       return false;
     }
     fileUploaderRef.value?.openUploader();
@@ -125,7 +125,7 @@
   function handleFileSuccess(data) {
     const isTopLimit = props.limit ? fileList.value.length >= props.limit : false;
     if (isTopLimit) {
-      createMessage.error(`当前限制最多可以上传${props.limit}个文件`);
+      createMessage.error(`最多可以上传${props.limit}个文件`);
       return false;
     }
     fileList.value.push(data);

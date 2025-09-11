@@ -322,6 +322,67 @@
             );
           }
 
+          if (config.zhptKey === 'steps') {
+            return (
+              <a-col
+                span={props.showType === 'app' ? 24 : config.span}
+                data-draggable={true}
+                draggable={false}
+                onClick={event => {
+                  onActiveItem(element);
+                  event.stopPropagation();
+                }}>
+                <a-row class={className}>
+                  <div class="w-full p-10px">
+                    <a-steps
+                      size={props.formConf.size}
+                      type={element.simple ? 'navigation' : 'default'}
+                      status={element.processStatus}
+                      v-model:current={config.active}>
+                      {config.children.map(item => {
+                        const slots: any = {};
+                        if (item.icon) slots.icon = () => <span class={item.icon + ' custom-icon'}></span>;
+                        return <a-step title={item.title} v-slots={slots} />;
+                      })}
+                    </a-steps>
+                    {config.children.map((item, childIndex) => {
+                      const group = { name: 'componentsGroup', put: (...arg) => put(...arg, item) };
+                      const onEnd = (...arg) => end(...arg, activeData, item);
+                      const slots = {
+                        item: ({ element: childElement, index }) => {
+                          return renderChildren(childElement, index, item.__config__.children);
+                        },
+                      };
+                      let tip: JSX.Element | Element | null = null;
+                      if (!item.__config__.children.length) {
+                        tip = <div class="row-tip">请将组件拖到此区域(可拖多个组件)</div>;
+                      }
+                      if (config.active != childIndex) return null;
+                      return (
+                        <a-col>
+                          {tip}
+                          <a-row gutter={props.formConf.gutter || 15}>
+                            <draggable
+                              v-model={item.__config__.children}
+                              v-slots={slots}
+                              item-key="renderKey"
+                              animation={300}
+                              group={group}
+                              onEnd={onEnd}
+                              class="drag-wrapper"
+                              style="padding-top:12px"
+                            />
+                          </a-row>
+                        </a-col>
+                      );
+                    })}
+                  </div>
+                  {components.itemBtns(element, index, parent)}
+                </a-row>
+              </a-col>
+            );
+          }
+
           if (element.__config__.zhptKey === 'tableGrid') {
             if (props.showType === 'app') {
               return (
@@ -536,6 +597,7 @@
 
       function cloneComponent(origin) {
         activeData = origin;
+        return origin;
       }
 
       function renderChildren(element, index, parent) {

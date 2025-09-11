@@ -67,7 +67,7 @@
   let layouts = ref<any>(null);
   const emitter: any = inject('emitter');
   if (props.item.zhptKey !== 'card') layouts.value = markRaw(defineAsyncComponent(() => getComponents(props.item.zhptKey)));
-  const useNeedKeyList = ['todo', 'commonFunc', 'dataBoard', 'notice', 'tableList', 'text', 'image', 'carousel', 'video', 'schedule'];
+  const useNeedKeyList = ['todo', 'commonFunc', 'dataBoard', 'notice', 'tableList', 'text', 'image', 'carousel', 'video', 'schedule', 'customEcharts'];
 
   const getBindValue = computed(() => ({
     activeData: props.item,

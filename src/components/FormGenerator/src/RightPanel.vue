@@ -32,7 +32,8 @@
                     </template>
                   </zhpt-select>
                 </a-form-item>
-                <a-form-item label="控件字段">
+                <a-form-item>
+                  <template #label>控件字段<BasicHelp :text="fieldText" /></template>
                   <zhpt-select
                     v-model:value="activeData.__vModel__"
                     ref="fieldSelectRef"
@@ -48,7 +49,7 @@
                     <template #dropdownRender="{ menuNode: menu }">
                       <v-nodes :vnodes="menu" />
                       <a-divider style="margin: 4px 0" />
-                      <div class="select-item-add" @mousedown="e => e.preventDefault()" @click="handelAddField">
+                      <div class="select-item-add" @mousedown="e => e.preventDefault()" @click="handleAddField">
                         <a-button type="link" preIcon="icon-ym icon-ym-btn-add">添加字段</a-button>
                       </div>
                     </template>
@@ -66,7 +67,8 @@
                     disabled>
                   </zhpt-select>
                 </a-form-item>
-                <a-form-item label="控件字段">
+                <a-form-item>
+                  <template #label>控件字段<BasicHelp :text="fieldText" /></template>
                   <zhpt-select
                     v-model:value="activeData.__vModel__"
                     ref="childFieldSelectRef"
@@ -80,7 +82,7 @@
                     <template #dropdownRender="{ menuNode: menu }">
                       <v-nodes :vnodes="menu" />
                       <a-divider style="margin: 4px 0" />
-                      <div class="select-item-add" @mousedown="e => e.preventDefault()" @click="handelAddField">
+                      <div class="select-item-add" @mousedown="e => e.preventDefault()" @click="handleAddField">
                         <a-button type="link" preIcon="icon-ym icon-ym-btn-add">添加字段</a-button>
                       </div>
                     </template>
@@ -89,7 +91,8 @@
               </div>
             </div>
             <div v-else>
-              <a-form-item label="控件字段">
+              <a-form-item>
+                <template #label>控件字段<BasicHelp :text="fieldText" /></template>
                 <zhpt-input
                   v-model:value="activeData.__vModel__"
                   placeholder="请输入数据库字段"
@@ -111,7 +114,7 @@
             <a-input v-model:value="activeData.header" placeholder="请输入" />
           </a-form-item>
           <a-form-item label="标题提示" v-if="hasTipLabel(zhptKey)">
-            <zhpt-textarea v-model:value="activeData.__config__.tipLabel" placeholder="请输入" :rows="2" />
+            <a-input v-model:value="activeData.__config__.tipLabel" placeholder="请输入" />
           </a-form-item>
           <a-form-item label="占位提示" v-if="activeData.placeholder !== undefined && !systemList.includes(zhptKey)">
             <a-input v-model:value="activeData.placeholder" placeholder="请输入" />
@@ -191,7 +194,7 @@
   import type { ItemCfg } from './types/genItem';
   import { inputComponents, selectComponents, systemComponents, layoutComponents } from './helper/componentMap';
   import { layoutList, systemList, orgList } from './helper/rightPanel';
-  import { noVModelList, calculateItem, onlinePeculiarList } from './helper/config';
+  import { noVModelList, calculateItem } from './helper/config';
   import { upperFirst } from 'lodash-es';
 
   defineOptions({ inheritAttrs: false });
@@ -221,7 +224,7 @@
   const zhptKey = computed(() => unref(props.activeData).__config__?.zhptKey);
   const modelType = computed(() => unref(props.formInfo).type);
   const getCompName = computed(() => {
-    const allComps = [...inputComponents, ...selectComponents, ...systemComponents, ...layoutComponents, calculateItem, ...onlinePeculiarList];
+    const allComps = [...inputComponents, ...selectComponents, ...systemComponents, ...layoutComponents, calculateItem];
     const comp = allComps.filter(o => o.__config__.zhptKey === unref(zhptKey));
     if (!comp.length) return '';
     return comp[0].__config__.label;
@@ -286,6 +289,9 @@
     let item = allTable.filter(o => o.typeId == '1')[0];
     if (!item || !item.table) return '';
     return item.table;
+  });
+  const fieldText = computed(() => {
+    return '不能使用【系统自动生成】字段，如：tenantid、id、foreignid、flowid、flowtaskid、deleteuserid、deletetime、deletemark、version、tenant_id、foreign_id、flow_id、flow_task_id、delete_user_id、delete_time、delete_mark、f_tenant_id、f_id、f_foreign_id、f_flow_id、f_flow_task_id、f_delete_user_id、f_delete_time、f_delete_mark、f_version';
   });
 
   watch(
@@ -534,7 +540,7 @@
       .filter(o => o.primaryKey != 1)
       .map(o => ({ ...o, fullName: o.fieldName ? o.field + '(' + o.fieldName + ')' : o.field }));
   }
-  function handelAddField() {
+  function handleAddField() {
     let tableName = '';
     if (!props.activeData.__config__.isSubTable) {
       tableName = props.activeData.__config__.tableName;

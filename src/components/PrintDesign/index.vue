@@ -19,7 +19,7 @@
       <div class="system-view-content">
         <PrintDesignTinymce v-model:value="content" ref="createTinymce" :height="richHeight" :init="initConfig" class="rich-txt" @input="onDesignChange" />
       </div>
-      <PageSize @register="registerPageSize" :value="pageParam" @change="getEditConfig" />
+      <PageSize @register="registerPageSize" @change="getEditConfig" />
       <SelectDictionaryModal @register="registerDictionaryModal" @reload="reload" />
     </div>
   </div>
@@ -210,7 +210,7 @@
           text: `<i class="icon-ym icon-ym-orderExample" style="font-size:18px"></i>`,
           tooltip: '纸张大小',
           onAction: function () {
-            openPageSizeModal(true);
+            openPageSizeModal(true, { pageParam: props.pageParam });
           },
         });
         editor.on('init', function () {
@@ -281,6 +281,9 @@
         editor.on('input', () => {
           state.content = editor.getContent({ format: 'html' });
         });
+        editor.on('blur', () => {
+          state.content = editor.getContent({ format: 'html' });
+        });
         editor.on('paste', () => {
           state.content = editor.getContent({ format: 'html' });
         });
@@ -333,7 +336,7 @@
     return unref(editor).dom.getParent(unref(editor).selection.getNode(), tag);
   }
   function getSpanNode(id, node, item?) {
-    const parent = node?.parent?.node?.id != null ? node.parent.node.id : 'null';
+    const parent = node?.parent?.node?.id || 'headTable';
     if (id == 'img' || id == 'barCode' || id == 'qrCode') return `&lt;${id} width='100' height='100'&gt;&lt;/${id}&gt;`;
     if (id == 'isAmountChinese') return `<p style="display:inline-block" data-tag='isAmountChinese'>大写金额(${parent})<p>`;
     if (id == 'thousands') return `<p style="display:inline-block" data-tag='thousands'>千位分隔符(${parent},2)<p>`;

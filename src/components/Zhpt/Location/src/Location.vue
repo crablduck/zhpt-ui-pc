@@ -177,7 +177,7 @@
       getList();
       bindScroll();
       //添加可选区域圆形
-      handelCircle();
+      handleCircle();
       //添加微调区域圆形
       handleScopeCircle();
       //地图事件
@@ -186,7 +186,7 @@
       state.map.addControl(new AMap.Geolocation());
     });
   }
-  function handelCircle() {
+  function handleCircle() {
     if (!props.enableDesktopLocation || !props.locationScope.length) return;
     for (let i = 0; i < props.locationScope.length; i++) {
       const o: any = props.locationScope[i];

@@ -1,15 +1,15 @@
 <template>
-  <template v-if="!detailed">
-    <a-input v-model:value="innerValue" readonly :disabled="disabled" placeholder="用于展示关联弹窗的属性，且数据同时会保存入库" v-if="isStorage" />
-    <a-input v-model:value="innerValue" readonly :disabled="disabled" placeholder="用于展示关联弹窗的属性，且数据不会保存" v-else />
-  </template>
-  <p v-else>{{ innerValue }}</p>
+  <div :style="getStyle">
+    <a-input v-model:value="innerValue" v-bind="getBindValue" v-if="!detailed" />
+    <p v-else>{{ innerValue }}</p>
+  </div>
 </template>
 
 <script lang="ts" setup>
   import { Form } from 'ant-design-vue';
-  import { ref, watch, onBeforeMount, inject } from 'vue';
+  import { ref, watch, onBeforeMount, inject, computed, unref } from 'vue';
   import { useGeneratorStore } from '/@/store/modules/generator';
+  import { useAttrs } from '/@/hooks/core/useAttrs';
 
   defineOptions({ name: 'ZhptPopupAttr', inheritAttrs: false });
   const props = defineProps(['value', 'showField', 'relationField', 'detailed', 'isStorage', 'disabled']);
@@ -18,6 +18,14 @@
   const generatorStore = useGeneratorStore();
   const emitter: any = inject('emitter');
   const innerValue = ref<string | number | undefined>(undefined);
+  const attrs: any = useAttrs({ excludeDefaultKeys: false });
+
+  const getBindValue = computed(() => ({
+    readonly: true,
+    disabled: props.disabled,
+    placeholder: props.isStorage ? '用于展示关联弹窗的属性，且数据同时会保存入库' : '用于展示关联弹窗的属性，且数据不会保存',
+  }));
+  const getStyle = computed(() => (Reflect.has(unref(attrs), 'style') ? unref(attrs).style : {}));
 
   watch(
     () => generatorStore.getRelationData,

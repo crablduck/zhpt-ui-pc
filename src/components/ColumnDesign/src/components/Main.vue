@@ -255,6 +255,9 @@
                 <a-form-item label="数据接口">
                   <interface-modal :value="columnData.treePropsUrl" :title="columnData.treePropsName" popupTitle="数据接口" @change="onTreePropsUrlChange" />
                 </a-form-item>
+                <a-form-item label="参数设置" v-if="columnData.treeTemplateJson?.length">
+                  <select-interface-btn :templateJson="columnData.treeTemplateJson" :showSystemFormId="false" :type="2" />
+                </a-form-item>
                 <a-form-item label="主键字段">
                   <a-auto-complete
                     v-model:value="columnData.treePropsValue"
@@ -282,26 +285,26 @@
                   placeholder="请选择"
                   :fieldNames="{ options: 'options1' }"
                   showSearch
-                  @change="onTreeRelationChange" />
+                  @change="onRelationChange" />
               </a-form-item>
               <div v-if="columnData.treeDataSource === 'api'">
                 <a-form-item label="数据加载">
-                  <zhpt-radio v-model:value="columnData.treeSynType" :options="treeSynTypeOptions" />
+                  <zhpt-radio v-model:value="columnData.treeSyncType" :options="treeSyncTypeOptions" />
                 </a-form-item>
-                <a-form-item v-if="columnData.treeSynType == 1">
+                <a-form-item v-if="columnData.treeSyncType == 1">
                   <template #label>数据接口<BasicHelp text="提供异步调用的数据接口" /></template>
                   <interface-modal
-                    :value="columnData.treeInterfaceId"
-                    :title="columnData.treeInterfaceName"
+                    :value="columnData.treeSyncInterfaceId"
+                    :title="columnData.treeSyncInterfaceName"
                     popupTitle="数据接口"
-                    @change="onTreeInterfaceChange" />
+                    @change="onTreeSyncInterfaceChange" />
                 </a-form-item>
                 <a-table
-                  :data-source="columnData.treeTemplateJson"
-                  :columns="treeTemplateJsonColumns"
+                  :data-source="columnData.treeSyncTemplateJson"
+                  :columns="treeSyncTemplateJsonColumns"
                   size="small"
                   :pagination="false"
-                  v-if="columnData.treeTemplateJson.length">
+                  v-if="columnData.treeSyncTemplateJson.length && columnData.treeSyncType == 1">
                   <template #bodyCell="{ column, record }">
                     <template v-if="column.key === 'field'">
                       <span class="required-sign">{{ record.required ? '*' : '' }}</span>
@@ -349,7 +352,7 @@
             </a-form-item>
             <div v-if="columnData.type !== 3 && columnData.type !== 5">
               <a-form-item label="分页设置">
-                <a-switch v-model:checked="columnData.hasPage" />
+                <a-switch v-model:checked="columnData.hasPage" :disabled="!!interfaceHasPage" />
               </a-form-item>
               <a-form-item label="分页条数" v-if="columnData.hasPage">
                 <zhpt-radio v-model:value="columnData.pageSize" :options="pageSizeOptions" optionType="button" button-style="solid" class="right-radio" />
@@ -368,6 +371,24 @@
                   multiple />
               </a-form-item>
             </div>
+            <template v-if="[1, 4].includes(columnData.type)">
+              <a-form-item label="标签面板">
+                <a-switch v-model:checked="columnData.tabConfig.on" />
+              </a-form-item>
+              <template v-if="columnData?.tabConfig?.on">
+                <a-form-item label="筛选字段">
+                  <zhpt-select
+                    v-model:value="columnData.tabConfig.relationField"
+                    :options="state.tabRelationFieldOptions"
+                    :fieldNames="{ options: 'options1' }"
+                    showSearch
+                    @change="onRelationChange" />
+                </a-form-item>
+                <a-form-item label="全部标签">
+                  <a-switch v-model:checked="columnData.tabConfig.hasAllTab" />
+                </a-form-item>
+              </template>
+            </template>
             <a-form-item label="子表样式" v-if="(columnData.type == 1 || columnData.type == 2) && webType != 4">
               <zhpt-select v-model:value="columnData.childTableStyle" :options="childTableStyleOptions" placeholder="请选择" />
             </a-form-item>
@@ -394,11 +415,15 @@
               </div>
             </a-checkbox-group>
             <a-checkbox-group v-model:value="state.columnBtnsList" class="btnsList">
-              <div v-for="item in columnBtnsOption" :key="item.value">
+              <div v-for="(item, index) in columnBtnsOption" :key="item.value" class="flex">
                 <a-checkbox :value="item.value">
                   <span class="btn-label">{{ getBtnText(item.value) }}</span>
-                  <a-input v-model:value="item.label" placeholder="按钮名称" />
                 </a-checkbox>
+                <a-input class="!mb-10px" v-model:value="item.label" placeholder="按钮名称">
+                  <template #addonAfter v-if="modelType == 1 && formInfo.enableFlow == 0">
+                    <span class="cursor-pointer" @click="handleEnableRule(item, index)">启用规则</span>
+                  </template>
+                </a-input>
               </div>
             </a-checkbox-group>
             <div v-if="modelType == 1">
@@ -471,13 +496,13 @@
     noColumnShowList,
     noSearchList,
     noGroupList,
-    systemComponentsList,
     noUploadList,
     getSearchType,
     getDefaultValue,
     getSearchMultiple,
     defaultFuncsData,
     defaultColumnData,
+    defaultBtnEnableFunc,
   } from '../helper/config';
   import { cloneDeep } from 'lodash-es';
   import { getDictionaryTypeSelector } from '/@/api/systemData/dictionary';
@@ -509,11 +534,14 @@
   import { getDictionaryDataSelector } from '/@/api/systemData/dictionary';
   import { getDataInterfaceRes, getDataInterfaceInfo } from '/@/api/systemData/dataInterface';
   import { useDebounceFn } from '@vueuse/core';
+  import { SelectInterfaceBtn } from '/@/components/Interface';
+  import { getParamList } from '/@/utils/zhpt';
 
   interface State {
     columnData: any;
     groupFieldOptions: any[];
     treeFieldOptions: any[];
+    tabRelationFieldOptions: any[];
     columnOptions: any[];
     searchOptions: any[];
     btnsList: any[];
@@ -529,7 +557,7 @@
   }
 
   defineExpose({ getData });
-  const props = defineProps(['conf', 'formInfo', 'viewFields', 'interfaceParam']);
+  const props = defineProps(['conf', 'formInfo', 'viewFields', 'interfaceParam', 'interfaceHasPage']);
   const appStore = useAppStore();
   const { createMessage } = useMessage();
   const debounceOnSearch = useDebounceFn(onSearch, 300);
@@ -537,9 +565,9 @@
     { id: 'dictionary', fullName: '数据字典' },
     { id: 'api', fullName: '远端数据' },
     { id: 'organize', fullName: '组织数据' },
-    { id: 'department', fullName: '部门数据' },
+    { id: 'formField', fullName: '表单控件' },
   ];
-  const treeSynTypeOptions = [
+  const treeSyncTypeOptions = [
     { id: 0, fullName: '同步' },
     { id: 1, fullName: '异步' },
   ];
@@ -553,7 +581,7 @@
     { id: 80, fullName: '80条' },
     { id: 100, fullName: '100条' },
   ];
-  const treeTemplateJsonColumns = [
+  const treeSyncTemplateJsonColumns = [
     { width: 50, title: '序号', align: 'center', customRender: ({ index }) => index + 1 },
     { title: '参数名称', dataIndex: 'field', key: 'field', width: 135 },
     { title: '表单字段', dataIndex: 'relationField', key: 'relationField', width: 135 },
@@ -567,9 +595,9 @@
   ];
   const btnsOption = ref(defaultBtnsOption);
   const columnBtnsOption = ref([
-    { value: 'edit', icon: 'icon-ym icon-ym-btn-edit', label: '编辑' },
-    { value: 'remove', icon: 'icon-ym icon-ym-btn-clearn', label: '删除' },
-    { value: 'detail', icon: 'icon-ym icon-ym-generator-menu', label: '详情' },
+    { value: 'edit', icon: 'icon-ym icon-ym-btn-edit', label: '编辑', event: { enableFunc: defaultBtnEnableFunc } },
+    { value: 'remove', icon: 'icon-ym icon-ym-btn-clearn', label: '删除', event: { enableFunc: defaultBtnEnableFunc } },
+    { value: 'detail', icon: 'icon-ym icon-ym-generator-menu', label: '详情', event: { enableFunc: defaultBtnEnableFunc } },
   ]);
   const rightColumns = [{ title: '字段', dataIndex: 'fullName', key: 'fullName' }];
   const getTypeList = computed(() => {
@@ -662,6 +690,7 @@
     columnData: cloneDeep(defaultColumnData),
     groupFieldOptions: [],
     treeFieldOptions: [],
+    tabRelationFieldOptions: [],
     columnOptions: [],
     searchOptions: [],
     btnsList: [],
@@ -719,12 +748,19 @@
     if (!props.viewFields) return [];
     return props.viewFields.map(o => ({ id: o.defaultValue, fullName: o.field, __vModel__: o.defaultValue, __config__: { zhptKey: 'input' } }));
   });
-  const selectOptions = computed(() => unref(formFieldsOptions).map(o => ({ ...o, disabled: false })));
+  const selectOptions = computed(() => {
+    let options = unref(formFieldsOptions).map(o => ({ ...o, disabled: false }));
+    if (state.columnData.treeDataSource === 'formField') options = options.filter(o => ['organizeSelect', 'depSelect'].includes(o.__config__.zhptKey));
+    return options;
+  });
   const summaryFieldOptions = computed(() =>
     state.groupFieldOptions.filter(o => ['input', 'inputNumber', 'calculate'].includes(o.__config__.zhptKey) && o.__vModel__ && !o.useMask),
   );
   const getSearchOptions = computed(() => {
     if (state.columnData.type == 2 && state.columnData.treeRelation) return state.searchOptions.filter(o => o.id !== state.columnData.treeRelation);
+    if ([1, 4].includes(state.columnData.type) && state.columnData.tabConfig.relationField && state.columnData.tabConfig.on) {
+      return state.searchOptions.filter(o => o.id !== state.columnData.tabConfig.relationField);
+    }
     return state.searchOptions;
   });
   const getIsKeywordDisabled = computed(() => state.columnData.searchList.filter(o => o.isKeyword).length >= 3);
@@ -759,7 +795,7 @@
         createMessage.warning('请选择关联字段');
         return;
       }
-      if (!state.columnData.treeInterfaceId && state.columnData.treeSynType == 1) {
+      if (!state.columnData.treeSyncInterfaceId && state.columnData.treeSyncType == 1) {
         createMessage.warning('请选择异步数据接口');
         return;
       }
@@ -863,7 +899,7 @@
   function toggleType(val) {
     if (state.columnData.type == val) return;
     state.columnData.type = val;
-    if (val == 2) onTreeRelationChange(state.columnData.treeRelation);
+    if (val == 2) onRelationChange(state.columnData.treeRelation);
     if (val == 3 || val == 5) state.columnData.childTableStyle = 1;
     if (unref(webType) == 4) return;
     if (val == 5) {
@@ -873,34 +909,37 @@
       btnsOption.value = defaultBtnsOption;
     }
   }
-  function dataTypeChange() {
+  function dataTypeChange(val) {
     state.columnData.treePropsValue = 'id';
     state.columnData.treePropsLabel = 'fullName';
     state.columnData.treePropsChildren = 'children';
+    if (val === 'formField') state.columnData.treeRelation = '';
   }
   function onTreePropsUrlChange(val, row) {
     if (!val) {
       state.columnData.treePropsUrl = '';
       state.columnData.treePropsName = '';
+      state.columnData.treeTemplateJson = [];
       initFieldData();
       return;
     }
     if (state.columnData.treePropsUrl === val) return;
     state.columnData.treePropsUrl = val;
     state.columnData.treePropsName = row.fullName;
+    state.columnData.treeTemplateJson = row.parameterJson ? JSON.parse(row.parameterJson).map(o => ({ ...o, relationField: '', sourceType: 2 })) : [];
     initFieldData();
   }
-  function onTreeInterfaceChange(val, row) {
+  function onTreeSyncInterfaceChange(val, row) {
     if (!val) {
-      state.columnData.treeInterfaceId = '';
-      state.columnData.treeInterfaceName = '';
-      state.columnData.treeTemplateJson = [];
+      state.columnData.treeSyncInterfaceId = '';
+      state.columnData.treeSyncInterfaceName = '';
+      state.columnData.treeSyncTemplateJson = [];
       return;
     }
-    if (state.columnData.treeInterfaceId === val) return;
-    state.columnData.treeInterfaceId = val;
-    state.columnData.treeInterfaceName = row.fullName;
-    state.columnData.treeTemplateJson = row.templateJson ? row.templateJson.map(o => ({ ...o, relationField: '' })) : [];
+    if (state.columnData.treeSyncInterfaceId === val) return;
+    state.columnData.treeSyncInterfaceId = val;
+    state.columnData.treeSyncInterfaceName = row.fullName;
+    state.columnData.treeSyncTemplateJson = row.templateJson ? row.templateJson.map(o => ({ ...o, relationField: '', sourceType: 2 })) : [];
   }
   function addCustomBtn() {
     const id = buildBitUUID();
@@ -967,8 +1006,17 @@
     if (!state.columnData.funcs[state.activeFunc]) state.columnData.funcs[state.activeFunc] = defaultFuncsData[state.activeFunc];
     openScriptModal(true, { text: state.columnData.funcs[state.activeFunc], funcName });
   }
-  function updateScript(data) {
-    state.columnData.funcs[state.activeFunc] = data;
+  function handleEnableRule(item, index) {
+    state.activeBtn = index;
+    if (!item?.event?.enableFunc) item.event = { enableFunc: defaultBtnEnableFunc };
+    openScriptModal(true, { text: item.event.enableFunc, funcName: 'btnEnableRule' });
+  }
+  function updateScript(data, funcName) {
+    if (funcName == 'btnEnableRule') {
+      unref(columnBtnsOption)[state.activeBtn].event.enableFunc = data;
+    } else {
+      state.columnData.funcs[state.activeFunc] = data;
+    }
   }
   function editUpLoadTpl() {
     const data = { selectKey: [], dataType: '1', ...state.columnData.uploaderTemplateJson, fieldsOptions: unref(formFieldsOptions) };
@@ -1090,9 +1138,7 @@
       const e = unref(formFieldsOptions)[i];
       const required = e.__config__.required;
       const zhptKey = e.__config__.zhptKey;
-      if (!noUploadList.includes(zhptKey) && (required || systemComponentsList.includes(zhptKey)) && !newList.includes(e.id)) {
-        newList.push(e.id);
-      }
+      if (!noUploadList.includes(zhptKey) && required && !newList.includes(e.id)) newList.push(e.id);
     }
     state.columnData.uploaderTemplateJson.selectKey = newList;
   }
@@ -1137,11 +1183,18 @@
             __config__: { isFromParam: true, zhptKey },
           };
         });
-      searchOptions = searchOptions.filter(o => !interfaceParam.some(e => e.id === o.id));
-      searchOptions = [...interfaceParam, ...searchOptions];
+      if (props.interfaceHasPage) {
+        searchOptions = interfaceParam;
+      } else {
+        searchOptions = searchOptions.filter(o => !interfaceParam.some(e => e.id === o.id));
+        searchOptions = [...interfaceParam, ...searchOptions];
+      }
     }
     state.groupFieldOptions = list.filter(o => o.id.indexOf('-') < 0 && !noGroupList.includes(o.__config__.zhptKey)).map(o => ({ ...o, disabled: false }));
     state.treeFieldOptions = list.filter(o => o.id.indexOf('-') < 0 && o.__config__.zhptKey == 'treeSelect');
+    state.tabRelationFieldOptions = list.filter(
+      o => o.id.indexOf('-') < 0 && ['radio', 'select'].includes(o.__config__.zhptKey) && o.__config__.dataType != 'dynamic' && !o.multiple,
+    );
     state.columnOptions = columnOptions.map(o => ({
       label: o.fullName,
       prop: o.id,
@@ -1211,7 +1264,7 @@
         }
         if (config.dataType === 'dynamic' && config.propsUrl) {
           cur.options = [];
-          const query = { paramList: config.templateJson || [] };
+          const query = { paramList: getParamList(config.templateJson) };
           getDataInterfaceRes(config.propsUrl, query).then(res => {
             cur.options = Array.isArray(res.data) ? res.data : [];
           });
@@ -1219,7 +1272,7 @@
       }
     });
   }
-  function onTreeRelationChange(val) {
+  function onRelationChange(val) {
     if (!val) return;
     state.columnData.searchList = state.columnData.searchList.filter(o => o.id !== val);
     state.columnData.searchList = setListValue(state.columnData.searchList, cloneDeep(state.searchOptions), 'search');

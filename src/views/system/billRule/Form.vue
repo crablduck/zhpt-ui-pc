@@ -1,5 +1,5 @@
 <template>
-  <BasicModal v-bind="$attrs" @register="registerModal" :title="getTitle" showOkBtn @ok="handleSubmit">
+  <BasicModal v-bind="$attrs" @register="registerModal" :title="getTitle" showOkBtn @ok="handleSubmit" destroyOnClose>
     <BasicForm @register="registerForm" />
   </BasicModal>
 </template>
@@ -21,65 +21,104 @@
     dataForm: {},
   });
   const validateZero = (_rule, value) => {
-    let str = value && value.replace(/0/g, '');
-    if (!str) return Promise.reject(`流水起始不能为${value}`);
+    if (value) {
+      let str = value && value.replace(/0/g, '');
+      if (!str) return Promise.reject(`起始值不能为${value}`);
+    }
     return Promise.resolve();
   };
   const schemas: FormSchema[] = [
     {
       field: 'fullName',
-      label: '业务名称',
+      label: '名称',
       component: 'Input',
       componentProps: { placeholder: '请输入', maxlength: 50 },
       rules: [{ required: true, trigger: 'blur', message: '必填' }],
     },
     {
       field: 'enCode',
-      label: '业务编码',
+      label: '编码',
       component: 'Input',
       componentProps: { placeholder: '请输入', maxlength: 50 },
       rules: [{ required: true, trigger: 'blur', message: '必填' }],
     },
     {
       field: 'category',
-      label: '业务分类',
+      label: '分类',
       component: 'Select',
       componentProps: { placeholder: '请选择' },
       rules: [{ required: true, trigger: 'change', message: '必填' }],
     },
     {
       field: 'prefix',
-      label: '流水前辍',
+      label: '前辍',
       component: 'Input',
       componentProps: { placeholder: '请输入', onChange: handlePrefixChange },
-      rules: [{ required: true, trigger: 'blur', message: '必填' }],
     },
     {
-      field: 'dateFormat',
-      label: '流水日期',
+      field: 'type',
+      label: '方式',
       component: 'Select',
+      defaultValue: 1,
       componentProps: {
         placeholder: '请选择',
+        allowClear: false,
         options: [
-          { fullName: 'yyyymmdd', id: 'yyyyMMdd' },
-          { fullName: 'yyyymm', id: 'yyyyMM' },
-          { fullName: 'yyyy', id: 'yyyy' },
+          { fullName: '时间格式', id: 1 },
+          { fullName: '随机数编号', id: 2 },
+          { fullName: 'UUID', id: 3 },
+        ],
+      },
+    },
+    {
+      ifShow: ({ values }) => values.type == 1,
+      field: 'dateFormat',
+      label: ' ',
+      component: 'Select',
+      defaultValue: 'YYYY',
+      componentProps: {
+        placeholder: '请选择',
+        allowClear: false,
+        options: [
+          { fullName: 'YYYY', id: 'YYYY' },
+          { fullName: 'YYYYMM', id: 'YYYYMM' },
+          { fullName: 'YYYYMMDD', id: 'YYYYMMDD' },
+          { fullName: 'YYYYMMDDHH', id: 'YYYYMMDDHH' },
+          { fullName: 'YYYYMMDDHHmm', id: 'YYYYMMDDHHmm' },
+          { fullName: 'YYYYMMDDHHmmss', id: 'YYYYMMDDHHmmss' },
+          { fullName: 'YYYYMMDDHHmmssSSS', id: 'YYYYMMDDHHmmssSSS' },
           { fullName: 'no', id: 'no' },
         ],
         onChange: handleDateFormatChange,
       },
-      rules: [{ required: true, trigger: 'change', message: '必填' }],
     },
     {
+      ifShow: ({ values }) => values.type == 1,
       field: 'digit',
-      label: '流水位数',
+      label: '位数',
       component: 'InputNumber',
       componentProps: { placeholder: '请输入', min: 1, max: 9, precision: 0, onChange: handleDigitChange },
       rules: [{ required: true, trigger: 'blur', message: '必填', type: 'number' }],
     },
     {
+      ifShow: ({ values }) => values.type == 2,
+      field: 'randomDigit',
+      label: '位数',
+      defaultValue: 16,
+      component: 'Select',
+      componentProps: {
+        allowClear: false,
+        options: [
+          { fullName: '16', id: 16 },
+          { fullName: '32', id: 32 },
+        ],
+      },
+      rules: [{ trigger: 'blur', message: '必填', type: 'number' }],
+    },
+    {
+      ifShow: ({ values }) => values.type == 1,
       field: 'startNumber',
-      label: '流水起始',
+      label: '起始值',
       component: 'Input',
       componentProps: { placeholder: '不允许输入0或特殊字符', onChange: handleStartNumberChange },
       rules: [
@@ -89,8 +128,29 @@
       ],
     },
     {
+      ifShow: ({ values }) => values.type == 2,
+      field: 'randomType',
+      label: '类型',
+      component: 'Select',
+      defaultValue: 1,
+      componentProps: {
+        allowClear: false,
+        options: [
+          { fullName: '纯数字', id: 1 },
+          { fullName: '字母+数字', id: 2 },
+        ],
+      },
+    },
+    {
+      field: 'suffix',
+      label: '后辍',
+      component: 'Input',
+      componentProps: { placeholder: '请输入', onChange: handleSuffixChange },
+    },
+    {
+      ifShow: ({ values }) => values.type == 1,
       field: 'example',
-      label: '流水范例',
+      label: '范例',
       component: 'Input',
       componentProps: { disabled: true },
     },
@@ -123,6 +183,10 @@
 
   function init(data) {
     resetFields();
+    state.dataForm.dateFormat = 'YYYY';
+    state.dataForm.prefix = '';
+    state.dataForm.suffix = '';
+    state.dataForm.digit = '';
     id.value = data.id;
     if (data.categoryList) updateSchema([{ field: 'category', componentProps: { options: data.categoryList } }]);
     if (id.value) {
@@ -133,10 +197,16 @@
         setFieldsValue(data);
         changeLoading(false);
       });
+    } else {
+      handleChange();
     }
   }
   function handlePrefixChange(e) {
     state.dataForm.prefix = e;
+    handleChange();
+  }
+  function handleSuffixChange(e) {
+    state.dataForm.suffix = e;
     handleChange();
   }
   function handleDateFormatChange(e) {
@@ -153,13 +223,13 @@
   }
   function handleChange() {
     // 流水前缀
-    const prefix = state.dataForm.prefix;
+    const prefix = state.dataForm.prefix || '';
+    // 流水后缀
+    const suffix = state.dataForm.suffix || '';
     // 流水日期格式
     const dateFormat = state.dataForm.dateFormat || '';
     let dateVal = '';
-    if (dateFormat && dateFormat !== 'no') {
-      dateVal = dayjs().format(dateFormat.toUpperCase());
-    }
+    if (dateFormat && dateFormat !== 'no') dateVal = dayjs().format(dateFormat);
     // 流水位数
     let digitVal = state.dataForm.digit || '';
     if (digitVal != '') digitVal = Array(digitVal > 0 ? digitVal - ('' + 0).length + 1 : 0).join('0') + 0;
@@ -173,7 +243,7 @@
       setFieldsValue({ startNumber: digitVal });
     }
     // 流水范例
-    const example = prefix + dateVal + digitVal;
+    const example = prefix + dateVal + digitVal + suffix;
     setFieldsValue({ example: example });
   }
   async function handleSubmit() {

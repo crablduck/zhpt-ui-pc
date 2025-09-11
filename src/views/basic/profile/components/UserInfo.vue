@@ -128,9 +128,21 @@
     </a-tab-pane>
     <a-tab-pane key="3" tab="个人签名">
       <a-row class="sign-list" :gutter="40">
-        <a-col :span="6" class="sign-item add-sign" @click="openSignModal">
+        <a-col :span="6" class="sign-item add-sign">
           <div class="sign-item-main">
-            <i class="add-icon icon-ym icon-ym-btn-add"></i>
+            <a-dropdown trigger="click">
+              <i class="add-icon icon-ym icon-ym-btn-add" @click.prevent></i>
+              <template #overlay>
+                <a-menu>
+                  <a-menu-item key="1" @click="openSignModal">在线签名</a-menu-item>
+                  <a-menu-item key="3">
+                    <a-upload :showUploadList="false" accept="image/*" :before-upload="beforeUpload">
+                      <div>图片上传</div>
+                    </a-upload>
+                  </a-menu-item>
+                </a-menu>
+              </template>
+            </a-dropdown>
           </div>
         </a-col>
         <a-col :span="6" class="sign-item" :key="i" v-for="(item, i) in state.signList">
@@ -152,7 +164,7 @@
 </template>
 
 <script setup lang="ts">
-  import { updateUserInfo, getSignList, deleteSign, updateDefaultSign } from '/@/api/permission/userSetting';
+  import { updateUserInfo, getSignList, deleteSign, updateDefaultSign, createSign } from '/@/api/permission/userSetting';
   import { reactive, toRefs, ref, computed, onMounted, unref } from 'vue';
   import { useBaseStore } from '/@/store/modules/base';
   import { useUserStore } from '/@/store/modules/user';
@@ -161,6 +173,7 @@
   import { formatToDateTime } from '/@/utils/dateUtil';
   import SignModal from '/@/components/Zhpt/Sign/src/SignModal.vue';
   import { CheckOutlined } from '@ant-design/icons-vue';
+  import { getBase64WithFile } from '/@/components/Zhpt/Upload/src/helper';
 
   interface State {
     activeKey: string;
@@ -255,6 +268,31 @@
     const signRef = unref(signModalRef) as any;
     signRef?.openModal();
   }
+  function beforeUpload(file: File) {
+    const isAccept = new RegExp('image/*').test(file.type);
+    if (!isAccept) {
+      createMessage.error(`请上传图片`);
+      return;
+    }
+    if (file.size / 1024 > 500) {
+      createMessage.error('操作失败，图片大小超出500K');
+      return;
+    }
+    getBase64WithFile(file).then(({ result: thumbUrl }) => {
+      addSign(thumbUrl);
+    });
+    return false;
+  }
+  function addSign(signImg) {
+    const query = {
+      signImg: signImg,
+      isDefault: 0,
+    };
+    createSign(query).then(res => {
+      createMessage.success(res.msg);
+      getSign();
+    });
+  }
   function updateDefault(id, signImg) {
     updateDefaultSign(id)
       .then(res => {
@@ -310,6 +348,7 @@
         justify-content: center;
         align-items: center;
         cursor: pointer;
+        overflow: hidden;
         .icon-checked {
           display: block;
           width: 16px;

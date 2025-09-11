@@ -11,6 +11,9 @@
     <div class="form-script-modal-body">
       <div class="main-board">
         <a-form :colon="false" labelAlign="left" :labelCol="{ style: { width: '90px' } }" :model="dataForm" :rules="formRules" ref="formElRef" hideRequiredMark>
+          <a-form-item label="启用规则">
+            <a-button block @click="handleEnableRule">启用规则配置</a-button>
+          </a-form-item>
           <a-form-item label="类型选择" name="btnType">
             <a-radio-group v-model:value="dataForm.btnType" @change="onBtnTypeChange">
               <a-radio :value="1">弹窗配置</a-radio>
@@ -66,7 +69,7 @@
             </a-form-item>
             <template v-if="dataForm.customBtn">
               <a-form-item label="数据接口" name="interfaceId">
-                <interface-modal :value="dataForm.interfaceId" :title="dataForm.interfaceName" dataType="1,3" @change="onInterfaceChange" />
+                <interface-modal :value="dataForm.interfaceId" :title="dataForm.interfaceName" :sourceType="3" @change="onInterfaceChange" />
               </a-form-item>
               <a-form-item label="参数设置" style="margin-bottom: 0"></a-form-item>
               <a-table :data-source="dataForm.templateJson" :columns="templateJsonColumns" size="small" :pagination="false" class="mb-20px">
@@ -79,9 +82,9 @@
                     <zhpt-select
                       v-model:value="record.sourceType"
                       placeholder="请选择"
-                      :options="sourceTypeOptions"
-                      class="!w-84px"
-                      @change="record.relationField = ''" />
+                      :options="getSourceTypeOptions(record.required)"
+                      class="!w-100px"
+                      @change="onSourceTypeChange(record)" />
                   </template>
                   <template v-if="column.key === 'relationField'">
                     <zhpt-select
@@ -92,12 +95,11 @@
                       showSearch
                       @dropdownVisibleChange="visibleChange"
                       v-if="record.sourceType === 1" />
-                    <template v-else>
+                    <template v-else-if="record.sourceType == 2">
                       <zhpt-input-number
                         v-if="['int', 'decimal'].includes(record.dataType)"
                         v-model:value="record.relationField"
                         placeholder="请输入"
-                        :disabled="record.sourceType == 3"
                         clearable />
                       <zhpt-date-picker
                         v-else-if="record.dataType == 'datetime'"
@@ -105,10 +107,18 @@
                         v-model:value="record.relationField"
                         placeholder="请选择"
                         format="YYYY-MM-DD HH:mm:ss"
-                        :disabled="record.sourceType == 3"
                         clearable />
-                      <a-input v-else v-model:value="record.relationField" placeholder="请输入" :disabled="record.sourceType == 3" clearable />
+                      <a-input v-else v-model:value="record.relationField" placeholder="请输入" clearable />
                     </template>
+                    <zhpt-select
+                      v-model:value="record.relationField"
+                      placeholder="请选择"
+                      :options="interfaceSystemOptions"
+                      :fieldNames="{ options: 'options1' }"
+                      allowClear
+                      class="!w-204px"
+                      :disabled="record.disabled"
+                      v-else-if="record.sourceType === 4" />
                   </template>
                 </template>
                 <template #emptyText>
@@ -116,10 +126,13 @@
                 </template>
               </a-table>
             </template>
+            <a-form-item label="刷新数据列表" :labelCol="{ style: { width: '110px' } }">
+              <a-switch v-model:checked="dataForm.isRefresh" />
+            </a-form-item>
           </template>
           <template v-if="dataForm.btnType == 3">
             <a-form-item label="数据接口" name="interfaceId">
-              <interface-modal :value="dataForm.interfaceId" :title="dataForm.interfaceName" dataType="1,3" @change="onInterfaceChange" />
+              <interface-modal :value="dataForm.interfaceId" :title="dataForm.interfaceName" :sourceType="3" @change="onInterfaceChange" />
             </a-form-item>
             <a-form-item label="参数设置" style="margin-bottom: 0"></a-form-item>
             <a-table :data-source="dataForm.templateJson" :columns="templateJsonColumns" size="small" :pagination="false" class="mb-20px">
@@ -132,9 +145,9 @@
                   <zhpt-select
                     v-model:value="record.sourceType"
                     placeholder="请选择"
-                    :options="sourceTypeOptions"
-                    class="!w-84px"
-                    @change="record.relationField = ''" />
+                    :options="getSourceTypeOptions(record.required)"
+                    class="!w-100px"
+                    @change="onSourceTypeChange(record)" />
                 </template>
                 <template v-if="column.key === 'relationField'">
                   <zhpt-select
@@ -145,12 +158,11 @@
                     allowClear
                     showSearch
                     v-if="record.sourceType === 1" />
-                  <template v-else>
+                  <template v-else-if="record.sourceType == 2">
                     <zhpt-input-number
                       v-if="['int', 'decimal'].includes(record.dataType)"
                       v-model:value="record.relationField"
                       placeholder="请输入"
-                      :disabled="record.sourceType == 3"
                       clearable />
                     <zhpt-date-picker
                       v-else-if="record.dataType == 'datetime'"
@@ -158,10 +170,17 @@
                       v-model:value="record.relationField"
                       placeholder="请选择"
                       format="YYYY-MM-DD HH:mm:ss"
-                      :disabled="record.sourceType == 3"
                       clearable />
-                    <a-input v-else v-model:value="record.relationField" placeholder="请输入" :disabled="record.sourceType == 3" clearable />
+                    <a-input v-else v-model:value="record.relationField" placeholder="请输入" clearable />
                   </template>
+                  <zhpt-select
+                    v-model:value="record.relationField"
+                    placeholder="请选择"
+                    :options="interfaceSystemOptions"
+                    :fieldNames="{ options: 'options1' }"
+                    allowClear
+                    class="!w-204px"
+                    v-else-if="record.sourceType === 4" />
                 </template>
               </template>
               <template #emptyText>
@@ -173,6 +192,9 @@
             </a-form-item>
             <a-form-item name="confirmTitle" v-if="dataForm.useConfirm">
               <a-input v-model:value="dataForm.confirmTitle" placeholder="请输入" allowClear />
+            </a-form-item>
+            <a-form-item label="刷新数据列表">
+              <a-switch v-model:checked="dataForm.isRefresh" />
             </a-form-item>
           </template>
         </a-form>
@@ -187,10 +209,11 @@
       </div>
     </div>
   </BasicModal>
+  <FormScript @register="registerScriptModal" @confirm="updateScript" />
 </template>
 <script lang="ts" setup>
   import { reactive, ref, toRefs } from 'vue';
-  import { BasicModal, useModalInner } from '/@/components/Modal';
+  import { BasicModal, useModalInner, useModal } from '/@/components/Modal';
   import { MonacoEditor } from '/@/components/CodeEditor';
   import { getVisualDevSelector, getFormDataFields } from '/@/api/onlineDev/visualDev';
   import { useMessage } from '/@/hooks/web/useMessage';
@@ -199,18 +222,17 @@
   import { cloneDeep } from 'lodash-es';
   import ScriptDemo from '/@/components/FormGenerator/src/components/ScriptDemo.vue';
   import { noAllowSelectList } from '/@/components/FormGenerator/src/helper/config';
+  import { sourceTypeOptions, interfaceSystemOptions, templateJsonColumns } from '/@/components/FlowProcess/src/helper/define';
+  import FormScript from './FormScript.vue';
+  import { defaultBtnEnableFunc } from '../helper/config';
 
   const emit = defineEmits(['register', 'confirm']);
   const { createMessage } = useMessage();
   const [registerModal, { closeModal }] = useModalInner(init);
+  const [registerScriptModal, { openModal: openScriptModal }] = useModal();
   const popupTypeOptions = [
     { id: 'dialog', fullName: '居中弹窗' },
     { id: 'drawer', fullName: '右侧弹窗' },
-  ];
-  const sourceTypeOptions = [
-    { id: 1, fullName: '字段' },
-    { id: 2, fullName: '自定义' },
-    { id: 3, fullName: '为空' },
   ];
   const popupWidthOptions = ['600px', '800px', '1000px', '40%', '50%', '60%', '70%', '80%'];
   const formOptionsColumns = [
@@ -219,12 +241,6 @@
     { title: '赋值给', dataIndex: 'type', key: 'type', align: 'center' },
     { title: '弹窗表单值', dataIndex: 'field', key: 'field', width: 250 },
     { title: '操作', dataIndex: 'action', key: 'action', width: 50 },
-  ];
-  const templateJsonColumns = [
-    { width: 50, title: '序号', align: 'center', customRender: ({ index }) => index + 1 },
-    { title: '参数名称', dataIndex: 'field', key: 'field', width: 200 },
-    { title: '参数来源', dataIndex: 'sourceType', key: 'sourceType', width: 100 },
-    { title: '参数值', dataIndex: 'relationField', key: 'relationField' },
   ];
   const defaultData = {
     btnType: 1,
@@ -235,11 +251,13 @@
     formOptions: [],
     customBtn: false,
     func: '({ data, index, refresh, onlineUtils }) => {\r\n   \r\n}',
+    enableFunc: defaultBtnEnableFunc,
     interfaceId: '',
     interfaceName: '',
     templateJson: [],
     useConfirm: false,
     confirmTitle: '此操作将通过接口处理',
+    isRefresh: false,
   };
   const showType = ref('pc');
   const state = reactive({
@@ -257,14 +275,14 @@
   const fieldOptions = ref<any[]>([]);
   const formFieldsOptions = ref<any[]>([]);
   const formElRef = ref<FormInstance>();
+  const noAllowFormFieldsList = noAllowSelectList.filter(o => o != 'billRule');
 
   function init(data) {
     showType.value = data.showType || 'pc';
-    state.dataForm = { ...cloneDeep(defaultData), ...data.dataForm };
+    state.dataForm = { ...cloneDeep(defaultData), ...cloneDeep(data.dataForm) };
     formFieldsOptions.value = cloneDeep(data.formFieldsOptions)
-      .filter(o => !noAllowSelectList.includes(o.__config__.zhptKey) && o.id.indexOf('-') < 0)
+      .filter(o => !noAllowFormFieldsList.includes(o.__config__.zhptKey) && o.id.indexOf('-') < 0)
       .map(o => ({ ...o, disabled: false }));
-    formFieldsOptions.value.unshift({ fullName: '@表单ID', id: '@formId' });
     getFeatureList();
     getFieldOptions();
   }
@@ -346,5 +364,17 @@
       emit('confirm', state.dataForm);
       closeModal();
     } catch (_) {}
+  }
+  function onSourceTypeChange(record) {
+    record.relationField = record.sourceType == 4 ? interfaceSystemOptions[0]?.id : '';
+  }
+  function getSourceTypeOptions(isRequired) {
+    return isRequired ? sourceTypeOptions.filter(o => o.id != 3) : sourceTypeOptions;
+  }
+  function handleEnableRule() {
+    openScriptModal(true, { text: state.dataForm.enableFunc, funcName: 'btnEnableRule' });
+  }
+  function updateScript(data) {
+    state.dataForm.enableFunc = data;
   }
 </script>

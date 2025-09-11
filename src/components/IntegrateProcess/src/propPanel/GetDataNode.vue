@@ -17,40 +17,14 @@
             placeholder="请选择表单"
             v-if="formConf.formType == 1 || formConf.formType == 2" />
           <template v-if="formConf.formType == 3">
-            <interface-modal :value="formConf.formId" :title="formConf.formName" :allowClear="false" @change="onInterfaceChange" placeholder="请选择接口" />
-            <div class="ant-form-item-label mt-12px"><label class="ant-form-item-no-colon">参数设置</label></div>
-            <a-table :data-source="formConf.interfaceTemplateJson" :columns="templateJsonColumns" size="small" :pagination="false">
-              <template #bodyCell="{ column, record }">
-                <template v-if="column.key === 'field'"> {{ record.field }}{{ record.fieldName ? '(' + record.fieldName + ')' : '' }} </template>
-                <template v-if="column.key === 'sourceType'">
-                  <zhpt-select
-                    v-model:value="record.sourceType"
-                    :options="interfaceSourceTypeOptions"
-                    class="!w-84px"
-                    @change="onSourceTypeChange($event, record)" />
-                </template>
-                <template v-if="column.key === 'relationField'">
-                  <template v-if="record.sourceType === 2">
-                    <zhpt-input-number
-                      v-if="['int', 'decimal'].includes(record.dataType)"
-                      v-model:value="record.relationField"
-                      placeholder="请输入"
-                      clearable />
-                    <zhpt-date-picker
-                      v-else-if="record.dataType == 'datetime'"
-                      class="!w-full"
-                      v-model:value="record.relationField"
-                      placeholder="请选择"
-                      format="YYYY-MM-DD HH:mm:ss"
-                      clearable />
-                    <a-input v-else v-model:value="record.relationField" placeholder="请输入" clearable />
-                  </template>
-                </template>
-              </template>
-              <template #emptyText>
-                <p class="leading-60px">暂无数据</p>
-              </template>
-            </a-table>
+            <select-interface
+              :value="formConf.formId"
+              :title="formConf.formName"
+              :templateJson="formConf.interfaceTemplateJson"
+              :type="2"
+              :showSystemFormId="false"
+              :allowClear="false"
+              @change="onInterfaceChange" />
           </template>
         </a-form-item>
         <a-form-item class="!flex-nowrap" v-if="formConf.formType == 1 || formConf.formType == 2">
@@ -65,29 +39,20 @@
   import { ref } from 'vue';
   import { ScrollContainer } from '/@/components/Container';
   import FormListModal from './modal/FormListModal.vue';
-  import { InterfaceModal } from '/@/components/CommonModal';
+  import { SelectInterface } from '/@/components/Interface';
   import ConditionMain from '/@/components/ColumnDesign/src/components/ConditionMain.vue';
 
   defineOptions({ name: 'addDataNode', inheritAttrs: false });
   defineExpose({ initCondition, submitCondition });
   const props = defineProps(['formConf', 'integrateType', 'formFieldsOptions', 'getFormFieldList']);
   const conditionMainRef = ref();
-  const interfaceSourceTypeOptions = [
-    { id: 2, fullName: '自定义' },
-    { id: 3, fullName: '为空' },
-  ];
-  const templateJsonColumns = [
-    { width: 50, title: '序号', align: 'center', customRender: ({ index }) => index + 1 },
-    { title: '参数名称', dataIndex: 'field', key: 'field', width: 120 },
-    { title: '参数来源', dataIndex: 'sourceType', key: 'sourceType', width: 100 },
-    { title: '参数值', dataIndex: 'relationField', key: 'relationField', width: 270 },
-  ];
 
   function onFormTypeChange() {
     handleNull();
     initCondition();
   }
   function onFormIdChange(id, item) {
+    if (id && props.formConf.formId === id) return;
     if (!id) return onFormTypeChange();
     props.formConf.formName = item.fullName;
     props.formConf.formId = id;
@@ -115,9 +80,6 @@
     props.formConf.formFieldList = [];
     props.formConf.ruleList = [];
     props.formConf.interfaceTemplateJson = [];
-  }
-  function onSourceTypeChange(_val, row) {
-    row.relationField = '';
   }
   function initCondition() {
     if (props.formConf.formType != 1 && props.formConf.formType != 2) return;

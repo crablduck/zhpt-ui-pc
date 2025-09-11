@@ -97,6 +97,10 @@ export function assist(data) {
 export function getAssistList(id) {
   return defHttp.get({ url: Api.Prefix + `/${id}/assistList` });
 }
+//所属流程列表(树形)
+export function getTreeList() {
+  return defHttp.get({ url: Api.Prefix + '/TreeList' });
+}
 // 获取流程评论列表
 export function getCommentList(data) {
   return defHttp.get({ url: Api.CommentPrefix, data });

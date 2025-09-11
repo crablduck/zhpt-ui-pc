@@ -124,7 +124,7 @@
     });
   }
   async function handleData(data, dom) {
-    state.data = data.printData;
+    state.data = data.printData || {};
     state.recordList = data.operatorRecordList || [];
     state.printTemplate = dom.innerHTML;
     replaceSysValue();
@@ -190,10 +190,12 @@
         if (elementText.includes('&lt;img')) {
           let value = getValueFun(elementText);
           if (!value) {
-            let cloneNode = dom.cloneNode(true);
-            const height = getWidthHeight(dom.innerHTML, 'height');
+            let cloneNode = element.cloneNode(true);
+            const height = getWidthHeight(element.innerHTML, 'height');
             cloneNode.height = height;
-            cloneNode.innerText = '';
+            const beginDom = cloneNode.innerHTML.substring(0, cloneNode.innerHTML.indexOf('&lt;img'));
+            const endDom = cloneNode.innerHTML.substring(cloneNode.innerHTML.indexOf('&lt;/img&gt;') + 12, cloneNode.innerHTML.length);
+            cloneNode.innerText = beginDom + endDom;
             replaceValue(elementText, cloneNode.outerHTML);
             continue;
           }
@@ -316,15 +318,26 @@
       let tdMode = table.parentElement.tagName === 'TD';
       if ((tdMode && jump == false) || jump) {
         let tableWrap = document.createElement('table');
+        let tableHead = tableWrap.appendChild(document.createElement('thead'));
         let tableBody = tableWrap.appendChild(document.createElement('tbody'));
         let tableKey = getTableKey(table);
         let data = state.data[tableKey] || '';
         if (data && Array.isArray(data)) {
           let tableSize = data && Array.isArray(data) ? data.length : 0;
+          let cloneTable = table.cloneNode(true);
+          const tableHeadTrs = cloneTable.querySelector('thead')?.querySelectorAll('tr') || [];
+          for (const tr of tableHeadTrs) {
+            tableHead.appendChild(tr);
+          }
           for (let index = 0; index < tableSize; index++) {
             createTr(table, tableKey, index, index == 0 ? false : true, tableBody);
           }
         } else {
+          let cloneTable = table.cloneNode(true);
+          const tableHeadTrs = cloneTable.querySelector('thead')?.querySelectorAll('tr') || [];
+          for (const tr of tableHeadTrs) {
+            tableHead.appendChild(tr);
+          }
           createTr(table, 'headTable', '', false, tableBody);
         }
         replaceValue(table.innerHTML, tableWrap.innerHTML);
@@ -353,8 +366,8 @@
    */
   function createTr(table, tableKey, index, removeTitleTr, tableBody) {
     let cloneTable = table.cloneNode(true);
-    let trs = cloneTable.querySelectorAll('tr');
-    for (const tr of trs) {
+    let tableBodyTrs = cloneTable.querySelector('tbody').querySelectorAll('tr') || [];
+    for (const tr of tableBodyTrs) {
       tr.style.height = '17px';
       if (tr.innerText.trim() == '') {
         tableBody.appendChild(tr);
@@ -392,7 +405,12 @@
   }
   function replaceImage(dom, data) {
     if (!data) return;
-    let list = JSON.parse(data);
+    let list: any[] = [];
+    try {
+      list = data ? JSON.parse(data) : [];
+    } catch (error) {
+      list = [{ url: data }];
+    }
     if (JSON.stringify(list) == '[]') {
       let replaceDom = dom.cloneNode(true);
       replaceDom.innerHTML = '';
@@ -402,14 +420,16 @@
     const width = getWidthHeight(dom.innerHTML);
     const height = getWidthHeight(dom.innerHTML, 'height');
     for (let i = 0; i < list.length; i++) {
-      const element = list[i];
+      const element: any = list[i];
       if (element.url) {
-        let value = element.url.includes('http') ? element.url : apiUrl.value + element.url;
+        let value = !element.url.includes('http') && element.url.indexOf('data:image/png;base64') < 0 ? apiUrl.value + element.url : element.url;
         template += `<img style="width:${width}px;height:${height}px;display:inline-block;" src='${value}'/>`;
       }
     }
     let replaceDom = dom.cloneNode(true);
-    replaceDom.innerHTML = template;
+    const beginDom = replaceDom.innerHTML.substring(0, replaceDom.innerHTML.indexOf('&lt;img'));
+    const endDom = replaceDom.innerHTML.substring(replaceDom.innerHTML.indexOf('&lt;/img&gt;') + 12, replaceDom.innerHTML.length);
+    replaceDom.innerHTML = beginDom + template + endDom;
     replaceValue(dom.innerHTML, replaceDom.innerHTML);
   }
   function replaceValue(key, value) {
@@ -565,7 +585,7 @@
     let systemApprovalContent = '';
     if (recordList.length) {
       systemApprovalContent +=
-        '<table style="border-collapse: collapse;table-layout: fixed; width: 100%;" border="1" data-mce-style="border-collapse: collapse; width: 100%;"><tbody><tr><td style="width:20%;" data-mce-style="width: 20%;">节点名称</td><td style="width:20%;" data-mce-style="width: 20%;">操作人员</td><td style="width:20%;" data-mce-style="width: 20%;">操作时间</td><td style="width:20%;" data-mce-style="width: 20%;">执行动作</td><td style="width: 20%;" data-mce-style="width: 20%;">备注</td></tr>';
+        '<table style="border-collapse: collapse;table-layout: fixed; width: 100%;" border="1" data-mce-style="border-collapse: collapse; width: 100%;"><tbody><tr><td style="width:20%;" data-mce-style="width: 20%;">节点名称</td><td style="width:20%;" data-mce-style="width: 20%;">操作人员</td><td style="width:20%;" data-mce-style="width: 20%;">操作时间</td><td style="width:20%;" data-mce-style="width: 20%;">执行动作</td><td style="width: 20%;" data-mce-style="width: 20%;">备注</td><td style="width: 100px" data-mce-style="width: 100px;">签名</td></tr>';
       let content = '';
       for (let i = 0; i < recordList.length; i++) {
         const record = recordList[i];
@@ -581,6 +601,8 @@
           record.handleStatus,
         )}</span></td><td style="width: 20%;" data-mce-style="width: 20%;"><span class="zhpt-print-tag-span zhpt-tiny-color--common" contenteditable="false">${
           record.handleOpinion || ''
+        }</span></td><td style="width: 100px" data-mce-style="width: 20%;"><span class="zhpt-print-tag-span zhpt-tiny-color--common" contenteditable="false">${
+          record.signImg ? `<img src=${record.signImg} width="100px"/>` : ''
         }</span></td></tr>`;
       }
       systemApprovalContent += content;

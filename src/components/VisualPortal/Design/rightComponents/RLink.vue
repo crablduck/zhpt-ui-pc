@@ -23,7 +23,7 @@
           @change="getSelectValue" />
       </a-form-item>
       <a-form-item v-if="activeData.option.linkType == 2">
-        <template #label>链接地址<BasicHelp text="地址以http://或https://开头" /></template>
+        <template #label>链接地址<BasicHelp :text="getText" /></template>
         <a-input v-model:value="activeData.option.urlAddress" placeholder="请输入">
           <template #addonAfter>
             <zhpt-select v-model:value="activeData.option.linkTarget" :options="typeList" class="w-90px" />
@@ -54,7 +54,7 @@
           @change="getSelectValue" />
       </a-form-item>
       <a-form-item v-if="activeData.option.appLinkType == 2">
-        <template #label>链接地址<BasicHelp text="地址以http://或https://开头" /></template>
+        <template #label>链接地址<BasicHelp :text="getText" /></template>
         <a-input v-model:value="activeData.option.appUrlAddress" placeholder="请输入" />
       </a-form-item>
     </template>
@@ -83,7 +83,7 @@
           @change="getSelectVal" />
       </a-form-item>
       <a-form-item v-if="activeData.card.linkType == 2">
-        <template #label>链接地址<BasicHelp text="地址以http://或https://开头" /></template>
+        <template #label>链接地址<BasicHelp :text="getText" /></template>
         <a-input v-model:value="activeData.card.urlAddress" placeholder="请输入">
           <template #addonAfter>
             <zhpt-select v-model:value="activeData.card.linkTarget" :options="typeList" class="w-90px" />
@@ -114,7 +114,7 @@
           @change="getSelectVal" />
       </a-form-item>
       <a-form-item v-if="activeData.card.appLinkType == 2">
-        <template #label>链接地址<BasicHelp text="地址以http://或https://开头" /></template>
+        <template #label>链接地址<BasicHelp :text="getText" /></template>
         <a-input v-model:value="activeData.card.appUrlAddress" placeholder="请输入" />
       </a-form-item>
     </template>
@@ -122,6 +122,7 @@
 </template>
 <script lang="ts" setup>
   import { linkTypeList, typeList } from '../helper/dataMap';
+  import { computed } from 'vue';
 
   const props = defineProps({
     activeData: { type: Object, default: () => {} },
@@ -129,6 +130,11 @@
     appMenuList: { type: Array, default: () => [] },
     type: { type: Number, default: 1 },
     showType: { type: String, default: 'pc' },
+  });
+
+  const getText = computed(() => {
+    const text = props.activeData.zhptKey == 'text' ? '，例:https://xxx.com?xxx=${field}，参数可选' : '';
+    return '地址以http://或https://开头' + text;
   });
 
   function getSelectValue(_data, item) {

@@ -151,7 +151,7 @@
     };
   });
   const getColumns = computed<any[]>(() => {
-    const columns = (props.columnOptions as any).map(o => ({ title: o.label, dataIndex: o.value }));
+    const columns = (props.columnOptions as any).map(o => ({ title: o.label, dataIndex: o.value, ellipsis: true }));
     return [indexColumn, ...columns];
   });
   const searchInfo = computed(() => {
@@ -212,6 +212,7 @@
       showArrow: true,
       allowClear: props.disabled ? false : props.allowClear,
       class: className,
+      style: Reflect.has(unref(attrs), 'style') ? unref(attrs).style : {},
     };
   });
 

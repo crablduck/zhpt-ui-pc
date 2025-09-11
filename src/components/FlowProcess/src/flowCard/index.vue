@@ -14,6 +14,7 @@
       // 点击发布时需要校验节点数据完整性 此时打开校验模式
       verifyMode: { type: Boolean, default: true },
       isPreview: { type: Boolean, default: false },
+      isEnd: { type: Boolean, default: false },
     },
     emits: ['emits'],
     setup(props, { emit }) {
@@ -160,6 +161,12 @@
                   </div>
                   定时器
                 </div>
+                <div class={{ 'condition-disabled': !canAddTimerNode }}>
+                  <div class="condition-icon" onClick={eventLauncher.bind(null, 'addCopyNode', data, isBranch, !canAddTimerNode) as any}>
+                    <i class="icon-ym icon-ym-timer"></i>
+                  </div>
+                  抄送节点
+                </div>                
               </div>
             </div>
           ),
@@ -234,7 +241,7 @@
           selfNode = (
             <div class="node-wrap">
               <div
-                class={`node-wrap-box ${data.type} ${NodeUtils.isInterflowNode(data) ? 'interflow' : ''} 
+                class={`node-wrap-box ${data.type} ${NodeUtils.isInterflowNode(data) ? 'interflow' : ''}
                 ${NodeUtils.isBranchFlowNode(data) ? 'branchFlow' : ''} ${showErrorTip ? 'error' : ''}`}>
                 {!props.isPreview && (
                   <a-tooltip title={content}>
@@ -281,7 +288,9 @@
         return res;
       }
       function addEndNode() {
-        return <section class="end-node">流程结束</section>;
+        let className: string = 'end-node';
+        if (props.isPreview && props.isEnd) className += ' state-past';
+        return <section class={className}>流程结束</section>;
       }
       /**
        *事件触发器 统筹本组件所有事件并转发到父组件中
@@ -289,7 +298,7 @@
        */
       function eventLauncher(event, ...args) {
         stopPro(args[args.length - 1]);
-        const list = ['appendBranch', 'appendBranchFlowBranch', 'appendInterflowBranch', 'addTimerNode'];
+        const list = ['appendBranch', 'appendBranchFlowBranch', 'appendInterflowBranch', 'addTimerNode', 'addSubFlowNode','addCopyNode'];
         if (list.includes(event) && args[args.length - 2]) return;
         // args.slice(0,-1) vue 会注入MouseEvent到最后一个参数 去除事件对象
         const param = { event, args: args.slice(0, -1) };

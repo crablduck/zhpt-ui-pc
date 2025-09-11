@@ -2,7 +2,7 @@
   import { defineComponent, computed, unref, reactive, ref, nextTick, provide, getCurrentInstance, onMounted, onUnmounted } from 'vue';
   import { cloneDeep, upperFirst } from 'lodash-es';
   import { buildUUID } from '/@/utils/uuid';
-  import { getScriptFunc, onlineUtils, getDateTimeUnit, getTimeUnit } from '/@/utils/zhpt';
+  import { getScriptFunc, onlineUtils, getDateTimeUnit, getTimeUnit, getParamList } from '/@/utils/zhpt';
   import { dyOptionsList } from '../helper/config';
   import render from '../helper/render';
   import { useGeneratorStore } from '/@/store/modules/generator';
@@ -10,6 +10,7 @@
   import type { FormInstance } from 'ant-design-vue';
   import { getDataInterfaceRes } from '/@/api/systemData/dataInterface';
   import dayjs from 'dayjs';
+  import { BasicHelp } from '/@/components/Basic';
 
   interface State {
     formData: any;
@@ -23,7 +24,7 @@
   export default defineComponent({
     name: 'parser',
     inheritAttrs: false,
-    props: ['formConf'],
+    props: ['formConf', 'isShortLink'],
     emits: ['submit'],
     components: {
       render,
@@ -130,6 +131,39 @@
               </a-col>
             );
           }
+
+          if (config.zhptKey === 'steps') {
+            return (
+              <a-col span={config.span} class={props.formConf.formStyle ? '' : 'mb-10px'}>
+                <a-row>
+                  <a-steps
+                    size={props.formConf.size}
+                    type={element.simple ? 'navigation' : 'default'}
+                    status={element.processStatus}
+                    v-model:current={config.active}
+                    {...listeners}>
+                    {config.children.map(item => {
+                      const slots: any = {};
+                      if (item.icon) slots.icon = () => <span class={item.icon + ' custom-icon'}></span>;
+                      return <a-step title={item.title} v-slots={slots} />;
+                    })}
+                  </a-steps>
+                  {config.children.map((item, childIndex) => {
+                    const child = renderChildren(item);
+                    return (
+                      <a-row
+                        gutter={props.formConf.formStyle ? 0 : state.formConfCopy.gutter || 15}
+                        class="!pt-12px w-full"
+                        v-show={config.active === childIndex}>
+                        {child}
+                      </a-row>
+                    );
+                  })}
+                </a-row>
+              </a-col>
+            );
+          }
+
           if (config.zhptKey === 'tableGrid') {
             return (
               <a-col span={config.span}>
@@ -195,7 +229,7 @@
             };
             return (
               <a-col span={config.span}>
-                <a-card v-slots={cardSlots} size={props.formConf.size} hoverable={element.shadow === 'hover'}>
+                <a-card class="!mb-20px" v-slots={cardSlots} size={props.formConf.size} hoverable={element.shadow === 'hover'}>
                   <a-row gutter={props.formConf.formStyle ? 0 : state.formConfCopy.gutter || 15}>{child}</a-row>
                 </a-card>
               </a-col>
@@ -226,7 +260,9 @@
       expose({ handleSubmit, handleReset });
 
       provide('parameter', unref(getParameter));
+      provide('formConf', props.formConf);
       provide('formStyle', props.formConf.formStyle);
+      provide('isShortLink', props.isShortLink || false);
 
       function renderFrom() {
         let labelCol = { style: { width: state.formConfCopy.labelWidth + 'px' } };
@@ -300,15 +336,6 @@
         }
       }
 
-      function getParamList(templateJson) {
-        for (let i = 0; i < templateJson.length; i++) {
-          if (templateJson[i].relationField) {
-            templateJson[i].defaultValue = state.formData[templateJson[i].relationField] || '';
-          }
-        }
-        return templateJson;
-      }
-
       function handleRelation(field) {
         if (!field) return;
         const currRelations = state.relations;
@@ -333,7 +360,7 @@
               } else {
                 setFormData(e.__vModel__, defaultValue);
                 if (e.opType === 'setOptions') {
-                  const query = { paramList: config.templateJson ? getParamList(config.templateJson) : [] };
+                  const query = { paramList: getParamList(config.templateJson, state.formData) };
                   getDataInterfaceRes(config.propsUrl, query)
                     .then(res => {
                       const realData = res.data;
@@ -558,7 +585,7 @@
               });
             } else if (config.dataType === 'dynamic' && config.propsUrl) {
               cur.options = [];
-              const query = { paramList: config.templateJson ? getParamList(config.templateJson) : [] };
+              const query = { paramList: getParamList(config.templateJson, state.formData) };
               getDataInterfaceRes(config.propsUrl, query)
                 .then(res => {
                   cur.options = Array.isArray(res.data) ? res.data : [];
@@ -583,7 +610,7 @@
               if (config.templateJson && config.templateJson.length) {
                 for (let i = 0; i < config.templateJson.length; i++) {
                   const e = config.templateJson[i];
-                  if (e.relationField) {
+                  if (e.relationField && e.sourceType == 1) {
                     let item = {
                       ...cur,
                       realVModel: cur.__config__.isSubTable ? cur.__config__.parentVModel + '-' + cur.__vModel__ : cur.__vModel__,
@@ -621,7 +648,7 @@
             if (cur.templateJson && cur.templateJson.length) {
               for (let i = 0; i < cur.templateJson.length; i++) {
                 const e = cur.templateJson[i];
-                if (e.relationField) {
+                if (e.relationField && e.sourceType == 1) {
                   let item = {
                     ...cur,
                     realVModel: cur.__config__.isSubTable ? cur.__config__.parentVModel + '-' + cur.__vModel__ : cur.__vModel__,
@@ -776,9 +803,12 @@
       async function handleReset() {
         generatorStore.setRelationData({});
         state.formConfCopy = cloneDeep(props.formConf);
-        formElRef.value?.resetFields();
         Object.keys(state.tableRefs).forEach(vModel => {
           unref(state.tableRefs[vModel]).tableRef && unref(state.tableRefs[vModel]).tableRef.resetTable();
+        });
+        nextTick(() => {
+          formElRef.value?.resetFields();
+          init();
         });
       }
       function checkTableData() {
@@ -807,6 +837,18 @@
         if (!values) return;
         emit('submit', state.formData, afterSubmit);
       }
+      function init() {
+        initCss();
+        initFormData(state.formConfCopy.fields);
+        initRelationForm(state.formConfCopy.fields);
+        buildRules(state.formConfCopy.fields);
+        buildOptions(state.formConfCopy.fields);
+        buildRelations(state.formConfCopy.fields, state.relations);
+        initDefaultRelationData(state.formConfCopy.fields);
+        nextTick(() => {
+          onLoad();
+        });
+      }
 
       onMounted(() => {
         const instance = getCurrentInstance();
@@ -816,16 +858,7 @@
         if (document.getElementById('customStyle')) document.getElementById('customStyle')?.remove();
       });
 
-      initCss();
-      initFormData(state.formConfCopy.fields);
-      initRelationForm(state.formConfCopy.fields);
-      buildRules(state.formConfCopy.fields);
-      buildOptions(state.formConfCopy.fields);
-      buildRelations(state.formConfCopy.fields, state.relations);
-      initDefaultRelationData(state.formConfCopy.fields);
-      nextTick(() => {
-        onLoad();
-      });
+      init();
 
       return () => {
         return renderFrom();

@@ -1,4 +1,5 @@
 const defaultStartForm = {
+
   thirdIframeUrl: '',
   initiator: [],
   title: '流程发起',
@@ -17,7 +18,7 @@ const defaultStartForm = {
     on: 0, // 开启
     firstOver: 0, // 第一次超时时间(时)
     overTimeDuring: 2, // 超时间隔(时)
-    overNotice: false, // 超时事务-超时通知
+    overNotice: true, // 超时事务-超时通知
     overAutoApprove: false, // 超时事务-超时自动审批
     overAutoApproveTime: 5, // 自动审批超时次数(次)
     overEvent: false, // 超时事件
@@ -27,7 +28,7 @@ const defaultStartForm = {
     on: 0, // 开启
     firstOver: 1, // 第一次提醒时间(时)
     overTimeDuring: 2, // 提醒间隔(时)
-    overNotice: false, // 提醒事务-提醒通知
+    overNotice: true, // 提醒事务-提醒通知
     overEvent: false, // 提醒事件
     overEventTime: 5, // 提醒次数(次)
   },
@@ -65,7 +66,7 @@ const defaultStartForm = {
     interfaceId: '',
     interfaceName: '',
     templateJson: []
-  },  
+  },
 
   flowRecallFuncConfig: {
     on: false,
@@ -79,6 +80,7 @@ const defaultStartForm = {
     asyncEvent: false,
     msgId: '',
     msgName: '',
+    notifyUsers: [],
     templateJson: [],
   },
   endMsgConfig: {
@@ -86,6 +88,7 @@ const defaultStartForm = {
     asyncEvent: false,
     msgId: '',
     msgName: '',
+    notifyUsers: [],
     templateJson: [],
   },
   approveMsgConfig: {
@@ -93,6 +96,7 @@ const defaultStartForm = {
     asyncEvent: false,
     msgId: '',
     msgName: '',
+    notifyUsers: [],
     templateJson: [],
   },
   rejectMsgConfig: {
@@ -100,6 +104,7 @@ const defaultStartForm = {
     asyncEvent: false,
     msgId: '',
     msgName: '',
+    notifyUsers: [],
     templateJson: [],
   },
   copyMsgConfig: {
@@ -107,6 +112,7 @@ const defaultStartForm = {
     asyncEvent: false,
     msgId: '',
     msgName: '',
+    notifyUsers: [],
     templateJson: [],
   },
   overTimeMsgConfig: {
@@ -114,11 +120,19 @@ const defaultStartForm = {
     on: 3,
     msgId: '',
     msgName: '',
+    notifyUsers: [],
     templateJson: [],
   },
   noticeMsgConfig: {
     on: 3,
     asyncEvent: false,
+    msgId: '',
+    msgName: '',
+    notifyUsers: [],
+    templateJson: [],
+  },
+  commentMsgConfig: {
+    on: 3,
     msgId: '',
     msgName: '',
     templateJson: [],
@@ -135,6 +149,7 @@ const defaultStartForm = {
   printBtnText: '打印',
   printId: '',
   isComment: true,
+  isShowDelComment: true,
   isBatchApproval: false,
   isSummary: true,
   summaryType: 0,
@@ -154,6 +169,11 @@ const defaultStartForm = {
   formName: '',
   allFormMap: {},
   revokeRule: 2,
+  hasRestartBtn: true,
+  restartBtnText: '复 活',
+    paramsConfig: [],
+hasRevokeFlag:false,
+hasCancelFlag:false,
   revokeDataRule: 2
 };
 const defaultSubFlowForm = {
@@ -165,12 +185,17 @@ const defaultSubFlowForm = {
   departmentLevel: 1,
   formField: '',
   nodeId: '',
-  getUserUrl: '',
   initiator: [],
   flowId: '',
   flowName: '',
   assignList: [],
   prevNodeList: [],
+  // 接口服务
+  interfaceConfig: {
+    interfaceId: '', // 接口id
+    interfaceName: '', // 接口名称
+    templateJson: [], // 模块json
+  },
   launchMsgConfig: {
     on: 3,
     msgId: '',
@@ -181,6 +206,11 @@ const defaultSubFlowForm = {
   autoSubmit: false,
 };
 const defaultApproverForm = {
+  signType: 0,
+  signField: '',
+  commentType: 0,
+  commentContent: '',
+  commentField: '',
   taskFormEnabled: false, //节点实例表单
   autoTransferAssignee: [],  //
   noAssignee: '1',
@@ -217,7 +247,6 @@ const defaultApproverForm = {
   },
   formField: '',
   nodeId: '',
-  getUserUrl: '',
   counterSign: 0,
   noApproverHandler: true,
   hasFreeApproverBtn: true,
@@ -253,7 +282,7 @@ const defaultApproverForm = {
     on: 2, // 开启
     firstOver: 0, // 第一次超时时间(时)
     overTimeDuring: 2, // 超时间隔(时)
-    overNotice: false, // 超时事务-超时通知
+    overNotice: true, // 超时事务-超时通知
     overAutoApprove: false, // 超时事务-超时自动审批
     overAutoApproveTime: 5, // 自动审批超时次数(次)
     overEvent: false, // 超时事件
@@ -263,15 +292,24 @@ const defaultApproverForm = {
     on: 2, // 开启
     firstOver: 1, // 第一次提醒时间(时)
     overTimeDuring: 2, // 提醒间隔(时)
-    overNotice: false, // 提醒事务-提醒通知
+    overNotice: true, // 提醒事务-提醒通知
     overEvent: false, // 提醒事件
     overEventTime: 5, // 提醒次数(次)
   },
-  overTimeMsgConfig: {
-    on: 2,
-    asyncEvent: false,    
+  waitMsgConfig: {
+    on: 3,
+    asyncEvent: false,
     msgId: '',
     msgName: '',
+    notifyUsers: [],
+    templateJson: [],
+  },  
+  overTimeMsgConfig: {
+    on: 2,
+    asyncEvent: false,
+    msgId: '',
+    msgName: '',
+    notifyUsers: [],
     templateJson: [],
   },
   noticeMsgConfig: {
@@ -279,6 +317,7 @@ const defaultApproverForm = {
     asyncEvent: false,
     msgId: '',
     msgName: '',
+    notifyUsers: [],
     templateJson: [],
   },
   approveMsgConfig: {
@@ -286,6 +325,7 @@ const defaultApproverForm = {
     asyncEvent: false,
     msgId: '',
     msgName: '',
+    notifyUsers: [],
     templateJson: [],
   },
   rejectMsgConfig: {
@@ -293,6 +333,7 @@ const defaultApproverForm = {
     asyncEvent: false,
     msgId: '',
     msgName: '',
+    notifyUsers: [],
     templateJson: [],
   },
   copyMsgConfig: {
@@ -300,7 +341,14 @@ const defaultApproverForm = {
     asyncEvent: false,
     msgId: '',
     msgName: '',
+    notifyUsers: [],
     templateJson: [],
+  },
+  // 接口服务
+  interfaceConfig: {
+    interfaceId: '', // 接口id
+    interfaceName: '', // 接口名称
+    templateJson: [], // 模块json
   },
   // 节点事件
   overTimeFuncConfig: {
@@ -357,12 +405,14 @@ export default {
   },
   copy: {
     type: 'copy',
-    content: '发起人自选',
+    content: '请设置抄送人',
     properties: {
       title: '抄送人',
       members: [],
       userOptional: true,
-    },
+      circulateUser: [],
+      extraCopyRule: 1
+    }
   },
   timer: {
     type: 'timer',
@@ -373,7 +423,25 @@ export default {
       hour: 0,
       minute: 0,
       second: 0,
-    },
+      dayField: '',
+      dayFieldFlag: false,
+      hourField: '',
+      hourFieldFlag: false,
+      minuteField: '',
+      minuteFieldFlag: false,
+      secondField: '',
+      secondFieldFlag: false,
+      timeModeFlag:true,
+
+      pointDateFlag: false,
+      pointDate:'',
+      pointDateField: '',
+      conditions: [],
+      initiator: null,
+      pointDateMode: '',
+      pointTimePicker:'',
+      pointDays:1,
+    }
   },
   subFlow: {
     type: 'subFlow',

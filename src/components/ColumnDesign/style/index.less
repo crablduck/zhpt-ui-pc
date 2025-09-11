@@ -150,17 +150,20 @@
             }
           }
           .btnsList {
+            width: 100%;
             .ant-checkbox-wrapper {
               margin-bottom: 10px;
               .ant-checkbox + span {
                 width: 100%;
                 display: inline-block;
                 display: flex;
+                padding-right: unset;
               }
               .btn-label {
                 width: 66px;
                 display: inline-block;
                 line-height: 32px;
+                flex-shrink: 0;
                 & + .ant-input {
                   width: 230px;
                 }

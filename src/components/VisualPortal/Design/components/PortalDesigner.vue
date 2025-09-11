@@ -54,12 +54,11 @@
         <div id="ipad" v-else>
           <div class="outer-ipad">
             <div class="ipad-body">
-              <div class="ipad-name">当前展示pc设计内容，请前往APP查看效果</div>
               <ScrollContainer class="center-scrollbar">
                 <draggable v-if="layout.length" class="drawing-board" :list="layout" :animation="340" group="componentsGroup" item-key="i">
                   <template #item="{ element }">
                     <div class="item-box m-10px portal-tabs-box" @click="handleClick(element)" :class="{ 'active-item': element.i === activeId }">
-                      <Parser :item="element" :activeId="activeId" :showType="showType" />
+                      <HAppCommon :activeData="element" :activeId="activeId" />
                       <div class="mask" v-if="!noNeedMaskList.includes(element.zhptKey)"></div>
                       <span title="复制" class="drawing-item-copy" @click="handleAddComponent(element)">
                         <copy-outlined />
@@ -88,17 +87,18 @@
 <script lang="ts" setup>
   import { onMounted, reactive, toRefs, nextTick, inject } from 'vue';
   import { ScrollContainer } from '/@/components/Container';
-  import RightPanel from './RightPanel.vue';
   import { layoutComponents, systemComponents, basicComponents, chartComponents } from '../helper/componentMap';
-  import { noNeedMaskList, needDefaultList, chartData, mapChartData, rankList, timeAxisList, tableList } from '../helper/dataMap';
+  import { noNeedMaskList, needDefaultList, needJumpSetList, chartData, mapChartData, rankList, timeAxisList, tableList } from '../helper/dataMap';
   import { CopyOutlined, DeleteOutlined } from '@ant-design/icons-vue';
-  import draggable from 'vuedraggable';
-  import Parser from './Parser.vue';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useModal } from '/@/components/Modal';
-  import PreviewModal from './Preview.vue';
-  import { isUrl } from '/@/utils/is';
   import { useI18n } from '/@/hooks/web/useI18n';
+  import { isUrl } from '/@/utils/is';
+  import RightPanel from './RightPanel.vue';
+  import draggable from 'vuedraggable';
+  import Parser from './Parser.vue';
+  import PreviewModal from './Preview.vue';
+  import HAppCommon from '../../Portal/HAppCommon/index.vue';
 
   interface State {
     componentsList: any[];
@@ -175,6 +175,10 @@
     }
     let row = { ...clone, i, x, y };
     if (needDefaultList.includes(row.zhptKey) && type != 'copy') row.option.defaultValue = getDefaultValue(row);
+    if (row.zhptKey == 'customEcharts' && type != 'copy') {
+      row.option = getDefaultValue(row);
+      row.appOption = getAppDefaultValue(row);
+    }
     if (currentItem) {
       if (currentItem.zhptKey == 'card') currentItem.children = [row];
       if (currentItem.zhptKey == 'tab') {
@@ -202,6 +206,11 @@
     if (zhptKey == 'rankList') return rankList;
     if (zhptKey == 'timeAxis') return timeAxisList;
     if (zhptKey == 'tableList') return tableList;
+    if (zhptKey == 'customEcharts') return chartData.customEchartsData;
+  }
+  function getAppDefaultValue(row) {
+    const zhptKey = row.zhptKey;
+    if (zhptKey == 'customEcharts') return chartData.customAppEchartsData;
   }
   function addLocalRecord(val) {
     if (JSON.stringify(val) != state.copyDrawingList) {
@@ -331,6 +340,12 @@
             }
             if (!isUrl(option.defaultValue)) {
               reject({ msg: '请输入正确的链接地址', target: 1 });
+              break;
+            }
+          }
+          if (needJumpSetList.includes(e.zhptKey) && option.urlAddress) {
+            if (!isUrl(option.urlAddress)) {
+              reject({ msg: '请输入正确的跳转地址', target: 1 });
               break;
             }
           }

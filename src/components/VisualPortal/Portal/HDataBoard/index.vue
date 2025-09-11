@@ -57,23 +57,37 @@
   import CardHeader from '../CardHeader/index.vue';
   import webLink from '../Link/index.vue';
   import { getDataInterfaceRes } from '/@/api/systemData/dataInterface';
+  import { getParamList } from '/@/utils/zhpt';
 
   const props = defineProps(['activeData']);
   const list = ref<any[]>([]);
 
   function initData() {
     list.value = JSON.parse(JSON.stringify(props.activeData.option.defaultValue));
+    list.value = list.value.map(o => ({
+      ...o,
+      urlAddress: resolvedURL(o.urlAddress, o.num),
+    }));
     if (props.activeData.dataType == 'dynamic') {
       for (let i = 0; i < list.value.length; i++) {
         list.value[i].num = '';
       }
       if (!props.activeData.propsApi) return;
-      getDataInterfaceRes(props.activeData.propsApi).then(res => {
+      const query = { paramList: getParamList(props.activeData.templateJson) };
+      getDataInterfaceRes(props.activeData.propsApi, query).then(res => {
         for (let i = 0; i < list.value.length; i++) {
           list.value[i].num = list.value[i].field ? res.data[list.value[i].field] : '';
+          list.value[i].urlAddress = resolvedURL(list.value[i].urlAddress, list.value[i].num);
         }
       });
     }
+  }
+  function resolvedURL(urlAddress, val) {
+    if (!urlAddress) return;
+    return urlAddress.replace(/\${[^{}]+}/g, match => {
+      const key = match.slice(2, -1);
+      return key == 'Field' || key == 'field' ? val : match;
+    });
   }
 
   onMounted(() => initData());

@@ -87,7 +87,7 @@
   position: relative;
   padding-top: 1px;
   .scale-slider {
-    position: fixed;
+    position: absolute;
     right: 0;
     z-index: 199;
     .num {
@@ -277,6 +277,9 @@
       border-radius: 50%;
       background: #a9b4cd;
     }
+    &.state-past {
+      color: #67c23a;
+    }
   }
   .flow-path-card {
     width: 220px;
@@ -412,11 +415,9 @@
       .text {
         word-break: break-all;
         margin: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        display: -webkit-box;
-        -webkit-line-clamp: 4;
-        -webkit-box-orient: vertical;
+        overflow: auto;
+        display: inline-block;
+        max-height: 150px;
       }
     }
     .icon-wrapper {

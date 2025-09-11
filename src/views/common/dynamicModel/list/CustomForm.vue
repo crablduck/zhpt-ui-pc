@@ -45,7 +45,7 @@
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useUserStore } from '/@/store/modules/user';
   import dayjs from 'dayjs';
-  import { getDateTimeUnit } from '/@/utils/zhpt';
+  import { getDateTimeUnit, getParamList } from '/@/utils/zhpt';
 
   interface State {
     formConf: any;
@@ -57,6 +57,7 @@
     formOperates: any[];
   }
 
+  const emit = defineEmits(['reload']);
   const { createMessage } = useMessage();
   const userStore = useUserStore();
   const [registerPopup, { openPopup, setPopupProps }] = usePopup();
@@ -188,19 +189,14 @@
     if (!data) return;
     setFormProps({ confirmLoading: true });
     if (state.config.customBtn) {
-      if (state.config.templateJson?.length) {
-        state.config.templateJson.forEach(e => {
-          const value = data[e.relationField] || data[e.relationField] == 0 || data[e.relationField] == false ? data[e.relationField] : '';
-          e.defaultValue = e.sourceType == 1 && e.relationField == '@formId' ? state.config.record.id : e.sourceType == 1 ? value : e.relationField;
-        });
-      }
-      const query = { paramList: state.config.templateJson || [] };
+      const query = { paramList: getParamList(state.config.templateJson, { ...data, id: state.config.record.id }) || [] };
       getDataInterfaceRes(state.config.interfaceId, query)
         .then(res => {
           createMessage.success(res.msg);
           if (callback && typeof callback === 'function') callback();
           setFormProps({ confirmLoading: false });
           setFormProps({ visible: false });
+          if (state.config?.isRefresh) emit('reload');
         })
         .catch(() => {
           setFormProps({ confirmLoading: false });
@@ -214,6 +210,7 @@
           if (callback && typeof callback === 'function') callback();
           setFormProps({ confirmLoading: false });
           setFormProps({ visible: false });
+          if (state.config?.isRefresh) emit('reload');
         })
         .catch(() => {
           setFormProps({ confirmLoading: false });

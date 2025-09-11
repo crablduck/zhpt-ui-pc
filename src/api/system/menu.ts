@@ -44,3 +44,8 @@ export function getMenuPermissionGroup(data) {
 export function getMenuPermissionInfo(data) {
   return defHttp.get({ url: Api.Prefix + `/getPermission/${data.id}/${data.permissionId}` });
 }
+
+// 获取上级菜单下拉框(发布过滤)
+export function getMenuSelectorFilter(data, id) {
+  return defHttp.get({ url: Api.Prefix + `/SelectorFilter/${!!id ? id : '0'}`, data });
+}

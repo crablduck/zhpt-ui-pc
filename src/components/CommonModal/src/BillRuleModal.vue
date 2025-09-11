@@ -57,7 +57,6 @@
   const columns: BasicColumn[] = [
     { title: '业务名称', dataIndex: 'fullName' },
     { title: '业务编码', dataIndex: 'enCode' },
-    { title: '流水起始', dataIndex: 'startNumber' },
   ];
   const searchInfo = reactive({
     categoryId: '',

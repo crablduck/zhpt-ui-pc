@@ -192,8 +192,9 @@
     'tableGrid',
     'tableGridTr',
     'tableGridTd',
-    'sign',
     'location',
+    'steps',
+    'stepItem',
   ];
   const selectFieldsList = ['radio', 'checkbox', 'select', 'treeSelect', 'cascader'];
   defineEmits(['register']);

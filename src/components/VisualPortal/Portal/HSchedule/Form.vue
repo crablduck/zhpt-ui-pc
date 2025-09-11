@@ -270,7 +270,7 @@
     ],
   });
 
-  const getTitle = computed(() => (!state.dataForm.id ? '新建' : '编辑'));
+  const getTitle = computed(() => (!state.dataForm.id ? t('common.addText') : t('common.editText')));
   const getUserInfo = computed(() => userStore.getUserInfo || {});
 
   function init(data) {
@@ -314,15 +314,18 @@
     if (list?.length && !state.dataForm.id) setFieldsValue({ category: list[0].id });
   }
   function onDurationChange() {
-    state.dataForm = { ...state.dataForm, ...getFieldsValue() };
-    let arr = state.dataForm.startTime.split(':');
-    let time = Number(arr[0]) + 1;
-    if (Number(time) == 24) time = 0;
-    state.dataForm.endDay = state.dataForm.startDay;
-    state.dataForm.endTime = time < 10 ? '0' + time + ':' + arr[1] : time + ':' + arr[1];
-    setFieldsValue({
-      endDay: state.dataForm.endDay,
-      endTime: state.dataForm.endTime,
+    nextTick(() => {
+      state.dataForm = { ...state.dataForm, ...getFieldsValue() };
+      let arr = state.dataForm.startTime.split(':');
+      let time = Number(arr[0]) + 1;
+      if (Number(time) == 24) time = 0;
+      state.dataForm.endDay = state.dataForm.startDay;
+      state.dataForm.endTime = time < 10 ? '0' + time + ':' + arr[1] : time + ':' + arr[1];
+      setFieldsValue({
+        endDay: state.dataForm.endDay,
+        endTime: state.dataForm.endTime,
+        duration: state.dataForm.duration,
+      });
     });
   }
   function onAllDayChange(val) {

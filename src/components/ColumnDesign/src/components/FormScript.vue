@@ -49,6 +49,9 @@
       case 'cellStyle':
         text = '单元格样式';
         break;
+      case 'btnEnableRule':
+        text = '启用规则配置';
+        break;
       default:
         text = '';
         break;
@@ -56,7 +59,7 @@
     return text;
   }
   function handleSubmit() {
-    emit('confirm', text.value);
+    emit('confirm', text.value, funcName.value);
     closeModal();
   }
 </script>

@@ -34,6 +34,7 @@
   import { useBaseStore } from '/@/store/modules/base';
   import { LoadingOutlined } from '@ant-design/icons-vue';
   import { useI18n } from '/@/hooks/web/useI18n';
+  import { AesEncryption } from '/@/utils/cipher';
 
   interface State {
     testLoading: boolean;
@@ -165,6 +166,7 @@
   const { t } = useI18n();
   const [registerForm, { setFieldsValue, validate, clearValidate, resetFields, updateSchema }] = useForm({ labelWidth: 80, schemas: schemas });
   const [registerModal, { closeModal, changeLoading, changeOkLoading }] = useModalInner(init);
+  const aesEncryption = new AesEncryption({ useHex: true });
 
   function init(data) {
     state.testLoading = false;
@@ -177,6 +179,7 @@
       getDataSourceInfo(id.value).then(res => {
         const data = res.data;
         data.oracleExtend = data.oracleExtend ? 1 : 0;
+        data.password = aesEncryption.decryptByAES(data.password);
         state.dbType = data.dbType;
         setFieldsValue(data);
         changeLoading(false);
@@ -191,6 +194,7 @@
     const query = {
       ...values,
       id: id.value,
+      password: aesEncryption.encryptByAES(values.password),
     };
     const formMethod = id.value ? updateDataSource : createDataSource;
     formMethod(query)
@@ -216,6 +220,7 @@
     const query = {
       ...values,
       id: id.value,
+      password: aesEncryption.encryptByAES(values.password),
     };
     testDbConnection(query)
       .then(res => {

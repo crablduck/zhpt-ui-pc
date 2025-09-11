@@ -24,8 +24,8 @@ export function chunkMerge(data) {
   return defHttp.post({ url: Api.Merge, data, headers: { 'Content-Type': ContentTypeEnum.FORM_URLENCODED } });
 }
 // 下载导入示例模板
-export function getTemplateDownload(url) {
-  return defHttp.get({ url: `/api/${url}/TemplateDownload` });
+export function getTemplateDownload(url, data) {
+  return defHttp.get({ url: `/api/${url}/TemplateDownload`, data });
 }
 // 下载导入示例模板
 export function getImportPreview(url, data) {

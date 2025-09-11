@@ -108,3 +108,7 @@ export function restore(id) {
 export function getSubFlowInfo(id) {
   return defHttp.get({ url: Api.Prefix + `/SubFlowInfo/${id}` });
 }
+// 获取流程实例相关人员（分页）
+export function getTaskUserList(taskId, data) {
+  return defHttp.get({ url: Api.Prefix + `/TaskUserList/${taskId}`, data });
+}

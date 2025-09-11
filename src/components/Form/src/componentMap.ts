@@ -49,6 +49,7 @@ import {
   ZhptSelect,
   ZhptSlider,
   ZhptSign,
+  ZhptSignature,
   ZhptSwitch,
   ZhptText,
   ZhptTreeSelect,
@@ -113,6 +114,7 @@ componentMap.set('Rate', ZhptRate);
 componentMap.set('Select', ZhptSelect);
 componentMap.set('Slider', ZhptSlider);
 componentMap.set('Sign', ZhptSign);
+componentMap.set('Signature', ZhptSignature);
 componentMap.set('Switch', ZhptSwitch);
 componentMap.set('Text', ZhptText);
 componentMap.set('TreeSelect', ZhptTreeSelect);

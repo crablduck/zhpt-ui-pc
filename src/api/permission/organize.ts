@@ -50,6 +50,26 @@ export function setOrganizeTrator(data) {
 export function getOrgByOrganizeCondition(data) {
   return defHttp.post({ url: Api.Prefix + `/OrganizeCondition`, data });
 }
+// 导出组织Excel
+export function exportExcel(data) {
+  return defHttp.get({ url: Api.Prefix + `/ExportData`, data });
+}
+// 公司导入模板下载
+export function templateDownload() {
+  return defHttp.get({ url: Api.Prefix + `/TemplateDownload` });
+}
+// 公司导入
+export function importData(data) {
+  return defHttp.post({ url: Api.Prefix + `/ImportData`, data });
+}
+// 公司导入预览
+export function importPreview(data) {
+  return defHttp.get({ url: Api.Prefix + `/ImportPreview`, data });
+}
+// 公司导出错误数据
+export function exportExceptionData(data) {
+  return defHttp.post({ url: Api.Prefix + `/ExportExceptionData`, data });
+}
 // 获取部门下拉框列表(公司+部门)
 export function getDepartmentSelector(id = '0') {
   return defHttp.get({ url: Api.DepartmentPrefix + `/Selector/${id || '0'}` });

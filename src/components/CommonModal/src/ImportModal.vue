@@ -55,7 +55,7 @@
         size="small"
         bordered
         :pagination="false"
-        :scroll="{ x: 'max-content', y: '440px' }"
+        :scroll="{ x: 'max-content', y: '420px' }"
         class="import-preview-table">
         <template #bodyCell="{ column, record, index }">
           <template v-if="column.dataIndex === 'index'">{{ index + 1 }}</template>
@@ -95,17 +95,16 @@
         <p class="success-tip">您已成功导入{{ result.snum }}条数据</p>
       </div>
       <div class="unsuccess" v-if="result.resultType">
-        <a-alert message="错误提醒：导入失败数据展示" type="warning" show-icon />
         <div class="upload error-show">
           <div class="up_left">
             <img src="../../../assets/images/tip.png" />
           </div>
           <div class="up_right">
             <p class="tip success-tip">
-              正常数量条数：<span>{{ result.snum }}条</span>
+              正常数据条数：<span>{{ result.snum }}条</span>
             </p>
             <p class="tip error-tip">
-              异常数量条数：<span>{{ result.fnum }}条</span>
+              异常数据条数：<span>{{ result.fnum }}条</span>
             </p>
           </div>
         </div>
@@ -171,6 +170,7 @@
     resultColumnsChildList: any[];
     enableFlow: number;
     flowList: any[];
+    menuId: string;
   }
   const emit = defineEmits(['register', 'reload']);
   const [registerModal, { closeModal }] = useModalInner(init);
@@ -179,7 +179,7 @@
   const { t } = useI18n();
   const noColumn = { title: '序号', dataIndex: 'index', align: 'center', width: 50, customRender: ({ index }) => index + 1 };
   const actionColumn = { title: '操作', dataIndex: 'action', align: 'center', width: 50, fixed: 'right' };
-  const errorColumn = { title: '异常原因', dataIndex: 'errorsInfo', align: 'center', width: 150, fixed: 'right' };
+  const errorColumn = { title: '异常原因', dataIndex: 'errorsInfo', width: 150, fixed: 'right' };
 
   const globSetting = useGlobSetting();
   const state = reactive<State>({
@@ -198,6 +198,7 @@
     resultColumnsChildList: [],
     enableFlow: 0,
     flowList: [],
+    menuId: '',
   });
   const { activeStep, fileName, fileList, btnLoading, list, result, resultList, columns, resultColumns } = toRefs(state);
 
@@ -207,6 +208,7 @@
   function init(data) {
     state.actionUrl = `/api/${data.url || 'visualdev/OnlineDev'}/Uploader`;
     state.apiUrl = data.url || `visualdev/OnlineDev/${data.modelId}`;
+    state.menuId = data.menuId;
     state.enableFlow = data.enableFlow || 0;
     state.flowList = data.flowList || [];
     state.activeStep = 0;
@@ -327,9 +329,18 @@
     }
   }
   function beforeUpload(file) {
+    const fileType = file.name.replace(/.+\./, '');
+    const isAccept = ['xls', 'xlsx'].indexOf(fileType.toLowerCase()) !== -1;
+    if (!isAccept) {
+      createMessage.error('文件格式不正确');
+      return AUpload.LIST_IGNORE;
+    }
     const isRightSize = file.size / 1024 < 500;
-    if (!isRightSize) createMessage.error(`文件大小不能超过500KB`);
-    return isRightSize;
+    if (!isRightSize) {
+      createMessage.error('文件大小超过500KB');
+      return AUpload.LIST_IGNORE;
+    }
+    return true;
   }
   function handleFileRemove(file) {
     return new Promise<void>((resolve, reject) => {
@@ -348,12 +359,12 @@
     });
   }
   function handleTemplateDownload() {
-    getTemplateDownload(state.apiUrl).then(res => {
+    getTemplateDownload(state.apiUrl, { menuId: state.menuId }).then(res => {
       downloadByUrl({ url: res.data?.url });
     });
   }
   function handleExportExceptionData() {
-    getImportExceptionData(state.apiUrl, { list: state.resultList }).then(res => {
+    getImportExceptionData(state.apiUrl, { list: state.resultList, menuId: state.menuId }).then(res => {
       downloadByUrl({ url: res.data?.url });
     });
   }

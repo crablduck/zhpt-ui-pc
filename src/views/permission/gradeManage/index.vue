@@ -32,6 +32,7 @@
   const [registerForm, { openModal: openFormModal }] = useModal();
 
   const columns: BasicColumn[] = [
+    { title: '管理组', dataIndex: 'managerGroup', width: 200 },
     { title: '账号', dataIndex: 'account', width: 100 },
     { title: '姓名', dataIndex: 'realName', width: 100 },
     { title: '性别', dataIndex: 'gender', width: 90, align: 'center' },

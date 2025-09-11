@@ -9,6 +9,7 @@
   import { useDesign } from '/@/hooks/web/useDesign';
   import { QrCode } from '/@/components/Qrcode/index';
   import { useGeneratorStore } from '/@/store/modules/generator';
+  import { isNullOrUnDef } from '/@/utils/is';
 
   defineOptions({ name: 'ZhptQrcode', inheritAttrs: false });
   const props = defineProps({
@@ -56,7 +57,7 @@
     () => props.formData,
     val => {
       if (val && props.dataType === 'relation' && props.relationField) {
-        relationText.value = val[props.relationField];
+        relationText.value = isNullOrUnDef(val[props.relationField]) ? '' : val[props.relationField];
       }
     },
     { deep: true, immediate: true },

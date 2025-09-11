@@ -2,7 +2,7 @@
   <BasicPopup v-bind="$attrs" @register="registerPopup" :title="title">
     <a-form :colon="false" ref="formElRef" layout="vertical" class="!mx-10px">
       <a-form-item label="Request URL">
-        <a-input-search v-model:value="url" addon-before="GET" @search="test">
+        <a-input-search v-model:value="url" addon-before="POST" @search="test">
           <template #enterButton>
             <Button :loading="testLoading">测试接口</Button>
           </template>

@@ -108,6 +108,9 @@
           <template v-else-if="getConfig.zhptKey === 'sign'">
             <zhpt-sign v-model:value="getConfig.defaultValue" detailed />
           </template>
+          <template v-else-if="getConfig.zhptKey === 'signature'">
+            <zhpt-signature v-model:value="getConfig.defaultValue" detailed />
+          </template>
           <template v-else-if="getConfig.zhptKey === 'iframe'">
             <zhpt-iframe
               :href="item.href"
@@ -157,6 +160,18 @@
           </a-tab-pane>
         </a-tabs>
       </template>
+      <template v-if="getConfig.zhptKey === 'steps'">
+        <a-steps :size="formConf.size" v-model:current="getConfig.active" :type="item.simple ? 'navigation' : 'default'" :status="item.processStatus">
+          <a-step v-for="step in getConfig.children" :key="step.name" :title="step.title">
+            <template #icon v-if="step.icon">
+              <span :class="step.icon + ' custom-icon'"></span>
+            </template>
+          </a-step>
+        </a-steps>
+        <a-row v-for="(step, stepIndex) in getConfig.children" :key="step.name" class="!pt-12px w-full" v-show="getConfig.active === stepIndex">
+          <Item v-for="(childItem, childIndex) in step.__config__.children" v-bind="getBindValue" :key="childIndex" :item="childItem" @toDetail="toDetail" />
+        </a-row>
+      </template>
       <template v-if="getConfig.zhptKey === 'collapse'">
         <a-collapse :ghost="item.ghost" :expandIconPosition="item.expandIconPosition" :accordion="item.accordion" v-model:activeKey="getConfig.active">
           <a-collapse-panel v-for="pane in getConfig.children" :key="pane.name" :header="pane.title">
@@ -171,8 +186,125 @@
           </a-collapse-panel>
         </a-collapse>
       </template>
-      <template v-if="getConfig.zhptKey === 'table'">
-        <a-form-item v-if="!getConfig.noShow">
+      <template v-if="getConfig.zhptKey === 'table' && !getConfig.noShow">
+        <div class="zhpt-child-list" v-if="item.layoutType === 'list'">
+          <a-collapse expandIconPosition="right" :bordered="false" class="outer-collapse" v-model:activeKey="outerActiveKey">
+            <a-collapse-panel forceRender>
+              <template #header>
+                <span class="min-h-22px inline-block">{{ getConfig.showTitle ? getConfig.label : '' }}</span>
+                <BasicHelp :text="getConfig.tipLabel" v-if="getConfig.showTitle && getConfig.label && getConfig.tipLabel" />
+              </template>
+              <a-collapse :bordered="false" v-model:activeKey="innerActiveKey">
+                <template #expandIcon="{ isActive }">
+                  <CaretRightOutlined :rotate="isActive ? 90 : 0" />
+                </template>
+                <a-collapse-panel v-for="(record, index) in getDefaultValue" :key="record.zhptId" forceRender>
+                  <template #header>
+                    <span class="min-h-22px inline-block">{{ getConfig.showTitle ? getConfig.label : '' }}({{ index + 1 }})</span>
+                  </template>
+                  <a-row :gutter="formConf.formStyle ? 0 : formConf.gutter">
+                    <a-col :span="column.__config__.span" v-for="column in getColumns" :key="column.__config__.formId">
+                      <a-form-item :labelCol="column.labelCol">
+                        <template #label v-if="column.__config__.showLabel">
+                          {{ column.__config__.label ? column.__config__.label + (column.__config__.labelSuffix || '') : '' }}
+                          <BasicHelp :text="column.__config__.tipLabel" v-if="column.__config__.label && column.__config__.tipLabel" />
+                        </template>
+                        <template v-if="column.__config__?.zhptKey === 'uploadFile'">
+                          <zhpt-upload-file v-model:value="record[column.dataIndex]" detailed disabled />
+                        </template>
+                        <template v-else-if="column.__config__?.zhptKey === 'uploadImg'">
+                          <zhpt-upload-img v-model:value="record[column.dataIndex]" detailed disabled />
+                        </template>
+                        <template v-else-if="column.__config__?.zhptKey === 'colorPicker'">
+                          <zhpt-color-picker
+                            v-model:value="record[column.dataIndex]"
+                            :showAlpha="column.showAlpha"
+                            :colorFormat="column.colorFormat"
+                            disabled />
+                        </template>
+                        <template v-else-if="column.__config__?.zhptKey === 'rate'">
+                          <zhpt-rate v-model:value="record[column.dataIndex]" :count="column.count" :allowHalf="column.allowHalf" disabled />
+                        </template>
+                        <template v-else-if="column.__config__?.zhptKey === 'slider'">
+                          <zhpt-slider v-model:value="record[column.dataIndex]" :min="column.min" :max="column.max" :step="column.step" disabled />
+                        </template>
+                        <template v-else-if="column.__config__?.zhptKey === 'relationForm'">
+                          <p class="link-text" @click="toTableDetail(column, record[column.dataIndex + '_id'])">{{ record[column.dataIndex] }}</p>
+                        </template>
+                        <template v-else-if="['relationFormAttr', 'popupAttr'].includes(column.__config__?.zhptKey)">
+                          <p v-if="!record[column.dataIndex]">{{ record[column.relationField.split('_zhptTable_')[0] + '_' + column.showField] }}</p>
+                          <p v-else>{{ record[column.dataIndex] }}</p>
+                        </template>
+                        <template v-else-if="column.__config__?.zhptKey === 'inputNumber'">
+                          <zhpt-input-number
+                            v-model:value="record[column.dataIndex]"
+                            :precision="column.precision"
+                            :addonBefore="column.addonBefore"
+                            :addonAfter="column.addonAfter"
+                            :thousands="column.thousands"
+                            :isAmountChinese="column.isAmountChinese"
+                            disabled
+                            detailed />
+                        </template>
+                        <template v-else-if="column.__config__?.zhptKey === 'calculate'">
+                          <zhpt-calculate
+                            :rowIndex="index"
+                            :expression="column.expression"
+                            :isStorage="column.isStorage"
+                            :formData="formData"
+                            :precision="column.precision"
+                            :thousands="column.thousands"
+                            :isAmountChinese="column.isAmountChinese"
+                            detailed />
+                        </template>
+                        <template v-else-if="column.__config__?.zhptKey === 'location'">
+                          <zhpt-location v-model:value="record[column.dataIndex]" :enableLocationScope="column.enableLocationScope" detailed />
+                        </template>
+                        <template v-else-if="column.__config__?.zhptKey === 'sign'">
+                          <zhpt-sign v-model:value="record[column.dataIndex]" detailed />
+                        </template>
+                        <template v-else-if="column.__config__?.zhptKey === 'signature'">
+                          <zhpt-signature v-model:value="record[column.dataIndex]" detailed />
+                        </template>
+                        <template v-else-if="column.__config__?.zhptKey === 'input'">
+                          <zhpt-input
+                            v-model:value="record[column.dataIndex]"
+                            :addonBefore="column.addonBefore"
+                            :addonAfter="column.addonAfter"
+                            :useMask="column.useMask"
+                            :maskConfig="column.maskConfig"
+                            detailed />
+                        </template>
+                        <template v-else>
+                          <p>{{ getValue(record[column.dataIndex]) }}</p>
+                        </template>
+                      </a-form-item>
+                    </a-col>
+                  </a-row>
+                </a-collapse-panel>
+                <a-collapse-panel key="summary" v-if="getDefaultValue.length && item.showSummary">
+                  <template #header>
+                    <span class="min-h-22px inline-block">合计</span>
+                  </template>
+                  <a-row :gutter="formConf.formStyle ? 0 : formConf.gutter">
+                    <template v-for="(column, cIndex) in getColumns" :key="column.__config__.formId">
+                      <a-col :span="column.__config__.span" v-if="column.dataIndex && item.summaryField.includes(column.dataIndex)">
+                        <a-form-item :labelCol="column.labelCol">
+                          <template #label v-if="column.__config__.showLabel">
+                            {{ column.__config__.label ? column.__config__.label + (column.__config__.labelSuffix || '') : '' }}
+                            <BasicHelp :text="column.__config__.tipLabel" v-if="column.__config__.label && column.__config__.tipLabel" />
+                          </template>
+                          <ZhptInputNumber :value="getColumnSum[cIndex]" disabled detailed :style="column.style" />
+                        </a-form-item>
+                      </a-col>
+                    </template>
+                  </a-row>
+                </a-collapse-panel>
+              </a-collapse>
+            </a-collapse-panel>
+          </a-collapse>
+        </div>
+        <a-form-item v-else>
           <ZhptGroupTitle :content="getConfig.label" v-if="getConfig.showTitle && getConfig.label" :helpMessage="getConfig.tipLabel" :bordered="false" />
           <a-table
             :data-source="item.__config__.defaultValue"
@@ -237,6 +369,9 @@
               <template v-else-if="column.__config__?.zhptKey === 'sign'">
                 <zhpt-sign v-model:value="record[column.dataIndex]" detailed />
               </template>
+              <template v-else-if="column.__config__?.zhptKey === 'signature'">
+                <zhpt-signature v-model:value="record[column.dataIndex]" detailed />
+              </template>
               <template v-else-if="column.__config__?.zhptKey === 'input'">
                 <zhpt-input
                   v-model:value="record[column.dataIndex]"
@@ -298,9 +433,16 @@
 </template>
 
 <script lang="ts" setup>
-  import { computed, unref, toRaw } from 'vue';
+  import { computed, unref, reactive, toRefs, onMounted } from 'vue';
   import { omit } from 'lodash-es';
   import { thousandsFormat } from '/@/utils/zhpt';
+  import { CaretRightOutlined } from '@ant-design/icons-vue';
+  import { buildUUID } from '/@/utils/uuid';
+
+  interface State {
+    outerActiveKey: number[];
+    innerActiveKey: string[];
+  }
 
   defineOptions({ name: 'Item' });
   const props = defineProps({
@@ -310,9 +452,23 @@
     loading: { type: Boolean, default: false },
   });
   const emit = defineEmits(['toDetail']);
+  const state = reactive<State>({
+    outerActiveKey: [0],
+    innerActiveKey: [],
+  });
+  const { outerActiveKey, innerActiveKey } = toRefs(state);
 
   const getBindValue = computed(() => ({ ...omit(props, ['item']) }));
   const getConfig = computed(() => props.item.__config__);
+  const getDefaultValue = computed(() => {
+    let defaultValue = props.item.__config__.defaultValue;
+    if (unref(getConfig).zhptKey === 'table') {
+      defaultValue = defaultValue.map(o => ({ ...o, zhptId: buildUUID() }));
+    } else {
+      Array.isArray(defaultValue) && (defaultValue = defaultValue.join());
+    }
+    return defaultValue;
+  });
   const getLabelCol = computed(() => {
     const globalLabelWidth = props.formConf.labelWidth;
     let labelCol = {};
@@ -337,11 +493,14 @@
         width: o.__config__?.columnWidth || undefined,
         align: o.__config__.tableAlign || 'left',
         fixed: o.__config__.tableFixed == 'left' || o.__config__.tableFixed == 'right' ? o.__config__.tableFixed : false,
+        ...(props.item.layoutType === 'list' ? { labelCol: getChildTableLabelCol(o.__config__) } : {}),
       }));
     let columnList = list;
+    if (props.item.layoutType === 'list') return columnList;
     let complexHeaderList: any[] = props.item.__config__.complexHeaderList || [];
     if (complexHeaderList.length) {
       let childColumns: any[] = [];
+      let firstChildColumns: string[] = [];
       for (let i = 0; i < complexHeaderList.length; i++) {
         const e = complexHeaderList[i];
         e.title = e.fullName;
@@ -350,20 +509,30 @@
         e.zhptKey = 'complexHeader';
         if (e.childColumns?.length) {
           childColumns.push(...e.childColumns);
-          for (let j = 0; j < list.length; j++) {
-            const o = list[j];
-            if (e.childColumns.includes(o.__vModel__) && o.__config__.tableFixed !== 'left' && o.__config__.tableFixed !== 'right')
-              e.children.push({ ...toRaw(o), align: o.__config__.tableAlign || 'left' });
+          for (let k = 0; k < e.childColumns.length; k++) {
+            const item = e.childColumns[k];
+            for (let j = 0; j < list.length; j++) {
+              const o = list[j];
+              if (o.__vModel__ == item && o.__config__.tableFixed !== 'left' && o.__config__.tableFixed !== 'right') e.children.push({ ...o });
+            }
+          }
+        }
+        if (e.children.length) firstChildColumns.push(e.children[0].__vModel__);
+      }
+      complexHeaderList = complexHeaderList.filter(o => o.children.length);
+      let newList: any[] = [];
+      for (let i = 0; i < list.length; i++) {
+        const e = list[i];
+        if (!childColumns.includes(e.__vModel__) || e.__config__?.tableFixed === 'left' || e.__config__?.tableFixed === 'right') {
+          newList.push(e);
+        } else {
+          if (firstChildColumns.includes(e.__vModel__)) {
+            const item = complexHeaderList.find(o => o.childColumns.includes(e.__vModel__));
+            newList.push(item);
           }
         }
       }
-      complexHeaderList = complexHeaderList.filter(o => o.children.length);
-      for (let i = 0; i < list.length; i++) {
-        const item = list[i];
-        if (!childColumns.includes(item.__vModel__) || item.__config__.tableFixed === 'left' || item.__config__.tableFixed === 'right')
-          complexHeaderList.push(item);
-      }
-      columnList = complexHeaderList;
+      columnList = newList;
     }
     let columns = [noColumn, ...columnList];
     const leftFixedList = columns.filter(o => o.fixed === 'left');
@@ -428,4 +597,30 @@
     if (!unref(getSummaryColumn).length) return;
     return unref(getSummaryColumn)[index]?.align || 'left';
   }
+  function getChildTableLabelCol(config) {
+    const globalLabelWidth = props.formConf.labelWidth;
+    let labelCol = {};
+    if (props.formConf.labelPosition !== 'top' && config.showLabel) {
+      let labelWidth = (config.labelWidth || globalLabelWidth) + 'px';
+      if (!config.showLabel) labelWidth = '0px';
+      labelCol = { style: { width: labelWidth } };
+    }
+    return labelCol;
+  }
+  // 平铺布局时设置默认展开
+  function setActiveKey() {
+    if (unref(getConfig).zhptKey !== 'table' || props.item.layoutType !== 'list') return;
+    state.outerActiveKey = [0];
+    state.innerActiveKey = [];
+    if (!props.item.defaultExpandAll) return;
+    state.innerActiveKey = ['summary'];
+    if (!unref(getDefaultValue).length) return;
+    for (let i = 0; i < unref(getDefaultValue).length; i++) {
+      state.innerActiveKey.push(unref(getDefaultValue)[i].zhptId);
+    }
+  }
+
+  onMounted(() => {
+    setActiveKey();
+  });
 </script>

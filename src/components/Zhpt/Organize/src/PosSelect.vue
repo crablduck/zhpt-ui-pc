@@ -121,6 +121,7 @@
     showSearch: false,
     showArrow: true,
     class: unref(attrs).class ? 'w-full ' + unref(attrs).class : 'w-full',
+    style: Reflect.has(unref(attrs), 'style') ? unref(attrs).style : {},
   }));
   const getSelectedTree = computed(() => {
     const selectedTree: any[] = cloneDeep(defaultSelectedList);

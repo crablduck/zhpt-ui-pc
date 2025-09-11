@@ -182,9 +182,9 @@
   const getRuleOptions = computed(() => props.formConf.formFieldList.filter(o => o.id.indexOf('-') < 0));
 
   function onFormIdChange(id, item) {
+    if (id && props.formConf.formId === id) return;
     if (!id) return handleNull();
     props.getFormFieldList(id, 'start');
-    if (props.formConf.formId == id) return;
     props.formConf.formName = item.fullName;
     props.formConf.formId = id;
     props.formConf.ruleList = [];

@@ -24,7 +24,7 @@
       </a-table>
       <div class="cup-medal-box" v-else>
         <div v-if="getOption.styleType == 3">
-          <div class="cup-top-box">
+          <div class="cup-top-box" @click="handleRowClick(secondData)">
             <div class="cup2-box cup-box">
               <img src="../../../../assets/images/rankList/cup2.png" />
               <div class="top-bg"></div>
@@ -35,7 +35,7 @@
                 </p>
               </div>
             </div>
-            <div class="cup1-box cup-box">
+            <div class="cup1-box cup-box" @click="handleRowClick(firstData)">
               <img src="../../../../assets/images/rankList/cup1.png" />
               <div class="top-bg"></div>
               <div class="cup-box-content">
@@ -45,7 +45,7 @@
                 </p>
               </div>
             </div>
-            <div class="cup3-box cup-box">
+            <div class="cup3-box cup-box" @click="handleRowClick(thirdData)">
               <img src="../../../../assets/images/rankList/cup3.png" />
               <div class="top-bg"></div>
               <div class="cup-box-content">
@@ -57,7 +57,7 @@
         </div>
         <div class="medal-box" v-else>
           <div class="medal-top-box">
-            <div class="medal-box medal2-box">
+            <div class="medal-box medal2-box" @click="handleRowClick(secondData)">
               <img src="../../../../assets/images/rankList/medal2.png" />
               <div class="medal-box-content">
                 <p v-if="getOption.columnOptions.length">{{ secondData[getOption.columnOptions[0].value] }} </p>
@@ -66,7 +66,7 @@
                 </p>
               </div>
             </div>
-            <div class="medal-box medal1-box">
+            <div class="medal-box medal1-box" @click="handleRowClick(firstData)">
               <img src="../../../../assets/images/rankList/medal1.png" />
               <div class="medal-box-content">
                 <p v-if="getOption.columnOptions.length">{{ firstData[getOption.columnOptions[0].value] }} </p>
@@ -75,7 +75,7 @@
                 </p>
               </div>
             </div>
-            <div class="medal-box medal3-box">
+            <div class="medal-box medal3-box" @click="handleRowClick(thirdData)">
               <img src="../../../../assets/images/rankList/medal3.png" />
               <div class="medal-box-content">
                 <p v-if="getOption.columnOptions.length">{{ thirdData[getOption.columnOptions[0].value] }} </p>
@@ -99,12 +99,15 @@
   import { computed, unref, watch, ref, nextTick } from 'vue';
   import { useCommon } from '../../Design/hooks/useCommon';
   import { useElementBounding } from '@vueuse/core';
+  import { useGo } from '/@/hooks/web/usePage';
+  import { encryptByBase64 } from '/@/utils/cipher';
 
   const props = defineProps(['activeData']);
   const { CardHeader, list, firstData, secondData, thirdData, otherDataList } = useCommon(props.activeData);
   const rankListRef = ref();
   const tableElRef = ref();
   const { height } = useElementBounding(rankListRef);
+  const go = useGo();
 
   const getTableBindValues = computed(() => {
     const styleType = props.activeData.option.styleType;
@@ -116,6 +119,11 @@
       rowKey: 'id',
       ellipsis: true,
       scroll: { y: height.value - h },
+      customRow: record => {
+        return {
+          onClick: () => handleRowClick(record), // 点击事件处理
+        };
+      },
     };
   });
   const getOption = computed(() => props.activeData.option);
@@ -143,4 +151,19 @@
       });
     },
   );
+
+  function handleRowClick(row) {
+    if (!props.activeData.option?.urlAddress) return;
+    let urlAddress = JSON.parse(JSON.stringify(props.activeData.option.urlAddress));
+    const regex = /\${[^{}]+}/g;
+    urlAddress = urlAddress.replace(regex, match => {
+      const key = match.slice(2, -1);
+      return row[key] || match;
+    });
+    if (props.activeData.option.target == '_self') {
+      go(`/externalLink?href=${encodeURIComponent(encryptByBase64(urlAddress))}`);
+    } else {
+      window.open(urlAddress, props.activeData.option.target);
+    }
+  }
 </script>

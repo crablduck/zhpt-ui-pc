@@ -54,6 +54,11 @@ html[data-theme='dark'] {
       -webkit-text-fill-color: #232a3b;
       transition: background-color 5000s ease-out 0.2s;
     }
+    .qrcode-form .qrcode-mask {
+      .qrcode-mask-main {
+        background: rgba(41, 49, 70, 0.96);
+      }
+    }
   }
 }
 
@@ -171,6 +176,7 @@ html[data-theme='dark'] {
       line-height: 17px;
       color: #8c8c8c;
       height: 17px;
+      user-select: none;
       span {
         color: @primary-color;
         cursor: pointer;
@@ -293,6 +299,53 @@ html[data-theme='dark'] {
     .ant-form-item-control-input {
       line-height: 12px !important;
       min-height: 12px !important;
+    }
+  }
+  .qrcode-form {
+    position: relative;
+    padding-top: 20px;
+    .qrcode-mask {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      .qrcode-mask-main {
+        position: relative;
+        width: 250px;
+        height: 250px;
+        background: rgba(255, 255, 255, 0.96);
+        text-align: center;
+        padding-top: 70px;
+        .qrcode-icon {
+          background-color: @primary-color;
+          width: 60px;
+          height: 60px;
+          border-radius: 50%;
+          overflow: hidden;
+          margin: 0 auto 20px;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          font-size: 40px;
+          color: #fff;
+          &.expired-icon {
+            background-color: @error-color;
+          }
+        }
+        .qrcode-tip {
+          font-size: 20px;
+        }
+      }
+    }
+    .qrcode-bottom {
+      text-align: center;
+      margin-top: 10px;
+    }
+    .link-text {
+      font-size: 16px !important;
     }
   }
 }

@@ -17,6 +17,10 @@
   <a-form-item label="最多输入">
     <a-input-number v-model:value="activeData.maxlength" placeholder="请输入" :min="0" addonAfter="个字符" />
   </a-form-item>
+  <a-form-item>
+    <template #label>输入统计<BasicHelp text="移动端含有【前缀】或【后缀】无效" /></template>
+    <a-switch v-model:checked="activeData.showCount" />
+  </a-form-item>
   <a-form-item label="掩码显示">
     <a-switch v-model:checked="activeData.useMask" />
   </a-form-item>

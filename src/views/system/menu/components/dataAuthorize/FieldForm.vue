@@ -92,7 +92,7 @@
     { id: '@organizeId', fullName: '当前组织' },
   ];
   const organizeOptions = [
-    { id: '@userAraSubordinates', fullName: '当前用户及下属' },
+    { id: '@userAndSubordinates', fullName: '当前用户及下属' },
     { id: '@organizationAndSuborganization', fullName: '当前组织及子组织' },
     { id: '@branchManageOrganize', fullName: '当前分管组织' },
     { id: 'organizeSelect', fullName: '组织选择' },

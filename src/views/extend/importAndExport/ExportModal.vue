@@ -1,5 +1,5 @@
 <template>
-  <BasicModal v-bind="$attrs" @register="registerModal" title="导出数据" @ok="handleSubmit" destroyOnClose class="export-modal">
+  <BasicModal v-bind="$attrs" @register="registerModal" title="导出" okText="导出" @ok="handleSubmit" destroyOnClose class="export-modal">
     <template #insertFooter>
       <div class="footer-tip">提示:系统将导出列表中选中的数据</div>
     </template>
@@ -11,7 +11,7 @@
         </a-radio-group>
       </a-form-item>
       <div class="export-line">
-        <p class="export-label">列表数据<span>请选择导出字段</span></p>
+        <p class="export-label">导出数据<span>请选择导出字段</span></p>
       </div>
       <a-checkbox :indeterminate="isIndeterminate" v-model:checked="checkAll" @change="handleCheckAllChange">全选</a-checkbox>
       <a-checkbox-group v-model:value="checkedList" class="options-list" @change="handleCheckedChange">

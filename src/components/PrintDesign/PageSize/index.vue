@@ -44,6 +44,7 @@
   import { reactive, toRefs } from 'vue';
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { useMessage } from '/@/hooks/web/useMessage';
+  import { cloneDeep } from 'lodash-es';
 
   const emit = defineEmits(['register', 'change']);
 
@@ -54,6 +55,16 @@
     sizeMap: any;
   }
 
+  const defaultData = {
+    type: '2',
+    width: '210',
+    height: '297',
+    mt: '10',
+    mb: '10',
+    ml: '10',
+    mr: '10',
+    direction: '纵向',
+  };
   const state = reactive<State>({
     options: [
       { fullName: 'A3', id: '1' },
@@ -64,16 +75,7 @@
       { fullName: '自定义', id: '6' },
     ],
     directions: [{ label: '纵向' }, { label: '横向' }],
-    dataForm: {
-      type: '2',
-      width: '210',
-      height: '297',
-      mt: '10',
-      mb: '10',
-      ml: '10',
-      mr: '10',
-      direction: '纵向',
-    },
+    dataForm: defaultData,
     sizeMap: {
       '1': [297, 420],
       '2': [210, 297],
@@ -84,7 +86,7 @@
   });
   const { createMessage } = useMessage();
   const { dataForm, options, directions } = toRefs(state);
-  const [registerModal, { closeModal }] = useModalInner();
+  const [registerModal, { closeModal }] = useModalInner(init);
 
   function handleSubmit() {
     try {
@@ -118,5 +120,8 @@
     let temp = state.dataForm.height;
     state.dataForm.height = state.dataForm.width;
     state.dataForm.width = temp;
+  }
+  function init(data) {
+    state.dataForm = cloneDeep(data.pageParam ? data.pageParam : defaultData);
   }
 </script>

@@ -79,6 +79,9 @@
       overflow: auto !important;
     }
     .portal-card-rankList {
+      :hover {
+        cursor: pointer;
+      }
       .rank-box {
         line-height: 35px;
         .rank-box-span {
@@ -375,7 +378,11 @@
         .portal-card-body,
         .ant-tabs-content-holder,
         .ant-tabs-content {
-          height: 250px !important;
+          height: 100px !important;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: @text-color-secondary;
         }
         .empty-info {
           top: calc(50% - 150px);
@@ -399,14 +406,14 @@
             }
           }
           .ipad-body {
-            height: 98%;
+            height: 100%;
             .ipad-name {
               text-align: center;
               margin-bottom: 5px;
               margin-top: 5px;
             }
             .center-scrollbar {
-              height: 95.6672%;
+              height: 100%;
               overflow: hidden;
             }
           }
@@ -417,7 +424,6 @@
       .item-box {
         position: relative;
         height: 100%;
-        border: 1px dashed @border-color-base1;
         &.active-item {
           border: 1px solid @primary-color;
           & > .drawing-item-copy,

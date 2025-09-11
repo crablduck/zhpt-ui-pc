@@ -6,10 +6,11 @@
     <div class="portal-card-body" :style="{ background: activeData.option.textBgColor }">
       <web-link
         :linkType="activeData.option.linkType"
-        :urlAddress="activeData.option.urlAddress"
+        :urlAddress="urlAddress"
         :linkTarget="activeData.option.linkTarget"
         :type="activeData.option.type"
-        :propertyJson="activeData.option.propertyJson">
+        :propertyJson="activeData.option.propertyJson"
+        :key="activeData.renderKey">
         <div
           class="text"
           v-if="activeData.option.styleType == 1"
@@ -38,13 +39,21 @@
   </a-card>
 </template>
 <script lang="ts" setup>
-  import { onMounted, computed } from 'vue';
+  import { onMounted, computed, reactive, toRefs } from 'vue';
   import CardHeader from '../CardHeader/index.vue';
   import webLink from '../Link/index.vue';
   import { getDataInterfaceRes } from '/@/api/systemData/dataInterface';
+  import { getParamList } from '/@/utils/zhpt';
 
+  interface State {
+    urlAddress: string;
+  }
+
+  const state = reactive<State>({
+    urlAddress: '',
+  });
+  const { urlAddress } = toRefs(state);
   const props = defineProps(['activeData']);
-
   const getValue = computed(() => props.activeData.option.defaultValue);
 
   function initData() {
@@ -52,10 +61,18 @@
       props.activeData.option.defaultValue = '';
       const propsApi = props.activeData.propsApi;
       if (!propsApi) return;
-      getDataInterfaceRes(propsApi).then(res => {
+      const query = { paramList: getParamList(props.activeData.templateJson) };
+      getDataInterfaceRes(propsApi, query).then(res => {
         props.activeData.option.defaultValue = res.data;
+        resolvedURL();
       });
+    } else {
+      resolvedURL();
     }
+  }
+  function resolvedURL() {
+    let urlAddress = JSON.parse(JSON.stringify(props.activeData.option.urlAddress));
+    state.urlAddress = urlAddress.replace('${field}', props.activeData.option.defaultValue);
   }
 
   onMounted(() => {

@@ -1,5 +1,5 @@
 <template>
-  <div :class="`${prefixCls}`">
+  <div :class="`${prefixCls}`" :style="getStyle">
     <InputNumber v-model:value="innerValue" v-bind="getBindValue" @change="onChange" v-if="!detailed">
       <template #[item]="data" v-for="item in Object.keys($slots)">
         <slot :name="item" v-bind="data || {}"></slot>
@@ -45,6 +45,7 @@
     return bindValue;
   });
   const getChineseName = computed(() => (!props.isAmountChinese || (!innerValue.value && innerValue.value !== 0) ? '' : getAmountChinese(innerValue.value)));
+  const getStyle = computed(() => (Reflect.has(unref(attrs), 'style') ? unref(attrs).style : {}));
 
   watch(
     () => props.value,

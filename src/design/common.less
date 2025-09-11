@@ -62,6 +62,11 @@
         }
       }
     }
+    .zhpt-content-wrapper-tabs-header {
+      &.ant-tabs-card {
+        height: 40px;
+      }
+    }
   }
 }
 .ant-modal.transfer-modal {
@@ -804,7 +809,8 @@
   }
 }
 
-.zhpt-sign {
+.zhpt-sign,
+.zhpt-signature {
   .sign-tip {
     color: @primary-color;
   }
@@ -879,6 +885,9 @@
       padding-top: 0;
     }
   }
+  .ant-row {
+    margin: 0 !important;
+  }
   .ant-col-item {
     padding: 0 !important;
     border-right: 1px solid @border-color-base;
@@ -944,6 +953,9 @@
       margin-bottom: 0;
       border-right: 1px solid @border-color-base;
     }
+  }
+  .ant-steps {
+    border-right: 1px solid @border-color-base;
   }
   .ant-rate,
   .ant-radio-group,
@@ -1159,7 +1171,7 @@
           margin: 15px 0;
           line-height: 16px;
           &.success-tip span {
-            color: @primary-color;
+            color: #67c23a;
           }
           &.error-tip span {
             color: @error-color;
@@ -1188,7 +1200,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      margin-top: 110px;
+      padding-top: 110px;
       .success-title {
         margin: 20px 0;
         font-size: 18px;
@@ -1305,16 +1317,22 @@
     margin-top: 20px;
     display: flex;
     justify-content: space-between;
-    .item {
+    .release-item {
+      width: 220px;
+    }
+    .top-item {
       position: relative;
-      width: 215px;
-      height: 127px;
+      width: 220px;
+      height: 70px;
       cursor: pointer;
       border: 1px solid @border-color-base;
       border-radius: 6px;
       text-align: center;
-      padding-top: 20px;
       color: #606266;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
       &.active {
         border-color: @primary-color;
         color: @primary-color;
@@ -1328,14 +1346,15 @@
       }
       .item-icon {
         display: inline-block;
-        width: 44px;
-        height: 44px;
-        margin-bottom: 16px;
-        border: 2px solid #606266;
-        line-height: 40px;
-        font-size: 24px;
+        border: 1px solid #606266;
         text-align: center;
         border-radius: 50%;
+        width: 28px;
+        height: 28px;
+        font-size: 16px;
+        margin-right: 10px;
+        line-height: 26px;
+        border-width: 1px;
       }
       .item-title {
         font-size: 16px;
@@ -1362,13 +1381,15 @@
         }
       }
     }
-  }
-  .release-form-main {
-    margin-top: 20px;
-    display: flex;
-    justify-content: space-between;
-    .ant-form-item {
-      width: 215px;
+    .released {
+      padding: 5px 10px;
+      width: 220px;
+      line-height: 30px;
+      overflow: auto;
+      border-radius: 4px;
+      background: @app-main-background;
+      max-height: 120px;
+      min-height: 30px;
     }
   }
 }
@@ -1954,4 +1975,31 @@
 .custom-draggable-dropdown-menu {
   max-height: 400px;
   overflow: auto;
+}
+.interface-template-json-modal {
+  .ant-modal-body {
+    height: 40vh;
+  }
+}
+.zhpt-child-list {
+  .ant-collapse-borderless > .ant-collapse-item {
+    border-bottom: unset;
+  }
+  .outer-collapse {
+    & > .ant-collapse-item {
+      & > .ant-collapse-header {
+        border-bottom: 1px solid @border-color-base !important;
+      }
+      & > .ant-collapse-content > .ant-collapse-content-box {
+        padding: 4px 0;
+      }
+    }
+  }
+  .ant-collapse-content-box {
+    padding: 4px 10px;
+  }
+  .input-table-footer-btn {
+    margin-bottom: 10px;
+    padding-left: 16px;
+  }
 }

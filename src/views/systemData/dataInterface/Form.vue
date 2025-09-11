@@ -69,6 +69,7 @@
             :treeData="treeData"
             :loading="treeLoading"
             :load-data="onLoadData"
+            :key="treeKey"
             @select="handleTreeSelect" />
         </div>
       </div>
@@ -218,14 +219,15 @@
     fieldTreeData: any[];
     apiData: any;
     hasPageDisabled: boolean;
+    treeKey: number;
   }
 
   const defaultDataJsJson = '(data) => {\r\n    // 处理数据逻辑\r\n\r\n    // 返回所需的数据\r\n    return data\r\n}';
-  const defaultDataExceptionJson = '(data) => {\r\n    // 返回true表示接口验证成功！\r\n\r\n    // 返回flase表示接口验证失败！\r\n    return true\r\n}';
+  const defaultDataExceptionJson = '(data) => {\r\n    // 返回true表示接口验证成功！\r\n\r\n    // 返回false表示接口验证失败！\r\n    return true\r\n}';
   const defaultJson = {
     staticData: '',
     sqlData: {
-      dbLinkId: '0',
+      dbLinkId: '',
       sql: '',
     },
     apiData: {
@@ -285,6 +287,7 @@
     fieldTreeData: [],
     apiData: defaultJson.apiData,
     hasPageDisabled: false,
+    treeKey: +new Date(),
   });
   const {
     activeStep,
@@ -307,6 +310,7 @@
     fieldTreeData,
     apiData,
     hasPageDisabled,
+    treeKey,
   } = toRefs(state);
   const schemas: FormSchema[] = [
     {
@@ -533,6 +537,7 @@
             id: state.dataForm.id,
           });
           state.dataConfigJson = res.data.dataConfigJson ? JSON.parse(res.data.dataConfigJson) : JSON.parse(JSON.stringify(defaultJson));
+          if (!state.dataConfigJson.sqlData.dbLinkId) state.dataConfigJson.sqlData.dbLinkId = '0';
           state.dataCountJson = res.data.dataCountJson ? JSON.parse(res.data.dataCountJson) : JSON.parse(JSON.stringify(defaultJson));
           state.dataEchoJson = res.data.dataEchoJson ? JSON.parse(res.data.dataEchoJson) : JSON.parse(JSON.stringify(defaultJson));
           state.parameterJson = res.data.parameterJson ? JSON.parse(res.data.parameterJson) : [];
@@ -657,7 +662,16 @@
   function handleNextFun() {
     state.activeStep += 1;
     // SQL操作
-    if (state.dataForm.type === 1 && getIsLastStep()) setDataJsJson();
+    if (state.dataForm.type === 1) {
+      getIsLastStep() && setDataJsJson();
+      if (state.dataForm.hasPage) {
+        const defaultDbLinkId = state.dataConfigJson.sqlData.dbLinkId;
+        if ((state.dataCountJson.sqlData.dbLinkId != 0 || !state.dataCountJson.sqlData.dbLinkId) && state.activeStep === 2)
+          state.dataCountJson.sqlData.dbLinkId = defaultDbLinkId;
+        if ((state.dataEchoJson.sqlData.dbLinkId != 0 || !state.dataEchoJson.sqlData.dbLinkId) && state.activeStep === 3)
+          state.dataEchoJson.sqlData.dbLinkId = defaultDbLinkId;
+      }
+    }
     // API操作
     if (state.dataForm.type === 3) {
       if (state.activeStep === 1 || (state.activeStep === 2 && state.dataForm.hasPage)) state.activeKey = 0;
@@ -734,6 +748,7 @@
     (sqlEditorRef.value as any)?.insert(insertVal);
   }
   function handleSearchTable() {
+    state.treeKey = +new Date();
     treeData.value = [];
     getTableList();
   }
@@ -772,6 +787,7 @@
     state.parameterJson = [];
     state.fieldTreeData = [];
     state.dataConfigJson = JSON.parse(JSON.stringify(defaultJson));
+    state.dataConfigJson.sqlData.dbLinkId = '0';
     state.dataCountJson = JSON.parse(JSON.stringify(defaultJson));
     state.dataEchoJson = JSON.parse(JSON.stringify(defaultJson));
     state.dataJsJson = JSON.parse(JSON.stringify(defaultDataJsJson));

@@ -13,7 +13,7 @@
             </a-radio-group>
           </template>
           <template #interfaceId="{ model, field }">
-            <interface-modal :value="model[field]" :title="interfaceName" @change="onInterfaceChange" />
+            <interface-modal :value="model[field]" :title="interfaceName" :sourceType="3" @change="onInterfaceChange" />
           </template>
           <template #parameter="{ model, field }">
             <a-form-item-rest>
@@ -23,8 +23,29 @@
                     <span class="required-sign">{{ record.required ? '*' : '' }}</span>
                     {{ record.field }}{{ record.fieldName ? '(' + record.fieldName + ')' : '' }}
                   </template>
-                  <template v-if="column.key === 'defaultValue'">
-                    <a-input v-model:value="record.value" placeholder="请输入" allowClear />
+                  <template v-if="column.key === 'sourceType'">
+                    <zhpt-select
+                      v-model:value="record.sourceType"
+                      :options="getSourceTypeOptions(record.required)"
+                      class="!w-100px"
+                      :disabled="record.disabled" />
+                  </template>
+                  <template v-if="column.key === 'relationField'">
+                    <template v-if="record.sourceType == 2">
+                      <zhpt-input-number
+                        v-model:value="record.relationField"
+                        placeholder="请输入"
+                        allowClear
+                        v-if="record.dataType === 'int' || record.dataType === 'decimal'" />
+                      <zhpt-date-picker
+                        class="!w-full"
+                        v-model:value="record.relationField"
+                        placeholder="请选择"
+                        format="yyyy-MM-dd HH:mm:ss"
+                        allowClear
+                        v-else-if="record.dataType === 'datetime'" />
+                      <a-input v-model:value="record.relationField" placeholder="请输入" allowClear v-else />
+                    </template>
                   </template>
                 </template>
               </a-table>
@@ -159,8 +180,9 @@
   ];
   const columns = [
     { title: '序号', width: 50, align: 'center', customRender: ({ index }) => index + 1 },
-    { title: '参数名称', dataIndex: 'field', key: 'field', width: 200 },
-    { title: '值', dataIndex: 'defaultValue', key: 'defaultValue' },
+    { title: '参数名称', dataIndex: 'field', key: 'field', width: 120 },
+    { title: '参数来源', dataIndex: 'sourceType', key: 'sourceType', width: 120 },
+    { title: '参数值', dataIndex: 'relationField', key: 'relationField' },
   ];
   const [registerForm, { setFieldsValue, validate, clearValidate, resetFields, updateSchema, getFieldsValue }] = useForm({ labelWidth: 120, schemas: schemas });
   const [registerPopup, { closePopup, changeLoading, changeOkLoading }] = usePopupInner(init);
@@ -169,21 +191,29 @@
     resetFields();
     id.value = data.id;
     changeLoading(true);
-    getTaskMethodsList().then(res => {
-      state.taskOptions = res.data || [];
-      updateSchema([{ field: 'executeContent.localHostTaskId', componentProps: { options: state.taskOptions } }]);
-      if (id.value) {
-        getInfo(id.value).then(res => {
-          const dataForm = res.data;
-          dataForm.executeContent = JSON.parse(dataForm.executeContent);
-          state.interfaceName = dataForm.executeContent.interfaceName;
-          setFieldsValue(dataForm);
+    getTaskMethodsList()
+      .then(res => {
+        state.taskOptions = res.data || [];
+        updateSchema([{ field: 'executeContent.localHostTaskId', componentProps: { options: state.taskOptions } }]);
+        if (id.value) {
+          getInfo(id.value)
+            .then(res => {
+              const dataForm = res.data;
+              dataForm.executeContent = JSON.parse(dataForm.executeContent);
+              state.interfaceName = dataForm.executeContent.interfaceName;
+              setFieldsValue(dataForm);
+              changeLoading(false);
+            })
+            .catch(() => {
+              changeLoading(false);
+            });
+        } else {
           changeLoading(false);
-        });
-      } else {
+        }
+      })
+      .catch(() => {
         changeLoading(false);
-      }
-    });
+      });
   }
   async function handleSubmit() {
     const values = await validate();
@@ -212,7 +242,7 @@
     setFieldsValue({
       'executeContent.interfaceId': val || '',
       'executeContent.interfaceName': row.fullName || '',
-      'executeContent.parameter': row.templateJson || '',
+      'executeContent.parameter': row.templateJson.map(o => ({ ...o, sourceType: 2 })) || '',
     });
     clearValidate('executeContent.interfaceId');
   }
@@ -226,5 +256,12 @@
   }
   function onCronChange() {
     clearValidate('executeContent.cron');
+  }
+  function getSourceTypeOptions(isRequired) {
+    const sourceTypeOptions = [
+      { id: 2, fullName: '自定义' },
+      { id: 3, fullName: '为空' },
+    ];
+    return isRequired ? sourceTypeOptions.filter(o => o.id != 3) : sourceTypeOptions;
   }
 </script>

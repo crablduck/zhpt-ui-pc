@@ -132,3 +132,8 @@ export function updatePortalManage(data) {
 export function delPortalManage(id) {
   return defHttp.delete({ url: Api.portalPrefix + `/${id}` });
 }
+
+// 获取应用列表(发布过滤)
+export function getSystemListFilter(data, id) {
+  return defHttp.get({ url: Api.Prefix + `/systemFilter/${id}`, data });
+}

@@ -1,5 +1,5 @@
 <template>
-  <div :class="`${prefixCls}`">
+  <div :class="`${prefixCls}`" :style="getStyle">
     <template v-if="!detailed">
       <Input v-model:value="getValue" readonly :disabled="disabled" placeholder="用于展示计算结果，且数据同时会保存入库" v-if="isStorage" />
       <Input v-model:value="getValue" readonly :disabled="disabled" placeholder="用于展示计算结果，且数据不会保存" v-else />
@@ -16,6 +16,7 @@
   import { useDebounceFn } from '@vueuse/core';
   import { useDesign } from '/@/hooks/web/useDesign';
   import { getAmountChinese, thousandsFormat } from '/@/utils/zhpt';
+  import { useAttrs } from '/@/hooks/core/useAttrs';
 
   defineOptions({ name: 'ZhptCalculate', inheritAttrs: false });
   const props = defineProps({
@@ -48,6 +49,7 @@
     precision: Number,
   });
   const emit = defineEmits(['update:value', 'change']);
+  const attrs: any = useAttrs({ excludeDefaultKeys: false });
   const { prefixCls } = useDesign('calculate');
   const innerValue = ref<any>('');
   const computeExps = ref<any>(null);
@@ -56,6 +58,7 @@
   const getExp = computed(() => toRPN(mergeNumberOfExps(props.expression)));
   const getChineseName = computed(() => (!props.isAmountChinese || (!innerValue.value && innerValue.value !== 0) ? '' : getAmountChinese(innerValue.value)));
   const getValue = computed(() => (props.thousands ? thousandsFormat(innerValue.value) : innerValue.value));
+  const getStyle = computed(() => (Reflect.has(unref(attrs), 'style') ? unref(attrs).style : {}));
 
   watch(
     () => props.formData,

@@ -26,7 +26,8 @@ const uploadBaseProps = {
   simple: { type: Boolean, default: false },
   showUploadList: { type: Boolean, default: true },
   pathType: { type: String, default: 'defaultPath' },
-  isAccount: { type: Number, default: 0 },
+  sortRule: { type: Object, default: () => [] },
+  timeFormat: { type: String, default: 'YYYY' },
   folder: { type: String, default: '' },
 };
 
@@ -46,4 +47,14 @@ export const uploadFileProps = {
   showIcon: { type: Boolean, default: true },
   showView: { type: Boolean, default: true },
   showDownload: { type: Boolean, default: true },
+};
+export const uploadImgSingleProps = {
+  value: { type: String, default: '' },
+  tipText: { type: String, default: '' },
+  subTipText: { type: String, default: '' },
+  type: { type: String, default: 'annexpic' },
+  accept: { type: String, default: 'image/*' },
+  disabled: { type: Boolean, default: false },
+  sizeUnit: { type: String, default: 'MB' },
+  fileSize: { type: Number, default: 10 },
 };

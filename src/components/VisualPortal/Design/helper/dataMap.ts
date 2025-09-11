@@ -391,6 +391,138 @@ export const chartData = {
       max: 100,
     },
   ],
+  customEchartsData: {
+    color: ['#5470C6', '#91CC75', '#EE6666'],
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: {
+        type: 'cross',
+      },
+    },
+    grid: {
+      right: '20%',
+    },
+    legend: {
+      data: ['Evaporation', 'Precipitation', 'Temperature'],
+    },
+    xAxis: [
+      {
+        type: 'category',
+        axisTick: {
+          alignWithLabel: true,
+        },
+        // prettier-ignore
+        data: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+      },
+    ],
+    yAxis: [
+      {
+        type: 'value',
+        name: 'Evaporation',
+        position: 'right',
+        alignTicks: true,
+        axisLine: {
+          show: true,
+          lineStyle: {
+            color: '#5470C6',
+          },
+        },
+        axisLabel: {
+          formatter: '{value} ml',
+        },
+      },
+      {
+        type: 'value',
+        name: 'Precipitation',
+        position: 'right',
+        alignTicks: true,
+        offset: 80,
+        axisLine: {
+          show: true,
+          lineStyle: {
+            color: '#91CC75',
+          },
+        },
+        axisLabel: {
+          formatter: '{value} ml',
+        },
+      },
+      {
+        type: 'value',
+        name: '温度',
+        position: 'left',
+        alignTicks: true,
+        axisLine: {
+          show: true,
+          lineStyle: {
+            color: '#EE6666',
+          },
+        },
+        axisLabel: {
+          formatter: '{value} °C',
+        },
+      },
+    ],
+    series: [
+      {
+        name: 'Evaporation',
+        type: 'bar',
+        data: [2.0, 4.9, 7.0, 23.2, 25.6, 76.7, 135.6, 162.2, 32.6, 20.0, 6.4, 3.3],
+      },
+      {
+        name: 'Precipitation',
+        type: 'bar',
+        yAxisIndex: 1,
+        data: [2.6, 5.9, 9.0, 26.4, 28.7, 70.7, 175.6, 182.2, 48.7, 18.8, 6.0, 2.3],
+      },
+      {
+        name: 'Temperature',
+        type: 'line',
+        yAxisIndex: 2,
+        data: [2.0, 2.2, 3.3, 4.5, 6.3, 10.2, 20.3, 23.4, 23.0, 16.5, 12.0, 6.2],
+      },
+    ],
+  },
+  customAppEchartsData: {
+    type: 'column',
+    opts: {
+      color: ['#1890FF', '#91CB74', '#FAC858', '#EE6666', '#73C0DE', '#3CA272', '#FC8452', '#9A60B4', '#ea7ccc'],
+      padding: [15, 15, 0, 5],
+      enableScroll: false,
+      legend: {},
+      xAxis: {
+        disableGrid: true,
+      },
+      yAxis: {
+        data: [
+          {
+            min: 0,
+          },
+        ],
+      },
+      extra: {
+        column: {
+          type: 'group',
+          width: 30,
+          activeBgColor: '#000000',
+          activeBgOpacity: 0.08,
+        },
+      },
+    },
+    chartData: {
+      categories: ['2018', '2019', '2020', '2021', '2022', '2023'],
+      series: [
+        {
+          name: '目标值',
+          data: [35, 36, 31, 33, 13, 34],
+        },
+        {
+          name: '完成量',
+          data: [18, 27, 21, 24, 6, 28],
+        },
+      ],
+    },
+  },
 };
 
 export const rankList = [
@@ -487,11 +619,28 @@ export const systemList = ['notice', 'email', 'todoList'];
 export const layoutList = ['card', 'tab', 'collapse'];
 //是否需要数据设置控件
 export const needDataSetList = ['rankList', 'timeAxis', 'mapChart', ...chartList];
+//是否需要跳转设置控件
+export const needJumpSetList = ['tableList', 'rankList', 'timeAxis', 'mapChart', ...chartList];
+
 //是否需要分格类型
-export const noStyleTypeList = ['text', 'image', 'carousel', 'video', 'iframe', 'todo', 'commonFunc', 'dataBoard', 'tableList', ...layoutList];
+export const noStyleTypeList = ['text', 'image', 'carousel', 'video', 'iframe', 'todo', 'commonFunc', 'dataBoard', 'tableList', 'customEcharts', ...layoutList];
 
 //是否需要mask层控件
-export const noNeedMaskList = ['text', 'image', 'carousel', 'video', 'iframe', 'rankList', 'timeAxis', 'schedule', 'tableList', 'mapChart', ...layoutList];
+export const noNeedMaskList = [
+  'text',
+  'image',
+  'carousel',
+  'video',
+  'iframe',
+  'rankList',
+  'timeAxis',
+  'schedule',
+  'tableList',
+  'mapChart',
+  'customEcharts',
+  ...layoutList,
+  ...chartList,
+];
 
 export const needDefaultList = ['text', 'image', 'video', 'rankList', 'timeAxis', 'tableList', 'mapChart', ...chartList];
 

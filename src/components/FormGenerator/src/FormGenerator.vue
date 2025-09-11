@@ -144,7 +144,7 @@
   import { reactive, toRefs, nextTick, watch, onMounted, provide, computed, unref } from 'vue';
   import type { GenItem } from './types/genItem';
   import { inputComponents, selectComponents, systemComponents, layoutComponents, formConf as defaultFormConf } from './helper/componentMap';
-  import { noVModelList, calculateItem, onlinePeculiarList, noTableAllowList } from './helper/config';
+  import { noVModelList, calculateItem, noTableAllowList } from './helper/config';
   import { ScrollContainer } from '/@/components/Container';
   import DraggableItem from './DraggableItem.vue';
   import RightPanel from './RightPanel.vue';
@@ -394,7 +394,7 @@
               break;
             }
             if (!e.propsValue) {
-              reject({ msg: '弹窗选择控件“储存字段”属性为必填项', target: 1 });
+              reject({ msg: '弹窗选择控件“存储字段”属性为必填项', target: 1 });
               break;
             }
             if (!e.relationField) {
@@ -408,7 +408,7 @@
               break;
             }
             if (!e.propsValue) {
-              reject({ msg: '下拉表格控件“储存字段”属性为必填项', target: 1 });
+              reject({ msg: '下拉表格控件“存储字段”属性为必填项', target: 1 });
               break;
             }
             if (!e.relationField) {
@@ -430,16 +430,32 @@
             reject({ msg: `您的${config.label}控件中没有组件`, target: 1 });
             break;
           }
-          if (config.zhptKey === 'uploadFile') {
-            if (e.pathType === 'selfPath' && e.isAccount === 0 && !e.folder) {
-              reject({ msg: '请设置自定义路径', target: 1 });
-              break;
-            }
-          }
-          if (config.zhptKey === 'uploadImg') {
-            if (e.pathType === 'selfPath' && e.isAccount === 0 && !e.folder) {
-              reject({ msg: '请设置自定义路径', target: 1 });
-              break;
+          if (config.zhptKey === 'uploadFile' || config.zhptKey === 'uploadImg') {
+            if (e.pathType === 'selfPath') {
+              if (!e.sortRule || !e.sortRule.length) {
+                reject({ msg: `请设置自定义路径`, target: 1 });
+                break;
+              }
+              if (e.sortRule?.includes('3')) {
+                if (!e.folder) {
+                  reject({ msg: `文件夹名不能为空`, target: 1 });
+                  break;
+                } else {
+                  const regex = /^[a-zA-Z0-9][a-zA-Z0-9\-_]{0,99}$/;
+                  let flag = false;
+                  const folderList = e.folder.split('/');
+                  folder: for (let i = 0; i < folderList.length; i++) {
+                    if (!folderList[i] || !regex.test(folderList[i])) {
+                      flag = true;
+                      break folder;
+                    }
+                  }
+                  if (flag) {
+                    reject({ msg: `文件夹名不正确`, target: 1 });
+                    break;
+                  }
+                }
+              }
             }
           }
           if (config.zhptKey === 'link' || config.zhptKey === 'iframe') {
@@ -901,7 +917,6 @@
     }
     if (props.formInfo.type == 1 || props.formInfo.type == 6) {
       state.leftComponents[1].list = [...state.leftComponents[1].list, calculateItem];
-      state.leftComponents[0].list = [...state.leftComponents[0].list, ...onlinePeculiarList];
     }
     if (props.formInfo.webType != 2 || props.formInfo.modelType == 3 || props.formInfo.modelType == 6) state.formConf.popupType = 'fullScreen';
     addLocalRecord(state.drawingList);

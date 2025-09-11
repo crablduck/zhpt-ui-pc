@@ -125,6 +125,7 @@
   const getRuleOptions = computed(() => props.formConf.formFieldList.filter(o => o.id.indexOf('-') < 0 && !notSupportList.includes(o.__config__.zhptKey)));
 
   function onFormIdChange(id, item) {
+    if (id && props.formConf.formId === id) return;
     props.formConf.ruleList = [cloneDeep(emptyItem)];
     props.formConf.flowId = '';
     if (!id) return handleNull();

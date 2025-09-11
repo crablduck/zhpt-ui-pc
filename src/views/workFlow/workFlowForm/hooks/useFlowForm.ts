@@ -89,10 +89,10 @@ export function useFlowForm(data: UseFlowFormContext) {
   }
   // 更新校验规则
   function updateDataRule() {
-    if (!state.config.formOperates || !state.config.formOperates.length) return (selfState.dataRule = {});
+    if (!config.formOperates || !config.formOperates.length) return (selfState.dataRule = {});
     let newRules = {};
-    for (let i = 0; i < state.config.formOperates.length; i++) {
-      const item = state.config.formOperates[i];
+    for (let i = 0; i < config.formOperates.length; i++) {
+      const item = config.formOperates[i];
       if (!item.id.includes('-')) {
         const newRulesItem = {
           required: item.required || false,
@@ -131,7 +131,6 @@ export function useFlowForm(data: UseFlowFormContext) {
     try {
       const values = await getForm()?.validate();
       if (!values) return;
-      selfState.dataForm = { ...selfState.dataForm, ...values };
       if (!exist()) return;
       if (data.selfExist && typeof data.selfExist === 'function' && !data.selfExist()) return;
       let formData: any = {};
@@ -176,24 +175,24 @@ export function useFlowForm(data: UseFlowFormContext) {
     return isOk;
   }
   function judgeRequired(id) {
-    if (!state.config.formOperates || !state.config.formOperates.length) return false;
-    let arr = state.config.formOperates.filter(o => o.id === id) || [];
+    if (!config.formOperates || !config.formOperates.length) return false;
+    let arr = config.formOperates.filter(o => o.id === id) || [];
     if (!arr.length) return false;
     let item = arr[0];
     return item.required;
   }
   function judgeShow(id) {
-    if (state.config.opType == 4) return true;
-    if (!state.config.formOperates || !state.config.formOperates.length) return true;
-    let arr = state.config.formOperates.filter(o => o.id === id) || [];
+    if (config.opType == 4) return true;
+    if (!config.formOperates || !config.formOperates.length) return true;
+    let arr = config.formOperates.filter(o => o.id === id) || [];
     if (!arr.length) return true;
     let item = arr[0];
     return item.read;
   }
   function judgeWrite(id) {
-    if (state.config.disabled) return true;
-    if (!state.config.formOperates || !state.config.formOperates.length) return false;
-    let arr = state.config.formOperates.filter(o => o.id === id) || [];
+    if (config.disabled) return true;
+    if (!config.formOperates || !config.formOperates.length) return false;
+    let arr = config.formOperates.filter(o => o.id === id) || [];
     if (!arr.length) return true;
     let item = arr[0];
     return !item.write;

@@ -39,9 +39,6 @@
                 <a-tab-pane :key="cIndex" :tab="child.label" :label="child.label" v-for="(child, cIndex) in childColumnList">
                   <a-table size="small" :data-source="record[child.prop]" :columns="child.children" :pagination="false" :scroll="{ x: 'max-content' }">
                     <template #bodyCell="{ column, record }">
-                      <template v-if="column.zhptKey === 'sign'">
-                        <zhpt-sign v-model:value="record[column.dataIndex]" detailed />
-                      </template>
                       <template v-if="column.zhptKey === 'rate'">
                         <zhpt-rate v-model:value="record[column.dataIndex]" :count="column.count" :allowHalf="column.allowHalf" disabled />
                       </template>
@@ -84,9 +81,6 @@
                     :precision="column.precision"
                     :thousands="column.thousands"
                     detailed />
-                </template>
-                <template v-if="column.zhptKey === 'sign'">
-                  <zhpt-sign v-model:value="record[column.dataIndex]" detailed />
                 </template>
                 <template v-if="column.zhptKey === 'rate'">
                   <zhpt-rate v-model:value="record[column.dataIndex]" :count="column.count" :allowHalf="column.allowHalf" disabled />
@@ -261,9 +255,10 @@
     'tableGrid',
     'tableGridTr',
     'tableGridTd',
-    'sign',
     'location',
     'iframe',
+    'steps',
+    'stepItem',
   ];
   const selectFieldsList = ['radio', 'checkbox', 'select', 'treeSelect', 'cascader'];
   const [registerSearchForm, { submit: searchFormSubmit }] = useForm({
@@ -532,6 +527,7 @@
     let complexHeaderList: any[] = state.columnData.complexHeaderList || [];
     if (!complexHeaderList.length) return columns;
     let childColumns: any[] = [];
+    let firstChildColumns: string[] = [];
     for (let i = 0; i < complexHeaderList.length; i++) {
       const e = complexHeaderList[i];
       e.title = e.fullName;
@@ -546,17 +542,26 @@
           const item = e.childColumns[k];
           for (let j = 0; j < columns.length; j++) {
             const o = columns[j];
-            if (o.__vModel__ == item && o.fixed !== 'left' && o.fixed !== 'right' && !o.__config__.isSubTable) e.children.push({ ...o });
+            if (o.prop == item && o.fixed !== 'left' && o.fixed !== 'right') e.children.push({ ...o });
           }
         }
       }
+      if (e.children.length) firstChildColumns.push(e.children[0].prop);
     }
     complexHeaderList = complexHeaderList.filter(o => o.children.length);
+    let list: any[] = [];
     for (let i = 0; i < columns.length; i++) {
-      const item = columns[i];
-      if (!childColumns.includes(item.__vModel__) || item.__config__.isSubTable) complexHeaderList.push(item);
+      const e = columns[i];
+      if (!childColumns.includes(e.prop) || e.fixed === 'left' || e.fixed === 'right') {
+        list.push(e);
+      } else {
+        if (firstChildColumns.includes(e.prop)) {
+          const item = complexHeaderList.find(o => o.childColumns.includes(e.prop));
+          list.push(item);
+        }
+      }
     }
-    return complexHeaderList;
+    return list;
   }
   function getChildComplexColumns(columnList) {
     let list: any[] = [];

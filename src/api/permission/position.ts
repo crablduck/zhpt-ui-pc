@@ -40,3 +40,23 @@ export function getPositionByOrganize(organizeIds) {
 export function getPositionByCondition(data) {
   return defHttp.post({ url: Api.Prefix + `/PositionCondition`, data });
 }
+// 导出岗位Excel
+export function exportExcel(data) {
+  return defHttp.get({ url: Api.Prefix + `/ExportData`, data });
+}
+// 岗位导入模板下载
+export function templateDownload() {
+  return defHttp.get({ url: Api.Prefix + `/TemplateDownload` });
+}
+// 岗位导入
+export function importData(data) {
+  return defHttp.post({ url: Api.Prefix + `/ImportData`, data });
+}
+// 岗位导入预览
+export function importPreview(data) {
+  return defHttp.get({ url: Api.Prefix + `/ImportPreview`, data });
+}
+// 岗位导出错误数据
+export function exportExceptionData(data) {
+  return defHttp.post({ url: Api.Prefix + `/ExportExceptionData`, data });
+}

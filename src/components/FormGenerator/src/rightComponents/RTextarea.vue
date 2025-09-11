@@ -11,6 +11,9 @@
   <a-form-item label="最多输入">
     <a-input-number v-model:value="activeData.maxlength" placeholder="请输入" :min="0" addonAfter="个字符" />
   </a-form-item>
+  <a-form-item label="输入统计">
+    <a-switch v-model:checked="activeData.showCount" />
+  </a-form-item>
   <a-form-item label="能否清空">
     <a-switch v-model:checked="activeData.clearable" />
   </a-form-item>

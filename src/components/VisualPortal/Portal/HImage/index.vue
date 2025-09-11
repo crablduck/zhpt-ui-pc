@@ -40,6 +40,7 @@
   import webLink from '../Link/index.vue';
   import { getDataInterfaceRes } from '/@/api/systemData/dataInterface';
   import { useGlobSetting } from '/@/hooks/setting';
+  import { getParamList } from '/@/utils/zhpt';
 
   const props = defineProps(['activeData']);
   const key = ref<any>();
@@ -57,7 +58,8 @@
       props.activeData.option.defaultValue = '';
       const propsApi = props.activeData.propsApi;
       if (!propsApi) return;
-      getDataInterfaceRes(propsApi).then(res => {
+      const query = { paramList: getParamList(props.activeData.templateJson) };
+      getDataInterfaceRes(propsApi, query).then(res => {
         props.activeData.option.defaultValue = res.data;
       });
     }

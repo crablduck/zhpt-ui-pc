@@ -2,7 +2,9 @@
   <BasicModal v-bind="$attrs" width="1000px" class="zhpt-modal-portal" @register="registerModal" title="选项设置" @ok="handleSubmit" destroyOnClose>
     <a-table :data-source="state.list" :columns="getColumns" size="small" :pagination="false" rowKey="id" :scroll="{ x: 1200, y: 478 }" class="carousel-table">
       <template #headerCell="{ column }">
-        <template v-if="column.key === 'linkType'"> 链接类型<BasicHelp text="地址以http://或https://开头" /> </template>
+        <template v-if="column.key === 'linkType'">
+          链接类型<BasicHelp text="地址以http://或https://开头，例:https://xxx.com?xxx=${field}，参数可选" />
+        </template>
       </template>
       <template #bodyCell="{ column, record, index }">
         <template v-if="column.key === 'drag'">

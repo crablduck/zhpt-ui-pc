@@ -14,6 +14,8 @@
         <BasicTable @register="registerTable" :searchInfo="searchInfo" ref="tableRef">
           <template #tableTitle>
             <a-button type="primary" preIcon="icon-ym icon-ym-btn-add" @click="addOrUpdateHandle()">{{ t('common.addText') }}</a-button>
+            <a-button type="link" @click="handleExport"><i class="icon-ym icon-ym-btn-download button-preIcon"></i>{{ t('common.exportText') }}</a-button>
+            <a-button type="link" @click="handleImport"><i class="icon-ym icon-ym-btn-upload button-preIcon"></i>{{ t('common.importText') }}</a-button>
           </template>
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'enabledMark'">
@@ -31,6 +33,8 @@
     <Member @register="registerMember" />
     <GlobalMember @register="registerGlobalMember" />
     <PermissionPopup @register="registerPermission" />
+    <ExportModal @register="registerExportModal" />
+    <ImportModal @register="registerImportModal" @reload="reload" />
   </div>
 </template>
 <script lang="ts" setup>
@@ -50,6 +54,8 @@
   import GlobalMember from './GlobalMember.vue';
   import OrgTree from '../user/OrgTree.vue';
   import PermissionPopup from '../organize/Permission.vue';
+  import ImportModal from '/@/views/permission/common/components/ImportModal.vue';
+  import ExportModal from '/@/views/permission/common/components/ExportModal.vue';
 
   defineOptions({ name: 'permission-role' });
 
@@ -62,6 +68,8 @@
   const [registerForm, { openModal: openFormModal }] = useModal();
   const [registerOrgTree, { openPopup: openOrgTreePopup }] = usePopup();
   const [registerPermission, { openPopup: openPermissionPopup }] = usePopup();
+  const [registerImportModal, { openModal: openImportModal }] = useModal();
+  const [registerExportModal, { openModal: openExportModal }] = useModal();
 
   const columns: BasicColumn[] = [
     { title: '角色名称', dataIndex: 'fullName', width: 200 },
@@ -83,7 +91,7 @@
   ];
   const treeLoading = ref(false);
   const treeData = ref<TreeItem[]>([]);
-  const [registerTable, { reload, setLoading, getForm }] = useTable({
+  const [registerTable, { reload, setLoading, getForm, getFetchParams }] = useTable({
     api: getRoleList,
     columns,
     immediate: false,
@@ -208,6 +216,17 @@
   function viewMember(record) {
     const { id, fullName, type } = record;
     type === '全局' ? openGlobalMemberModal(true, { id, fullName, type: 'Role' }) : openMemberModal(true, { id, fullName });
+  }
+  function handleImport() {
+    openImportModal(true, { type: 'role' });
+  }
+  function handleExport() {
+    const listQuery = {
+      ...getFetchParams(),
+      organizeId: getFetchParams().organizeId || '',
+      keyword: getFetchParams().keyword || '',
+    };
+    openExportModal(true, { listQuery, type: 'role' });
   }
 
   onMounted(() => {

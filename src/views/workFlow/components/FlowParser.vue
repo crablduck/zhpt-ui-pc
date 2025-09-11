@@ -57,33 +57,45 @@
         </a-button>
       </div>
     </template>
-    <div class="approve-result" v-if="(config.opType == 0 && state.activeKey === '1') || (config.opType == 4 && state.activeKey === '2')">
-      <div class="approve-result-img" :class="getFlowStatusClass"></div>
+    <div class="zhpt-common-form-wrapper">
+      <div class="zhpt-common-form-wrapper__main">
+        <div class="approve-result" v-if="(config.opType == 0 && state.activeKey === '1') || (config.opType == 4 && state.activeKey === '2')">
+          <div class="approve-result-img" :class="getFlowStatusClass"></div>
+        </div>
+        <a-tabs
+          v-model:activeKey="state.activeKey"
+          class="flow-parser-tabs"
+          :class="{ 'no-head-margin': state.activeKey == '3' }"
+          size="small"
+          v-loading="loading">
+          <a-tab-pane key="1" tab="表单信息" v-if="config.opType != '4'">
+            <component :is="state.currentView" ref="formRef" :config="config" @eventReceiver="eventReceiver" @setPageLoad="setPageLoad" />
+          </a-tab-pane>
+          <a-tab-pane key="2" tab="流程信息" class="!overflow-hidden">
+            <FlowProcessMain
+              :conf="state.flowTemplateJson"
+              :isPreview="true"
+              :isEnd="state.flowTaskInfo.completion == 100"
+              v-if="state.flowTemplateJson.nodeId"
+              @viewSubFlow="viewSubFlow" />
+          </a-tab-pane>
+          <a-tab-pane key="3" tab="流转记录" class="!p-0" v-if="config.opType != '-1' || (config.opType == '-1' && config.status == 7)">
+            <RecordList
+              :list="state.flowTaskOperatorRecordList"
+              :endTime="state.endTime"
+              :flowId="config.flowId"
+              :opType="config.opType"
+              @viewDetail="viewNodeDetail"
+              @viewLog="viewNodeLog"
+              v-if="state.activeKey == '3'" />
+          </a-tab-pane>
+          <a-tab-pane key="4" tab="审批汇总" forceRender v-if="config.opType != '-1' && state.isSummary">
+            <RecordSummary :id="config.id" :summaryType="state.summaryType" ref="recordSummaryRef" />
+          </a-tab-pane>
+        </a-tabs>
+      </div>
+      <FormExtraPanel :taskId="config.id" v-if="config.opType != '-1' && state.isComment" />
     </div>
-    <a-tabs v-model:activeKey="state.activeKey" class="flow-parser-tabs" :class="{ 'no-head-margin': state.activeKey == '3' }" v-loading="loading">
-      <a-tab-pane key="1" tab="表单信息" v-if="config.opType != '4'">
-        <component :is="state.currentView" ref="formRef" :config="config" @eventReceiver="eventReceiver" @setPageLoad="setPageLoad" />
-      </a-tab-pane>
-      <a-tab-pane key="2" tab="流程信息" class="!overflow-hidden">
-        <FlowProcessMain :conf="state.flowTemplateJson" :isPreview="true" v-if="state.flowTemplateJson.nodeId" @viewSubFlow="viewSubFlow" />
-      </a-tab-pane>
-      <a-tab-pane key="3" tab="流转记录" class="!p-0" v-if="config.opType != '-1' || (config.opType == '-1' && config.status == 7)">
-        <RecordList
-          :list="state.flowTaskOperatorRecordList"
-          :endTime="state.endTime"
-          :flowId="config.flowId"
-          :opType="config.opType"
-          @viewDetail="viewNodeDetail"
-          @viewLog="viewNodeLog"
-          v-if="state.activeKey == '3'" />
-      </a-tab-pane>
-      <a-tab-pane key="4" tab="审批汇总" forceRender v-if="config.opType != '-1' && state.isSummary">
-        <RecordSummary :id="config.id" :summaryType="state.summaryType" ref="recordSummaryRef" />
-      </a-tab-pane>
-      <a-tab-pane key="5" tab="流程评论" forceRender v-if="config.opType != '-1' && state.isComment">
-        <Comment :id="config.id" ref="commentRef" />
-      </a-tab-pane>
-    </a-tabs>
   </BasicPopup>
   <ErrorModal @register="registerError" @confirm="errorReceiver" @close="onErrorModalClose" />
   <CandidateModal @register="registerCandidate" @confirm="handleRequest" />
@@ -133,12 +145,12 @@
   import ResurgenceModal from './modal/ResurgenceModal.vue';
   import RecordList from './RecordList.vue';
   import RecordSummary from './RecordSummary.vue';
-  import Comment from './Comment.vue';
   import NodeFormParser from './NodeFormParser.vue';
   import LogList from './LogList.vue';
   import SubFlowParser from './SubFlowParser.vue';
   import PrintSelect from '/@/components/PrintDesign/printSelect/index.vue';
   import PrintBrowse from '/@/components/PrintDesign/printBrowse/index.vue';
+  import FormExtraPanel from '/@/components/FormExtraPanel/index.vue';
 
   interface State {
     config: any;
@@ -193,7 +205,6 @@
   ];
   const formRef = ref<any>(null);
   const recordSummaryRef = ref<any>(null);
-  const commentRef = ref<any>(null);
   const state = reactive<State>({
     config: {},
     properties: {},
@@ -249,17 +260,12 @@
   watch(
     () => state.activeKey,
     val => {
-      if (val === '5') {
-        commentRef.value?.init();
-        state.moreBtnList.push({ id: 'comment', fullName: '评论' });
-      } else {
-        state.moreBtnList = state.moreBtnList.filter(o => o.id != 'comment');
-      }
       if (val === '4') return recordSummaryRef.value?.init();
     },
   );
 
   function init(data) {
+    state.isComment = false;
     state.loading = true;
     state.btnLoading = false;
     state.config = data;
@@ -739,7 +745,6 @@
       return;
     }
     if (key == 'restore') return handleRestore();
-    if (key == 'comment') return commentRef.value?.addComment();
     if (key == 'print') return handlePrint();
     eventLauncher(key);
   }
