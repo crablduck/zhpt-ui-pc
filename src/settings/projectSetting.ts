@@ -178,7 +178,7 @@ const setting: ProjectConfig = {
   // 系统配置
   sysConfigInfo: {
     sysVersion: '',
-    copyright: 'Copyright @ 2024 引迈信息技术有限公司版权所有',
+    copyright: 'Copyright @ 2024 综合平台版权所有',
     navigationIcon: '',
     workLogoIcon: '',
     logoIcon: '',
