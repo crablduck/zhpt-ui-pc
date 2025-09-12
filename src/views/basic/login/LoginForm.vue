@@ -37,14 +37,14 @@
       </div>
     </Form>
     <QrCodeForm v-if="activeTab == 2" />
-    <div class="socials-box" v-if="socialsList.length">
+    <!-- <div class="socials-box" v-if="socialsList.length">
       <a-divider>{{ t('sys.login.otherLogin') }}</a-divider>
       <div class="socials-list">
         <a-tooltip :title="item.name + '登录'" v-for="(item, i) in socialsList" :key="i">
           <div class="socials-item" @click="handleOtherLogin(item.enname)"><i :class="item.icon" /></div>
         </a-tooltip>
       </div>
-    </div>
+    </div> -->
   </div>
   <a-button type="primary" class="sso-login-btn enter-x" size="large" :loading="loading" @click="handleSsoLogin" v-show="isSso && !ssoLoading">登录</a-button>
 
