@@ -7,7 +7,7 @@
     <template v-if="['treeSelect', 'cascader'].includes(activeData.__config__.zhptKey)">
       <BasicTree ref="treeRef" :treeData="activeData.options" :actionList="actionList" />
       <div class="add-btn">
-        <a-button type="link" preIcon="icon-ym icon-ym-btn-add" @click="addTreeItem" class="!px-0">添加父级</a-button>
+        <a-button type="link" preIcon="icon-zhpt icon-zhpt-btn-add" @click="addTreeItem" class="!px-0">添加父级</a-button>
         <a-divider type="vertical"></a-divider>
         <a-button type="link" @click="openTreeModal(true, { options: activeData.options })" class="!px-0">批量编辑</a-button>
       </div>
@@ -17,18 +17,18 @@
         <template #item="{ element, index }">
           <div class="select-item">
             <div class="select-line-icon option-drag">
-              <i class="icon-ym icon-ym-darg" />
+              <i class="icon-zhpt icon-zhpt-darg" />
             </div>
             <a-input v-model:value="element.fullName" placeholder="选项名" />
             <a-input v-model:value="element.id" placeholder="选项值" />
             <div class="close-btn select-line-icon" @click="activeData.options.splice(index, 1)">
-              <i class="icon-ym icon-ym-btn-clearn" />
+              <i class="icon-zhpt icon-zhpt-btn-clearn" />
             </div>
           </div>
         </template>
       </draggable>
       <div class="add-btn">
-        <a-button type="link" preIcon="icon-ym icon-ym-btn-add" @click="addSelectItem" class="!px-0">添加选项</a-button>
+        <a-button type="link" preIcon="icon-zhpt icon-zhpt-btn-add" @click="addSelectItem" class="!px-0">添加选项</a-button>
         <a-divider type="vertical"></a-divider>
         <a-button type="link" @click="openModal(true, { options: activeData.options })" class="!px-0">批量编辑</a-button>
       </div>

@@ -141,7 +141,7 @@
                           <span>上次登录信息提示</span>
                         </template>
                         <template #extra>
-                          <i class="icon-ym icon-ym-nav-close card-extra" />
+                          <i class="icon-zhpt icon-zhpt-nav-close card-extra" />
                         </template>
                         <div class="card-item">
                           <p>时间：2018-10-17 12:40</p>
@@ -402,7 +402,7 @@
     </div>
     <BasicModal v-bind="$attrs" @register="registerModal" title="数据同步" :footer="null" :width="450" class="sync-dialog">
       <div class="add-item">
-        <i class="add-icon syn-icon icon-ym icon-ym-upload"></i>
+        <i class="add-icon syn-icon icon-zhpt icon-zhpt-upload"></i>
         <div class="add-txt">
           <p class="add-title">同步到{{ synData.name }}</p>
           <p class="add-desc">把系统数据同步到{{ synData.name }}</p>
@@ -412,7 +412,7 @@
         </a-button>
       </div>
       <div class="add-item ding-item">
-        <i class="add-icons syn-icon icon-ym icon-ym-download"></i>
+        <i class="add-icons syn-icon icon-zhpt icon-zhpt-download"></i>
         <div class="add-txt">
           <p class="add-title">同步到系统</p>
           <p class="add-desc">把{{ synData.name }}同步到系统</p>

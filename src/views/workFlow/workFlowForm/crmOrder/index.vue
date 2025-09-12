@@ -140,7 +140,7 @@
           </template>
         </a-table>
         <div class="table-add-action" @click="openGoodsModal(true, {})" v-if="!(config.disabled || judgeWrite('goodsList'))">
-          <a-button type="link" preIcon="icon-ym icon-ym-btn-add">新增商品</a-button>
+          <a-button type="link" preIcon="icon-zhpt icon-zhpt-btn-add">新增商品</a-button>
         </div>
       </a-tab-pane>
       <a-tab-pane key="2" tab="收款计划">
@@ -188,7 +188,7 @@
           </template>
         </a-table>
         <div class="table-add-action" @click="addPlan" v-if="!(config.disabled || judgeWrite('collectionPlanList'))">
-          <a-button type="link" preIcon="icon-ym icon-ym-btn-add">新增计划</a-button>
+          <a-button type="link" preIcon="icon-zhpt icon-zhpt-btn-add">新增计划</a-button>
         </div>
       </a-tab-pane>
     </a-tabs>

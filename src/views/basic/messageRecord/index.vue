@@ -10,7 +10,7 @@
         </a-tabs>
         <BasicTable @register="registerTable" :columns="columns" :searchInfo="getSearchInfo">
           <template #tableTitle>
-            <a-button type="error" preIcon="icon-ym icon-ym-btn-clearn" @click="handleDelete">{{ t('common.delText') }}</a-button>
+            <a-button type="error" preIcon="icon-zhpt icon-zhpt-btn-clearn" @click="handleDelete">{{ t('common.delText') }}</a-button>
           </template>
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'title'">

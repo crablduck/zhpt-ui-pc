@@ -2,7 +2,7 @@
   <div :class="prefixCls">
     <img class="sign-img" :src="apiUrl + innerValue" @click="handlePreview" v-if="innerValue" />
     <div @click="openSignModal" class="sign-tip" :class="{ 'disabled-btn': disabled }" v-if="!detailed">
-      <i class="icon-ym icon-ym-signature1 sign-icon"></i>
+      <i class="icon-zhpt icon-zhpt-signature1 sign-icon"></i>
       <span class="sign-text" v-if="!innerValue">{{ signTip }}</span>
     </div>
     <SignatureModal ref="signatureModalRef" @confirm="handleSubmit" />

@@ -14,7 +14,7 @@
       :pagination="false">
       <template #bodyCell="{ column, record, index }">
         <template v-if="column.key === 'drag'">
-          <i class="drag-handler icon-ym icon-ym-darg" title="点击拖动" />
+          <i class="drag-handler icon-zhpt icon-zhpt-darg" title="点击拖动" />
         </template>
         <template v-if="column.key === 'field'">
           <p @click="handleItemClick(record)" class="cursor-pointer">
@@ -27,14 +27,14 @@
         </template>
         <template v-if="column.key === 'action'">
           <a-space :size="10">
-            <i class="icon-ym icon-ym-btn-edit" @click="addOrUpdateHandle(record)"></i>
-            <i class="icon-ym icon-ym-delete" @click="remove(index)"></i>
+            <i class="icon-zhpt icon-zhpt-btn-edit" @click="addOrUpdateHandle(record)"></i>
+            <i class="icon-zhpt icon-zhpt-delete" @click="remove(index)"></i>
           </a-space>
         </template>
       </template>
     </a-table>
     <div class="table-actions" @click="addOrUpdateHandle()">
-      <a-button type="link" preIcon="icon-ym icon-ym-btn-add">{{ t('common.addText') }}</a-button>
+      <a-button type="link" preIcon="icon-zhpt icon-zhpt-btn-add">{{ t('common.addText') }}</a-button>
     </div>
     <FieldForm @register="registerFiledForm" @reload="reload" :type="type" />
   </div>
@@ -151,12 +151,12 @@
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      .icon-ym-btn-edit {
+      .icon-zhpt-btn-edit {
         color: @primary-color;
         cursor: pointer;
         font-size: 16px;
       }
-      .icon-ym-delete {
+      .icon-zhpt-delete {
         color: @error-color;
         cursor: pointer;
         font-size: 16px;

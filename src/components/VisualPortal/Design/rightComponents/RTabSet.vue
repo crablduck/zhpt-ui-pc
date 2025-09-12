@@ -13,18 +13,18 @@
         <template #item="{ element, index }">
           <div class="select-item">
             <div class="select-line-icon option-drag">
-              <i class="icon-ym icon-ym-darg" />
+              <i class="icon-zhpt icon-zhpt-darg" />
             </div>
             <a-input class="flex-1" v-model:value="element.title" placeholder="标签名称" />
             <ZhptIconPicker class="!w-130px" v-model:value="element.icon" v-show="showType === 'pc'" />
             <div class="close-btn select-line-icon" @click="delItem(index, element)">
-              <i class="icon-ym icon-ym-btn-clearn" />
+              <i class="icon-zhpt icon-zhpt-btn-clearn" />
             </div>
           </div>
         </template>
       </draggable>
       <div class="add-btn">
-        <a-button type="link" preIcon="icon-ym icon-ym-btn-add" @click="addItem">添加标签页</a-button>
+        <a-button type="link" preIcon="icon-zhpt icon-zhpt-btn-add" @click="addItem">添加标签页</a-button>
       </div>
     </div>
   </a-collapse-panel>

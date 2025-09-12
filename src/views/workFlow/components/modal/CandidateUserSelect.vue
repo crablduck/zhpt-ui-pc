@@ -1,6 +1,6 @@
 <template>
   <div :class="[$attrs.class, 'select-tag-list']" v-if="buttonType === 'button'">
-    <a-button preIcon="icon-ym icon-ym-btn-add" @click="openSelectModal">{{ modalTitle }}</a-button>
+    <a-button preIcon="icon-zhpt icon-zhpt-btn-add" @click="openSelectModal">{{ modalTitle }}</a-button>
     <div class="tags">
       <a-tag class="!mt-10px" :closable="!disabled" v-for="(item, i) in options" :key="item.id" @close="onTagClose(i)">{{ item.fullName }}</a-tag>
     </div>

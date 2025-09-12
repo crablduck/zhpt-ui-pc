@@ -39,7 +39,7 @@
               </div>
               {!props.isPreview && (
                 <div class="actions">
-                  <i class="icon-ym icon-ym-nav-close icon" onClick={eventLauncher.bind(null, 'deleteNode', conf, props.data) as any}></i>
+                  <i class="icon-zhpt icon-zhpt-nav-close icon" onClick={eventLauncher.bind(null, 'deleteNode', conf, props.data) as any}></i>
                 </div>
               )}
               {isSubFlowNode && <a-tag class="async-state">{conf.properties.isAsync ? '异步' : '同步'}</a-tag>}
@@ -70,7 +70,7 @@
                 </div>
                 {!props.isPreview && (
                   <div class="actions">
-                    <i class="icon-ym icon-ym-nav-close icon" onClick={eventLauncher.bind(null, 'deleteNode', conf, props.data) as any}></i>
+                    <i class="icon-zhpt icon-zhpt-nav-close icon" onClick={eventLauncher.bind(null, 'deleteNode', conf, props.data) as any}></i>
                   </div>
                 )}
               </header>
@@ -87,7 +87,7 @@
             <div class="add-node-btn-box flex justify-center">
               <div class="add-node-btn">
                 <button class="btn disabled-btn" type="button">
-                  <i class="icon-ym icon-ym-nav-close icon"></i>
+                  <i class="icon-zhpt icon-zhpt-nav-close icon"></i>
                 </button>
               </div>
             </div>
@@ -125,19 +125,19 @@
               <div class="condition-box">
                 <div>
                   <div class="condition-icon" onClick={eventLauncher.bind(null, 'addApprovalNode', data, isBranch) as any}>
-                    <i class="icon-ym icon-ym-flowTodo"></i>
+                    <i class="icon-zhpt icon-zhpt-flowTodo"></i>
                   </div>
                   审批节点
                 </div>
                 <div class={{ 'condition-disabled': !canAddSubFlow && !isBranch }}>
                   <div class="condition-icon" onClick={eventLauncher.bind(null, 'addSubFlowNode', data, isBranch, !canAddSubFlow && !isBranch) as any}>
-                    <i class="icon-ym icon-ym-generator-subFlow"></i>
+                    <i class="icon-zhpt icon-zhpt-generator-subFlow"></i>
                   </div>
                   子流程
                 </div>
                 <div class={{ 'condition-disabled': !canAddAppendBranch }}>
                   <div class="condition-icon" onClick={eventLauncher.bind(null, 'appendBranch', data, isBranch, !canAddAppendBranch) as any}>
-                    <i class="ym-custom ym-custom-sitemap"></i>
+                    <i class="zhpt-custom zhpt-custom-sitemap"></i>
                   </div>
                   条件分支
                 </div>
@@ -145,25 +145,25 @@
                   <div
                     class="condition-icon"
                     onClick={eventLauncher.bind(null, 'appendBranchFlowBranch', data, isBranch, !canAddAppendBranchFlowBranch) as any}>
-                    <i class="icon-ym icon-ym-branch"></i>
+                    <i class="icon-zhpt icon-zhpt-branch"></i>
                   </div>
                   选择分支
                 </div>
                 <div class={{ 'condition-disabled': !canAddAppendInterflow }}>
                   <div class="condition-icon" onClick={eventLauncher.bind(null, 'appendInterflowBranch', data, isBranch, !canAddAppendInterflow) as any}>
-                    <i class="icon-ym icon-ym-node"></i>
+                    <i class="icon-zhpt icon-zhpt-node"></i>
                   </div>
                   并行分支
                 </div>
                 <div class={{ 'condition-disabled': !canAddTimerNode }}>
                   <div class="condition-icon" onClick={eventLauncher.bind(null, 'addTimerNode', data, isBranch, !canAddTimerNode) as any}>
-                    <i class="icon-ym icon-ym-timer"></i>
+                    <i class="icon-zhpt icon-zhpt-timer"></i>
                   </div>
                   定时器
                 </div>
                 <div class={{ 'condition-disabled': !canAddTimerNode }}>
                   <div class="condition-icon" onClick={eventLauncher.bind(null, 'addCopyNode', data, isBranch, !canAddTimerNode) as any}>
-                    <i class="icon-ym icon-ym-timer"></i>
+                    <i class="icon-zhpt icon-zhpt-timer"></i>
                   </div>
                   抄送节点
                 </div>                
@@ -176,7 +176,7 @@
             <div class="add-node-btn">
               <a-popover placement="right" trigger="click" overlayClassName="add-popover" v-slots={popoverSlots}>
                 <button class="btn" type="button">
-                  <i class="icon-ym icon-ym-btn-add icon"></i>
+                  <i class="icon-zhpt icon-zhpt-btn-add icon"></i>
                 </button>
               </a-popover>
             </div>
@@ -194,13 +194,13 @@
                 <div class="condition-box">
                   <div onClick={eventLauncher.bind(null, 'appendConditionNode', data, 0) as any}>
                     <div class="condition-icon">
-                      <i class="icon-ym icon-ym icon-ym-condition"></i>
+                      <i class="icon-zhpt icon-zhpt icon-zhpt-condition"></i>
                     </div>
                     条件逻辑
                   </div>
                   <div onClick={eventLauncher.bind(null, 'appendConditionNode', data, 1) as any}>
                     <div class="condition-icon">
-                      <i class="icon-ym icon-ym icon-ym-turn"></i>
+                      <i class="icon-zhpt icon-zhpt icon-zhpt-turn"></i>
                     </div>
                     转向逻辑
                   </div>

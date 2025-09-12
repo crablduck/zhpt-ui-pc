@@ -1,6 +1,6 @@
 <template>
   <div :class="[$attrs.class, 'select-tag-list']" v-if="buttonType === 'button'">
-    <a-button preIcon="icon-ym icon-ym-btn-add" @click="openSelectModal">{{ modalTitle }}</a-button>
+    <a-button preIcon="icon-zhpt icon-zhpt-btn-add" @click="openSelectModal">{{ modalTitle }}</a-button>
     <div class="tags">
       <a-tag class="!mt-10px" :closable="!disabled" v-for="(item, i) in options" :key="item.id" @close="onTagClose(i)">{{ item.fullName }}</a-tag>
     </div>
@@ -103,9 +103,9 @@
   const selectedData = ref<any[]>([]);
   const formItemContext = Form.useInjectFormItemContext();
   const defaultSelectedList = [
-    { id: 'department', type: 'department', fullName: '部门', icon: 'icon-ym icon-ym-tree-department1', children: [] },
-    { id: 'position', type: 'position', fullName: '岗位', icon: 'icon-ym icon-ym-tree-position1', children: [] },
-    { id: 'system', type: 'system', fullName: '动态参数', icon: 'icon-ym icon-ym-tree-user2', children: [] },
+    { id: 'department', type: 'department', fullName: '部门', icon: 'icon-zhpt icon-zhpt-tree-department1', children: [] },
+    { id: 'position', type: 'position', fullName: '岗位', icon: 'icon-zhpt icon-zhpt-tree-position1', children: [] },
+    { id: 'system', type: 'system', fullName: '动态参数', icon: 'icon-zhpt icon-zhpt-tree-user2', children: [] },
   ];
   const systemFieldList = ref<any[]>([
     { id: '@currentOrg', fullName: '当前组织', type: 'system', headIcon: '/api/file/Image/userAvatar/001.png' },

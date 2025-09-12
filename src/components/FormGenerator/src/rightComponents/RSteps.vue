@@ -11,18 +11,18 @@
       <template #item="{ element, index }">
         <div class="select-item">
           <div class="select-line-icon option-drag">
-            <i class="icon-ym icon-ym-darg" />
+            <i class="icon-zhpt icon-zhpt-darg" />
           </div>
           <a-input v-model:value="element.title" placeholder="步骤名称" />
           <zhpt-icon-picker v-model:value="element.icon" placeholder="请选择" v-show="showType === 'pc'" />
           <div class="close-btn select-line-icon" @click="delItem(index)">
-            <i class="icon-ym icon-ym-btn-clearn" />
+            <i class="icon-zhpt icon-zhpt-btn-clearn" />
           </div>
         </div>
       </template>
     </draggable>
     <div class="add-btn">
-      <a-button type="link" preIcon="icon-ym icon-ym-btn-add" @click="addItem" class="!px-0">添加步骤</a-button>
+      <a-button type="link" preIcon="icon-zhpt icon-zhpt-btn-add" @click="addItem" class="!px-0">添加步骤</a-button>
     </div>
   </div>
 </template>

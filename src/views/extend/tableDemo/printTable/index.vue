@@ -4,7 +4,7 @@
       <div class="zhpt-content-wrapper-content">
         <BasicTable @register="registerTable">
           <template #tableTitle>
-            <a-button type="primary" preIcon="icon-ym icon-ym-report-icon-preview-print" @click="handlePrint()">打印</a-button>
+            <a-button type="primary" preIcon="icon-zhpt icon-zhpt-report-icon-preview-print" @click="handlePrint()">打印</a-button>
           </template>
         </BasicTable>
       </div>

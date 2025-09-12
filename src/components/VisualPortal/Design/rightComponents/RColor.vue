@@ -15,12 +15,12 @@
           <zhpt-color-picker v-model:value="record[column.key]" size="small" />
         </template>
         <template v-if="column.key === 'action'">
-          <a-button type="link" danger @click="handleDel(index)"><i class="icon-ym icon-ym-delete"></i></a-button>
+          <a-button type="link" danger @click="handleDel(index)"><i class="icon-zhpt icon-zhpt-delete"></i></a-button>
         </template>
       </template>
     </a-table>
     <div class="table-add-action mb-15px !mt-unset" @click="handleAdd()">
-      <a-button type="link" preIcon="icon-ym icon-ym-btn-add">新增</a-button>
+      <a-button type="link" preIcon="icon-zhpt icon-zhpt-btn-add">新增</a-button>
     </div>
   </a-collapse-panel>
 </template>

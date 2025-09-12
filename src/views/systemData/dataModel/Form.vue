@@ -17,7 +17,7 @@
     <a-table :data-source="fieldList" :columns="getColumns" size="small" :pagination="false" rowKey="index" class="drag-table">
       <template #bodyCell="{ column, record, index }">
         <template v-if="column.key === 'drag'">
-          <i class="drag-handler icon-ym icon-ym-darg" title="点击拖动" />
+          <i class="drag-handler icon-zhpt icon-zhpt-darg" title="点击拖动" />
         </template>
         <template v-if="record.disabled">
           <a-checkbox :checked="record[column.key]" v-if="['primaryKey', 'allowNull'].includes(column.key)" />
@@ -53,7 +53,7 @@
       </template>
     </a-table>
     <div class="table-add-action" @click="handleAdd()">
-      <a-button type="link" preIcon="icon-ym icon-ym-btn-add">新增一行</a-button>
+      <a-button type="link" preIcon="icon-zhpt icon-zhpt-btn-add">新增一行</a-button>
     </div>
   </BasicPopup>
 </template>

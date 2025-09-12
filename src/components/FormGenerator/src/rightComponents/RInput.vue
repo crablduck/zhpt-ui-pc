@@ -56,7 +56,7 @@
   </a-form-item>
   <div v-for="(item, index) in activeData.__config__.regList" :key="index" class="reg-item">
     <span class="close-btn" @click="activeData.__config__.regList.splice(index, 1)">
-      <i class="icon-ym icon-ym-nav-close" />
+      <i class="icon-zhpt icon-zhpt-nav-close" />
     </span>
     <a-form-item label="表达式">
       <a-input v-model:value="item.pattern" placeholder="请输入" @change="onPatternChange" />

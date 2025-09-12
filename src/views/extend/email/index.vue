@@ -3,29 +3,29 @@
     <div class="zhpt-content-wrapper-center email-wrapper">
       <a-tabs v-model:activeKey="activeKey" tab-position="left" class="common-left-tabs">
         <template #leftExtra>
-          <div class="tab-tem" @click="openFormPopup(true, { id: '' })"><i class="icon-ym icon-ym-btn-edit"></i>写邮件</div>
+          <div class="tab-tem" @click="openFormPopup(true, { id: '' })"><i class="icon-zhpt icon-zhpt-btn-edit"></i>写邮件</div>
         </template>
         <a-tab-pane key="inBox">
-          <template #tab><i class="icon-ym icon-ym-extend-envelope"></i>收件箱</template>
+          <template #tab><i class="icon-zhpt icon-zhpt-extend-envelope"></i>收件箱</template>
         </a-tab-pane>
         <a-tab-pane key="star">
-          <template #tab><i class="icon-ym icon-ym-extend-star"></i>星标件</template>
+          <template #tab><i class="icon-zhpt icon-zhpt-extend-star"></i>星标件</template>
         </a-tab-pane>
         <a-tab-pane key="draft">
-          <template #tab><i class="icon-ym icon-ym-extend-exclamation-triangle"></i>草稿箱</template>
+          <template #tab><i class="icon-zhpt icon-zhpt-extend-exclamation-triangle"></i>草稿箱</template>
         </a-tab-pane>
         <a-tab-pane key="sent">
-          <template #tab><i class="icon-ym icon-ym-extend-paper-plane"></i>已发送</template>
+          <template #tab><i class="icon-zhpt icon-zhpt-extend-paper-plane"></i>已发送</template>
         </a-tab-pane>
         <template #rightExtra>
-          <div class="tab-tem mt-2px" @click="openConfigModal(true, {})"><i class="icon-ym icon-ym-extend-cog"></i>邮箱配置</div>
+          <div class="tab-tem mt-2px" @click="openConfigModal(true, {})"><i class="icon-zhpt icon-zhpt-extend-cog"></i>邮箱配置</div>
         </template>
       </a-tabs>
       <div class="container">
         <div class="zhpt-common-search-box">
           <BasicForm class="search-form" @register="registerSearchForm" @submit="handleSubmit" @reset="handleReset"></BasicForm>
           <div class="zhpt-common-search-box-right">
-            <a-button type="primary" preIcon="icon-ym icon-ym-btn-download" @click="receiveEmail" :loading="state.btnLoading">收邮件</a-button>
+            <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-download" @click="receiveEmail" :loading="state.btnLoading">收邮件</a-button>
           </div>
         </div>
         <BasicTable @register="registerTable" :searchInfo="getSearchInfo" :columns="getColumns">
@@ -33,14 +33,14 @@
             <template v-if="column.key === 'isRead'">
               <span v-if="activeKey === 'inBox' || activeKey === 'star'">
                 <span v-if="record.isRead">
-                  <i class="icon-ym icon-ym-extend-envelope-open-o i-default" title="点击标记为未读" @click="handleSetUnread(record)"></i>
+                  <i class="icon-zhpt icon-zhpt-extend-envelope-open-o i-default" title="点击标记为未读" @click="handleSetUnread(record)"></i>
                 </span>
-                <span v-else><i class="icon-ym icon-ym-extend-envelope text-warning" title="点击标记为已读" @click="handleSetRead(record)"></i></span>
+                <span v-else><i class="icon-zhpt icon-zhpt-extend-envelope text-warning" title="点击标记为已读" @click="handleSetRead(record)"></i></span>
               </span>
-              <span v-else><i class="icon-ym icon-ym-extend-envelope-open-o i-default"></i></span>
+              <span v-else><i class="icon-zhpt icon-zhpt-extend-envelope-open-o i-default"></i></span>
             </template>
             <template v-if="column.key === 'attachment'">
-              <span v-if="record.attachment && JSON.parse(record.attachment).length"><i class="icon-ym icon-ym-extend-paperclip i-default"></i></span>
+              <span v-if="record.attachment && JSON.parse(record.attachment).length"><i class="icon-zhpt icon-zhpt-extend-paperclip i-default"></i></span>
               <span v-else></span>
             </template>
             <template v-if="column.key === 'subject'">
@@ -49,9 +49,9 @@
             </template>
             <template v-if="column.key === 'starred'">
               <span v-if="record.starred">
-                <i class="icon-ym icon-ym-extend-star text-warning img-star" title="点击取消星标" @click="handleSetUnStar(record)"></i>
+                <i class="icon-zhpt icon-zhpt-extend-star text-warning img-star" title="点击取消星标" @click="handleSetUnStar(record)"></i>
               </span>
-              <span v-else><i class="icon-ym icon-ym-extend-star-o i-default img-star" title="点击标记为星标邮件" @click="handleSetStar(record)"></i></span>
+              <span v-else><i class="icon-zhpt icon-zhpt-extend-star-o i-default img-star" title="点击标记为星标邮件" @click="handleSetStar(record)"></i></span>
             </template>
             <template v-if="column.key === 'action'">
               <TableAction :actions="getTableActions(record)" />
@@ -292,7 +292,7 @@
         flex: unset;
       }
       .ant-tabs-tab {
-        .icon-ym {
+        .icon-zhpt {
           font-size: 14px;
           margin-right: 8px;
         }
@@ -302,7 +302,7 @@
       width: 160px;
       padding: 8px 24px;
       cursor: pointer;
-      .icon-ym {
+      .icon-zhpt {
         font-size: 14px;
         margin-right: 8px;
       }
@@ -317,7 +317,7 @@
     .container {
       height: 100%;
       overflow: hidden;
-      .icon-ym {
+      .icon-zhpt {
         font-size: 14px;
         cursor: pointer;
       }

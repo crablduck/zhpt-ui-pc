@@ -66,7 +66,7 @@
                 onAddRow(element);
                 event.stopPropagation();
               }}>
-              <i class="icon-ym icon-ym-generator-insertRow" />
+              <i class="icon-zhpt icon-zhpt-generator-insertRow" />
             </span>,
             <span
               class="drawing-item-add-col"
@@ -75,7 +75,7 @@
                 onAddCol(element);
                 event.stopPropagation();
               }}>
-              <i class="icon-ym icon-ym-generator-insertCol" />
+              <i class="icon-zhpt icon-zhpt-generator-insertCol" />
             </span>,
           ];
         },
@@ -152,7 +152,7 @@
                 onVisibleChange={visible => {
                   if (visible) onHandleShowMenu(element, rowIndex, colIndex);
                 }}>
-                <i class="icon-ym icon-ym-generator-TableSettings" />
+                <i class="icon-zhpt icon-zhpt-generator-TableSettings" />
               </a-dropdown>
             </span>,
           ];

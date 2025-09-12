@@ -3,7 +3,7 @@
     <a-input-search v-model:value="value" :placeholder="placeholder" readonly @search="showConfigModal">
       <template #enterButton>
         <Button>
-          <template #icon> <i class="icon-ym icon-ym-btn-edit"></i> </template>
+          <template #icon> <i class="icon-zhpt icon-zhpt-btn-edit"></i> </template>
         </Button>
       </template>
     </a-input-search>

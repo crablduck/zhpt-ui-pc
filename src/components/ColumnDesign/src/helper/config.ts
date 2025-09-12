@@ -88,11 +88,11 @@ const defaultColumnData = {
   useBtnPermission: false,
   useDataPermission: false,
   customBtnsList: [],
-  btnsList: [{ value: 'add', icon: 'icon-ym icon-ym-btn-add', label: '新增' }], // 按钮
+  btnsList: [{ value: 'add', icon: 'icon-zhpt icon-zhpt-btn-add', label: '新增' }], // 按钮
   columnBtnsList: [
-    { value: 'edit', icon: 'icon-ym icon-ym-btn-edit', label: '编辑', event: { enableFunc: defaultBtnEnableFunc } },
-    { value: 'remove', icon: 'icon-ym icon-ym-btn-clearn', label: '删除', event: { enableFunc: defaultBtnEnableFunc } },
-    { value: 'detail', icon: 'icon-ym icon-ym-generator-menu', label: '详情', event: { enableFunc: defaultBtnEnableFunc } },
+    { value: 'edit', icon: 'icon-zhpt icon-zhpt-btn-edit', label: '编辑', event: { enableFunc: defaultBtnEnableFunc } },
+    { value: 'remove', icon: 'icon-zhpt icon-zhpt-btn-clearn', label: '删除', event: { enableFunc: defaultBtnEnableFunc } },
+    { value: 'detail', icon: 'icon-zhpt icon-zhpt-generator-menu', label: '详情', event: { enableFunc: defaultBtnEnableFunc } },
   ], // 列按钮
   funcs: {
     afterOnload: '({ data, tableRef, onlineUtils }) => {\r\n   \r\n}',
@@ -120,11 +120,11 @@ const defaultAppColumnData = {
   useBtnPermission: false,
   useDataPermission: false,
   customBtnsList: [],
-  btnsList: [{ value: 'add', icon: 'icon-ym icon-ym-btn-add', label: '新增' }], // 按钮
+  btnsList: [{ value: 'add', icon: 'icon-zhpt icon-zhpt-btn-add', label: '新增' }], // 按钮
   columnBtnsList: [
-    { value: 'edit', icon: 'icon-ym icon-ym-btn-edit', label: '编辑', event: { enableFunc: defaultBtnEnableFunc } },
-    { value: 'remove', icon: 'icon-ym icon-ym-btn-clearn', label: '删除', event: { enableFunc: defaultBtnEnableFunc } },
-    { value: 'detail', icon: 'icon-ym icon-ym-generator-menu', label: '详情', event: { enableFunc: defaultBtnEnableFunc } },
+    { value: 'edit', icon: 'icon-zhpt icon-zhpt-btn-edit', label: '编辑', event: { enableFunc: defaultBtnEnableFunc } },
+    { value: 'remove', icon: 'icon-zhpt icon-zhpt-btn-clearn', label: '删除', event: { enableFunc: defaultBtnEnableFunc } },
+    { value: 'detail', icon: 'icon-zhpt icon-zhpt-generator-menu', label: '详情', event: { enableFunc: defaultBtnEnableFunc } },
   ], // 列按钮
   funcs: {
     afterOnload: '({ data, tableRef, onlineUtils }) => {\r\n   \r\n}',

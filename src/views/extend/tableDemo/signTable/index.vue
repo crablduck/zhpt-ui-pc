@@ -7,22 +7,22 @@
       <div class="zhpt-content-wrapper-content">
         <BasicTable @register="registerTable" :dataSource="list" @change="handleTableChange" :pagination="getPagination">
           <template #tableTitle>
-            <a-button type="primary" preIcon="icon-ym icon-ym-btn-add" @click="addOrUpdateHandle()">{{ t('common.addText') }}</a-button>
+            <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="addOrUpdateHandle()">{{ t('common.addText') }}</a-button>
           </template>
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'signArray'">
               <template v-if="record.signArray?.length">
                 <span v-for="(item, i) in record.signArray" :key="i">
-                  <i class="ym-custom ym-custom-checkbox-blank-circle" style="color: #ff625c; font-size: 16px" v-if="item == '1'"></i>
-                  <i class="ym-custom ym-custom-checkbox-blank-circle" style="color: #f9a646; font-size: 16px" v-if="item == '2'"></i>
-                  <i class="ym-custom ym-custom-checkbox-blank-circle" style="color: #f4ce4a; font-size: 16px" v-if="item == '3'"></i>
-                  <i class="ym-custom ym-custom-checkbox-blank-circle" style="color: #6dcc51; font-size: 16px" v-if="item == '4'"></i>
-                  <i class="ym-custom ym-custom-checkbox-blank-circle" style="color: #4bb8f3; font-size: 16px" v-if="item == '5'"></i>
-                  <i class="ym-custom ym-custom-checkbox-blank-circle" style="color: #d088e1; font-size: 16px" v-if="item == '6'"></i>
-                  <i class="ym-custom ym-custom-checkbox-blank-circle" style="color: #a5a5a8; font-size: 16px" v-if="item == '7'"></i>
+                  <i class="zhpt-custom zhpt-custom-checkbox-blank-circle" style="color: #ff625c; font-size: 16px" v-if="item == '1'"></i>
+                  <i class="zhpt-custom zhpt-custom-checkbox-blank-circle" style="color: #f9a646; font-size: 16px" v-if="item == '2'"></i>
+                  <i class="zhpt-custom zhpt-custom-checkbox-blank-circle" style="color: #f4ce4a; font-size: 16px" v-if="item == '3'"></i>
+                  <i class="zhpt-custom zhpt-custom-checkbox-blank-circle" style="color: #6dcc51; font-size: 16px" v-if="item == '4'"></i>
+                  <i class="zhpt-custom zhpt-custom-checkbox-blank-circle" style="color: #4bb8f3; font-size: 16px" v-if="item == '5'"></i>
+                  <i class="zhpt-custom zhpt-custom-checkbox-blank-circle" style="color: #d088e1; font-size: 16px" v-if="item == '6'"></i>
+                  <i class="zhpt-custom zhpt-custom-checkbox-blank-circle" style="color: #a5a5a8; font-size: 16px" v-if="item == '7'"></i>
                 </span>
               </template>
-              <i class="ym-custom ym-custom-checkbox-blank-circle-outline" v-else style="font-size: 16px; color: #cecece"></i>
+              <i class="zhpt-custom zhpt-custom-checkbox-blank-circle-outline" v-else style="font-size: 16px; color: #cecece"></i>
             </template>
             <template v-if="column.key === 'action'">
               <a-dropdown>

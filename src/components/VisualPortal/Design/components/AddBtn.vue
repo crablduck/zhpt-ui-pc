@@ -1,7 +1,7 @@
 <template>
   <div>
     <a-dropdown placement="bottom" trigger="click">
-      <a-button preIcon="icon-ym icon-ym-btn-add">添加控件</a-button>
+      <a-button preIcon="icon-zhpt icon-zhpt-btn-add">添加控件</a-button>
       <template #overlay>
         <a-menu triggerSubMenuAction="click">
           <a-sub-menu class="portal-menu-item" v-for="(item, index) in componentsList" :key="index">
@@ -28,10 +28,10 @@
 
   const emit = defineEmits(['addComponent']);
   const componentsList = [
-    { label: '布局控件', zhptKey: 'layout', icon: 'icon-ym icon-ym-generator-function', list: layoutComponents },
-    { label: '基础控件', zhptKey: 'basic', icon: 'icon-ym icon-ym-tree-department', list: basicComponents },
-    { label: '系统控件', zhptKey: 'system', icon: 'icon-ym icon-ym-tree-user2', list: systemComponents },
-    { label: '图表控件', zhptKey: 'chart', icon: 'icon-ym icon-ym-file-photo', list: chartComponents },
+    { label: '布局控件', zhptKey: 'layout', icon: 'icon-zhpt icon-zhpt-generator-function', list: layoutComponents },
+    { label: '基础控件', zhptKey: 'basic', icon: 'icon-zhpt icon-zhpt-tree-department', list: basicComponents },
+    { label: '系统控件', zhptKey: 'system', icon: 'icon-zhpt icon-zhpt-tree-user2', list: systemComponents },
+    { label: '图表控件', zhptKey: 'chart', icon: 'icon-zhpt icon-zhpt-file-photo', list: chartComponents },
   ];
 
   function handleAddComponent(val) {

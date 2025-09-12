@@ -2,12 +2,12 @@
   <BasicPopup v-bind="$attrs" @register="registerPopup" title="项目任务" class="full-popup" :destroy-on-close="true">
     <BasicTable :columns="columns" @register="registerTable" class="zhpt-task-table zhpt-sub-table">
       <template #toolbar>
-        <a-button type="primary" preIcon="icon-ym icon-ym-btn-add" @click="addOrUpdateHandle()">{{ t('common.addText') }}</a-button>
+        <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="addOrUpdateHandle()">{{ t('common.addText') }}</a-button>
       </template>
       <template #bodyCell="{ column, record }">
         <template v-if="column.key === 'signColor'">
-          <i class="icon-ym icon-ym-extend-star" :style="'color:' + record.signColor + '!important;'" v-if="record.signColor"></i>
-          <i class="icon-ym icon-ym-extend-star-o i-default" v-else></i>
+          <i class="icon-zhpt icon-zhpt-extend-star" :style="'color:' + record.signColor + '!important;'" v-if="record.signColor"></i>
+          <i class="icon-zhpt icon-zhpt-extend-star-o i-default" v-else></i>
         </template>
         <template v-else-if="column.key === 'fullName' || column.key === 'schedule'">
           <span>{{ record[column.key] }}</span>

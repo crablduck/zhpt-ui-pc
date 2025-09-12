@@ -128,7 +128,7 @@
             :parameterJson="parameterJson"
             :sourceDisabled="!!dataForm.isPostPosition" />
           <div class="table-actions" @click="addHandle()">
-            <a-button type="link" preIcon="icon-ym icon-ym-btn-add">{{ getAddTitle }}</a-button>
+            <a-button type="link" preIcon="icon-zhpt icon-zhpt-btn-add">{{ getAddTitle }}</a-button>
           </div>
         </template>
         <div v-if="activeKey === 2 && apiData.bodyType === 0" class="mt-20px ml-50px">该请求没有Body主体</div>
@@ -577,7 +577,7 @@
           fullName: o.tableName ? o.table + '(' + o.tableName + ')' : o.table,
           isLeaf: false,
           id: o.table,
-          icon: o.type == 1 ? 'icon-ym icon-ym-view' : 'icon-ym icon-ym-generator-tableGrid',
+          icon: o.type == 1 ? 'icon-zhpt icon-zhpt-view' : 'icon-zhpt icon-zhpt-generator-tableGrid',
         }));
       })
       .catch(() => {
@@ -988,13 +988,13 @@
       }
     }
 
-    .icon-ym-btn-edit {
+    .icon-zhpt-btn-edit {
       color: @primary-color;
       cursor: pointer;
       font-size: 16px;
     }
 
-    .icon-ym-delete {
+    .icon-zhpt-delete {
       color: @error-color;
       cursor: pointer;
       font-size: 16px;

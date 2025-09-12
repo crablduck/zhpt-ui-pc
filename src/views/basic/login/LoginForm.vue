@@ -54,7 +54,7 @@
   <BasicModal v-bind="$attrs" @register="registerTenantSocialModal" :closable="false" :footer="null" :width="700" class="zhpt-tenant-social-modal">
     <div class="other-main">
       <div class="other-title">
-        <div class="other-icon"><i class="icon-ym icon-ym-user" /></div>
+        <div class="other-icon"><i class="icon-zhpt icon-zhpt-user" /></div>
         <div class="other-text">请选择登录账号</div>
       </div>
       <div class="other-body">

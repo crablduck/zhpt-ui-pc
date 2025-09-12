@@ -30,7 +30,7 @@
               </div>
               {!props.isPreview && conf.type !== 'getData' && (
                 <div class="actions">
-                  <i class="icon-ym icon-ym-nav-close icon" onClick={eventLauncher.bind(null, 'deleteNode', conf, props.data) as any}></i>
+                  <i class="icon-zhpt icon-zhpt-nav-close icon" onClick={eventLauncher.bind(null, 'deleteNode', conf, props.data) as any}></i>
                 </div>
               )}
             </header>
@@ -63,7 +63,7 @@
                 </div>
                 {!props.isPreview && conf.type !== 'getData' && (
                   <div class="actions">
-                    <i class="icon-ym icon-ym-nav-close icon" onClick={eventLauncher.bind(null, 'deleteNode', conf, props.data) as any}></i>
+                    <i class="icon-zhpt icon-zhpt-nav-close icon" onClick={eventLauncher.bind(null, 'deleteNode', conf, props.data) as any}></i>
                   </div>
                 )}
               </header>
@@ -86,37 +86,37 @@
               <div class="condition-box">
                 <div>
                   <div class="condition-icon" onClick={eventLauncher.bind(null, 'addAddDataNode', data, isBranch) as any}>
-                    <i class="icon-ym icon-ym-btn-add"></i>
+                    <i class="icon-zhpt icon-zhpt-btn-add"></i>
                   </div>
                   新增数据
                 </div>
                 <div>
                   <div class="condition-icon" onClick={eventLauncher.bind(null, 'addUpdateDataNode', data, isBranch) as any}>
-                    <i class="icon-ym icon-ym-Refresh"></i>
+                    <i class="icon-zhpt icon-zhpt-Refresh"></i>
                   </div>
                   更新数据
                 </div>
                 <div>
                   <div class="condition-icon" onClick={eventLauncher.bind(null, 'addDeleteDataNode', data, isBranch) as any}>
-                    <i class="icon-ym icon-ym-delete"></i>
+                    <i class="icon-zhpt icon-zhpt-delete"></i>
                   </div>
                   删除数据
                 </div>
                 <div>
                   <div class="condition-icon" onClick={eventLauncher.bind(null, 'addDataInterfaceNode', data, isBranch) as any}>
-                    <i class="icon-ym icon-ym-options"></i>
+                    <i class="icon-zhpt icon-zhpt-options"></i>
                   </div>
                   数据接口
                 </div>
                 <div>
                   <div class="condition-icon" onClick={eventLauncher.bind(null, 'addMessageNode', data, isBranch) as any}>
-                    <i class="icon-ym icon-ym-xitong"></i>
+                    <i class="icon-zhpt icon-zhpt-xitong"></i>
                   </div>
                   消息通知
                 </div>
                 <div>
                   <div class="condition-icon" onClick={eventLauncher.bind(null, 'addLaunchFlowNode', data, isBranch) as any}>
-                    <i class="icon-ym icon-ym-launch"></i>
+                    <i class="icon-zhpt icon-zhpt-launch"></i>
                   </div>
                   发起审批
                 </div>
@@ -129,7 +129,7 @@
             <div class="add-node-btn">
               <a-popover placement="right" trigger="click" overlayClassName="add-popover" v-slots={popoverSlots}>
                 <button class="btn" type="button">
-                  <i class="icon-ym icon-ym-btn-add icon"></i>
+                  <i class="icon-zhpt icon-zhpt-btn-add icon"></i>
                 </button>
               </a-popover>
             </div>

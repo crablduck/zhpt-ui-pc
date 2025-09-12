@@ -50,7 +50,7 @@
                       <v-nodes :vnodes="menu" />
                       <a-divider style="margin: 4px 0" />
                       <div class="select-item-add" @mousedown="e => e.preventDefault()" @click="handleAddField">
-                        <a-button type="link" preIcon="icon-ym icon-ym-btn-add">添加字段</a-button>
+                        <a-button type="link" preIcon="icon-zhpt icon-zhpt-btn-add">添加字段</a-button>
                       </div>
                     </template>
                   </zhpt-select>
@@ -83,7 +83,7 @@
                       <v-nodes :vnodes="menu" />
                       <a-divider style="margin: 4px 0" />
                       <div class="select-item-add" @mousedown="e => e.preventDefault()" @click="handleAddField">
-                        <a-button type="link" preIcon="icon-ym icon-ym-btn-add">添加字段</a-button>
+                        <a-button type="link" preIcon="icon-zhpt icon-zhpt-btn-add">添加字段</a-button>
                       </div>
                     </template>
                   </zhpt-select>

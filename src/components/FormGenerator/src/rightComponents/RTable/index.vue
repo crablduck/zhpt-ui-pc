@@ -23,18 +23,18 @@
       <template #item="{ element, index }">
         <div class="custom-draggable-item">
           <div class="custom-line-icon option-drag">
-            <i class="icon-ym icon-ym-darg" />
+            <i class="icon-zhpt icon-zhpt-darg" />
           </div>
           <p class="custom-line-value" @click="handleActiveFormItem(element)">{{ element.__config__.label }}</p>
           <div class="close-btn custom-line-icon" @click="activeData.__config__.children.splice(index, 1)">
-            <i class="icon-ym icon-ym-btn-clearn" />
+            <i class="icon-zhpt icon-zhpt-btn-clearn" />
           </div>
         </div>
       </template>
     </draggable>
     <div class="add-btn">
       <a-dropdown :trigger="['click']" destroyPopupOnHide>
-        <a-button type="link" preIcon="icon-ym icon-ym-btn-add">添加字段</a-button>
+        <a-button type="link" preIcon="icon-zhpt icon-zhpt-btn-add">添加字段</a-button>
         <template #overlay>
           <a-menu class="custom-draggable-dropdown-menu">
             <a-menu-item v-for="item in getInputComponents" @click.native="addComponent(item)">
@@ -61,11 +61,11 @@
     <template #item="{ element }">
       <div class="custom-draggable-item">
         <div class="custom-line-icon option-drag">
-          <i class="icon-ym icon-ym-darg" />
+          <i class="icon-zhpt icon-zhpt-darg" />
         </div>
         <p class="custom-line-value">{{ element.label }}</p>
         <div class="edit-btn custom-line-icon" @click="editBtnConfig(element)">
-          <i class="icon-ym icon-ym-btn-edit" />
+          <i class="icon-zhpt icon-zhpt-btn-edit" />
         </div>
       </div>
     </template>
@@ -76,20 +76,20 @@
       <template #item="{ element, index }">
         <div class="custom-draggable-item">
           <div class="custom-line-icon option-drag">
-            <i class="icon-ym icon-ym-darg" />
+            <i class="icon-zhpt icon-zhpt-darg" />
           </div>
           <p class="custom-line-value">{{ element.label }}</p>
           <div class="close-btn custom-line-icon" @click="activeData.footerBtnsList.splice(index, 1)" v-if="index > 1">
-            <i class="icon-ym icon-ym-btn-clearn" />
+            <i class="icon-zhpt icon-zhpt-btn-clearn" />
           </div>
           <div class="edit-btn custom-line-icon ml-10px" @click="editBtnConfig(element)">
-            <i class="icon-ym icon-ym-btn-edit" />
+            <i class="icon-zhpt icon-zhpt-btn-edit" />
           </div>
         </div>
       </template>
     </draggable>
     <div class="add-btn" v-if="activeData.footerBtnsList?.length < 5">
-      <a-button type="link" preIcon="icon-ym icon-ym-btn-add" @click="addBtn()">添加按钮</a-button>
+      <a-button type="link" preIcon="icon-zhpt icon-zhpt-btn-add" @click="addBtn()">添加按钮</a-button>
     </div>
   </div>
   <BtnConfigModal @register="registerModal" @confirm="updateConf" />
@@ -135,12 +135,12 @@
   const [registerModal, { openModal }] = useModal();
   const [registerComplexHeaderModal, { openModal: openComplexHeaderModal }] = useModal();
   const defaultColumnBtnsList = [
-    { value: 'copy', label: '复制', show: true, btnType: 'primary', btnIcon: 'icon-ym icon-ym-btn-edit' },
-    { value: 'remove', label: '删除', show: true, btnType: 'danger', btnIcon: 'icon-ym icon-ym-btn-clearn', showConfirm: true },
+    { value: 'copy', label: '复制', show: true, btnType: 'primary', btnIcon: 'icon-zhpt icon-zhpt-btn-edit' },
+    { value: 'remove', label: '删除', show: true, btnType: 'danger', btnIcon: 'icon-zhpt icon-zhpt-btn-clearn', showConfirm: true },
   ];
   const defaultFooterBtnsList = [
-    { value: 'add', label: '添加', show: true, btnType: 'primary', btnIcon: 'icon-ym icon-ym-btn-add' },
-    { value: 'batchRemove', label: '批量删除', show: true, btnType: 'danger', btnIcon: 'icon-ym icon-ym-btn-clearn', showConfirm: true },
+    { value: 'add', label: '添加', show: true, btnType: 'primary', btnIcon: 'icon-zhpt icon-zhpt-btn-add' },
+    { value: 'batchRemove', label: '批量删除', show: true, btnType: 'danger', btnIcon: 'icon-zhpt icon-zhpt-btn-clearn', showConfirm: true },
   ];
 
   const childrenList = computed(() => {

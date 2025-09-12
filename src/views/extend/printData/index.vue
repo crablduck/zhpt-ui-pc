@@ -2,7 +2,7 @@
   <div class="zhpt-content-wrapper bg-white zhpt-extend-print-data">
     <div class="zhpt-content-wrapper-center">
       <a-button @click="handlePrint()" class="prtBtn">
-        <i class="icon-ym icon-ym-report-icon-preview-print"></i>
+        <i class="icon-zhpt icon-zhpt-report-icon-preview-print"></i>
         打印
       </a-button>
       <a-tabs v-model:activeKey="activeKey" type="card" class="zhpt-content-wrapper-tabs" destroyInactiveTabPane>

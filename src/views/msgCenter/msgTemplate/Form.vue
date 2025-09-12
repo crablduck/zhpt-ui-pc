@@ -77,15 +77,15 @@
                       </template>
                       <template v-if="column.key === 'action' && !getIsSystem(record.field)">
                         <a-space :size="10">
-                          <i class="icon-ym icon-ym-btn-edit" @click="addOrUpdateParameter(record)"></i>
-                          <i class="icon-ym icon-ym-delete" @click="removeParameter(index)"></i>
+                          <i class="icon-zhpt icon-zhpt-btn-edit" @click="addOrUpdateParameter(record)"></i>
+                          <i class="icon-zhpt icon-zhpt-delete" @click="removeParameter(index)"></i>
                         </a-space>
                       </template>
                     </template>
                   </BasicTable>
                 </div>
                 <div class="table-add-action" @click="addOrUpdateParameter()" v-if="dataForm.messageSource === '2'">
-                  <a-button type="link" preIcon="icon-ym icon-ym-btn-add">{{ t('common.addText') }}</a-button>
+                  <a-button type="link" preIcon="icon-zhpt icon-zhpt-btn-add">{{ t('common.addText') }}</a-button>
                 </div>
               </div>
             </div>
@@ -157,13 +157,13 @@
                         <a-checkbox v-model:checked="record.isTitle" @change="onTitleChange($event, index)" />
                       </template>
                       <template v-if="column.key === 'action'">
-                        <i class="icon-ym icon-ym-delete" danger @click="removeSmsData(index)"></i>
+                        <i class="icon-zhpt icon-zhpt-delete" danger @click="removeSmsData(index)"></i>
                       </template>
                     </template>
                   </a-table>
                 </div>
                 <div class="table-add-action" @click="addSmsData">
-                  <a-button type="link" preIcon="icon-ym icon-ym-btn-add">添加一行</a-button>
+                  <a-button type="link" preIcon="icon-zhpt icon-zhpt-btn-add">添加一行</a-button>
                 </div>
               </div>
             </div>

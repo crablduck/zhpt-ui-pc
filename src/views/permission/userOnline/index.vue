@@ -4,7 +4,7 @@
       <div class="zhpt-content-wrapper-content">
         <BasicTable @register="registerTable">
           <template #tableTitle>
-            <a-button type="error" preIcon="icon-ym icon-ym-delete" @click="batchDelete">强制下线</a-button>
+            <a-button type="error" preIcon="icon-zhpt icon-zhpt-delete" @click="batchDelete">强制下线</a-button>
           </template>
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'action'">

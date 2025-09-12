@@ -2,14 +2,14 @@
   <BasicModal v-bind="$attrs" @register="registerModal" :title="t('common.addText')" :footer="null" :width="600" class="zhpt-add-modal">
     <div class="add-main">
       <div class="add-item add-item-left" @click="add(0, 2)">
-        <i class="add-icon icon-ym icon-ym-launchFlow"></i>
+        <i class="add-icon icon-zhpt icon-zhpt-launchFlow"></i>
         <div class="add-txt">
           <p class="add-title">自定义表单</p>
           <p class="add-desc">在线可视化流程表单</p>
         </div>
       </div>
       <div class="add-item" @click="add(0, 1)">
-        <i class="add-icon icon-ym icon-ym-funcFlow"></i>
+        <i class="add-icon icon-zhpt icon-zhpt-funcFlow"></i>
         <div class="add-txt">
           <p class="add-title">系统表单</p>
           <p class="add-desc">代码生成的流程表单</p>

@@ -2,13 +2,13 @@
   <BasicModal v-bind="$attrs" @register="registerModal" :title="title" :footer="null" :width="600" class="zhpt-add-modal zhpt-preview-modal">
     <div class="add-main">
       <div class="add-item add-item-left" @click="previewPc()">
-        <i class="add-icon icon-ym icon-ym-pc"></i>
+        <i class="add-icon icon-zhpt icon-zhpt-pc"></i>
         <div class="add-txt">
           <p class="add-title">Web预览</p>
         </div>
       </div>
       <div class="add-item" @click="previewApp()">
-        <i class="add-icon icon-ym icon-ym-mobile"></i>
+        <i class="add-icon icon-zhpt icon-zhpt-mobile"></i>
         <div class="add-txt">
           <p class="add-title">App预览</p>
         </div>

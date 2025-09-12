@@ -102,7 +102,7 @@
             <template v-if="column.flag === 'INDEX'">
               <div class="edit-row-action" v-if="columnData.type === 4 && !config.enableFlow">
                 <span class="edit-row-index">{{ index + 1 }}</span>
-                <i class="ym-custom ym-custom-arrow-expand" @click="handleRowForm(record)"></i>
+                <i class="zhpt-custom zhpt-custom-arrow-expand" @click="handleRowForm(record)"></i>
               </div>
               <span v-else>{{ index + 1 }}</span>
             </template>

@@ -36,10 +36,10 @@
             :fieldNames="{ options: 'options1' }" />
         </a-col>
         <a-col :span="1" class="text-center" v-if="!item.required">
-          <i class="icon-ym icon-ym-btn-clearn" @click="delTransferItem(index)" />
+          <i class="icon-zhpt icon-zhpt-btn-clearn" @click="delTransferItem(index)" />
         </a-col>
       </a-row>
-      <span class="link-text my-10px inline-block" @click="addTransferItem()"><i class="icon-ym icon-ym-btn-add text-14px mr-4px"></i>添加字段</span>
+      <span class="link-text my-10px inline-block" @click="addTransferItem()"><i class="icon-zhpt icon-zhpt-btn-add text-14px mr-4px"></i>添加字段</span>
     </div>
   </BasicModal>
 </template>

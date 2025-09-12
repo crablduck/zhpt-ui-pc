@@ -4,9 +4,9 @@
       <div class="sale-order-content">
         <BasicTable @register="registerTable" @row-click="handleRowClick">
           <template #tableTitle>
-            <a-button type="primary" preIcon="icon-ym icon-ym-btn-add" @click="handleAdd()">{{ t('common.addText') }}</a-button>
-            <a-button type="link" preIcon="icon-ym icon-ym-btn-edit" @click="handleUpdate()">{{ t('common.editText') }}</a-button>
-            <a-button type="link" preIcon="icon-ym icon-ym-delete" @click="handleDel()">{{ t('common.delText') }}</a-button>
+            <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="handleAdd()">{{ t('common.addText') }}</a-button>
+            <a-button type="link" preIcon="icon-zhpt icon-zhpt-btn-edit" @click="handleUpdate()">{{ t('common.editText') }}</a-button>
+            <a-button type="link" preIcon="icon-zhpt icon-zhpt-delete" @click="handleDel()">{{ t('common.delText') }}</a-button>
             <a-button type="link"><DownOutlined class="icon-more" style="margin-right: -8px" />{{ t('common.moreText') }} </a-button>
           </template>
           <template #bodyCell="{ column }">

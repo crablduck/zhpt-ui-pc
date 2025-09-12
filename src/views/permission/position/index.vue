@@ -13,9 +13,9 @@
       <div class="zhpt-content-wrapper-content">
         <BasicTable @register="registerTable" :searchInfo="searchInfo" ref="tableRef">
           <template #tableTitle>
-            <a-button type="primary" preIcon="icon-ym icon-ym-btn-add" @click="addOrUpdateHandle()">{{ t('common.addText') }}</a-button>
-            <a-button type="link" @click="handleExport"><i class="icon-ym icon-ym-btn-download button-preIcon"></i>{{ t('common.exportText') }}</a-button>
-            <a-button type="link" @click="handleImport"><i class="icon-ym icon-ym-btn-upload button-preIcon"></i>{{ t('common.importText') }}</a-button>
+            <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="addOrUpdateHandle()">{{ t('common.addText') }}</a-button>
+            <a-button type="link" @click="handleExport"><i class="icon-zhpt icon-zhpt-btn-download button-preIcon"></i>{{ t('common.exportText') }}</a-button>
+            <a-button type="link" @click="handleImport"><i class="icon-zhpt icon-zhpt-btn-upload button-preIcon"></i>{{ t('common.importText') }}</a-button>
           </template>
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'enabledMark'">

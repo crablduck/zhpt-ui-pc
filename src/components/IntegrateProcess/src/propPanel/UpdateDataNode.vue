@@ -40,10 +40,10 @@
                 <a-input v-model:value="item.sourceValue" placeholder="请输入" allowClear v-if="item.sourceType === 2" />
               </a-col>
               <a-col :span="1" class="text-center" v-if="!item.required">
-                <i class="icon-ym icon-ym-btn-clearn" @click="delTransferItem(index)" />
+                <i class="icon-zhpt icon-zhpt-btn-clearn" @click="delTransferItem(index)" />
               </a-col>
             </a-row>
-            <span class="link-text mt-10px inline-block" @click="addTransferItem()"><i class="icon-ym icon-ym-btn-add text-14px mr-4px"></i>添加字段</span>
+            <span class="link-text mt-10px inline-block" @click="addTransferItem()"><i class="icon-zhpt icon-zhpt-btn-add text-14px mr-4px"></i>添加字段</span>
           </div>
         </a-form-item>
         <a-form-item label="更新条件" class="!flex-nowrap" v-if="integrateType == 1">
@@ -63,10 +63,10 @@
                   <zhpt-select v-model:value="item.logic" placeholder="请选择" :options="logicOptions" class="!flex-1" />
                 </a-col>
                 <a-col :span="5">
-                  <a-button preIcon="icon-ym icon-ym-btn-add" @click="addItem(index)" class="w-full">添加条件</a-button>
+                  <a-button preIcon="icon-zhpt icon-zhpt-btn-add" @click="addItem(index)" class="w-full">添加条件</a-button>
                 </a-col>
                 <a-col :span="5">
-                  <a-button preIcon="icon-ym icon-ym-nav-close" @click="delGroup(index)">删除分组</a-button>
+                  <a-button preIcon="icon-zhpt icon-zhpt-nav-close" @click="delGroup(index)">删除分组</a-button>
                 </a-col>
               </a-row>
               <a-row :gutter="8" v-for="(child, childIndex) in item.groups" :key="index + childIndex" class="mt-10px">
@@ -93,11 +93,11 @@
                     :fieldNames="{ options: 'options1' }" />
                 </a-col>
                 <a-col :span="1" class="text-center">
-                  <i class="icon-ym icon-ym-btn-clearn" @click="delItem(index, childIndex)" />
+                  <i class="icon-zhpt icon-zhpt-btn-clearn" @click="delItem(index, childIndex)" />
                 </a-col>
               </a-row>
             </div>
-            <span class="link-text mt-10px inline-block" @click="addGroup()"><i class="icon-ym icon-ym-btn-add text-14px mr-4px"></i>添加分组</span>
+            <span class="link-text mt-10px inline-block" @click="addGroup()"><i class="icon-zhpt icon-zhpt-btn-add text-14px mr-4px"></i>添加分组</span>
           </div>
         </a-form-item>
         <a-form-item>

@@ -6,7 +6,7 @@
       </template>
       <template #bodyCell="{ column, record, index }">
         <template v-if="column.key === 'drag'">
-          <i class="drag-handler icon-ym icon-ym-darg" title="点击拖动" />
+          <i class="drag-handler icon-zhpt icon-zhpt-darg" title="点击拖动" />
         </template>
         <template v-if="column.key === 'dataType'">
           <div class="flex items-center">
@@ -60,7 +60,7 @@
       </template>
     </a-table>
     <div class="table-add-action" @click="handleAdd()">
-      <a-button type="link" preIcon="icon-ym icon-ym-btn-add">添加</a-button>
+      <a-button type="link" preIcon="icon-zhpt icon-zhpt-btn-add">添加</a-button>
     </div>
   </BasicModal>
 </template>

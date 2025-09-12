@@ -35,7 +35,7 @@
         :mouseEnterDelay="0.5"
         v-if="getUserInfo.systemIds && getUserInfo.systemIds.length > 1 && !getZhptAppId()">
         <div :class="`${prefixCls}-action__item`" @click="openSystemTriggerDrawer(true, { list: getUserInfo.systemIds })">
-          <i class="icon-ym icon-ym-systemToggle" />
+          <i class="icon-zhpt icon-zhpt-systemToggle" />
         </div>
       </a-tooltip>
 

@@ -5,12 +5,12 @@
         <div class="item-box" :class="{ active: activeItem.id == item.id }" v-for="(item, index) in list" @click="handleClick(item, index)">
           <div class="top">
             <span class="fullName">{{ item.nodeName }}</span>
-            <i class="icon icon-ym icon-ym-success" v-if="item.resultType" />
-            <i class="icon icon-ym icon-ym-fail" v-else />
+            <i class="icon icon-zhpt icon-zhpt-success" v-if="item.resultType" />
+            <i class="icon icon-zhpt icon-zhpt-fail" v-else />
           </div>
           <div class="bottom">
-            <i class="icon-ym icon-ym-clock pr-4px" v-if="item.type == 1" />
-            <i class="icon-ym icon-ym-btn-refresh pr-4px" v-else />
+            <i class="icon-zhpt icon-zhpt-clock pr-4px" v-if="item.type == 1" />
+            <i class="icon-zhpt icon-zhpt-btn-refresh pr-4px" v-else />
             {{ dayjs(item.endTime).format('YYYY-MM-DD HH:mm:ss') }}
           </div>
         </div>
@@ -162,17 +162,17 @@
               color: #fff;
               transform: scale(0.65);
             }
-            .icon-ym-fail {
+            .icon-zhpt-fail {
               background-color: #ff4d4d;
             }
-            .icon-ym-success {
+            .icon-zhpt-success {
               background-color: #55d187;
             }
           }
           .bottom {
             display: flex;
             align-items: center;
-            .icon-ym-btn-refresh {
+            .icon-zhpt-btn-refresh {
               color: @primary-color;
             }
           }

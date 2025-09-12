@@ -170,11 +170,11 @@
                 class="!w-full" />
             </a-col>
             <a-col :span="2" class="rule-cell">
-              <a-button type="danger" @click="delTransmitRule(i, cIndex)"><i class="icon-ym icon-ym-nav-close" /></a-button>
+              <a-button type="danger" @click="delTransmitRule(i, cIndex)"><i class="icon-zhpt icon-zhpt-nav-close" /></a-button>
             </a-col>
           </a-row>
           <div class="table-add-action" @click="addTransmitRule(i)">
-            <a-button type="link" preIcon="icon-ym icon-ym-btn-add">新增规则</a-button>
+            <a-button type="link" preIcon="icon-zhpt icon-zhpt-btn-add">新增规则</a-button>
           </div>
         </a-tab-pane>
       </a-tabs>

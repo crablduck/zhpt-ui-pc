@@ -9,7 +9,7 @@
           <a-tab-pane key="0" tab="委托发起">
             <BasicTable @register="registerLaunchTable" :searchInfo="getSearchInfo">
               <template #tableTitle>
-                <a-button type="primary" preIcon="icon-ym icon-ym-btn-add" @click="openAddModal()">发起委托</a-button>
+                <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="openAddModal()">发起委托</a-button>
               </template>
               <template #bodyCell="{ column, record }">
                 <template v-if="column.key === 'status'">
@@ -39,7 +39,7 @@
               :searchInfo="getSearchInfo"
               :actionColumn="{ width: 150, title: '操作', dataIndex: 'action' }">
               <template #tableTitle>
-                <a-button type="primary" preIcon="icon-ym icon-ym-btn-add" @click="addOrUpdateHandle()">{{ t('common.addText') }}</a-button>
+                <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="addOrUpdateHandle()">{{ t('common.addText') }}</a-button>
               </template>
               <template #bodyCell="{ column, record }">
                 <template v-if="column.key === 'status'">

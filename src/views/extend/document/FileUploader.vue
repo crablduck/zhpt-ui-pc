@@ -20,7 +20,7 @@
             <div class="file-title">
               <p class="title">上传文件列表</p>
               <div class="operate">
-                <i class="icon-ym icon-ym-nav-close" @click="onComplete"></i>
+                <i class="icon-zhpt icon-zhpt-nav-close" @click="onComplete"></i>
               </div>
             </div>
             <div class="upload-file-list">
@@ -245,7 +245,7 @@
         .operate {
           flex: 1;
           text-align: right;
-          .icon-ym-nav-close {
+          .icon-zhpt-nav-close {
             font-size: 16px;
             cursor: pointer;
           }

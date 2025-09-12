@@ -4,7 +4,7 @@
       <div class="zhpt-content-wrapper-content">
         <BasicTable @register="registerTable">
           <template #tableTitle>
-            <a-button type="primary" preIcon="icon-ym icon-ym-btn-add" @click="addOrUpdateHandle()">{{ t('common.addText') }}</a-button>
+            <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="addOrUpdateHandle()">{{ t('common.addText') }}</a-button>
             <zhpt-upload-btn url="/api/system/BillRule/Actions/Import" accept=".bb" @on-success="reload"></zhpt-upload-btn>
           </template>
           <template #bodyCell="{ column, record }">

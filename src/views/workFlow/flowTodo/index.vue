@@ -4,7 +4,7 @@
       <div class="zhpt-content-wrapper-content">
         <BasicTable @register="registerTable">
           <template #tableTitle>
-            <a-button type="primary" preIcon="icon-ym icon-ym-btn-batch" @click="openBatchList(true, {})">批量审批</a-button>
+            <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-batch" @click="openBatchList(true, {})">批量审批</a-button>
           </template>
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'fullName'">

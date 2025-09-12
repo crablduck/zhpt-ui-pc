@@ -8,13 +8,13 @@
     </span>
     <template #overlay>
       <Menu @click="handleMenuClick">
-        <MenuItem key="profile" :text="t('layout.header.profile')" icon="icon-ym icon-ym-header-userInfo" />
-        <MenuItem key="feedBack" :text="t('layout.header.feedback')" icon="icon-ym icon-ym-header-feedBack" />
-        <MenuItem key="about" :text="t('layout.header.about')" icon="icon-ym icon-ym-header-about" />
-        <MenuItem key="statement" :text="t('layout.header.statement')" icon="icon-ym icon-ym-generator-card" />
-        <MenuItem key="lock" :text="t('layout.header.tooltipLock')" icon="icon-ym icon-ym-header-lockScreen" v-if="getUseLockPage" />
+        <MenuItem key="profile" :text="t('layout.header.profile')" icon="icon-zhpt icon-zhpt-header-userInfo" />
+        <MenuItem key="feedBack" :text="t('layout.header.feedback')" icon="icon-zhpt icon-zhpt-header-feedBack" />
+        <MenuItem key="about" :text="t('layout.header.about')" icon="icon-zhpt icon-zhpt-header-about" />
+        <MenuItem key="statement" :text="t('layout.header.statement')" icon="icon-zhpt icon-zhpt-generator-card" />
+        <MenuItem key="lock" :text="t('layout.header.tooltipLock')" icon="icon-zhpt icon-zhpt-header-lockScreen" v-if="getUseLockPage" />
         <MenuDivider />
-        <MenuItem key="logout" :text="t('layout.header.dropdownItemLoginOut')" icon="icon-ym icon-ym-header-loginOut" />
+        <MenuItem key="logout" :text="t('layout.header.dropdownItemLoginOut')" icon="icon-zhpt icon-zhpt-header-loginOut" />
       </Menu>
     </template>
   </Dropdown>

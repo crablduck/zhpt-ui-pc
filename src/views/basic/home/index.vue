@@ -14,7 +14,7 @@
         </div>
       </template>
       <Setting @register="registerSettingDrawer" @refresh="refresh" />
-      <a-button type="primary" preIcon="icon-ym icon-ym-left" class="setting-btn" size="large" @click="openSettingDrawer(true, { id: portalId })"></a-button>
+      <a-button type="primary" preIcon="icon-zhpt icon-zhpt-left" class="setting-btn" size="large" @click="openSettingDrawer(true, { id: portalId })"></a-button>
     </template>
     <template v-else>
       <ScrollContainer class="dashboard-container">

@@ -1,6 +1,6 @@
 <template>
   <div :class="`${prefixCls}`">
-    <a-button preIcon="icon-ym icon-ym-daka" @click="handleLocation()" v-if="!detailed">{{ innerValue.fullAddress ? '重新定位' : '添加定位' }}</a-button>
+    <a-button preIcon="icon-zhpt icon-zhpt-daka" @click="handleLocation()" v-if="!detailed">{{ innerValue.fullAddress ? '重新定位' : '添加定位' }}</a-button>
     <div class="location-card" v-if="innerValue.fullAddress" @click="handleClick()">
       <div class="location-card-info">
         <img class="location-card-static-map" :src="staticMapUrl" v-if="enableLocationScope" />

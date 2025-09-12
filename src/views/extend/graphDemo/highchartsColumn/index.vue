@@ -8,8 +8,8 @@
         class="!mb-30px" />
       <Chart :options="options" class="h-500px" />
       <div class="text-center mt-10px">
-        <a-button type="primary" pre-icon="icon-ym icon-ym-extend-bar-chart" @click="toggle('plain')">柱状 </a-button>
-        <a-button type="warning" pre-icon="icon-ym icon-ym-extend-mail-forward" class="ml-10px" @click="toggle('inverted')">条形</a-button>
+        <a-button type="primary" pre-icon="icon-zhpt icon-zhpt-extend-bar-chart" @click="toggle('plain')">柱状 </a-button>
+        <a-button type="warning" pre-icon="icon-zhpt icon-zhpt-extend-mail-forward" class="ml-10px" @click="toggle('inverted')">条形</a-button>
       </div>
     </div>
   </div>

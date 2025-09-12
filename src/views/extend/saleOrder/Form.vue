@@ -114,8 +114,8 @@
     <BasicTable :data-source="dataForm.productEntryList" @register="registerTable">
       <template #bodyCell="{ column, record, index }">
         <template v-if="column.key === 'action'">
-          <a-button type="link" preIcon="ym-custom ym-custom-plus" @click="handleAddItem(index)"></a-button>
-          <a-button type="link" danger preIcon="ym-custom ym-custom-minus" @click="handleDelItem(record)"></a-button>
+          <a-button type="link" preIcon="zhpt-custom zhpt-custom-plus" @click="handleAddItem(index)"></a-button>
+          <a-button type="link" danger preIcon="zhpt-custom zhpt-custom-minus" @click="handleDelItem(record)"></a-button>
         </template>
         <template v-if="column.key === 'productCode'">
           <a-auto-complete v-model:value="record.productCode" placeholder="商品编码" :options="productOptions" @search="handleProductSearch">

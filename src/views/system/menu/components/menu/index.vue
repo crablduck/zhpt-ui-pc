@@ -7,7 +7,7 @@
       <a-tab-pane key="Web" tab="Web菜单">
         <BasicTable @register="registerWebTable" :columns="menuTableColumns" :searchInfo="getSearchInfo">
           <template #tableTitle>
-            <a-button type="primary" preIcon="icon-ym icon-ym-btn-add" @click="addOrUpdateHandle()">{{ t('common.addText') }}</a-button>
+            <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="addOrUpdateHandle()">{{ t('common.addText') }}</a-button>
             <zhpt-upload-btn
               :url="'/api/system/Menu/' + systemId + '/Actions/Import'"
               :data="{ category: listQuery.category, systemId }"
@@ -31,7 +31,7 @@
       <a-tab-pane key="App" tab="App菜单" v-if="!isDevPlatform">
         <BasicTable @register="registerAppTable" :columns="menuTableColumns" :searchInfo="getSearchInfo">
           <template #tableTitle>
-            <a-button type="primary" preIcon="icon-ym icon-ym-btn-add" @click="addOrUpdateHandle()">{{ t('common.addText') }}</a-button>
+            <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="addOrUpdateHandle()">{{ t('common.addText') }}</a-button>
             <zhpt-upload-btn
               :url="'/api/system/Menu/' + systemId + '/Actions/Import'"
               :data="{ category: listQuery.category, systemId }"

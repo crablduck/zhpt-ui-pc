@@ -26,7 +26,7 @@
       <template #item="{ element, index }">
         <div class="select-item">
           <div class="select-line-icon option-drag">
-            <i class="icon-ym icon-ym-darg" />
+            <i class="icon-zhpt icon-zhpt-darg" />
           </div>
           <zhpt-select
             v-model:value="element.value"
@@ -36,13 +36,13 @@
             @dropdownVisibleChange="visibleChange"
             @change="onChange($event, element)" />
           <div class="close-btn select-line-icon" @click="activeData.columnOptions.splice(index, 1)">
-            <i class="icon-ym icon-ym-btn-clearn" />
+            <i class="icon-zhpt icon-zhpt-btn-clearn" />
           </div>
         </div>
       </template>
     </draggable>
     <div class="add-btn">
-      <a-button type="link" preIcon="icon-ym icon-ym-btn-add" @click="addSelectItem">添加字段</a-button>
+      <a-button type="link" preIcon="icon-zhpt icon-zhpt-btn-add" @click="addSelectItem">添加字段</a-button>
     </div>
   </div>
   <a-divider>列表分页</a-divider>

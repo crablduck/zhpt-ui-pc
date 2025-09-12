@@ -34,23 +34,23 @@
           <a-tooltip title="撤销">
             <div class="undo-btn">
               <a-button type="link" color="info" :disabled="!getCanUndo" @click="handleUndo(replaceDrawingList)">
-                <i class="icon-ym icon-ym-report-icon-undo"></i>
+                <i class="icon-zhpt icon-zhpt-report-icon-undo"></i>
               </a-button>
             </div>
           </a-tooltip>
           <a-tooltip title="重做">
             <div class="undo-btn">
               <a-button type="link" color="info" :disabled="!getCanRedo" @click="handleRedo(replaceDrawingList)">
-                <i class="icon-ym icon-ym-report-icon-restore"></i>
+                <i class="icon-zhpt icon-zhpt-report-icon-restore"></i>
               </a-button>
             </div>
           </a-tooltip>
         </div>
         <div class="action-bar-right">
-          <a-button pre-icon="icon-ym icon-ym-pc" type="link" :class="{ 'unActive-btn': showType != 'pc' }" @click="showType = 'pc'">桌面端</a-button>
-          <a-button pre-icon="icon-ym icon-ym-mobile" type="link" :class="{ 'unActive-btn': showType != 'app' }" @click="showType = 'app'">移动端</a-button>
-          <a-button pre-icon="icon-ym icon-ym-video-play" type="link" class="unActive-btn" @click="handlePreview">预览</a-button>
-          <a-button pre-icon="icon-ym icon-ym-clean" type="link" class="unActive-btn" @click="handleClear">清空</a-button>
+          <a-button pre-icon="icon-zhpt icon-zhpt-pc" type="link" :class="{ 'unActive-btn': showType != 'pc' }" @click="showType = 'pc'">桌面端</a-button>
+          <a-button pre-icon="icon-zhpt icon-zhpt-mobile" type="link" :class="{ 'unActive-btn': showType != 'app' }" @click="showType = 'app'">移动端</a-button>
+          <a-button pre-icon="icon-zhpt icon-zhpt-video-play" type="link" class="unActive-btn" @click="handlePreview">预览</a-button>
+          <a-button pre-icon="icon-zhpt icon-zhpt-clean" type="link" class="unActive-btn" @click="handleClear">清空</a-button>
         </div>
       </div>
       <div class="center-board-main">

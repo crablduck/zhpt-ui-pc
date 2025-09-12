@@ -2,7 +2,7 @@
   <div class="zhpt-content-wrapper document-wrapper bg-white">
     <a-tabs v-model:activeKey="activeKey" tab-position="left" class="common-left-tabs">
       <a-tab-pane key="all">
-        <template #tab><i class="icon-ym icon-ym-extend-folder-open"></i>全部文档</template>
+        <template #tab><i class="icon-zhpt icon-zhpt-extend-folder-open"></i>全部文档</template>
         <div class="container">
           <Breadcrumb class="!mb-10px">
             <BreadcrumbItem v-if="levelList.length > 1" @click="handleJump(levelList[levelList.length - 2], levelList.length - 2)">
@@ -17,23 +17,23 @@
             <BasicForm class="search-form" @register="registerAllForm" @submit="handleAllSubmit" @reset="handleAllReset"></BasicForm>
             <div class="zhpt-common-search-box-right">
               <a-button @click="addFolder()">新建文件夹</a-button>
-              <a-button type="primary" preIcon="icon-ym icon-ym-btn-upload" @click="uploadFile()" class="ml-10px">上传文件</a-button>
+              <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-upload" @click="uploadFile()" class="ml-10px">上传文件</a-button>
             </div>
           </div>
           <BasicTable @register="registerAllTable" :searchInfo="allListSearchInfo">
             <template #bodyCell="{ column, record }">
               <template v-if="column.key === 'fullName'">
                 <span v-if="record.type">
-                  <i :class="'icon-ym ' + toFileExt(record.fileExtension) + ' i-default'" />
+                  <i :class="'icon-zhpt ' + toFileExt(record.fileExtension) + ' i-default'" />
                   {{ record.fullName }}
                 </span>
                 <span class="cursor-pointer" v-else @click="openFolder(record)">
-                  <i class="icon-ym icon-ym-extend-folder text-warning" />
+                  <i class="icon-zhpt icon-zhpt-extend-folder text-warning" />
                   {{ record.fullName }}
                 </span>
               </template>
               <template v-if="column.key === 'isShare'">
-                <span v-if="record.type && record.isShare" title="共享文件"><i class="icon-ym icon-ym-extend-thumbs-up i-default"></i></span>
+                <span v-if="record.type && record.isShare" title="共享文件"><i class="icon-zhpt icon-zhpt-extend-thumbs-up i-default"></i></span>
               </template>
               <template v-if="column.key === 'fileSize'">
                 {{ toFileSize(record.fileSize) }}
@@ -46,7 +46,7 @@
         </div>
       </a-tab-pane>
       <a-tab-pane key="shareOut">
-        <template #tab><i class="icon-ym icon-ym-extend-thumbs-up"></i>我的共享</template>
+        <template #tab><i class="icon-zhpt icon-zhpt-extend-thumbs-up"></i>我的共享</template>
         <div class="container">
           <Breadcrumb class="!mb-10px">
             <BreadcrumbItem>我的共享</BreadcrumbItem>
@@ -54,7 +54,7 @@
           <BasicTable @register="registerShareOutTable">
             <template #bodyCell="{ column, record }">
               <template v-if="column.key === 'fullName'">
-                <i :class="'icon-ym ' + toFileExt(record.fileExtension) + ' i-default'" />
+                <i :class="'icon-zhpt ' + toFileExt(record.fileExtension) + ' i-default'" />
                 {{ record.fullName }}
               </template>
               <template v-if="column.key === 'fileSize'">
@@ -68,7 +68,7 @@
         </div>
       </a-tab-pane>
       <a-tab-pane key="shareTome">
-        <template #tab><i class="icon-ym icon-ym-extend-share"></i>共享给我</template>
+        <template #tab><i class="icon-zhpt icon-zhpt-extend-share"></i>共享给我</template>
         <div class="container">
           <Breadcrumb class="!mb-10px">
             <BreadcrumbItem>共享给我</BreadcrumbItem>
@@ -76,7 +76,7 @@
           <BasicTable @register="registerShareTomeTable">
             <template #bodyCell="{ column, record }">
               <template v-if="column.key === 'fullName'">
-                <i :class="'icon-ym ' + toFileExt(record.fileExtension) + ' i-default'" />
+                <i :class="'icon-zhpt ' + toFileExt(record.fileExtension) + ' i-default'" />
                 {{ record.fullName }}
               </template>
               <template v-if="column.key === 'fileSize'">
@@ -90,7 +90,7 @@
         </div>
       </a-tab-pane>
       <a-tab-pane key="trash">
-        <template #tab><i class="icon-ym icon-ym-extend-trash"></i>回收站</template>
+        <template #tab><i class="icon-zhpt icon-zhpt-extend-trash"></i>回收站</template>
         <div class="container">
           <Breadcrumb class="!mb-10px">
             <BreadcrumbItem>回收站</BreadcrumbItem>
@@ -99,11 +99,11 @@
             <template #bodyCell="{ column, record }">
               <template v-if="column.key === 'fullName'">
                 <span v-if="record.type">
-                  <i :class="'icon-ym ' + toFileExt(record.fileExtension) + ' i-default'" />
+                  <i :class="'icon-zhpt ' + toFileExt(record.fileExtension) + ' i-default'" />
                   {{ record.fullName }}
                 </span>
                 <span v-else>
-                  <i class="icon-ym icon-ym-extend-folder text-warning" />
+                  <i class="icon-zhpt icon-zhpt-extend-folder text-warning" />
                   {{ record.fullName }}
                 </span>
               </template>
@@ -373,36 +373,36 @@
   function toFileExt(ext) {
     if (ext) ext = ext.replace('.', '');
     if (ext == 'doc' || ext == 'docx') {
-      return 'icon-ym-file-word';
+      return 'icon-zhpt-file-word';
     }
     if (ext == 'xls' || ext == 'xlsx') {
-      return 'icon-ym-file-excel';
+      return 'icon-zhpt-file-excel';
     }
     if (ext == 'ppt' || ext == 'pptx') {
-      return 'icon-ym-file-ppt';
+      return 'icon-zhpt-file-ppt';
     }
     if (ext == 'rar' || ext == 'zip') {
-      return 'icon-ym-file-zip';
+      return 'icon-zhpt-file-zip';
     }
     if (ext == 'txt' || ext == 'log') {
-      return 'icon-ym-file-text';
+      return 'icon-zhpt-file-text';
     }
     if (ext == 'html' || ext == 'cs' || ext == 'xml') {
-      return 'icon-ym-file-code';
+      return 'icon-zhpt-file-code';
     }
     if (ext == 'gif' || ext == 'jpg' || ext == 'jpeg' || ext == 'bmp' || ext == 'png') {
-      return 'icon-ym-file-image1';
+      return 'icon-zhpt-file-image1';
     }
     if (ext == 'pdf') {
-      return 'icon-ym-file-pdf';
+      return 'icon-zhpt-file-pdf';
     }
     if (ext == 'mp3') {
-      return 'icon-ym-file-audio';
+      return 'icon-zhpt-file-audio';
     }
     if (ext == 'mp4') {
-      return 'icon-ym-file-movie';
+      return 'icon-zhpt-file-movie';
     }
-    return 'icon-ym-file-blank';
+    return 'icon-zhpt-file-blank';
   }
   function handleDownload(id) {
     download(id).then(res => {
@@ -481,7 +481,7 @@
     :deep(.common-left-tabs) {
       width: 100%;
       .ant-tabs-tab {
-        .icon-ym {
+        .icon-zhpt {
           font-size: 14px;
           margin-right: 8px;
         }
@@ -500,7 +500,7 @@
         height: 100%;
         overflow: hidden;
         padding-top: 10px;
-        .icon-ym {
+        .icon-zhpt {
           font-size: 14px;
         }
       }

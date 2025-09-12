@@ -5,7 +5,7 @@
     </div>
     <BasicTable @register="registerTable" :columns="menuTableColumns" :searchInfo="getSearchInfo">
       <template #tableTitle>
-        <a-button type="primary" preIcon="icon-ym icon-ym-btn-add" @click="addOrUpdateHandle()">{{ t('common.addText') }}</a-button>
+        <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="addOrUpdateHandle()">{{ t('common.addText') }}</a-button>
         <zhpt-upload-btn url="/api/system/DataInterfaceVariate/Actions/Import" accept=".ffa" @on-success="reload"></zhpt-upload-btn>
       </template>
       <template #bodyCell="{ column, record }">

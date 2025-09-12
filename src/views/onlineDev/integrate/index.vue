@@ -8,7 +8,7 @@
               <template #title>
                 <span>执行队列</span>
               </template>
-              <i class="icon-ym icon-ym-generator-slider cursor-pointer text-18px" @click="openDrawer(true)"></i>
+              <i class="icon-zhpt icon-zhpt-generator-slider cursor-pointer text-18px" @click="openDrawer(true)"></i>
             </a-tooltip>
           </template>
           <template #tableTitle>
@@ -18,7 +18,7 @@
                   <a-menu-item :key="item.id" v-for="item in typeList">{{ item.fullName }}</a-menu-item>
                 </a-menu>
               </template>
-              <a-button type="primary" preIcon="icon-ym icon-ym-btn-add">{{ t('common.addText') }}<DownOutlined /></a-button>
+              <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-add">{{ t('common.addText') }}<DownOutlined /></a-button>
             </a-dropdown>
             <zhpt-upload-btn url="/api/visualdev/Integrate/Actions/Import" accept=".bi" @on-success="reload"></zhpt-upload-btn>
           </template>

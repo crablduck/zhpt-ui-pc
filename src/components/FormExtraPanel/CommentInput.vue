@@ -16,7 +16,7 @@
           <div class="img-item" v-for="(item, i) in dataForm.image" :key="i">
             <img :src="apiUrl + item.url" class="img-item" @click="handlePreview(i)" />
             <div class="badge" @click.stop="handleImgRemove(i)">
-              <i class="icon-ym icon-ym-nav-close"></i>
+              <i class="icon-zhpt icon-zhpt-nav-close"></i>
             </div>
           </div>
         </div>
@@ -25,7 +25,7 @@
       <div class="comment-input-wrapper-actions">
         <div class="actions-left">
           <a-tooltip title="选择@用户">
-            <i class="icon-ym icon-ym-roll-call" @click="openSelectUser()"></i>
+            <i class="icon-zhpt icon-zhpt-roll-call" @click="openSelectUser()"></i>
           </a-tooltip>
           <a-upload
             v-model:file-list="state.imgList"
@@ -38,15 +38,15 @@
             :before-upload="beforeUpload"
             @change="handleChange">
             <a-tooltip title="上传图片">
-              <i class="icon-ym icon-ym-comment-img"></i>
+              <i class="icon-zhpt icon-zhpt-comment-img"></i>
             </a-tooltip>
           </a-upload>
           <a-tooltip title="上传附件">
-            <i class="icon-ym icon-ym-comment-file" @click="uploadFile"></i>
+            <i class="icon-zhpt icon-zhpt-comment-file" @click="uploadFile"></i>
           </a-tooltip>
           <a-popover placement="topLeft" trigger="click" overlayClassName="emoji-popover" v-model:visible="state.popoverVisible">
             <a-tooltip title="表情">
-              <i class="icon-ym icon-ym-emoji"></i>
+              <i class="icon-zhpt icon-zhpt-emoji"></i>
             </a-tooltip>
             <template #content>
               <div class="emojiBox">

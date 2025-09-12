@@ -40,7 +40,7 @@
           <template #item="{ element, index }">
             <div class="select-item">
               <div class="select-line-icon option-drag">
-                <i class="icon-ym icon-ym-darg" />
+                <i class="icon-zhpt icon-zhpt-darg" />
               </div>
               <a-input v-model:value="element.label" placeholder="列名" />
               <a-auto-complete
@@ -51,13 +51,13 @@
                 @focus="onFocus(element.value)"
                 @search="debounceOnSearch(element.value)" />
               <div class="close-btn select-line-icon" :class="{ 'opacity-50': activeData.option.columnOptions.length == 1 }" @click="handleDel(index)">
-                <i class="icon-ym icon-ym-btn-clearn" />
+                <i class="icon-zhpt icon-zhpt-btn-clearn" />
               </div>
             </div>
           </template>
         </draggable>
         <div class="add-btn">
-          <a-button type="link" preIcon="icon-ym icon-ym-btn-add" @click="addSelectItem">添加字段</a-button>
+          <a-button type="link" preIcon="icon-zhpt icon-zhpt-btn-add" @click="addSelectItem">添加字段</a-button>
         </div>
       </div>
     </template>

@@ -18,10 +18,10 @@
               <zhpt-select v-model:value="item.logic" placeholder="请选择" :options="logicOptions" />
             </a-col>
             <a-col :span="5">
-              <a-button preIcon="icon-ym icon-ym-btn-add" class="w-full" @click="addItem(index)">添加条件</a-button>
+              <a-button preIcon="icon-zhpt icon-zhpt-btn-add" class="w-full" @click="addItem(index)">添加条件</a-button>
             </a-col>
             <a-col :span="5">
-              <a-button preIcon="icon-ym icon-ym-nav-close" @click="delGroup(index)">删除分组</a-button>
+              <a-button preIcon="icon-zhpt icon-zhpt-nav-close" @click="delGroup(index)">删除分组</a-button>
             </a-col>
           </a-row>
           <a-row :gutter="8" v-for="(child, childIndex) in item.groups" :key="index + childIndex" class="mt-10px">
@@ -103,13 +103,13 @@
               <a-input v-model:value="child.value" placeholder="请输入字段值" allowClear :readonly="child.readonly" :disabled="child.disabled" v-else />
             </a-col>
             <a-col :span="1">
-              <i class="icon-ym icon-ym-btn-clearn" @click="delItem(index, childIndex)" />
+              <i class="icon-zhpt icon-zhpt-btn-clearn" @click="delItem(index, childIndex)" />
             </a-col>
           </a-row>
         </div>
       </a-form-item>
       <a-form-item class="!mb-0">
-        <span class="link-text inline-block" @click="addGroup()"><i class="icon-ym icon-ym-btn-add text-14px mr-4px"></i>添加分组</span>
+        <span class="link-text inline-block" @click="addGroup()"><i class="icon-zhpt icon-zhpt-btn-add text-14px mr-4px"></i>添加分组</span>
       </a-form-item>
     </a-form>
   </BasicModal>

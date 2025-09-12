@@ -2,7 +2,7 @@
   <BasicDrawer v-bind="$attrs" @register="registerDrawer" title="字典分类管理" width="700px" class="full-drawer" destroy-on-close>
     <BasicTable @register="registerTable">
       <template #tableTitle>
-        <a-button type="primary" preIcon="icon-ym icon-ym-btn-add" @click="addOrUpdateHandle()">{{ t('common.addText') }}</a-button>
+        <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="addOrUpdateHandle()">{{ t('common.addText') }}</a-button>
         <zhpt-upload-btn url="/api/system/DictionaryData/Actions/Import" accept=".bdd" @on-success="reload"></zhpt-upload-btn>
       </template>
       <template #bodyCell="{ column, record }">

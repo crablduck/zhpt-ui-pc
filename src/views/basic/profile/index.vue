@@ -17,7 +17,7 @@
           <a-row :gutter="80" v-if="state.organizeList.length">
             <a-col :span="12" class="organize-item" v-for="(item, i) in state.organizeList" :key="i">
               <div class="organize-item-main" :class="{ active: state.activeOrganize === item.id }" @click="changeMajor(item.id, 'Organize')">
-                <i class="icon-ym icon-ym-organization"></i>
+                <i class="icon-zhpt icon-zhpt-organization"></i>
                 <p class="organize-name">{{ item.fullName }}</p>
                 <p class="btn">默认</p>
                 <div class="icon-checked">
@@ -35,7 +35,7 @@
           <a-row :gutter="80" v-if="state.positionList.length">
             <a-col :span="12" class="organize-item" v-for="(item, i) in state.positionList" :key="i">
               <div class="organize-item-main" :class="{ active: state.activePosition === item.id }" @click="changeMajor(item.id, 'Position')">
-                <i class="icon-ym icon-ym-wf-outgoingApply"></i>
+                <i class="icon-zhpt icon-zhpt-wf-outgoingApply"></i>
                 <p class="organize-name">{{ item.fullName }}</p>
                 <p class="btn">主岗</p>
                 <div class="icon-checked">
@@ -357,7 +357,7 @@
               display: block;
             }
           }
-          .icon-ym {
+          .icon-zhpt {
             font-size: 24px;
             margin-right: 10px;
           }

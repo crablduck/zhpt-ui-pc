@@ -4,7 +4,7 @@
       <div class="zhpt-content-wrapper-content">
         <BasicTable @register="registerTable">
           <template #tableTitle>
-            <a-button type="primary" preIcon="icon-ym icon-ym-btn-add" @click="handleAdd()">{{ t('common.addText') }}</a-button>
+            <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="handleAdd()">{{ t('common.addText') }}</a-button>
           </template>
           <template #expandedRowRender="{ record }">
             <a-tabs size="small" v-loading="record.childTableLoading">

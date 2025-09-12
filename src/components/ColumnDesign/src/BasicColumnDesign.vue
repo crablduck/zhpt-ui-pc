@@ -4,8 +4,8 @@
       <column-main ref="columnMain" v-bind="getBindValue" v-show="showType === 'pc'" />
       <column-main-app ref="columnMainApp" v-bind="getAppBindValue" v-show="showType === 'app'" />
       <div class="head-tabs">
-        <a-button pre-icon="icon-ym icon-ym-pc" type="link" :class="{ 'unActive-btn': showType != 'pc' }" @click="showType = 'pc'">桌面端</a-button>
-        <a-button pre-icon="icon-ym icon-ym-mobile" type="link" :class="{ 'unActive-btn': showType != 'app' }" @click="showType = 'app'">移动端</a-button>
+        <a-button pre-icon="icon-zhpt icon-zhpt-pc" type="link" :class="{ 'unActive-btn': showType != 'pc' }" @click="showType = 'pc'">桌面端</a-button>
+        <a-button pre-icon="icon-zhpt icon-zhpt-mobile" type="link" :class="{ 'unActive-btn': showType != 'app' }" @click="showType = 'app'">移动端</a-button>
       </div>
     </div>
     <div class="column-empty-box" v-show="formInfo.webType == 1">

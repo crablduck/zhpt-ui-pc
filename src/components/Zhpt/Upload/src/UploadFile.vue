@@ -1,7 +1,7 @@
 <template>
   <div class="upload-file-container" :class="$attrs.class">
     <template v-if="!detailed">
-      <a-button preIcon="icon-ym icon-ym-btn-upload" :disabled="disabled" @click="uploadFile">{{ buttonText }}</a-button>
+      <a-button preIcon="icon-zhpt icon-zhpt-btn-upload" :disabled="disabled" @click="uploadFile">{{ buttonText }}</a-button>
       <p @click="handleDownloadAll" class="link-text" v-if="fileList.length && showDownload"><DownloadOutlined />全部下载</p>
     </template>
     <div class="upload-file__tip" v-if="tipText && !detailed">{{ tipText }}</div>

@@ -5,7 +5,7 @@
       <a-table :data-source="columnData.searchList" :columns="searchColumns" size="small" :pagination="false" rowKey="id" class="search-table">
         <template #bodyCell="{ column, record, index }">
           <template v-if="column.key === 'drag'">
-            <i class="drag-handler icon-ym icon-ym-darg" title="点击拖动" />
+            <i class="drag-handler icon-zhpt icon-zhpt-darg" title="点击拖动" />
           </template>
           <template v-if="column.key === 'label'">
             <a-input v-model:value="record.label" placeholder="请输入" allowClear />
@@ -18,7 +18,7 @@
               class="!w-160px"
               @change="onZhptKeyChange($event, record, index)" />
             <template v-if="canSetAttrs.includes(record.zhptKey) && !record.__config__.isFromParam">
-              <i class="icon-ym icon-ym-shezhi cursor-pointer ml-8px leading-30px" title="组件属性设置" @click="openExtraConfig(record, index)" />
+              <i class="icon-zhpt icon-zhpt-shezhi cursor-pointer ml-8px leading-30px" title="组件属性设置" @click="openExtraConfig(record, index)" />
             </template>
           </template>
           <template v-if="column.key === 'searchType'">
@@ -151,7 +151,7 @@
       <a-table :data-source="columnData.columnList" :columns="columnColumns" size="small" :pagination="false" rowKey="id" class="column-table">
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'drag'">
-            <i class="drag-handler icon-ym icon-ym-darg" title="点击拖动" />
+            <i class="drag-handler icon-zhpt icon-zhpt-darg" title="点击拖动" />
           </template>
           <template v-if="column.key === 'label' && webType == 4">
             <a-input v-model:value="record.label" placeholder="请输入" allowClear />
@@ -433,7 +433,7 @@
                   <template #item="{ element, index }">
                     <div class="custom-item">
                       <div class="custom-line-icon option-drag">
-                        <i class="icon-ym icon-ym-darg" />
+                        <i class="icon-zhpt icon-zhpt-darg" />
                       </div>
                       <p class="custom-line-value">{{ element.value }}</p>
                       <a-input v-model:value="element.label" placeholder="按钮名称">
@@ -442,13 +442,13 @@
                         </template>
                       </a-input>
                       <div class="close-btn custom-line-icon" @click="columnData.customBtnsList.splice(index, 1)">
-                        <i class="icon-ym icon-ym-btn-clearn" />
+                        <i class="icon-zhpt icon-zhpt-btn-clearn" />
                       </div>
                     </div>
                   </template>
                 </draggable>
                 <div class="add-btn">
-                  <a-button type="link" preIcon="icon-ym icon-ym-btn-add" @click="addCustomBtn">添加按钮</a-button>
+                  <a-button type="link" preIcon="icon-zhpt icon-zhpt-btn-add" @click="addCustomBtn">添加按钮</a-button>
                 </div>
               </div>
             </div>
@@ -587,17 +587,17 @@
     { title: '表单字段', dataIndex: 'relationField', key: 'relationField', width: 135 },
   ];
   const defaultBtnsOption = [
-    { value: 'add', icon: 'icon-ym icon-ym-btn-add', label: '新增' },
-    { value: 'download', icon: 'icon-ym icon-ym-btn-download', label: '导出' },
-    { value: 'upload', icon: 'icon-ym icon-ym-btn-upload', label: '导入' },
-    { value: 'batchRemove', icon: 'icon-ym icon-ym-btn-clearn', label: '批量删除' },
-    { value: 'batchPrint', icon: 'icon-ym icon-ym-report-icon-preview-printPreview', label: '批量打印' },
+    { value: 'add', icon: 'icon-zhpt icon-zhpt-btn-add', label: '新增' },
+    { value: 'download', icon: 'icon-zhpt icon-zhpt-btn-download', label: '导出' },
+    { value: 'upload', icon: 'icon-zhpt icon-zhpt-btn-upload', label: '导入' },
+    { value: 'batchRemove', icon: 'icon-zhpt icon-zhpt-btn-clearn', label: '批量删除' },
+    { value: 'batchPrint', icon: 'icon-zhpt icon-zhpt-report-icon-preview-printPreview', label: '批量打印' },
   ];
   const btnsOption = ref(defaultBtnsOption);
   const columnBtnsOption = ref([
-    { value: 'edit', icon: 'icon-ym icon-ym-btn-edit', label: '编辑', event: { enableFunc: defaultBtnEnableFunc } },
-    { value: 'remove', icon: 'icon-ym icon-ym-btn-clearn', label: '删除', event: { enableFunc: defaultBtnEnableFunc } },
-    { value: 'detail', icon: 'icon-ym icon-ym-generator-menu', label: '详情', event: { enableFunc: defaultBtnEnableFunc } },
+    { value: 'edit', icon: 'icon-zhpt icon-zhpt-btn-edit', label: '编辑', event: { enableFunc: defaultBtnEnableFunc } },
+    { value: 'remove', icon: 'icon-zhpt icon-zhpt-btn-clearn', label: '删除', event: { enableFunc: defaultBtnEnableFunc } },
+    { value: 'detail', icon: 'icon-zhpt icon-zhpt-generator-menu', label: '详情', event: { enableFunc: defaultBtnEnableFunc } },
   ]);
   const rightColumns = [{ title: '字段', dataIndex: 'fullName', key: 'fullName' }];
   const getTypeList = computed(() => {

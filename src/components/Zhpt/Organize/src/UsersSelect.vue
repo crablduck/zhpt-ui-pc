@@ -1,6 +1,6 @@
 <template>
   <div :class="[$attrs.class, 'select-tag-list']" v-if="buttonType === 'button'">
-    <a-button preIcon="icon-ym icon-ym-btn-add" @click="openSelectModal">{{ modalTitle }}</a-button>
+    <a-button preIcon="icon-zhpt icon-zhpt-btn-add" @click="openSelectModal">{{ modalTitle }}</a-button>
     <div class="tags">
       <a-tag class="!mt-10px" :closable="!disabled" v-for="(item, i) in options" :key="item.id" @close="onTagClose(i)">{{ item.fullName }}</a-tag>
     </div>
@@ -145,12 +145,12 @@
   import { cloneDeep, pick } from 'lodash-es';
 
   const defaultSelectedList = [
-    { id: 'department', type: 'department', fullName: '部门', icon: 'icon-ym icon-ym-tree-department1', children: [] },
-    { id: 'position', type: 'position', fullName: '岗位', icon: 'icon-ym icon-ym-tree-position1', children: [] },
-    { id: 'user', type: 'user', fullName: '用户', icon: 'icon-ym icon-ym-tree-user2', children: [] },
-    { id: 'group', type: 'group', fullName: '分组', icon: 'icon-ym icon-ym-generator-group1', children: [] },
-    { id: 'role', type: 'role', fullName: '角色', icon: 'icon-ym icon-ym-generator-role', children: [] },
-    { id: 'system', type: 'system', fullName: '动态参数', icon: 'icon-ym icon-ym-tree-user2', children: [] },
+    { id: 'department', type: 'department', fullName: '部门', icon: 'icon-zhpt icon-zhpt-tree-department1', children: [] },
+    { id: 'position', type: 'position', fullName: '岗位', icon: 'icon-zhpt icon-zhpt-tree-position1', children: [] },
+    { id: 'user', type: 'user', fullName: '用户', icon: 'icon-zhpt icon-zhpt-tree-user2', children: [] },
+    { id: 'group', type: 'group', fullName: '分组', icon: 'icon-zhpt icon-zhpt-generator-group1', children: [] },
+    { id: 'role', type: 'role', fullName: '角色', icon: 'icon-zhpt icon-zhpt-generator-role', children: [] },
+    { id: 'system', type: 'system', fullName: '动态参数', icon: 'icon-zhpt icon-zhpt-tree-user2', children: [] },
   ];
   defineOptions({ name: 'ZhptUsersSelect', inheritAttrs: false });
   const props = defineProps(usersSelectProps);

@@ -2,14 +2,14 @@
   <BasicDrawer v-bind="$attrs" @register="registerDrawer" :title="title" :width="700" class="full-drawer">
     <BasicTable @register="registerTable">
       <template #tableTitle>
-        <a-button type="primary" preIcon="icon-ym icon-ym-btn-add" @click="addOrUpdateHandle()">{{ t('common.addText') }}</a-button>
+        <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="addOrUpdateHandle()">{{ t('common.addText') }}</a-button>
         <a-dropdown>
           <template #overlay>
             <a-menu>
               <a-menu-item v-for="(item, i) in btnList" :key="i" @click="handleAdd(item)">{{ item.fullName }}</a-menu-item>
             </a-menu>
           </template>
-          <a-button type="link" :loading="loading" preIcon="icon-ym icon-ym-btn-add">常用按钮权限<DownOutlined /></a-button>
+          <a-button type="link" :loading="loading" preIcon="icon-zhpt icon-zhpt-btn-add">常用按钮权限<DownOutlined /></a-button>
         </a-dropdown>
       </template>
       <template #bodyCell="{ column, record }">

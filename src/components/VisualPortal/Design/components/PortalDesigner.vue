@@ -4,7 +4,7 @@
       <div class="action-box">
         <div v-for="(item, listIndex) in componentsList" :key="listIndex" class="components-part">
           <a-dropdown placement="bottom">
-            <div class="components-title">{{ item.title }}<i class="icon-ym icon-ym-arrow-down"></i></div>
+            <div class="components-title">{{ item.title }}<i class="icon-zhpt icon-zhpt-arrow-down"></i></div>
             <template #overlay>
               <a-menu class="components-menu">
                 <a-menu-item class="components-item" v-for="(element, index) in item.list" :key="index" @click="handleAddComponent(element)">

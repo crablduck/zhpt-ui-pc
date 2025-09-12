@@ -1,8 +1,8 @@
 export const ymIconJson = {
   id: '3271933',
   name: 'ZHPT-ym',
-  font_family: 'icon-ym',
-  css_prefix_text: 'icon-ym-',
+  font_family: 'icon-zhpt',
+  css_prefix_text: 'icon-zhpt-',
   description: '',
   glyphs: [
     {

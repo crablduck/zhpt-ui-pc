@@ -15,7 +15,7 @@
           <a-tab-pane key="1" tab="登录日志">
             <BasicTable @register="registerLoginTable" :columns="loginTableColumns" :searchInfo="getSearchInfo">
               <template #tableTitle>
-                <a-button type="error" preIcon="icon-ym icon-ym-btn-clearn" @click="handleDelete">{{ t('common.delText') }}</a-button>
+                <a-button type="error" preIcon="icon-zhpt icon-zhpt-btn-clearn" @click="handleDelete">{{ t('common.delText') }}</a-button>
                 <a-button type="link" danger @click="handleDelAll">一键清空</a-button>
               </template>
               <template #bodyCell="{ column, record }">
@@ -34,7 +34,7 @@
           <a-tab-pane key="5" tab="请求日志">
             <BasicTable @register="registerRequestTable" :columns="requestTableColumns" :searchInfo="getSearchInfo">
               <template #tableTitle>
-                <a-button type="error" preIcon="icon-ym icon-ym-btn-clearn" @click="handleDelete">{{ t('common.delText') }}</a-button>
+                <a-button type="error" preIcon="icon-zhpt icon-zhpt-btn-clearn" @click="handleDelete">{{ t('common.delText') }}</a-button>
                 <a-button type="link" danger @click="handleDelAll">一键清空</a-button>
               </template>
               <template #bodyCell="{ column, record }">
@@ -47,7 +47,7 @@
           <a-tab-pane key="3" tab="操作日志">
             <BasicTable @register="registerOperationTable" :columns="operationTableColumns" :searchInfo="getSearchInfo">
               <template #tableTitle>
-                <a-button type="error" preIcon="icon-ym icon-ym-btn-clearn" @click="handleDelete">{{ t('common.delText') }}</a-button>
+                <a-button type="error" preIcon="icon-zhpt icon-zhpt-btn-clearn" @click="handleDelete">{{ t('common.delText') }}</a-button>
                 <a-button type="link" danger @click="handleDelAll">一键清空</a-button>
               </template>
               <template #bodyCell="{ column, record }">
@@ -60,7 +60,7 @@
           <a-tab-pane key="4" tab="异常日志">
             <BasicTable @register="registerErrorTable" :columns="errorTableColumns" :searchInfo="getSearchInfo">
               <template #tableTitle>
-                <a-button type="error" preIcon="icon-ym icon-ym-btn-clearn" @click="handleDelete">{{ t('common.delText') }}</a-button>
+                <a-button type="error" preIcon="icon-zhpt icon-zhpt-btn-clearn" @click="handleDelete">{{ t('common.delText') }}</a-button>
                 <a-button type="link" danger @click="handleDelAll">一键清空</a-button>
               </template>
               <template #bodyCell="{ column, record }">

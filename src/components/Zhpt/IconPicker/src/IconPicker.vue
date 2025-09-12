@@ -25,7 +25,7 @@
       </template>
       <div class="main">
         <a-tabs v-model:activeKey="activeKey">
-          <a-tab-pane key="1" tab="ymIcon图标">
+          <a-tab-pane key="1" tab="zhptIcon图标">
             <ScrollContainer>
               <div class="icon-box-list">
                 <a-button v-for="(item, index) in ymIconList" :key="index" @click="handleIconClick(item)" :class="{ 'is-active': item === active }">
@@ -60,8 +60,8 @@
   import { cloneDeep } from 'lodash-es';
   import { useI18n } from '/@/hooks/web/useI18n';
 
-  const ymIcon = ymIconJson.glyphs.map(o => `icon-ym icon-ym-${o.font_class}`);
-  const ymCustom = ymCustomJson.glyphs.map(o => `ym-custom ym-custom-${o.font_class}`);
+  const ymIcon = ymIconJson.glyphs.map(o => `icon-zhpt icon-zhpt-${o.font_class}`);
+  const ymCustom = ymCustomJson.glyphs.map(o => `zhpt-custom zhpt-custom-${o.font_class}`);
 
   defineOptions({ name: 'ZhptIconPicker', inheritAttrs: false });
   const props = defineProps({

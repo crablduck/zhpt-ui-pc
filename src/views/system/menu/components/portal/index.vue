@@ -7,7 +7,7 @@
       <a-tab-pane key="Web" tab="Web门户">
         <BasicTable @register="registerWebTable" :columns="menuTableColumns" :searchInfo="getSearchInfo">
           <template #tableTitle>
-            <a-button type="primary" preIcon="icon-ym icon-ym-btn-add" @click="addOrUpdateHandle()">添加</a-button>
+            <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="addOrUpdateHandle()">添加</a-button>
           </template>
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'icon'">
@@ -25,7 +25,7 @@
       <a-tab-pane key="App" tab="App门户">
         <BasicTable @register="registerAppTable" :columns="menuTableColumns" :searchInfo="getSearchInfo">
           <template #tableTitle>
-            <a-button type="primary" preIcon="icon-ym icon-ym-btn-add" @click="addOrUpdateHandle()">添加</a-button>
+            <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="addOrUpdateHandle()">添加</a-button>
           </template>
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'icon'">

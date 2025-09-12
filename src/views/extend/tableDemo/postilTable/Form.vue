@@ -7,7 +7,7 @@
           <p class="text">{{ item.text }}</p>
           <p class="time">
             <span>{{ item.userId }} 提交于 {{ item.creatorTime }}</span>
-            <span class="del" @click="handleDel(index)"> <i class="icon-ym icon-ym-delete"></i>删除</span>
+            <span class="del" @click="handleDel(index)"> <i class="icon-zhpt icon-zhpt-delete"></i>删除</span>
           </p>
         </div>
       </timeline-item>

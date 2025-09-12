@@ -1,6 +1,6 @@
 <template>
   <div class="common-container">
-    <a-button type="primary" preIcon="icon-ym icon-ym-btn-add" @click="openSelectModal">选择产品</a-button>
+    <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="openSelectModal">选择产品</a-button>
     <a-modal
       v-model:visible="visible"
       title="选择产品"

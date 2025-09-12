@@ -7,7 +7,7 @@
       <template #action>
         <div class="flex items-center flex-1 cursor-pointer justify-self-stretch" v-if="showToolbar || dropDownActions.length">
           <Dropdown @click.prevent>
-            <i class="icon-ym icon-ym-mpMenu"></i>
+            <i class="icon-zhpt icon-zhpt-mpMenu"></i>
             <template #overlay>
               <Menu>
                 <template v-if="showToolbar">

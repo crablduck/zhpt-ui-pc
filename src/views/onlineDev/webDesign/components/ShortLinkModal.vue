@@ -20,9 +20,9 @@
                 <template #content>
                   <p class="shortLink-tip">扫描二维码，分享此链接</p>
                   <QrCode :value="dataForm.formLink" ref="qrRef" :width="154" :options="{ margin: 1 }" class="my-5px" />
-                  <a-button pre-icon="icon-ym icon-ym-download" block size="mini" @click="handleDownload(1)">下载</a-button>
+                  <a-button pre-icon="icon-zhpt icon-zhpt-download" block size="mini" @click="handleDownload(1)">下载</a-button>
                 </template>
-                <i class="ym-custom ym-custom-qrcode"></i>
+                <i class="zhpt-custom zhpt-custom-qrcode"></i>
               </a-popover>
             </template>
             <template v-else>
@@ -38,7 +38,7 @@
               </a-input-group>
               <a-tooltip placement="bottom">
                 <template #title>请先保存，再下载二维码</template>
-                <i class="ym-custom ym-custom-qrcode"></i>
+                <i class="zhpt-custom zhpt-custom-qrcode"></i>
               </a-tooltip>
             </template>
           </a-space>
@@ -78,9 +78,9 @@
                   <template #content>
                     <p class="shortLink-tip">扫描二维码，分享此链接</p>
                     <QrCode :value="dataForm.columnLink" ref="columnQrRef" :width="154" :options="{ margin: 1 }" class="my-5px" />
-                    <a-button pre-icon="icon-ym icon-ym-download" block size="mini" @click="handleDownload(2)">下载</a-button>
+                    <a-button pre-icon="icon-zhpt icon-zhpt-download" block size="mini" @click="handleDownload(2)">下载</a-button>
                   </template>
-                  <i class="ym-custom ym-custom-qrcode"></i>
+                  <i class="zhpt-custom zhpt-custom-qrcode"></i>
                 </a-popover>
               </template>
               <template v-else>
@@ -96,7 +96,7 @@
                 </a-input-group>
                 <a-tooltip placement="bottom">
                   <template #title>请先保存，再下载二维码</template>
-                  <i class="ym-custom ym-custom-qrcode"></i>
+                  <i class="zhpt-custom zhpt-custom-qrcode"></i>
                 </a-tooltip>
               </template>
             </a-space>
@@ -365,7 +365,7 @@
     .shortLink-tip {
       color: @text-color-label;
     }
-    .ym-custom-qrcode {
+    .zhpt-custom-qrcode {
       font-size: 32px;
       line-height: 29px;
       height: 29px;

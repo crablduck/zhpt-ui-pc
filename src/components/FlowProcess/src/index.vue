@@ -8,7 +8,7 @@
         <template #item="{ element, index }">
           <div class="left-item" @click="changeFlow(element)" :class="{ active: activeConf.flowId === element.flowId }">
             <div class="option-drag">
-              <i class="icon-ym icon-ym-darg" />
+              <i class="icon-zhpt icon-zhpt-darg" />
             </div>
             <p class="name">{{ element.fullName }}</p>
             <a-dropdown>
@@ -42,7 +42,7 @@
       </div>
 
       <div class="add-btn" @click="addFlow">
-        <a-button type="link" preIcon="icon-ym icon-ym-btn-add">添加流程</a-button>
+        <a-button type="link" preIcon="icon-zhpt icon-zhpt-btn-add">添加流程</a-button>
       </div>
     </div>
     <div class="center-container">

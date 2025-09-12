@@ -6,7 +6,7 @@
       </template>
       <template #bodyCell="{ column, record, index }">
         <template v-if="column.key === 'drag'">
-          <i class="drag-handler icon-ym icon-ym-darg" title="点击拖动" />
+          <i class="drag-handler icon-zhpt icon-zhpt-darg" title="点击拖动" />
         </template>
         <template v-if="column.key === 'fullName'">
           <a-input v-model:value="record.fullName" placeholder="请输入" allowClear :maxlength="50" />
@@ -44,7 +44,7 @@
       </template>
     </a-table>
     <div class="table-add-action" @click="handleAdd()">
-      <a-button type="link" preIcon="icon-ym icon-ym-btn-add">添加</a-button>
+      <a-button type="link" preIcon="icon-zhpt icon-zhpt-btn-add">添加</a-button>
     </div>
   </BasicModal>
 </template>
@@ -114,7 +114,7 @@
       linkType: '',
       urlAddress: '',
       linkTarget: '_self',
-      icon: 'icon-ym icon-ym-webDesign',
+      icon: 'icon-zhpt icon-zhpt-webDesign',
       iconBgColor: '#1890FF',
       type: 2,
       id: buildBitUUID(),

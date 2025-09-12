@@ -8,7 +8,7 @@
             <div class="release-item">
               <a-form-item>
                 <div class="top-item" :class="{ active: dataForm.pcPortal === 1 }" @click="selectToggle('pcPortal')">
-                  <i class="item-icon icon-ym icon-ym-pc"></i>
+                  <i class="item-icon icon-zhpt icon-zhpt-pc"></i>
                   <p class="item-title">桌面端</p>
                   <div class="icon-checked">
                     <check-outlined />
@@ -25,7 +25,7 @@
             <div class="release-item">
               <a-form-item>
                 <div class="top-item" :class="{ active: dataForm.appPortal === 1 }" @click="selectToggle('appPortal')">
-                  <i class="item-icon icon-ym icon-ym-mobile"></i>
+                  <i class="item-icon icon-zhpt icon-zhpt-mobile"></i>
                   <p class="item-title">移动端</p>
                   <div class="icon-checked">
                     <check-outlined />
@@ -47,7 +47,7 @@
             <div class="release-item">
               <a-form-item>
                 <div class="top-item" :class="{ active: dataForm.pc === 1 }" @click="selectToggle('pc')">
-                  <i class="item-icon icon-ym icon-ym-pc"></i>
+                  <i class="item-icon icon-zhpt icon-zhpt-pc"></i>
                   <p class="item-title">桌面端</p>
                   <div class="icon-checked">
                     <check-outlined />
@@ -70,7 +70,7 @@
             <div class="release-item">
               <a-form-item>
                 <div class="top-item" :class="{ active: dataForm.app === 1 }" @click="selectToggle('app')">
-                  <i class="item-icon icon-ym icon-ym-mobile"></i>
+                  <i class="item-icon icon-zhpt icon-zhpt-mobile"></i>
                   <p class="item-title">移动端</p>
                   <div class="icon-checked">
                     <check-outlined />

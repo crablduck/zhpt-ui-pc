@@ -48,7 +48,7 @@ const calculateItem: GenItem = {
     showLabel: true,
     required: false,
     tag: 'ZhptCalculate',
-    tagIcon: 'icon-ym icon-ym-generator-count',
+    tagIcon: 'icon-zhpt icon-zhpt-generator-count',
     tableAlign: 'left',
     tableFixed: 'none',
     className: [],

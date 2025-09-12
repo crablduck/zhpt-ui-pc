@@ -4,7 +4,7 @@
     <template v-if="!detailed">
       <a-dropdown trigger="click" v-if="isInvoke && !disabled">
         <div class="sign-tip" :class="{ 'disabled-btn': disabled }">
-          <i class="icon-ym icon-ym-signature sign-icon"></i>
+          <i class="icon-zhpt icon-zhpt-signature sign-icon"></i>
           <span class="sign-text" v-if="!innerValue">{{ signTip }}</span>
         </div>
         <template #overlay>
@@ -15,7 +15,7 @@
         </template>
       </a-dropdown>
       <div @click="openSignModal" class="sign-tip" :class="{ 'disabled-btn': disabled }" v-else>
-        <i class="icon-ym icon-ym-signature sign-icon"></i>
+        <i class="icon-zhpt icon-zhpt-signature sign-icon"></i>
         <span class="sign-text" v-if="!innerValue">{{ signTip }}</span>
       </div>
     </template>

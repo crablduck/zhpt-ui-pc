@@ -18,8 +18,8 @@
                 @change="(val, data) => onLogicChange(item, val, data)" />
             </a-col>
             <a-col :span="18">
-              <a-button preIcon="icon-ym icon-ym-btn-add" @click="addItem(index)">添加条件</a-button>
-              <a-button preIcon="icon-ym icon-ym-nav-close" class="ml-8px" @click="delGroup(index)">删除分组</a-button>
+              <a-button preIcon="icon-zhpt icon-zhpt-btn-add" @click="addItem(index)">添加条件</a-button>
+              <a-button preIcon="icon-zhpt icon-zhpt-nav-close" class="ml-8px" @click="delGroup(index)">删除分组</a-button>
             </a-col>
           </a-row>
           <a-row :gutter="8" v-for="(child, childIndex) in item.groups" :key="index + childIndex" class="mt-10px">
@@ -110,11 +110,11 @@
               </div>
             </a-col>
             <a-col :span="1" class="text-center">
-              <i class="icon-ym icon-ym-btn-clearn" @click="delItem(index, childIndex)" />
+              <i class="icon-zhpt icon-zhpt-btn-clearn" @click="delItem(index, childIndex)" />
             </a-col>
           </a-row>
         </div>
-        <span class="link-text mt-10px inline-block" @click="addGroup()"><i class="icon-ym icon-ym-btn-add text-14px mr-4px"></i>添加分组</span>
+        <span class="link-text mt-10px inline-block" @click="addGroup()"><i class="icon-zhpt icon-zhpt-btn-add text-14px mr-4px"></i>添加分组</span>
       </div>
       <a-form :colon="false" layout="vertical" :model="formConf" class="config-form !m-10px" v-if="formConf.conditionType === 1">
         <a-form-item label="转向节点">

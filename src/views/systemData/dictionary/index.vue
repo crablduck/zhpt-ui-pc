@@ -16,7 +16,7 @@
           <template #tableTitle>
             <a-button
               type="primary"
-              preIcon="icon-ym icon-ym-btn-add"
+              preIcon="icon-zhpt icon-zhpt-btn-add"
               @click="addOrUpdateHandle()"
               :disabled="searchInfo.typeId === '0' || searchInfo.typeId === '1'">
               {{ t('common.addText') }}

@@ -15,7 +15,7 @@
               <a-col :span="6" v-for="(item, i) in list" :key="i" class="item" @click="handleClick(item)">
                 <a-card hoverable>
                   <div class="item-icon" :style="{ backgroundColor: item.iconBackground || '#008cff' }">
-                    <i :class="item.icon || 'icon-ym icon-ym-funcFlow'"></i>
+                    <i :class="item.icon || 'icon-zhpt icon-zhpt-funcFlow'"></i>
                   </div>
                   <span class="item-title">{{ item.fullName }}</span>
                 </a-card>

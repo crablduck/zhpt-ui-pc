@@ -138,7 +138,7 @@
           </template>
         </a-table>
         <div class="table-add-action" @click="handleAddColumnOption()">
-          <a-button type="link" preIcon="icon-ym icon-ym-btn-add">新增</a-button>
+          <a-button type="link" preIcon="icon-zhpt icon-zhpt-btn-add">新增</a-button>
         </div>
         <a-form-item label="设置关联字段" style="margin-bottom: 0" :labelCol="{ style: { width: '100px' } }"></a-form-item>
         <a-table :data-source="actionConfig.relationOptions" :columns="relationOptionsColumns" size="small" :pagination="false">
@@ -172,7 +172,7 @@
         </a-table>
         <div class="pb-20px">
           <div class="table-add-action" @click="handleAddRelationOption()">
-            <a-button type="link" preIcon="icon-ym icon-ym-btn-add">新增</a-button>
+            <a-button type="link" preIcon="icon-zhpt icon-zhpt-btn-add">新增</a-button>
           </div>
         </div>
       </template>

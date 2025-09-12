@@ -5,7 +5,7 @@
       <a-space>
         <a-button type="link" @click="resetForm">
           <template #icon>
-            <i class="icon-ym icon-ym-report-icon-preview-refresh"></i>
+            <i class="icon-zhpt icon-zhpt-report-icon-preview-refresh"></i>
           </template>
           重置
         </a-button>

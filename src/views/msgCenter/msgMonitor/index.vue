@@ -4,7 +4,7 @@
       <div class="zhpt-content-wrapper-content">
         <BasicTable @register="registerTable">
           <template #tableTitle>
-            <a-button type="error" preIcon="icon-ym icon-ym-btn-clearn" @click="handleDel">{{ t('common.delText') }}</a-button>
+            <a-button type="error" preIcon="icon-zhpt icon-zhpt-btn-clearn" @click="handleDel">{{ t('common.delText') }}</a-button>
             <a-button type="link" danger @click="handleDelAll">一键清空 </a-button>
           </template>
           <template #bodyCell="{ column, record }">

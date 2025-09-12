@@ -107,7 +107,7 @@
         </template>
       </a-table>
       <div class="table-add-action" @click="handleAdd()" v-if="!(config.disabled || judgeWrite('entryList'))">
-        <a-button type="link" preIcon="icon-ym icon-ym-btn-add">新增</a-button>
+        <a-button type="link" preIcon="icon-zhpt icon-zhpt-btn-add">新增</a-button>
       </div>
     </template>
   </div>

@@ -1,8 +1,8 @@
 export const ymCustomJson = {
   id: '2016749',
   name: 'ZHPT3.0-custom',
-  font_family: 'ym-custom',
-  css_prefix_text: 'ym-custom-',
+  font_family: 'zhpt-custom',
+  css_prefix_text: 'zhpt-custom-',
   description: '',
   glyphs: [
     {

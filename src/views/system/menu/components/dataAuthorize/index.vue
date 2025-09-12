@@ -4,14 +4,14 @@
       <a-tab-pane :key="1" tab="方案管理">
         <BasicTable @register="registerSchemeTable">
           <template #tableTitle>
-            <a-button type="primary" preIcon="icon-ym icon-ym-btn-add" @click="addOrUpdateHandle()">{{ t('common.addText') }}</a-button>
+            <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="addOrUpdateHandle()">{{ t('common.addText') }}</a-button>
             <a-dropdown>
               <template #overlay>
                 <a-menu>
                   <a-menu-item @click="handleAdd">全部数据</a-menu-item>
                 </a-menu>
               </template>
-              <a-button type="link" :loading="loading" preIcon="icon-ym icon-ym-btn-add">常用方案<DownOutlined /></a-button>
+              <a-button type="link" :loading="loading" preIcon="icon-zhpt icon-zhpt-btn-add">常用方案<DownOutlined /></a-button>
             </a-dropdown>
           </template>
           <template #bodyCell="{ column, record }">
@@ -24,8 +24,8 @@
       <a-tab-pane :key="2" tab="字段管理">
         <BasicTable @register="registerFieldTable">
           <template #tableTitle>
-            <a-button type="primary" preIcon="icon-ym icon-ym-btn-add" @click="addOrUpdateHandle()">{{ t('common.addText') }}</a-button>
-            <a-button type="link" preIcon="icon-ym icon-ym-dbLink" v-if="type == '2'" @click="handleDataConnect">数据连接</a-button>
+            <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="addOrUpdateHandle()">{{ t('common.addText') }}</a-button>
+            <a-button type="link" preIcon="icon-zhpt icon-zhpt-dbLink" v-if="type == '2'" @click="handleDataConnect">数据连接</a-button>
           </template>
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'action'">

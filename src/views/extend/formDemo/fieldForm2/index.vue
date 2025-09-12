@@ -17,7 +17,7 @@
           <a-form-item label="运输工具">
             <a-radio-group v-model:value="dataForm.Conveyance">
               <a-radio v-for="item in radioOptions1" :key="item" :value="item">
-                <i :class="'icon-ym icon-ym-extend-' + item" style="font-size: 18px"></i>
+                <i :class="'icon-zhpt icon-zhpt-extend-' + item" style="font-size: 18px"></i>
               </a-radio>
             </a-radio-group>
           </a-form-item>

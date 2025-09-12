@@ -1,6 +1,6 @@
 <template>
   <div class="common-container">
-    <a-button :type="buttonType" :pre-icon="showIcon ? 'icon-ym icon-ym-btn-upload' : ''" @click="openModal">
+    <a-button :type="buttonType" :pre-icon="showIcon ? 'icon-zhpt icon-zhpt-btn-upload' : ''" @click="openModal">
       {{ buttonText || t('common.importText') }}
     </a-button>
     <a-modal
@@ -29,7 +29,7 @@
           </a-form-item>
           <a-form-item label="上传文件" name="fileList">
             <a-upload :file-list="dataForm.fileList" :accept="accept" :before-upload="beforeUpload" @remove="handleRemove">
-              <a-button preIcon="icon-ym icon-ym-btn-upload" @click="uploadFile">上传文件</a-button>
+              <a-button preIcon="icon-zhpt icon-zhpt-btn-upload" @click="uploadFile">上传文件</a-button>
               <div class="upload-file__tip">{{ getTipText }}</div>
             </a-upload>
           </a-form-item>

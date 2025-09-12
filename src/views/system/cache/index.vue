@@ -4,7 +4,7 @@
       <div class="zhpt-content-wrapper-content">
         <BasicTable @register="registerTable">
           <template #tableTitle>
-            <a-button type="error" preIcon="icon-ym icon-ym-btn-clearn" @click="handleDelAllCache()">清空所有</a-button>
+            <a-button type="error" preIcon="icon-zhpt icon-zhpt-btn-clearn" @click="handleDelAllCache()">清空所有</a-button>
           </template>
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'name'">

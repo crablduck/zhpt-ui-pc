@@ -6,7 +6,7 @@
     <div class="portal-card-body h-full">
       <breadcrumb class="breadcrumb" v-if="state.hashMap.size > 1">
         <template #separator>
-          <i class="icon-ym icon-ym-right text-14px"></i>
+          <i class="icon-zhpt icon-zhpt-right text-14px"></i>
         </template>
         <breadcrumb-item v-for="[key, value] in state.hashMap" :key="key" @click="readyMap(key, value)">
           <span

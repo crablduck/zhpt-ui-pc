@@ -21,12 +21,12 @@
           </a-select>
         </a-col>
         <a-col :span="2" class="rule-cell">
-          <a-button type="danger" preIcon="icon-ym icon-ym-nav-close" @click="handleDelRule(i)" />
+          <a-button type="danger" preIcon="icon-zhpt icon-zhpt-nav-close" @click="handleDelRule(i)" />
         </a-col>
       </a-row>
     </template>
     <div class="table-add-action" @click="handleAddRule">
-      <a-button type="link" preIcon="icon-ym icon-ym-btn-add">新增规则</a-button>
+      <a-button type="link" preIcon="icon-zhpt icon-zhpt-btn-add">新增规则</a-button>
     </div>
   </BasicModal>
 </template>

@@ -207,7 +207,7 @@
       table_row_advtab: false,
       setup: editor => {
         editor.ui.registry.addButton('page', {
-          text: `<i class="icon-ym icon-ym-orderExample" style="font-size:18px"></i>`,
+          text: `<i class="icon-zhpt icon-zhpt-orderExample" style="font-size:18px"></i>`,
           tooltip: '纸张大小',
           onAction: function () {
             openPageSizeModal(true, { pageParam: props.pageParam });

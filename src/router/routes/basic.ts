@@ -89,7 +89,7 @@ export const COMMON_ROUTE: AppRouteRecordRaw = {
       meta: {
         title: 'routes.basic.home',
         defaultTitle: '首页',
-        icon: 'icon-ym icon-ym-nav-home',
+        icon: 'icon-zhpt icon-zhpt-nav-home',
         affix: true,
       },
     },
@@ -100,7 +100,7 @@ export const COMMON_ROUTE: AppRouteRecordRaw = {
       meta: {
         title: 'routes.basic.messageRecord',
         defaultTitle: '站内消息',
-        icon: 'icon-ym icon-ym-sysNotice',
+        icon: 'icon-zhpt icon-zhpt-sysNotice',
       },
     },
     {
@@ -110,7 +110,7 @@ export const COMMON_ROUTE: AppRouteRecordRaw = {
       meta: {
         title: 'routes.basic.profile',
         defaultTitle: '个人信息',
-        icon: 'icon-ym icon-ym-user',
+        icon: 'icon-zhpt icon-zhpt-user',
       },
     },
     {
@@ -120,7 +120,7 @@ export const COMMON_ROUTE: AppRouteRecordRaw = {
       meta: {
         title: 'routes.basic.externalLink',
         defaultTitle: '链接',
-        icon: 'icon-ym icon-ym-generator-link',
+        icon: 'icon-zhpt icon-zhpt-generator-link',
       },
     },
     {
@@ -130,7 +130,7 @@ export const COMMON_ROUTE: AppRouteRecordRaw = {
       meta: {
         title: 'routes.basic.workFlowDetail',
         defaultTitle: '流程详情',
-        icon: 'icon-ym icon-ym-workFlow',
+        icon: 'icon-zhpt icon-zhpt-workFlow',
       },
     },
     {
@@ -140,7 +140,7 @@ export const COMMON_ROUTE: AppRouteRecordRaw = {
       meta: {
         title: 'routes.basic.emailDetail',
         defaultTitle: '查看邮件',
-        icon: 'icon-ym icon-ym-emailExample',
+        icon: 'icon-zhpt icon-zhpt-emailExample',
       },
     },
     {
@@ -150,7 +150,7 @@ export const COMMON_ROUTE: AppRouteRecordRaw = {
       meta: {
         title: 'routes.basic.previewModel',
         defaultTitle: '功能预览',
-        icon: 'icon-ym icon-ym-btn-preview',
+        icon: 'icon-zhpt icon-zhpt-btn-preview',
       },
     },
   ],

@@ -65,14 +65,14 @@
           </a-form-item>
           <a-form-item label="添加接口字段">
             <div class="mb-10px">
-              <span class="link-text mr-20px inline-block" @click="addItem"><i class="icon-ym icon-ym-btn-add text-14px mr-4px"></i>自定义添加</span>
+              <span class="link-text mr-20px inline-block" @click="addItem"><i class="icon-zhpt icon-zhpt-btn-add text-14px mr-4px"></i>自定义添加</span>
               <span class="link-text mr-20px inline-block" @click="openBatchModal(true, {})">
-                <i class="icon-ym icon-ym-btn-add text-14px mr-4px"></i>从JSON格式添加
+                <i class="icon-zhpt icon-zhpt-btn-add text-14px mr-4px"></i>从JSON格式添加
               </span>
               <span
                 class="link-text mr-20px inline-block"
                 @click="openWebhookRequestModal(true, { url: formConf.webhookGetFieldsUrl, randomStr: formConf.webhookRandomStr, id: formInfo.id })">
-                <i class="icon-ym icon-ym-btn-add text-14px mr-4px"></i>从请求接口添加
+                <i class="icon-zhpt icon-zhpt-btn-add text-14px mr-4px"></i>从请求接口添加
               </span>
             </div>
             <div class="condition-main">
@@ -85,7 +85,7 @@
                     <a-input v-model:value="item.fullName" placeholder="字段说明" @change="onItemChange(item)" />
                   </a-col>
                   <a-col :span="1" class="text-center">
-                    <i class="icon-ym icon-ym-btn-clearn" @click="delItem(index)" />
+                    <i class="icon-zhpt icon-zhpt-btn-clearn" @click="delItem(index)" />
                   </a-col>
                 </a-row>
               </div>

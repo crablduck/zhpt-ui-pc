@@ -3,7 +3,7 @@
     <div class="header">
       <a-avatar :size="30" :src="apiUrl + otherUser.headIcon" />
       <span class="name">{{ otherUser.realName }}/{{ otherUser.account }}</span>
-      <i class="icon-ym icon-ym-nav-close" @click="visible = false"></i>
+      <i class="icon-zhpt icon-zhpt-nav-close" @click="visible = false"></i>
     </div>
     <div class="main">
       <div class="chatBox">
@@ -38,7 +38,7 @@
         <div class="toolBox">
           <div class="toolBox-left">
             <a-popover placement="topLeft" trigger="click" overlayClassName="emoji-popover" v-model:visible="state.popoverVisible">
-              <i class="link-text ym-custom ym-custom-emoticon-neutral" title="发送表情"></i>
+              <i class="link-text zhpt-custom zhpt-custom-emoticon-neutral" title="发送表情"></i>
               <template #content>
                 <div class="emojiBox">
                   <ul class="emoji">
@@ -57,11 +57,11 @@
               accept="image/*"
               :before-upload="beforeUpload"
               @change="handleChange">
-              <i class="link-text ym-custom ym-custom-image" title="发送图片"></i>
+              <i class="link-text zhpt-custom zhpt-custom-image" title="发送图片"></i>
             </a-upload>
           </div>
           <div class="toolBox-right" @click="openHistory">
-            <i class="link-text icon-ym icon-ym-generator-time"></i>
+            <i class="link-text icon-zhpt icon-zhpt-generator-time"></i>
             <span>聊天记录</span>
           </div>
         </div>
@@ -439,7 +439,7 @@
         line-height: 49px;
         font-size: 16px;
       }
-      .icon-ym {
+      .icon-zhpt {
         float: right;
         font-size: 16px;
         line-height: 50px;

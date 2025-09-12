@@ -61,7 +61,7 @@
               </template>
             </a-table>
             <div class="table-add-action mb-20px" @click="handleAddFormOptions()">
-              <a-button type="link" preIcon="icon-ym icon-ym-btn-add">新增</a-button>
+              <a-button type="link" preIcon="icon-zhpt icon-zhpt-btn-add">新增</a-button>
             </div>
             <a-form-item label="自定义按钮事件" :labelCol="{ style: { width: '110px' } }">
               <a-switch v-model:checked="dataForm.customBtn" />

@@ -22,10 +22,10 @@
     <ScrollContainer ref="infiniteBody" class="msg-list">
       <div v-for="(item, i) in list" :key="i" class="msg-list-item" :title="item.title" @click="readInfo(item)" v-if="list.length">
         <Badge :dot="item.isRead != '1'" status="warning">
-          <i class="icon-ym icon-ym-xitong item-icon" v-if="item.type == 1"></i>
-          <i class="icon-ym icon-ym-generator-notice item-icon notice-icon" v-else-if="item.type == 3"></i>
-          <i class="icon-ym icon-ym-portal-schedule item-icon schedule-icon" v-else-if="item.type == 4"></i>
-          <i class="icon-ym icon-ym icon-ym-generator-flow item-icon flow-icon" v-else></i>
+          <i class="icon-zhpt icon-zhpt-xitong item-icon" v-if="item.type == 1"></i>
+          <i class="icon-zhpt icon-zhpt-generator-notice item-icon notice-icon" v-else-if="item.type == 3"></i>
+          <i class="icon-zhpt icon-zhpt-portal-schedule item-icon schedule-icon" v-else-if="item.type == 4"></i>
+          <i class="icon-zhpt icon-zhpt icon-zhpt-generator-flow item-icon flow-icon" v-else></i>
         </Badge>
         <div class="msg-list-txt">
           <p class="title">

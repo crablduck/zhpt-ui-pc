@@ -12,7 +12,7 @@
                   <p class="organize" :title="element.organize">{{ element.organize }}</p>
                 </div>
                 <div class="option-drag">
-                  <i class="icon-ym icon-ym-darg" />
+                  <i class="icon-zhpt icon-zhpt-darg" />
                 </div>
               </div>
             </div>
@@ -123,7 +123,7 @@
           .option-drag {
             cursor: move;
             color: #606266;
-            .icon-ym-darg {
+            .icon-zhpt-darg {
               font-size: 20px;
               display: inline-block;
             }

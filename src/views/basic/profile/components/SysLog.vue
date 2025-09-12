@@ -7,7 +7,7 @@
       <div class="zhpt-content-wrapper-content bg-white">
         <BasicTable @register="registerLoginTable" :columns="loginTableColumns" :searchInfo="getSearchInfo">
           <template #tableTitle>
-            <a-button type="error" preIcon="icon-ym icon-ym-btn-clearn" @click="handleDelete">{{ t('common.delText') }}</a-button>
+            <a-button type="error" preIcon="icon-zhpt icon-zhpt-btn-clearn" @click="handleDelete">{{ t('common.delText') }}</a-button>
             <a-button type="link" danger @click="handleDelAll">一键清空</a-button>
           </template>
           <template #bodyCell="{ column, record }">

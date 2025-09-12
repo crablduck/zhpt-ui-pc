@@ -131,7 +131,7 @@
         <a-col :span="6" class="sign-item add-sign">
           <div class="sign-item-main">
             <a-dropdown trigger="click">
-              <i class="add-icon icon-ym icon-ym-btn-add" @click.prevent></i>
+              <i class="add-icon icon-zhpt icon-zhpt-btn-add" @click.prevent></i>
               <template #overlay>
                 <a-menu>
                   <a-menu-item key="1" @click="openSignModal">在线签名</a-menu-item>

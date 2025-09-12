@@ -32,13 +32,13 @@
           <BasicForm @register="registerForm">
             <template #sqlTemplate>
               <a-form-item-rest>
-                <a-button preIcon="icon-ym icon-ym-btn-add" @click="handleAddSql()">新增SQL</a-button>
+                <a-button preIcon="icon-zhpt icon-zhpt-btn-add" @click="handleAddSql()">新增SQL</a-button>
                 <a-row v-for="(item, i) in sqlTemplate" :key="i" class="mt-10px">
                   <a-col :span="21">
                     <a-textarea v-model:value="item.sql" placeholder="请输入SQL查询语句&存储过程语句" type="textarea" :autoSize="{ minRows: 3, maxRows: 10 }" />
                   </a-col>
                   <a-col :span="2" :offset="1" class="delBtn">
-                    <a-button type="danger" preIcon="icon-ym icon-ym-nav-close" @click="handleDelSql(i)"> </a-button>
+                    <a-button type="danger" preIcon="icon-zhpt icon-zhpt-nav-close" @click="handleDelSql(i)"> </a-button>
                   </a-col>
                 </a-row>
               </a-form-item-rest>

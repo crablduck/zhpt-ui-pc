@@ -1,6 +1,6 @@
 <template>
   <a-popover placement="bottom" trigger="manual" overlayClassName="commonWords-popover" v-model:visible="popoverVisible">
-    <a-button type="link" preIcon="icon-ym icon-ym-btn-add" class="!px-0" @click="openPopover">常用语</a-button>
+    <a-button type="link" preIcon="icon-zhpt icon-zhpt-btn-add" class="!px-0" @click="openPopover">常用语</a-button>
     <template #content>
       <a-table :data-source="list" :columns="columns" size="small" :pagination="false" :showHeader="false" :loading="loading" :scroll="{ y: 220 }">
         <template #bodyCell="{ column, record }">
@@ -9,10 +9,10 @@
           </template>
           <template v-if="column.key === 'action' && record.commonWordsType">
             <a-button class="action-btn !leading-10px" type="link" @click.stop="addOrUpdateHandle(record.id)" size="small"
-              ><i class="icon-ym icon-ym-btn-edit"></i
+              ><i class="icon-zhpt icon-zhpt-btn-edit"></i
             ></a-button>
             <a-button class="action-btn ml-10px" type="link" @click.stop="handleDelete(record.id)" size="small">
-              <i class="icon-ym icon-ym-btn-clearn !text-17px"></i>
+              <i class="icon-zhpt icon-zhpt-btn-clearn !text-17px"></i>
             </a-button>
           </template>
         </template>
@@ -102,7 +102,7 @@
     .ant-popover-inner-content {
       padding: 10px;
       width: 500px;
-      .icon-ym-btn-clearn {
+      .icon-zhpt-btn-clearn {
         color: @error-color;
         font-size: 17px !important;
       }

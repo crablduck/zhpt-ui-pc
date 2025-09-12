@@ -16,7 +16,7 @@
           <p class="shortLink-tip">扫描二维码，分享此链接</p>
           <QrCode :value="state.formLink" :width="154" :options="{ margin: 1 }" class="my-5px" />
         </template>
-        <i class="ym-custom ym-custom-qrcode icon-qrcode"></i>
+        <i class="zhpt-custom zhpt-custom-qrcode icon-qrcode"></i>
       </a-popover>
       <div class="short-link-header">
         {{ config.fullName }}

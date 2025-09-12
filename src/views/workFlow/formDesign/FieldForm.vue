@@ -20,7 +20,7 @@
     </template>
   </a-table>
   <div class="table-add-action" @click="handleAdd">
-    <a-button type="link" preIcon="icon-ym icon-ym-btn-add">新增一行</a-button>
+    <a-button type="link" preIcon="icon-zhpt icon-zhpt-btn-add">新增一行</a-button>
   </div>
 </template>
 <script lang="ts" setup>

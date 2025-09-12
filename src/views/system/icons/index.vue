@@ -6,11 +6,11 @@
       </div>
       <div class="zhpt-content-wrapper-content bg-white">
         <a-tabs v-model:activeKey="activeKey" type="card" class="zhpt-content-wrapper-tabs">
-          <a-tab-pane key="1" tab="ymIcon图标">
+          <a-tab-pane key="1" tab="zhptIcon图标">
             <ScrollContainer>
               <a-row>
-                <a-col :span="6" v-for="item in ymIconList" :key="item" @click="handleCopy('icon-ym ' + item)" :title="item" class="icon-item">
-                  <i :class="'icon-ym ' + item" />
+                <a-col :span="6" v-for="item in ymIconList" :key="item" @click="handleCopy('icon-zhpt ' + item)" :title="item" class="icon-item">
+                  <i :class="'icon-zhpt ' + item" />
                   <span>{{ item }}</span>
                 </a-col>
               </a-row>
@@ -19,8 +19,8 @@
           <a-tab-pane key="2" tab="更多图标">
             <ScrollContainer>
               <a-row>
-                <a-col :span="6" v-for="item in ymCustomList" :key="item" @click="handleCopy('ym-custom ' + item)" :title="item" class="icon-item">
-                  <i :class="'ym-custom ' + item" />
+                <a-col :span="6" v-for="item in ymCustomList" :key="item" @click="handleCopy('zhpt-custom ' + item)" :title="item" class="icon-item">
+                  <i :class="'zhpt-custom ' + item" />
                   <span>{{ item }}</span>
                 </a-col>
               </a-row>
@@ -41,8 +41,8 @@
   import { useCopyToClipboard } from '/@/hooks/web/useCopyToClipboard';
   import { ScrollContainer } from '/@/components/Container';
 
-  const ymIcon = ymIconJson.glyphs.map(o => `icon-ym-${o.font_class}`);
-  const ymCustom = ymCustomJson.glyphs.map(o => `ym-custom-${o.font_class}`);
+  const ymIcon = ymIconJson.glyphs.map(o => `icon-zhpt-${o.font_class}`);
+  const ymCustom = ymCustomJson.glyphs.map(o => `zhpt-custom-${o.font_class}`);
 
   const { createMessage } = useMessage();
   const [registerForm, { resetFields }] = useForm({

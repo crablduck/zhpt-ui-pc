@@ -110,7 +110,7 @@
         </div>
         <div class="conTips">
           <p>以下文件数据为导入异常数据</p>
-          <a-button type="link" preIcon="icon-ym icon-ym-btn-download" @click="handleExportExceptionData()">导出异常数据</a-button>
+          <a-button type="link" preIcon="icon-zhpt icon-zhpt-btn-download" @click="handleExportExceptionData()">导出异常数据</a-button>
         </div>
         <a-table :data-source="resultList" :columns="resultColumns" size="small" bordered :pagination="false" :scroll="{ x: 'max-content', y: '205px' }">
           <template #bodyCell="{ column, record }">

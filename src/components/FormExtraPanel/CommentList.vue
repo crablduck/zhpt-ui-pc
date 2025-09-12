@@ -16,7 +16,7 @@
                       <template #title>
                         <div v-html="item.replyText"></div>
                       </template>
-                      <i class="icon-ym icon-ym-chat"></i>
+                      <i class="icon-zhpt icon-zhpt-chat"></i>
                     </a-tooltip>
                   </span>
                 </p>

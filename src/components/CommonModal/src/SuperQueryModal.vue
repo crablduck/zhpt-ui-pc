@@ -16,7 +16,7 @@
             <div class="plan-list" v-if="planList.length">
               <div class="plan-list-item" v-for="(item, i) in planList" :key="i" @click="selectPlan(item)">
                 <p class="plan-list-name">{{ item.fullName }} </p>
-                <i class="icon-ym icon-ym-nav-close" @click.stop="delPlan(item.id, i)"></i>
+                <i class="icon-zhpt icon-zhpt-nav-close" @click.stop="delPlan(item.id, i)"></i>
               </div>
             </div>
             <div class="noData-txt" v-else>暂无数据</div>

@@ -2,9 +2,9 @@
   <BasicDrawer v-bind="$attrs" @register="registerDrawer" :title="title" :width="700" class="full-drawer">
     <BasicTable @register="registerTable">
       <template #tableTitle>
-        <a-button type="primary" preIcon="icon-ym icon-ym-btn-add" @click="addOrUpdateHandle()">{{ t('common.addText') }}</a-button>
-        <a-button type="link" preIcon="ym-custom ym-custom-content-copy" @click="handleBatchAdd">批量新增</a-button>
-        <a-button type="link" preIcon="icon-ym icon-ym-dbLink" v-if="type == '2'" @click="handleDataConnect">数据连接</a-button>
+        <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="addOrUpdateHandle()">{{ t('common.addText') }}</a-button>
+        <a-button type="link" preIcon="zhpt-custom zhpt-custom-content-copy" @click="handleBatchAdd">批量新增</a-button>
+        <a-button type="link" preIcon="icon-zhpt icon-zhpt-dbLink" v-if="type == '2'" @click="handleDataConnect">数据连接</a-button>
       </template>
       <template #bodyCell="{ column, record }">
         <template v-if="column.key === 'enabledMark'">

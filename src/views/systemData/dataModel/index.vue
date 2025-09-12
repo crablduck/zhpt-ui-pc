@@ -4,9 +4,9 @@
       <div class="zhpt-content-wrapper-content">
         <BasicTable @register="registerTable">
           <template #tableTitle>
-            <a-button type="primary" preIcon="icon-ym icon-ym-btn-add" @click="addOrUpdateHandle()">{{ t('common.addText') }}</a-button>
+            <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="addOrUpdateHandle()">{{ t('common.addText') }}</a-button>
             <zhpt-upload-btn :url="getUploadUrl" accept=".bdb" @on-success="reload"></zhpt-upload-btn>
-            <a-button type="link" preIcon="icon-ym icon-ym-btn-common" @click="handleFieldManage()">常用字段</a-button>
+            <a-button type="link" preIcon="icon-zhpt icon-zhpt-btn-common" @click="handleFieldManage()">常用字段</a-button>
           </template>
           <template #expandedRowRender="{ record }">
             <BasicTable @register="registerSubTable" v-loading="record.childTableLoading" :data-source="record.childTable">
