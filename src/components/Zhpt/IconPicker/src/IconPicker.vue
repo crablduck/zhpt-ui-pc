@@ -34,7 +34,7 @@
               </div>
             </ScrollContainer>
           </a-tab-pane>
-          <a-tab-pane key="2" tab="ymCustom图标">
+          <a-tab-pane key="2" tab="zhptCustom图标">
             <ScrollContainer>
               <div class="icon-box-list">
                 <a-button v-for="(item, index) in ymCustomList" :key="index" @click="handleIconClick(item)" :class="{ 'is-active': item === innerValue }">
