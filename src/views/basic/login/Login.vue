@@ -5,7 +5,7 @@
     </div>
     <div class="login-content">
       <div class="login-left hidden xl:block">
-        <LoginFormTitle class="-enter-x" />
+        <!-- <LoginFormTitle class="-enter-x" /> -->
         <img class="login-banner -enter-x" src="../../../assets/images/login-banner.png" alt="" />
       </div>
       <div :class="`${prefixCls}-form`" class="enter-x h-630px xl:h-full">
