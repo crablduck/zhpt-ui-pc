@@ -94,8 +94,9 @@
     }
     :deep(.ant-image),
     .login-logo {
-      width: 100%;
-      height: 100%;
+      width: \80%;
+      height: 80%;
+      margin: 0 auto;
       .login-logo {
         width: 100%;
         height: 100%;
