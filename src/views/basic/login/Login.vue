@@ -1,8 +1,8 @@
 <template>
   <div :class="prefixCls">
-    <div class="flex items-center absolute right-4 top-4">
+    <!-- <div class="flex items-center absolute right-4 top-4">
       <AppDarkModeToggle class="enter-x mr-2" v-if="!sessionTimeout" />
-    </div>
+    </div> -->
     <div class="login-content">
       <div class="login-left hidden xl:block">
         <!-- <LoginFormTitle class="-enter-x" /> -->
