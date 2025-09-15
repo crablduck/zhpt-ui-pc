@@ -1,13 +1,13 @@
 <template>
   <div class="login-cap">{{ t('sys.login.welcome') }}</div>
-  <template v-if="!isSso && !ssoLoading">
+  <!-- <template v-if="!isSso && !ssoLoading">
     <div class="login-sub-title" v-if="activeTab == 1">
       {{ t('sys.login.subTitle2') }}<span @click="activeTab = 2">{{ t('sys.login.qrSignInFormTitle') }}</span>
     </div>
     <div class="login-sub-title" v-if="activeTab == 2">
       {{ t('sys.login.subTitle3') }}<span @click="activeTab = 1">{{ t('sys.login.signInFormTitle') }}</span>
     </div>
-  </template>
+  </template> -->
   <div v-show="!isSso && !ssoLoading">
     <Form class="enter-x" :model="formData" :rules="getFormRules" ref="formRef" v-show="activeTab == 1">
       <FormItem name="account" class="enter-x">
