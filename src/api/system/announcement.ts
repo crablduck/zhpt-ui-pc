@@ -1,0 +1,185 @@
+import { defHttp } from '/@/utils/http/axios';
+
+enum Api {
+  Prefix = '/api/system/Announcement',
+}
+
+// 获取公告管理列表
+export function getAnnouncementList(data) {
+  return defHttp.post({ url: Api.Prefix + '/List', data });
+}
+
+// 新建公告
+export function createAnnouncement(data) {
+  return defHttp.post({ url: Api.Prefix, data });
+}
+
+// 修改公告
+export function updateAnnouncement(data) {
+  return defHttp.put({ url: Api.Prefix + '/' + data.id, data });
+}
+
+// 获取公告详情
+export function getAnnouncementInfo(id) {
+  return defHttp.get({ url: Api.Prefix + '/' + id });
+}
+
+// 删除公告
+export function delAnnouncement(id) {
+  return defHttp.delete({ url: Api.Prefix + '/' + id });
+}
+
+// 置顶/取消置顶公告
+export function setAnnouncementTop(id, isTop) {
+  return defHttp.put({ url: Api.Prefix + `/${id}/Actions/SetTop`, data: { isTop } });
+}
+
+// 设为漂浮公告
+export function setFloatingAnnouncement(ids) {
+  return defHttp.put({ url: Api.Prefix + '/Actions/SetFloating', data: { ids } });
+}
+
+// 跟踪反馈
+export function trackFeedback(ids) {
+  return defHttp.post({ url: Api.Prefix + '/Actions/TrackFeedback', data: { ids } });
+}
+
+// 获取浏览记录
+export function getViewRecords(id) {
+  return defHttp.get({ url: Api.Prefix + `/${id}/ViewRecords` });
+}
+
+// Mock 数据 - 获取公告列表
+export function mockGetAnnouncementList(_data) {
+  // 模拟数据
+  const mockData = {
+    code: 200,
+    data: {
+      list: [
+        {
+          id: '1',
+          type: '1',
+          typeName: '一般公告',
+          title: '关于2024年01月25日—2024年01月31日职工健康监测日报告漏报情况的通报',
+          department: '院办公室',
+          publisher: '系统管理员',
+          publishTime: '2025-08-10 12:00:00',
+          isTop: true,
+          needFeedback: false,
+          status: 1,
+          statusName: '已发布',
+          viewCount: 11
+        },
+        {
+          id: '2',
+          type: '2',
+          typeName: '一般公告',
+          title: '关于2024年01月25日—2024年01月31日职工健康监测日报告漏报情况的通报',
+          department: '科研处',
+          publisher: '科研处主任',
+          publishTime: '2025-08-10 12:00:00',
+          isTop: true,
+          needFeedback: false,
+          status: 1,
+          statusName: '已发布',
+          viewCount: 6
+        },
+        {
+          id: '3',
+          type: '3',
+          typeName: '一般公告',
+          title: '关于2024年01月25日—2024年01月31日职工健康监测日报告漏报情况的通报',
+          department: '科研处',
+          publisher: '科研处主任',
+          publishTime: '2025-08-10 12:00:00',
+          isTop: true,
+          needFeedback: false,
+          status: 1,
+          statusName: '已发布',
+          viewCount: 6
+        },
+        {
+          id: '4',
+          type: '1',
+          typeName: '一般公告',
+          title: '院办关于收发室取件相关事宜的通知',
+          department: '院办公室',
+          publisher: 'XXX',
+          publishTime: '2025-06-10 12:00:00',
+          isTop: false,
+          needFeedback: true,
+          status: 1,
+          statusName: '已发布',
+          viewCount: 5
+        }
+      ],
+      pagination: {
+        current: 1,
+        size: 10,
+        total: 4
+      }
+    },
+    msg: '获取成功'
+  };
+  
+  return Promise.resolve(mockData);
+}
+
+// Mock 数据 - 获取公告详情
+export function mockGetAnnouncementInfo(id) {
+  const mockData = {
+    code: 200,
+    data: {
+      id: id,
+      type: '1',
+      title: '关于2024年01月25日—2024年01月31日职工健康监测日报告漏报情况的通报',
+      department: '院办公室',
+      publisher: '系统管理员',
+      publishTime: '2025-08-10 12:00:00',
+      isTop: true,
+      needFeedback: false,
+      status: 1,
+      content: '<p>这是公告的详细内容...</p>',
+      attachments: []
+    },
+    msg: '获取成功'
+  };
+  
+  return Promise.resolve(mockData);
+}
+
+// Mock 数据 - 获取浏览记录
+export function mockGetViewRecords(_id) {
+  const mockData = {
+    code: 200,
+    data: {
+      list: [
+        {
+          id: '1',
+          userId: 'user1',
+          userName: '张三',
+          department: '技术部',
+          viewTime: '2025-08-10 14:30:00',
+          viewDuration: '5分钟'
+        },
+        {
+          id: '2',
+          userId: 'user2',
+          userName: '李四',
+          department: '人事部',
+          viewTime: '2025-08-10 15:20:00',
+          viewDuration: '3分钟'
+        }
+      ],
+      total: 2
+    },
+    msg: '获取成功'
+  };
+  
+  return Promise.resolve(mockData);
+}
+
+// 临时使用Mock数据
+export const getAnnouncementListApi = mockGetAnnouncementList;
+export const getAnnouncementInfoApi = mockGetAnnouncementInfo;
+export const getViewRecordsApi = mockGetViewRecords;
