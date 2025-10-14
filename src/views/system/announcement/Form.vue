@@ -142,17 +142,21 @@
       rules: [{ required: true, trigger: 'change', message: '请选择公告范围' }],
       colProps: { span: 24 },
     },
-    {
+    {      
       field: 'specificUsers',
       label: '特定人员',
       required: true,
-      component: 'Textarea',
+      component: 'UsersSelect',
       componentProps: { 
-        placeholder: '请输入特定人员',
-        rows: 2
+        placeholder: '请选择特定人员',
+        multiple: true,
+        buttonType: 'button',
+        modalTitle: '选择特定人员',
+        hasSys: true,
+        selectType: 'all'
       },
       ifShow: ({ values }) => values.scope === 'specific',
-      rules: [{ required: true, trigger: 'blur', message: '请输入特定人员' }],
+      rules: [{ required: true, trigger: 'change', message: '请选择特定人员' }],
       colProps: { span: 24 },
     },
     {
@@ -188,17 +192,21 @@
       rules: [{ required: true, trigger: 'change', message: '请选择消息推送范围' }],
       colProps: { span: 16 },
     },
-    {
+    {      
       field: 'pushUsers',
       label: '需推送人员',
       required: true,
-      component: 'Textarea',
+      component: 'UsersSelect',
       componentProps: { 
-        placeholder: '请输入需推送人员',
-        rows: 2
+        placeholder: '请选择需推送人员',
+        multiple: true,
+        buttonType: 'button',
+        modalTitle: '选择需推送人员',
+        hasSys: true,
+        selectType: 'all'
       },
       ifShow: ({ values }) => values.messagePush === true && values.pushScope === 'specific',
-      rules: [{ required: true, trigger: 'blur', message: '请输入需推送人员' }],
+      rules: [{ required: true, trigger: 'change', message: '请选择需推送人员' }],
       colProps: { span: 24 },
     },
     {
