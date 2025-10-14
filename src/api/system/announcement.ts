@@ -197,7 +197,51 @@ export function mockGetViewRecords(_id) {
   return Promise.resolve(mockData);
 }
 
+// Mock 数据 - 获取反馈列表
+export function mockGetFeedbackList(_data) {
+  // 模拟数据
+  const mockData = {
+    code: 200,
+    data: {
+      list: [],
+      total: 0
+    },
+    msg: '获取成功'
+  };
+  
+  return Promise.resolve(mockData);
+}
+
+// Mock 数据 - 获取未反馈人员列表
+export function mockGetUnfeedbackList(_data) {
+  // 模拟数据
+  const mockData = {
+    code: 200,
+    data: {
+      list: [],
+      total: 0
+    },
+    msg: '获取成功'
+  };
+  
+  return Promise.resolve(mockData);
+}
+
+// Mock 数据 - 确认反馈
+export function mockConfirmFeedback(_id) {
+  const mockData = {
+    code: 200,
+    data: null,
+    msg: '确认成功'
+  };
+  
+  return Promise.resolve(mockData);
+}
+
 // 临时使用Mock数据
 export const getAnnouncementListApi = mockGetAnnouncementList;
 export const getAnnouncementInfoApi = mockGetAnnouncementInfo;
 export const getViewRecordsApi = mockGetViewRecords;
+export const getFeedbackListApi = mockGetFeedbackList;
+export const getUnfeedbackListApi = mockGetUnfeedbackList;
+export const confirmFeedbackApi = mockConfirmFeedback;

@@ -42,6 +42,7 @@
     <Preview @register="registerPreview" />
     <TopManage @register="registerTopManage" @success="reload" />
     <FloatingModal @register="registerFloating" @success="reload" />
+    <TrackFeedback @register="registerTrackFeedback" />
   </div>
 </template>
 
@@ -58,6 +59,7 @@
   import Preview from './Preview.vue';
   import TopManage from './TopManage.vue';
   import FloatingModal from './FloatingModal.vue';
+  import TrackFeedback from './TrackFeedback.vue';
 
   defineOptions({ name: 'system-announcement' });
   
@@ -72,6 +74,7 @@
   const [registerPreview, { openModal: openPreviewModal }] = useModal();
   const [registerTopManage, { openModal: openTopManageModal }] = useModal();
   const [registerFloating, { openModal: openFloatingModal }] = useModal();
+  const [registerTrackFeedback, { openModal: openTrackFeedbackModal }] = useModal();
 
   // 选中的行
   const selectedRowKeys = ref<string[]>([]);
@@ -307,10 +310,15 @@
       createMessage.warning('请先选择要跟踪反馈的记录');
       return;
     }
-    // 实际项目中调用真实API
-    createMessage.success('跟踪反馈设置成功');
-    selectedRowKeys.value = [];
-    reload();
+    // 获取选中的行数据
+    const selectedRows = getSelectRows();
+    if (selectedRows && selectedRows.length > 0) {
+      // 打开跟踪反馈弹窗
+      openTrackFeedbackModal(true, {
+        id: selectedRowKey.value,
+        title: selectedRows[0].title || '公告',
+      });
+    }
   }
 
   // 查看浏览记录
