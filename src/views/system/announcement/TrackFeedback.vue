@@ -139,17 +139,10 @@
       if (res && res.data && res.data.list) {
         return res.data;
       }
-      // 提供默认的空数据结构并返回符合图片的mock数据
+      // 提供默认的空数据结构
       return {
-        list: [
-          {
-            id: '1',
-            userName: '系统管理员',
-            workNo: 'admin_oa',
-            contact: '13959101089'
-          }
-        ],
-        total: 1
+        list: [],
+        total: 0
       };
     },
     useSearchForm: false,

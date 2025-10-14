@@ -104,38 +104,18 @@
 
   // 获取用户汇总数据
   async function getUserSummaryData() {
-    await getViewRecordsApi(announcementId.value);
+    const res = await getViewRecordsApi(announcementId.value);
     
-    const mockData = {
-      code: 200,
-      data: {
-        list: [
-          {
-            userId: 'user002',
-            userName: '用户2',
-            lastViewTime: '2025/10/10 15:56:33',
-            viewCount: 2,
-            details: [
-              { viewTime: '2025/10/10 15:56:33', viewDuration: '5分钟', ipAddress: '192.168.1.101', browser: 'Chrome 96', os: 'Windows 10' },
-              { viewTime: '2025/10/10 12:30:00', viewDuration: '3分钟', ipAddress: '192.168.1.101', browser: 'Chrome 96', os: 'Windows 10' }
-            ]
-          },
-          {
-            userId: 'user001',
-            userName: '用户1',
-            lastViewTime: '2025/10/10 12:00:12',
-            viewCount: 1,
-            details: [
-              { viewTime: '2025/10/10 12:00:12', viewDuration: '8分钟', ipAddress: '192.168.1.100', browser: 'Firefox 95', os: 'macOS 12' }
-            ]
-          }
-        ],
-        total: 2
-      },
-      msg: '获取成功'
+    // 处理API响应
+    if (res && res.data) {
+      return res.data;
+    }
+    
+    // 提供默认的空数据结构
+    return {
+      list: [],
+      total: 0
     };
-    
-    return mockData;
   }
 
   // 查看用户详细记录（下钻）

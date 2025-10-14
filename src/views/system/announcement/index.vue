@@ -180,9 +180,9 @@
             placeholder: '请选择',
             allowClear: true,
             options: [
-              { id: true, fullName: '是' },
-              { id: false, fullName: '否' },
-            ],
+              { value: true, label: '是' },
+              { value: false, label: '否' },
+            ]
           },
           colProps: { span: 6 },
         },
@@ -277,7 +277,6 @@
       title: record.title,
       isTop: record.isTop
     });
-  }
   }
 
   // 预览
