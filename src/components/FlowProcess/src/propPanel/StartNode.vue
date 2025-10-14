@@ -171,10 +171,41 @@
             <template #label>批量审批<BasicHelp text="流程待审批工单可进行批量操作" /></template>
             <a-switch v-model:checked="formConf.isBatchApproval" />
           </a-form-item>
+
+          <a-form-item label="流程指引提示内容" class="normal-item-content">
+            <zhpt-textarea v-model:value="formConf.noticeContent" placeholder="请输入" />
+          </a-form-item>
+          <a-form-item label="流程指引文件附件上传" class="normal-item-content">
+            <JnpfUploadFile v-model:value="formConf.fileList"  />
+          </a-form-item>
+
         </a-form>
       </div>
       <div v-show="activeKey === '4'">
-        <a-form :colon="false" :model="formConf" labelAlign="left" :labelCol="{ style: { width: '70px' } }" class="config-form">
+        <a-form :colon="false" :model="formConf" labelAlign="left" :labelCol="{ style: { width: '150px' } }" class="config-form">
+
+          <a-form-item label="发起前置事件" class="normal-item-content">
+            <a-switch v-model:checked="formConf.initBeforeFuncConfig.on" />
+          </a-form-item>
+
+          <a-form-item label="是否异步" class="normal-item-content" v-if="formConf.initBeforeFuncConfig.on">
+            <a-switch v-model:checked="formConf.initBeforeFuncConfig.asyncEvent" />
+          </a-form-item>
+
+          <a-form-item class="!-mt-12px" v-if="formConf.initBeforeFuncConfig.on">
+            <div class="ant-form-item-label"><label class="ant-form-item-no-colon">接口设置</label></div>
+            <select-interface
+              :value="formConf.initBeforeFuncConfig.interfaceId"
+              :title="formConf.initBeforeFuncConfig.interfaceName"
+              :templateJson="formConf.initBeforeFuncConfig.templateJson"
+              :fieldOptions="funcOptions"
+              :sourceType="3"
+              showSystemFullLabel
+              isFlow
+              @change="(val, data) => onFuncChange(keyMap.initBeforeFuncConfig, val, data)"
+              @fieldChange="onRelationFieldChange" />
+          </a-form-item>
+
           <a-form-item label="发起事件" class="normal-item-content">
             <a-switch v-model:checked="formConf.initFuncConfig.on" />
           </a-form-item>
@@ -801,7 +832,7 @@
       { id: '@launchTime', fullName: '发起时间' },
     ];
     const fields = props.usedFormItems.filter(
-      o => o.__config__.zhptKey === 'input' || o.__config__.zhptKey === 'textarea' || o.__config__.zhptKey === 'inputNumber',
+      o => o.__config__.jnpfKey === 'input' || o.__config__.jnpfKey === 'textarea' || o.__config__.jnpfKey === 'inputNumber',
     );
     const options = [...sysOptions, ...fields].map(o => ({ value: o.id, label: o.id + '(' + o.fullName + ')' }));
     return options;

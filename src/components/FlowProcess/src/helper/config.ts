@@ -1,5 +1,6 @@
 const defaultStartForm = {
-
+  noticeContent: '',
+  fileList: [],
   thirdIframeUrl: '',
   initiator: [],
   title: '流程发起',
@@ -59,7 +60,13 @@ const defaultStartForm = {
     interfaceName: '',
     templateJson: [],
   },
-
+  initBeforeFuncConfig: {
+    on: false,
+    asyncEvent: false,
+    interfaceId: '',
+    interfaceName: '',
+    templateJson: []
+  },
   cancelFuncConfig: {
     on: false,
     asyncEvent: false,
@@ -206,6 +213,13 @@ const defaultSubFlowForm = {
   autoSubmit: false,
 };
 const defaultApproverForm = {
+  noticeContent: '',
+  fileList: [],
+joinNode:'',
+  forkNodeFlag: false,
+noAssigneeRejectType:'1',
+showUserBoxFlag: false,
+leaderAssignee: [],  //
   signType: 0,
   signField: '',
   commentType: 0,
@@ -215,6 +229,10 @@ const defaultApproverForm = {
   autoTransferAssignee: [],  //
   noAssignee: '1',
   thirdIframeUrl:'',
+  relativeRole: 1,
+  relativeRoleControlId: '',
+  relativeRoleType: 1,
+  relativeRoles: [], //
   extraRule: 1, // 审批人范围,默认无审批人范围
   extraCopyRule: 1, // 抄送审批人范围,默认无审批人范围
   hasAgreeRule: false, // 自动同意规则,默认不启用
@@ -244,6 +262,7 @@ const defaultApproverForm = {
     rejectType: 0,
     rejectRatio: 10,
     rejectNum: 1,
+    rejectAction: null,
   },
   formField: '',
   nodeId: '',
@@ -303,7 +322,7 @@ const defaultApproverForm = {
     msgName: '',
     notifyUsers: [],
     templateJson: [],
-  },  
+  },
   overTimeMsgConfig: {
     on: 2,
     asyncEvent: false,
@@ -371,6 +390,42 @@ const defaultApproverForm = {
     interfaceId: '',
     interfaceName: '',
     templateJson: [],
+  },
+ comeOnFuncConfig: {
+    asyncEvent: false,
+    on: false,
+    interfaceId: '',
+    interfaceName: '',
+    templateJson: []
+  },
+  noAssigneeFuncConfig: {
+    asyncEvent: false,
+    on: false,
+    interfaceId: '',
+    interfaceName: '',
+    templateJson: []
+  },
+  autoFuncConfig: {
+    asyncEvent: false,
+    on: false,
+    interfaceId: '',
+    interfaceName: '',
+    templateJson: []
+  },
+  taskCreateFuncConfig: {
+    asyncEvent: false,
+    on: false,
+    interfaceId: '',
+    interfaceName: '',
+    templateJson: []
+  },
+
+  unAuditFuncConfig: {
+    asyncEvent: false,
+    on: false,
+    interfaceId: '',
+    interfaceName: '',
+    templateJson: []
   },
   rejectFuncConfig: {
     on: false,

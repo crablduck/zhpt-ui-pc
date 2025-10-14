@@ -157,7 +157,7 @@
                 </div>
                 <div class={{ 'condition-disabled': !canAddTimerNode }}>
                   <div class="condition-icon" onClick={eventLauncher.bind(null, 'addTimerNode', data, isBranch, !canAddTimerNode) as any}>
-                    <i class="icon-zhpt icon-zhpt-timer"></i>
+                    < i class="icon-zhpt icon-zhpt-timer"></i>
                   </div>
                   定时器
                 </div>
@@ -166,7 +166,7 @@
                     <i class="icon-zhpt icon-zhpt-timer"></i>
                   </div>
                   抄送节点
-                </div>                
+                </div>
               </div>
             </div>
           ),

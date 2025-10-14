@@ -16,6 +16,9 @@ const typeOptions = [
   { fullName: '流程环节', id: 5 },
   { fullName: '接口服务', id: 9 },
   { fullName: '候选人员', id: 7 },
+  { fullName: '某一节点历史审批人', id: 14 },
+  { fullName: '相对角色', id: 15 },
+  { fullName: '相对岗位', id: 16 },
 ];
 const overTimeOptions = [
   { id: 0, fullName: '接收时间' },
