@@ -53,7 +53,13 @@
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useModal } from '/@/components/Modal';
   import { usePopup } from '/@/components/Popup';
-  import { getAnnouncementListApi } from '/@/api/system/announcement';
+  import { 
+    getAnnouncementListApi,
+    deleteAnnouncementApi,
+    setAnnouncementTopApi,
+    setFloatingAnnouncementApi,
+    trackFeedbackApi
+  } from '/@/api/system/announcement';
   import Form from './Form.vue';
   import ViewRecord from './ViewRecord.vue';
   import Preview from './Preview.vue';
@@ -254,10 +260,14 @@
   }
 
   // 删除
-  function handleDelete(_id: string) {
-    // 实际项目中调用真实API
-    createMessage.success('删除成功');
-    reload();
+  async function handleDelete(id: string) {
+    try {
+      const res = await deleteAnnouncementApi(id);
+      createMessage.success(res.msg);
+      reload();
+    } catch (error) {
+      createMessage.error('删除失败');
+    }
   }
 
   // 置顶/取消置顶
@@ -265,20 +275,9 @@
     openTopManageModal(true, {
       id: record.id,
       title: record.title,
+      isTop: record.isTop
     });
-    // if (record.isTop) {
-    //   // 取消置顶，直接操作
-    //   // 实际项目中调用真实API
-    //   // createMessage.success('取消置顶成功');
-    //   // reload();
-
-    // } else {
-    //   // 开启置顶，打开管理弹窗
-    //   openTopManageModal(true, {
-    //     id: record.id,
-    //     title: record.title
-    //   });
-    // }
+  }
   }
 
   // 预览

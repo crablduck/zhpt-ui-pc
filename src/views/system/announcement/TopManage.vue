@@ -33,6 +33,7 @@
   import { ZhptDatePicker } from '/@/components/Zhpt';
   import { useMessage } from '/@/hooks/web/useMessage';
   import dayjs from 'dayjs';
+  import { setAnnouncementTopApi } from '/@/api/system/announcement';
 
   defineOptions({ name: 'AnnouncementTopManage' });
 
@@ -62,21 +63,25 @@
   });
 
   async function handleSubmit() {
-    if (!formState.topDeadline) {
-      createMessage.warning('请选择置顶期限');
-      return;
+    try {
+      if (!formState.topDeadline) {
+        createMessage.warning('请选择置顶期限');
+        return;
+      }
+
+      // 调用设置置顶API
+      const res = await setAnnouncementTopApi({
+        ids: [formState.id],
+        topFlag: formState.isTop ? 0 : 1,
+        topExpireTime: formState.topDeadline
+      });
+
+      createMessage.success(res.msg);
+      closeModal();
+      emit('success');
+    } catch (error) {
+      createMessage.error('操作失败');
     }
-
-    // 这里调用置顶API
-    // await setAnnouncementTopApi({
-    //   id: formState.id,
-    //   isTop: formState.isTop,
-    //   topDeadline: formState.topDeadline
-    // });
-
-    createMessage.success('置顶设置成功');
-    closeModal();
-    emit('success');
   }
 </script>
 

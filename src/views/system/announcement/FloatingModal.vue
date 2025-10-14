@@ -36,6 +36,7 @@
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { ZhptDatePicker } from '/@/components/Zhpt';
   import { useMessage } from '/@/hooks/web/useMessage';
+  import { setFloatingAnnouncementApi } from '/@/api/system/announcement';
 
   defineOptions({ name: 'AnnouncementFloatingModal' });
 
@@ -70,15 +71,19 @@
       return;
     }
 
-    // 这里调用设为漂浮公告API
-    // await setFloatingAnnouncementApi({
-    //   id: formState.id,
-    //   floatingDeadline: formState.floatingDeadline
-    // });
-
-    createMessage.success('设为漂浮公告成功');
-    closeModal();
-    emit('success');
+    try {
+      // 调用设为漂浮公告API
+      const res = await setFloatingAnnouncementApi({
+        ids: [formState.id],
+        floatingDeadline: formState.floatingDeadline
+      });
+      
+      createMessage.success(res.msg);
+      closeModal();
+      emit('success');
+    } catch (error) {
+      createMessage.error('设为漂浮公告失败');
+    }
   }
 </script>
 

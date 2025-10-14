@@ -60,6 +60,7 @@
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { BasicTable, useTable } from '/@/components/Table';
   import { Icon } from '/@/components/Icon';
+  import { Button } from 'ant-design-vue';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { getFeedbackListApi, getUnfeedbackListApi, confirmFeedbackApi } from '/@/api/system/announcement';
 
@@ -213,13 +214,17 @@
   }
 
   // 确认反馈
-  function handleConfirm(id: string) {
-    confirmFeedbackApi(id).then(() => {
-      createMessage.success('确认成功');
+  async function handleConfirm(record) {
+    try {
+      // 调用确认反馈API
+      const res = await confirmFeedbackApi({ userId: record.userId, announcementId: announcementId.value });
+      createMessage.success(res.msg);
+      // 刷新数据
       reloadFeedbackTable();
-    }).catch(() => {
+      reloadUnfeedbackTable();
+    } catch (error) {
       createMessage.error('确认失败');
-    });
+    }
   }
 
   // 单个提醒

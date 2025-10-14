@@ -37,7 +37,9 @@
   import { BasicPopup, usePopupInner } from '/@/components/Popup';
   import { BasicForm, useForm, FormSchema } from '/@/components/Form';
   import { 
-    getAnnouncementInfoApi
+    getAnnouncementInfoApi,
+    createAnnouncementApi,
+    updateAnnouncementApi
   } from '/@/api/system/announcement';
   import { useMessage } from '/@/hooks/web/useMessage';
   import mammoth from 'mammoth';
@@ -532,13 +534,22 @@
       
       changeOkLoading(true);
       
-      // Mock 成功响应
-      const mockResponse = {
-        code: 200,
-        msg: id.value ? '编辑成功' : '新增成功'
+      // 准备提交数据
+      const submitData = {
+        ...values,
+        attachments: values.attachments ? JSON.stringify(values.attachments) : '[]'
       };
       
-      createMessage.success(mockResponse.msg);
+      // 根据是否有ID决定是新增还是编辑
+      let res;
+      if (id.value) {
+        submitData.id = id.value;
+        res = await updateAnnouncementApi(submitData);
+      } else {
+        res = await createAnnouncementApi(submitData);
+      }
+      
+      createMessage.success(res.msg);
       closePopup();
       emit('reload');
     } catch (error) {

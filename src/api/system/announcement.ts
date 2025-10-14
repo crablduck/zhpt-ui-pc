@@ -203,8 +203,27 @@ export function mockGetFeedbackList(_data) {
   const mockData = {
     code: 200,
     data: {
-      list: [],
-      total: 0
+      list: [
+        {
+          id: '1',
+          userId: 'user1',
+          userName: '张三',
+          department: '技术部',
+          feedbackContent: '已收到，会按照公告要求执行。',
+          feedbackTime: '2025-08-10 15:30:00',
+          isConfirmed: false
+        },
+        {
+          id: '2',
+          userId: 'user3',
+          userName: '王五',
+          department: '财务部',
+          feedbackContent: '收到通知，已安排相关工作。',
+          feedbackTime: '2025-08-10 16:45:00',
+          isConfirmed: true
+        }
+      ],
+      total: 2
     },
     msg: '获取成功'
   };
@@ -218,8 +237,30 @@ export function mockGetUnfeedbackList(_data) {
   const mockData = {
     code: 200,
     data: {
-      list: [],
-      total: 0
+      list: [
+        {
+          id: '1',
+          userId: 'user4',
+          userName: '赵六',
+          employeeId: 'emp001',
+          contact: '13800138001'
+        },
+        {
+          id: '2',
+          userId: 'user5',
+          userName: '孙七',
+          employeeId: 'emp002',
+          contact: '13900139002'
+        },
+        {
+          id: '3',
+          userId: 'user6',
+          userName: '周八',
+          employeeId: 'emp003',
+          contact: '13700137003'
+        }
+      ],
+      total: 3
     },
     msg: '获取成功'
   };
@@ -238,6 +279,74 @@ export function mockConfirmFeedback(_id) {
   return Promise.resolve(mockData);
 }
 
+// Mock 数据 - 新建公告
+export function mockCreateAnnouncement(data) {
+  const mockData = {
+    code: 200,
+    data: {
+      id: Date.now().toString()
+    },
+    msg: '新增成功'
+  };
+  
+  return Promise.resolve(mockData);
+}
+
+// Mock 数据 - 修改公告
+export function mockUpdateAnnouncement(data) {
+  const mockData = {
+    code: 200,
+    data: null,
+    msg: '修改成功'
+  };
+  
+  return Promise.resolve(mockData);
+}
+
+// Mock 数据 - 删除公告
+export function mockDeleteAnnouncement(id) {
+  const mockData = {
+    code: 200,
+    data: null,
+    msg: '删除成功'
+  };
+  
+  return Promise.resolve(mockData);
+}
+
+// Mock 数据 - 置顶/取消置顶公告
+export function mockSetAnnouncementTop(id, isTop) {
+  const mockData = {
+    code: 200,
+    data: null,
+    msg: isTop ? '置顶成功' : '取消置顶成功'
+  };
+  
+  return Promise.resolve(mockData);
+}
+
+// Mock 数据 - 设为漂浮公告
+export function mockSetFloatingAnnouncement(data) {
+  const mockData = {
+    code: 200,
+    data: null,
+    msg: '设为漂浮公告成功'
+  };
+  
+  return Promise.resolve(mockData);
+}
+
+// Mock 数据 - 跟踪反馈
+export function mockTrackFeedback(data) {
+  const mockData = {
+    code: 200,
+    data: null,
+    msg: '跟踪反馈设置成功'
+  };
+  
+  return Promise.resolve(mockData);
+}
+
 // 临时使用Mock数据
 export const getAnnouncementListApi = mockGetAnnouncementList;
 export const getAnnouncementInfoApi = mockGetAnnouncementInfo;
@@ -245,3 +354,9 @@ export const getViewRecordsApi = mockGetViewRecords;
 export const getFeedbackListApi = mockGetFeedbackList;
 export const getUnfeedbackListApi = mockGetUnfeedbackList;
 export const confirmFeedbackApi = mockConfirmFeedback;
+export const createAnnouncementApi = mockCreateAnnouncement;
+export const updateAnnouncementApi = mockUpdateAnnouncement;
+export const deleteAnnouncementApi = mockDeleteAnnouncement;
+export const setAnnouncementTopApi = mockSetAnnouncementTop;
+export const setFloatingAnnouncementApi = mockSetFloatingAnnouncement;
+export const trackFeedbackApi = mockTrackFeedback;
