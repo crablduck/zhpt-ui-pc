@@ -41,6 +41,7 @@
     <ViewRecord @register="registerViewRecord" />
     <Preview @register="registerPreview" />
     <TopManage @register="registerTopManage" @success="reload" />
+    <FloatingModal @register="registerFloating" @success="reload" />
   </div>
 </template>
 
@@ -56,6 +57,7 @@
   import ViewRecord from './ViewRecord.vue';
   import Preview from './Preview.vue';
   import TopManage from './TopManage.vue';
+  import FloatingModal from './FloatingModal.vue';
 
   defineOptions({ name: 'system-announcement' });
   
@@ -69,6 +71,7 @@
   const [registerViewRecord, { openModal: openViewRecordModal }] = useModal();
   const [registerPreview, { openModal: openPreviewModal }] = useModal();
   const [registerTopManage, { openModal: openTopManageModal }] = useModal();
+  const [registerFloating, { openModal: openFloatingModal }] = useModal();
 
   // 选中的行
   const selectedRowKeys = ref<string[]>([]);
@@ -87,7 +90,7 @@
     { title: '浏览记录', dataIndex: 'viewRecord', width: 120, align: 'center' },
   ];
 
-  const [registerTable, { reload }] = useTable({
+  const [registerTable, { reload, getSelectRows }] = useTable({
     api: getAnnouncementListApi,
     columns,
     useSearchForm: true,
@@ -286,10 +289,16 @@
       createMessage.warning('请先选择要设为漂浮公告的记录');
       return;
     }
-    // 实际项目中调用真实API
-    createMessage.success('设为漂浮公告成功');
-    selectedRowKeys.value = [];
-    reload();
+    // 获取选中的行数据
+    const selectedRows = getSelectRows();
+    if (selectedRows && selectedRows.length > 0) {
+      // 打开漂浮公告弹窗，并传递真实标题
+      openFloatingModal(true, {
+        id: selectedRowKey.value,
+        title: selectedRows[0].title || '选中的公告',
+        floatingDeadline: '', // 初始化有效期为空
+      });
+    }
   }
 
   // 跟踪反馈
