@@ -11,9 +11,9 @@ const userStore = useUserStore();
 const userInfo = userStore.getUserInfo;
 const { createMessage } = useMessage();
 const globSetting = useGlobSetting();
-const url = isDevMode()
-  ? globSetting.webSocketUrl + '/api/message/websocket/'
-  : globSetting.webSocketUrl
+const url = 
+// isDevMode() ? globSetting.webSocketUrl + '/api/message/websocket/' : 
+  globSetting.webSocketUrl
   ? globSetting.webSocketUrl + '/websocket/'
   : window.location.origin + '/websocket/';
 const webSocketUrl = url.replace('https://', 'wss://').replace('http://', 'ws://');
