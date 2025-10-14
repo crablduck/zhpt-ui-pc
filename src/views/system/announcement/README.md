@@ -10,7 +10,10 @@
 src/views/system/announcement/
 ├── index.vue          # 主页面组件
 ├── Form.vue           # 新增/编辑表单组件
+├── Preview.vue        # 预览弹窗组件
+├── Feedback.vue       # 反馈弹窗组件
 ├── ViewRecord.vue     # 浏览记录弹窗组件
+├── TopManage.vue      # 置顶管理弹窗组件
 └── README.md          # 说明文档
 
 src/api/system/
@@ -30,7 +33,9 @@ src/api/system/
 - ✅ **设为漂浮公告** - 批量设置漂浮显示
 - ✅ **跟踪反馈** - 批量设置反馈跟踪
 - ✅ **置顶/取消置顶** - 单个公告置顶操作
-- ✅ **预览** - 公告内容预览
+  - 开启置顶：弹出管理弹窗，设置置顶期限
+  - 取消置顶：直接取消，无需弹窗
+- ✅ **预览** - 公告内容预览，支持查看完整内容和打印
 - ✅ **编辑** - 编辑公告内容
 - ✅ **删除** - 删除公告
 
@@ -47,12 +52,22 @@ src/api/system/
 - ✅ 标签管理
 - ✅ 摘要编辑
 
-### 4. 浏览记录统计
-- ✅ 浏览人数统计
-- ✅ 浏览次数统计
-- ✅ 平均浏览时长
-- ✅ 详细浏览记录列表
-- ✅ 用户信息、浏览时间、IP地址、浏览器等详情
+### 4. 公告预览
+- ✅ 完整的公告内容展示
+- ✅ 元数据信息展示（发布人、发布处室、浏览次数、发布时间、截止期限）
+- ✅ 富文本内容渲染（支持图片、表格、样式）
+- ✅ 上一篇/下一篇公告快速跳转
+- ✅ 全屏查看功能
+- ✅ 反馈功能（支持反馈信息填写、附件上传）
+- ✅ 打印功能（自动格式化打印页面）
+
+### 5. 浏览记录统计
+- ✅ 按用户分组的汇总列表
+- ✅ 显示每个用户的查看次数
+- ✅ 点击次数下钻查看该用户的详细浏览记录
+- ✅ 详细记录包含：查看时间、浏览时长、IP地址、浏览器、操作系统
+- ✅ 在当前表格中直接下钻，无需弹窗
+- ✅ 面包屑导航，支持返回上一层
 - ✅ 导出功能（接口预留）
 
 ## 技术特性
@@ -73,10 +88,12 @@ src/api/system/
 - 完整的Mock数据支持，便于前端开发和测试
 - 真实接口预留，只需替换API调用即可
 
-### 4. Word文档导入
+### 4. Word文档导入（使用TinyMCE API）
 - 📄 支持.doc和.docx格式文档导入
-- 🔄 自动转换Word格式为HTML（需要mammoth.js库）
+- 🔄 通过TinyMCE API直接插入内容到编辑器
 - 📝 保持原有格式（粗体、斜体、列表、标题等）
+- ✅ 插入到光标当前位置，不覆盖已有内容
+- 🎯 真实使用TinyMCE的`execCommand`方法
 
 ## 使用方式
 
@@ -134,12 +151,36 @@ npm install mammoth
 pnpm add mammoth
 ```
 
+### 实现原理
+1. **获取编辑器实例**：通过监听Editor组件的`onInited`事件获取TinyMCE实例
+```typescript
+componentProps: () => ({
+  onInited: (editor) => {
+    editorInstance.value = editor;
+  }
+})
+```
+
+2. **使用TinyMCE API插入内容**：
+```typescript
+editorInstance.value.execCommand('mceInsertContent', false, htmlContent);
+```
+
 ### 启用真实Word导入
-在`Form.vue`中取消注释mammoth相关代码：
+在`Form.vue`的`handleWordFileChange`函数中取消注释mammoth相关代码：
 ```typescript
 import mammoth from 'mammoth';
 
-// 在handleWordFileChange函数中启用真实解析代码
+const reader = new FileReader();
+reader.onload = function(loadEvent) {
+  const arrayBuffer = loadEvent.target?.result as ArrayBuffer;
+  mammoth.convertToHtml({ arrayBuffer: arrayBuffer })
+    .then(function(result) {
+      // 使用TinyMCE API插入内容
+      editorInstance.value.execCommand('mceInsertContent', false, result.html);
+    });
+};
+reader.readAsArrayBuffer(file);
 ```
 
 ### Word导入特性
@@ -171,9 +212,50 @@ import mammoth from 'mammoth';
 
 ## 更新日志
 
+- v1.6.0 (2025-10-14)
+  - 📌 **新增置顶管理功能**
+  - ⚙️ 开启置顶时弹出管理弹窗，可设置置顶期限
+  - ❌ 取消置顶时直接操作，无需弹窗确认
+  - 📅 支持设置置顶期限，默认7天
+  - 🎯 优化置顶操作流程，提升用户体验
+
+- v1.5.1 (2025-10-14)
+  - 🔄 **优化浏览记录下钻方式**
+  - 📊 改用表格切换方式，在当前表格中直接下钻
+  - 🧭 添加面包屑导航，支持快速返回上一层
+  - 🎯 提升用户体验，无需打开额外弹窗
+
+- v1.5.0 (2025-10-14)
+  - 📊 **重构浏览记录功能**
+  - 🔍 实现两层下钻展示：用户汇总 → 用户详细记录
+  - 📈 优化浏览记录展示，按用户分组汇总
+  - 🎯 点击查看次数可下钻查看该用户的所有浏览详情
+
+- v1.4.0 (2025-10-14)
+  - 💬 **新增反馈功能**
+  - ⬅️ **新增上一篇公告跳转功能**
+  - 🖥️ 预览弹窗支持全屏显示
+  - 📝 反馈弹窗支持填写反馈信息和上传附件
+  - 🔄 完善上一篇/下一篇导航功能
+  - 🎨 优化预览界面样式，严格按照设计稿实现
+
+- v1.3.0 (2025-10-14)
+  - 🎉 **新增公告预览功能**
+  - 📄 支持查看公告完整内容和元数据信息
+  - 🖨️ 支持一键打印功能（自动格式化打印页面）
+  - ➡️ 支持下一篇公告快速跳转
+  - 🎨 美化预览界面，优化用户体验
+  - 🔧 修正Word导入的表格宽度问题（添加HTML后处理）
+
+- v1.2.0 (2025-08-10)
+  - 🔥 **使用TinyMCE API实现真正的Word导入功能**
+  - ✅ 修正所有组件类型（Radio、Select等）使用项目标准
+  - ✅ 修正组件选项格式（id/fullName）
+  - 🎯 Word内容直接插入到编辑器光标位置
+
 - v1.1.0 (2025-08-10)
   - 📋 重构表单字段，完全按照设计图实现
-  - 📄 新增Word文档导入功能
+  - 📄 新增Word文档导入功能框架
   - 🔧 优化表单布局和交互逻辑
   - ✅ 支持条件显示的动态字段
   - 🎨 美化UI界面和用户体验

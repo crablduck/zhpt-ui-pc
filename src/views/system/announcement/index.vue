@@ -4,27 +4,9 @@
       <div class="zhpt-content-wrapper-content">
         <BasicTable @register="registerTable">
           <template #tableTitle>
-            <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="handleAdd()">
-              发布公告
-            </a-button>
-            <a-button 
-              type="primary" 
-              ghost 
-              preIcon="icon-zhpt icon-zhpt-setting"
-              @click="handleSetFloating" 
-              :disabled="!hasSelected"
-            >
-              设为漂浮公告
-            </a-button>
-            <a-button 
-              type="primary" 
-              ghost 
-              preIcon="icon-zhpt icon-zhpt-eye"
-              @click="handleTrackFeedback" 
-              :disabled="!hasSelected"
-            >
-              跟踪反馈
-            </a-button>
+            <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="handleAdd()"> 发布公告 </a-button>
+            <a-button type="primary" ghost preIcon="icon-zhpt icon-zhpt-setting" @click="handleSetFloating" :disabled="!hasSelected"> 设为漂浮公告 </a-button>
+            <a-button type="primary" ghost preIcon="icon-zhpt icon-zhpt-eye" @click="handleTrackFeedback" :disabled="!hasSelected"> 跟踪反馈 </a-button>
           </template>
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'type'">
@@ -46,9 +28,7 @@
               </a-tag>
             </template>
             <template v-if="column.key === 'viewRecord'">
-              <a-button type="link" @click="handleViewRecord(record)">
-                浏览记录 ({{ record.viewCount }})
-              </a-button>
+              <a-button type="link" @click="handleViewRecord(record)"> 浏览记录 ({{ record.viewCount }}) </a-button>
             </template>
             <template v-if="column.key === 'action'">
               <TableAction :actions="getTableActions(record)" />
@@ -59,6 +39,8 @@
     </div>
     <Form @register="registerForm" @reload="reload" />
     <ViewRecord @register="registerViewRecord" />
+    <Preview @register="registerPreview" />
+    <TopManage @register="registerTopManage" @success="reload" />
   </div>
 </template>
 
@@ -69,23 +51,25 @@
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useModal } from '/@/components/Modal';
   import { usePopup } from '/@/components/Popup';
-  import { 
-    getAnnouncementListApi
-  } from '/@/api/system/announcement';
+  import { getAnnouncementListApi } from '/@/api/system/announcement';
   import Form from './Form.vue';
   import ViewRecord from './ViewRecord.vue';
+  import Preview from './Preview.vue';
+  import TopManage from './TopManage.vue';
 
   defineOptions({ name: 'system-announcement' });
 
   const { t } = useI18n();
   const { createMessage } = useMessage();
-  
+
   const [registerForm, { openPopup: openFormPopup }] = usePopup();
   const [registerViewRecord, { openModal: openViewRecordModal }] = useModal();
+  const [registerPreview, { openModal: openPreviewModal }] = useModal();
+  const [registerTopManage, { openModal: openTopManageModal }] = useModal();
 
   // 选中的行
-  const selectedRowKeys = ref<string[]>([]);
-  const hasSelected = computed(() => selectedRowKeys.value.length > 0);
+  const selectedRowKey = ref<string>('');
+  const hasSelected = computed(() => !!selectedRowKey.value);
 
   const columns: BasicColumn[] = [
     { title: '公告类型', dataIndex: 'type', width: 120, align: 'center' },
@@ -104,10 +88,10 @@
     columns,
     useSearchForm: true,
     rowSelection: {
-      type: 'checkbox',
-      selectedRowKeys: selectedRowKeys as any,
-      onChange: (keys: string[]) => {
-        selectedRowKeys.value = keys;
+      type: 'radio',
+      selectedRowKeys: selectedRowKey as any,
+      onChange: (key: string) => {
+        selectedRowKey.value = key;
       },
     },
     formConfig: {
@@ -116,14 +100,14 @@
           field: 'type',
           label: '公告类型',
           component: 'Select',
-          componentProps: { 
-            placeholder: '请选择', 
+          componentProps: {
+            placeholder: '请选择',
             allowClear: true,
             options: [
               { id: '1', fullName: '重要公告' },
               { id: '2', fullName: '一般公告' },
               { id: '3', fullName: '通知' },
-            ]
+            ],
           },
           colProps: { span: 6 },
         },
@@ -263,16 +247,28 @@
 
   // 置顶/取消置顶
   function handleToggleTop(record) {
-    const action = record.isTop ? '取消置顶' : '置顶';
-    // 实际项目中调用真实API
-    createMessage.success(`${action}成功`);
-    reload();
+    openTopManageModal(true, {
+      id: record.id,
+      title: record.title,
+    });
+    // if (record.isTop) {
+    //   // 取消置顶，直接操作
+    //   // 实际项目中调用真实API
+    //   // createMessage.success('取消置顶成功');
+    //   // reload();
+
+    // } else {
+    //   // 开启置顶，打开管理弹窗
+    //   openTopManageModal(true, {
+    //     id: record.id,
+    //     title: record.title
+    //   });
+    // }
   }
 
   // 预览
-  function handlePreview(_id: string) {
-    // 这里可以打开预览弹窗或跳转到预览页面
-    createMessage.info('预览功能待实现');
+  function handlePreview(id: string) {
+    openPreviewModal(true, { id });
   }
 
   // 设为漂浮公告
@@ -283,7 +279,7 @@
     }
     // 实际项目中调用真实API
     createMessage.success('设为漂浮公告成功');
-    selectedRowKeys.value = [];
+    selectedRowKey.value = '';
     reload();
   }
 
@@ -295,7 +291,7 @@
     }
     // 实际项目中调用真实API
     createMessage.success('跟踪反馈设置成功');
-    selectedRowKeys.value = [];
+    selectedRowKey.value = '';
     reload();
   }
 

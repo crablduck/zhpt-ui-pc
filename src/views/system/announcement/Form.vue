@@ -40,9 +40,11 @@
     getAnnouncementInfoApi
   } from '/@/api/system/announcement';
   import { useMessage } from '/@/hooks/web/useMessage';
+  import mammoth from 'mammoth';
 
   const id = ref('');
   const wordFileInput = ref<HTMLInputElement>();
+  const editorInstance = ref<any>(null);
   const { createMessage } = useMessage();
 
   const schemas: FormSchema[] = [
@@ -324,10 +326,15 @@
       field: 'content',
       label: '内容',
       component: 'Editor',
-      componentProps: {
+      componentProps: () => ({
         height: 500,
-        placeholder: '请输入公告详细内容'
-      },
+        placeholder: '请输入公告详细内容',
+        onInited: (editors) => {
+          // TinyMCE的inited事件传递的是编辑器数组，取第一个
+          editorInstance.value = Array.isArray(editors) ? editors[0] : editors;
+          console.log('编辑器实例已初始化:', editorInstance.value);
+        }
+      }),
       colProps: { span: 24 },
     },
   ];
@@ -335,7 +342,7 @@
   const getTitle = computed(() => (!unref(id) ? '新增公告' : '编辑公告'));
   const emit = defineEmits(['register', 'reload']);
 
-  const [registerForm, { setFieldsValue, validate, resetFields, clearValidate, getFieldsValue }] = useForm({ 
+  const [registerForm, { setFieldsValue, validate, resetFields, clearValidate }] = useForm({ 
     labelWidth: 100, 
     schemas: schemas,
     baseColProps: { span: 24 }
@@ -348,73 +355,138 @@
     wordFileInput.value?.click();
   }
 
+  // 处理Word导入的HTML，修复表格样式
+  function processWordHtml(html: string): string {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(html, 'text/html');
+    
+    // 处理表格
+    const tables = doc.querySelectorAll('table');
+    tables.forEach(table => {
+      // 设置表格基本样式
+      table.style.width = '100%';
+      table.style.borderCollapse = 'collapse';
+      table.style.tableLayout = 'auto';
+      table.setAttribute('border', '1');
+      table.setAttribute('cellpadding', '5');
+      table.setAttribute('cellspacing', '0');
+      
+      // 处理表格单元格
+      const cells = table.querySelectorAll('td, th');
+      cells.forEach(cell => {
+        if (!cell.getAttribute('style')?.includes('border')) {
+          const currentStyle = cell.getAttribute('style') || '';
+          cell.setAttribute('style', currentStyle + '; border: 1px solid #ddd; padding: 8px;');
+        }
+      });
+      
+      // 处理表头
+      const ths = table.querySelectorAll('th');
+      ths.forEach(th => {
+        const currentStyle = th.getAttribute('style') || '';
+        if (!currentStyle.includes('background')) {
+          th.setAttribute('style', currentStyle + '; background-color: #f5f5f5; font-weight: bold;');
+        }
+      });
+    });
+    
+    // 处理图片 - 限制最大宽度
+    const images = doc.querySelectorAll('img');
+    images.forEach(img => {
+      const currentStyle = img.getAttribute('style') || '';
+      if (!currentStyle.includes('max-width')) {
+        img.setAttribute('style', currentStyle + '; max-width: 100%; height: auto;');
+      }
+    });
+    
+    return doc.body.innerHTML;
+  }
+
   // 处理Word文件选择
   function handleWordFileChange(event: Event) {
     const target = event.target as HTMLInputElement;
     const file = target.files?.[0];
     
-    if (file) {
-      if (file.name.endsWith('.docx') || file.name.endsWith('.doc')) {
-        // 真实实现需要安装 mammoth 库：npm install mammoth
-        // import mammoth from 'mammoth';
-        
-        // 真实的Word导入实现（需要安装mammoth库）：
-        /*
-        const reader = new FileReader();
-        reader.onload = function(loadEvent) {
-          const arrayBuffer = loadEvent.target?.result as ArrayBuffer;
-          mammoth.convertToHtml({ arrayBuffer: arrayBuffer })
-            .then(function(result) {
-              const html = result.html; // 转换后的HTML
-              setFieldsValue({ content: html });
-              createMessage.success('Word文档导入成功！');
-              
-              // 显示警告信息（如果有的话）
-              if (result.messages.length > 0) {
-                console.warn('Word导入警告:', result.messages);
-              }
-            })
-            .catch(function(error) {
-              createMessage.error('Word文档解析失败: ' + error.message);
-            });
-        };
-        reader.readAsArrayBuffer(file);
-        */
-        
-        // 当前为演示模式 - 模拟导入内容
-        createMessage.info('Word导入功能演示模式（需要集成mammoth.js库实现真实功能）');
-        
-        // 获取当前内容
-        const currentValues = getFieldsValue();
-        const currentContent = currentValues.content || '';
-        
-        const mockContent = `
-          <h2>从Word文档导入的内容示例</h2>
-          <p>文件名：${file.name}</p>
-          <p>文件大小：${(file.size / 1024).toFixed(2)} KB</p>
-          <p>这是从Word文档中导入的示例内容，保持了原有格式：</p>
-          <p><strong>粗体文本</strong> 和 <em>斜体文本</em> 格式已保持。</p>
-          <h3>列表内容：</h3>
-          <ul>
-            <li>重要事项一</li>
-            <li>重要事项二</li>
-            <li>重要事项三</li>
-          </ul>
-          <p>您可以继续编辑这些内容，或者直接发布。</p>
-          <p><span style="color: #1890ff;">提示：真实环境中会解析Word文档的实际内容</span></p>
-        `;
-        
-        // 追加或替换内容
-        const finalContent = currentContent ? currentContent + '<br/>' + mockContent : mockContent;
-        setFieldsValue({ content: finalContent });
-        createMessage.success('Word内容已导入到编辑器！');
-      } else {
-        createMessage.error('请选择.doc或.docx格式的Word文档');
-      }
-      
-      // 清空文件输入
+    if (!file) return;
+    
+    if (!file.name.endsWith('.docx') && !file.name.endsWith('.doc')) {
+      createMessage.error('请选择.doc或.docx格式的Word文档');
       target.value = '';
+      return;
     }
+
+    // 检查TinyMCE编辑器实例是否存在
+    if (!editorInstance.value) {
+      createMessage.warning('编辑器未初始化，请稍后再试');
+      target.value = '';
+      return;
+    }
+
+    // 使用mammoth.js解析Word文档
+    const reader = new FileReader();
+    reader.onload = function(loadEvent) {
+      const arrayBuffer = loadEvent.target?.result as ArrayBuffer;
+      
+      mammoth.convertToHtml({ arrayBuffer: arrayBuffer })
+        .then(function(result: any) {
+          let html = result.value; // 转换后的HTML
+          
+          // 处理HTML，修复表格和图片样式
+          html = processWordHtml(html);
+          
+          // 使用TinyMCE API插入内容到光标位置
+          if (editorInstance.value) {
+            try {
+              // TinyMCE标准API - 使用selection.setContent插入内容
+              if (editorInstance.value.selection && typeof editorInstance.value.selection.setContent === 'function') {
+                editorInstance.value.selection.setContent(html);
+                createMessage.success('Word文档导入成功！');
+              } 
+              // 备用方案 - 使用editorCommands
+              else if (editorInstance.value.editorCommands && typeof editorInstance.value.editorCommands.execCommand === 'function') {
+                editorInstance.value.editorCommands.execCommand('mceInsertContent', false, html);
+                createMessage.success('Word文档导入成功！');
+              }
+              // 最后的备用方案 - 直接设置内容
+              else if (typeof editorInstance.value.setContent === 'function') {
+                const currentContent = editorInstance.value.getContent() || '';
+                editorInstance.value.setContent(currentContent + html);
+                createMessage.success('Word文档导入成功！');
+              }
+              else {
+                console.error('无法找到插入内容的方法');
+                createMessage.error('编辑器API不可用，请刷新页面重试');
+              }
+            } catch (error: any) {
+              console.error('插入内容失败:', error);
+              createMessage.error('插入内容失败: ' + error.message);
+            }
+          }
+          
+          // 显示警告信息（如果有的话）
+          if (result.messages && result.messages.length > 0) {
+            console.warn('Word导入警告:', result.messages);
+            result.messages.forEach((msg: any) => {
+              if (msg.type === 'warning') {
+                console.warn(msg.message);
+              }
+            });
+          }
+        })
+        .catch(function(error: any) {
+          createMessage.error('Word文档解析失败: ' + error.message);
+          console.error('Word导入错误:', error);
+        });
+    };
+    
+    reader.onerror = function() {
+      createMessage.error('文件读取失败，请重试');
+    };
+    
+    reader.readAsArrayBuffer(file);
+    
+    // 清空文件输入
+    target.value = '';
   }
 
   async function init(data) {

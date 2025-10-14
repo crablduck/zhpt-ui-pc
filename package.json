@@ -94,6 +94,7 @@
     "intro.js": "^7.0.1",
     "jsbarcode": "^3.11.5",
     "lodash-es": "^4.17.21",
+    "mammoth": "^1.11.0",
     "monaco-editor": "^0.38.0",
     "nprogress": "^0.2.0",
     "path-to-regexp": "^6.2.1",
