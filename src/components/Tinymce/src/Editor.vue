@@ -157,6 +157,20 @@
           link_title: false,
           object_resizing: true,
           paste_data_images: true, // 允许粘贴图像
+          
+          // Word粘贴优化配置
+          paste_block_drop: false, // 禁用拖放粘贴块级元素
+          paste_as_text: false, // 不强制粘贴为纯文本，保留格式
+          paste_preprocess: function(_plugin, args) {
+            // 预处理Word粘贴内容
+            // 保留Word的基本格式，如粗体、斜体、颜色等
+            args.content = args.content.replace(/<o:p\s*\/?>|<o:p[^>]*>[\s\S]*?<\/o:p>/gi, ''); // 移除Word特有的段落标签
+            args.content = args.content.replace(/<\/?\w+:[^>]*>/gi, ''); // 移除Word命名空间标签
+          },
+          paste_word_valid_elements: 'b,strong,i,em,h1,h2,h3,h4,h5,h6,p,ol,ul,li,a[href],span[style],br,table,tr,td,th,thead,tbody,tfoot,img[src|alt|title|width|height]',
+          paste_retain_style_properties: 'color font-size font-family background-color font-weight font-style text-decoration text-align',
+          paste_remove_styles_if_webkit: false, // 在Webkit浏览器中不移除样式
+          
           auto_focus: undefined,
           skin: skinName.value,
           skin_url: publicPath + 'resource/tinymce/skins/ui/' + skinName.value,
