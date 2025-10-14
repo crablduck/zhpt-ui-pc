@@ -82,6 +82,7 @@
   import { useMessage } from '/@/hooks/web/useMessage';
 
   defineOptions({ name: 'AnnouncementFeedback' });
+  defineEmits(['register']);
 
   const { createMessage } = useMessage();
 

@@ -79,6 +79,7 @@
   import Feedback from './Feedback.vue';
 
   defineOptions({ name: 'AnnouncementPreview' });
+  defineEmits(['register']);
 
   const { createMessage } = useMessage();
   const [registerFeedback, { openModal: openFeedbackModal }] = useModal();

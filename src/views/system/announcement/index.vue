@@ -58,6 +58,9 @@
   import TopManage from './TopManage.vue';
 
   defineOptions({ name: 'system-announcement' });
+  
+  // 声明组件可能发出的事件
+  defineEmits(['register', 'reload', 'success']);
 
   const { t } = useI18n();
   const { createMessage } = useMessage();
@@ -68,8 +71,9 @@
   const [registerTopManage, { openModal: openTopManageModal }] = useModal();
 
   // 选中的行
-  const selectedRowKey = ref<string>('');
-  const hasSelected = computed(() => !!selectedRowKey.value);
+  const selectedRowKeys = ref<string[]>([]);
+  const hasSelected = computed(() => selectedRowKeys.value.length > 0);
+  const selectedRowKey = computed(() => selectedRowKeys.value.length > 0 ? selectedRowKeys.value[0] : '');
 
   const columns: BasicColumn[] = [
     { title: '公告类型', dataIndex: 'type', width: 120, align: 'center' },
@@ -88,10 +92,15 @@
     columns,
     useSearchForm: true,
     rowSelection: {
-      type: 'radio',
-      selectedRowKeys: selectedRowKey as any,
-      onChange: (key: string) => {
-        selectedRowKey.value = key;
+      type: 'checkbox',
+      selectedRowKeys: selectedRowKeys,
+      onChange: (keys: string[]) => {
+        // 实现单选效果：只保留最后一个选中的项
+        if (keys.length > 1) {
+          selectedRowKeys.value = [keys[keys.length - 1]];
+        } else {
+          selectedRowKeys.value = keys;
+        }
       },
     },
     formConfig: {
@@ -279,7 +288,7 @@
     }
     // 实际项目中调用真实API
     createMessage.success('设为漂浮公告成功');
-    selectedRowKey.value = '';
+    selectedRowKeys.value = [];
     reload();
   }
 
@@ -291,7 +300,7 @@
     }
     // 实际项目中调用真实API
     createMessage.success('跟踪反馈设置成功');
-    selectedRowKey.value = '';
+    selectedRowKeys.value = [];
     reload();
   }
 

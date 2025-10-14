@@ -43,6 +43,8 @@
   import { BasicTable, useTable, BasicColumn } from '/@/components/Table';
   import { getViewRecordsApi } from '/@/api/system/announcement';
 
+  defineEmits(['register']);
+
   const announcementId = ref('');
   const announcementTitle = ref('');
   const isDrillDown = ref(false);

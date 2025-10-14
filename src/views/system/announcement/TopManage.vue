@@ -36,7 +36,7 @@
 
   defineOptions({ name: 'AnnouncementTopManage' });
 
-  const emit = defineEmits(['success']);
+  const emit = defineEmits(['success', 'register']);
   const { createMessage } = useMessage();
 
   interface FormState {
