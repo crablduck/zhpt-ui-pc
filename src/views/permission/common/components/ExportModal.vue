@@ -47,8 +47,8 @@
     { fullName: '全部页面数据', id: 1 },
   ];
   const organizeDataTypeListList = [
-    { fullName: '公司和部门', id: 0 },
-    { fullName: '公司', id: 1 },
+    { fullName: '单位和部门', id: 0 },
+    { fullName: '单位', id: 1 },
     { fullName: '部门', id: 2 },
   ];
 

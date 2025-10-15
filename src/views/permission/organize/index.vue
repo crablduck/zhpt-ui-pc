@@ -7,7 +7,7 @@
             <a-dropdown>
               <template #overlay>
                 <a-menu @click="handleAdd">
-                  <a-menu-item key="company">新建公司</a-menu-item>
+                  <a-menu-item key="company">新建单位</a-menu-item>
                   <a-menu-item key="department">新建部门</a-menu-item>
                 </a-menu>
               </template>
@@ -65,7 +65,7 @@
     { title: '名称', dataIndex: 'fullName' },
     { title: '编码', dataIndex: 'enCode' },
     { title: '层级', dataIndex: 'index', width: 100, align: 'center' },
-    { title: '类型', dataIndex: 'type', width: 100, align: 'center', customRender: ({ record }) => (record.type === 'company' ? '公司' : '部门') },
+    { title: '类型', dataIndex: 'type', width: 100, align: 'center', customRender: ({ record }) => (record.type === 'company' ? '单位' : '部门') },
     { title: '创建时间', dataIndex: 'creatorTime', width: 150, format: 'date|YYYY-MM-DD HH:mm:ss' },
     { title: '排序', dataIndex: 'sortCode', width: 70, align: 'center' },
   ];
@@ -110,7 +110,7 @@
           componentProps: {
             placeholder: '请选择',
             options: [
-              { fullName: '公司', id: 'company' },
+              { fullName: '单位', id: 'company' },
               { fullName: '部门', id: 'department' },
             ],
           },

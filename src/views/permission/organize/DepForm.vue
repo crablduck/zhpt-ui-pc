@@ -16,9 +16,12 @@
   import { useOrganizeStore } from '/@/store/modules/organize';
   import formValidate from '/@/utils/formValidate';
   import { useI18n } from '/@/hooks/web/useI18n';
+  import {useBaseStore} from "/@/store/modules/base";
+
+  const baseStore = useBaseStore();
 
   const emit = defineEmits(['register', 'reload']);
-  const [registerForm, { setFieldsValue, resetFields, validate, clearValidate }] = useForm({
+  const [registerForm, { setFieldsValue, resetFields, validate, clearValidate, updateSchema }] = useForm({
     schemas: [
       {
         field: 'parentId',
@@ -38,6 +41,12 @@
         ],
       },
       {
+        field: 'deptPym',
+        label: '拼音码',
+        component: 'Input',
+        componentProps: { placeholder: '请输入', maxlength: 50 }
+      },
+      {
         field: 'enCode',
         label: '部门编码',
         component: 'Input',
@@ -48,10 +57,48 @@
         ],
       },
       {
+        field: 'hisCode',
+        label: 'his编码',
+        component: 'Input',
+        componentProps: { placeholder: '请输入', maxlength: 50 }
+      },
+      {
         field: 'managerId',
         label: '部门主管',
         component: 'UserSelect',
         componentProps: { placeholder: '请选择' },
+      },
+      {
+        field: 'deptPro',
+        label: '部门属性',
+        component: 'Select',
+        componentProps: { placeholder: '请选择', showSearch: true },
+      },
+      {
+        field: 'arrangeGroup',
+        label: '是否排班组',
+        defaultValue: '0',
+        component: 'Select',
+        componentProps: {
+          placeholder: '请选择',
+          options: [
+            { fullName: '是', id: '1' },
+            { fullName: '否', id: '0' },
+          ],
+        },
+      },
+      {
+        field: 'attendanceGroup',
+        label: '是否考勤组',
+        defaultValue: '0',
+        component: 'Select',
+        componentProps: {
+          placeholder: '请选择',
+          options: [
+            { fullName: '是', id: '1' },
+            { fullName: '否', id: '0' },
+          ],
+        },
       },
       {
         field: 'sortCode',
@@ -81,6 +128,7 @@
     resetFields();
     id.value = data.id;
     organizeIdTree.value = [];
+    getOptions();
     if (id.value) {
       changeLoading(true);
       getDepartmentInfo(id.value).then(res => {
@@ -89,6 +137,10 @@
         changeLoading(false);
       });
     }
+  }
+  async function getOptions() {
+    const deptProRes = await baseStore.getDictionaryData('600003');
+    updateSchema({ field: 'deptPro', componentProps: { options: deptProRes } });
   }
   function onOrganizeChange(val) {
     setFieldsValue({ parentId: !val || !val.length ? '' : val[val.length - 1] });

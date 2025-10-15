@@ -41,6 +41,15 @@
       ],
     },
     {
+      field: 'staffNumber',
+      label: '工号',
+      component: 'Input',
+      componentProps: { placeholder: '请输入', maxlength: 50 },
+      rules: [
+        { required: true, trigger: 'blur', message: '必填' }
+      ],
+    },
+    {
       field: 'realName',
       label: '姓名',
       component: 'Input',
@@ -51,11 +60,23 @@
       ],
     },
     {
+      field: 'realNamePym',
+      label: '拼音码',
+      component: 'Input',
+      componentProps: { placeholder: '请输入', maxlength: 50 }
+    },
+    {
       field: 'gender',
       label: '性别',
       component: 'Select',
       componentProps: { placeholder: '请选择', fieldNames: { value: 'enCode' }, showSearch: true },
       rules: [{ required: true, trigger: 'blur', message: '必填' }],
+    },
+    {
+      field: 'managerId',
+      label: '直属主管',
+      component: 'UserSelect',
+      componentProps: { placeholder: '请选择' },
     },
     {
       field: 'email',
@@ -71,12 +92,6 @@
       rules: [{ required: true, trigger: 'blur', message: '必填', type: 'array' }],
     },
     {
-      field: 'managerId',
-      label: '直属主管',
-      component: 'UserSelect',
-      componentProps: { placeholder: '请选择' },
-    },
-    {
       field: 'positionId',
       label: '岗位',
       component: 'Select',
@@ -87,6 +102,7 @@
       label: '职级',
       component: 'Select',
       componentProps: { placeholder: '请选择', showSearch: true },
+      show: false
     },
     {
       field: 'roleId',
@@ -212,6 +228,30 @@
       componentProps: { placeholder: '请输入', maxlength: 50 },
     },
     {
+      field: 'bankCardNo',
+      label: '工资号',
+      component: 'Input',
+      componentProps: { placeholder: '请输入', maxlength: 50 },
+    },
+    {
+      field: 'userPosition',
+      label: '职务',
+      component: 'Select',
+      componentProps: { placeholder: '请选择', showSearch: true },
+    },
+    {
+      field: 'userTitle',
+      label: '职称',
+      component: 'Select',
+      componentProps: { placeholder: '请选择', showSearch: true },
+    },
+    {
+      field: 'dutyType',
+      label: '岗位类别',
+      component: 'Select',
+      componentProps: { placeholder: '请选择', showSearch: true },
+    },
+    {
       field: 'postalAddress',
       label: '通讯地址',
       component: 'Textarea',
@@ -269,6 +309,13 @@
     updateSchema({ field: 'certificatesType', componentProps: { options: certificateTypeRes } });
     const rank = await baseStore.getDictionaryData('Rank');
     updateSchema({ field: 'ranks', componentProps: { options: rank } });
+
+    const userPositionRes = await baseStore.getDictionaryData('600029');
+    updateSchema({ field: 'userPosition', componentProps: { options: userPositionRes } });
+    const userTitleRes = await baseStore.getDictionaryData('600005');
+    updateSchema({ field: 'userTitle', componentProps: { options: userTitleRes } });
+    const dutyTypeRes = await baseStore.getDictionaryData('600004');
+    updateSchema({ field: 'dutyType', componentProps: { options: dutyTypeRes } });
   }
   function onDropdownVisibleChange(open) {
     if (!open) return;
