@@ -17,16 +17,6 @@
                   <span class="announcement-title">公告标题：{{ announcementTitle }}</span>
                 </div>
               </template>
-              <template #confirm="{ record }">
-                <a-button 
-                  type="link" 
-                  v-if="!record.isConfirmed"
-                  @click="handleConfirm(record.id)"
-                >
-                  确认
-                </a-button>
-                <span v-else style="color: #52c41a;">已确认</span>
-              </template>
             </BasicTable>
           </a-tab-pane>
           <a-tab-pane key="unfeedback" tab="未反馈人员">
@@ -36,11 +26,6 @@
               </a-button>
             </div>
             <BasicTable @register="registerUnfeedbackTable">
-              <template #remind="{ record }">
-                <a-button type="link" @click="handleRemind(record)">
-                  提醒
-                </a-button>
-              </template>
             </BasicTable>
           </a-tab-pane>
         </a-tabs>
@@ -56,7 +41,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, onMounted } from 'vue';
+  import { ref, onMounted, h } from 'vue';
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { BasicTable, useTable } from '/@/components/Table';
   import { Icon } from '/@/components/Icon';
@@ -103,8 +88,15 @@
         dataIndex: 'confirm',
         width: 60,
         align: 'center',
-        slots: {
-          default: 'confirm'
+        customRender: ({ text, record }) => {
+          if (record.isConfirmed) {
+            return h('span', { style: { color: '#52c41a' } }, '已确认');
+          }
+          return h(
+            Button,
+            { type: 'link', onClick: () => handleConfirm(record.id) },
+            '确认'
+          );
         }
       },
       {
@@ -178,9 +170,11 @@
         width: 80,
         align: 'center',
         fixed: 'right',
-        slots: {
-          default: 'remind'
-        }
+        customRender: ({ record }) => h(
+          Button,
+          { type: 'link', onClick: () => handleRemind(record) },
+          '提醒'
+        )
       }
     ]
   });
