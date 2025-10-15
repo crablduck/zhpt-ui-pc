@@ -1,12 +1,5 @@
 <template>
-  <BasicModal
-    v-bind="$attrs"
-    @register="registerModal"
-    title="反馈列表"
-    :width="800"
-    :showOkBtn="false"
-    :showCancelBtn="false"
-  >
+  <BasicModal v-bind="$attrs" @register="registerModal" title="反馈列表" :width="800" :showOkBtn="false" :showCancelBtn="false">
     <div class="track-feedback-container">
       <div class="tabs-wrapper">
         <a-tabs default-active-key="feedback" @change="handleTabChange">
@@ -21,12 +14,9 @@
           </a-tab-pane>
           <a-tab-pane key="unfeedback" tab="未反馈人员">
             <div class="unfeedback-header">
-              <a-button type="primary" @click="handleBatchRemind">
-                群发提醒
-              </a-button>
+              <a-button type="primary" @click="handleBatchRemind"> 群发提醒 </a-button>
             </div>
-            <BasicTable @register="registerUnfeedbackTable">
-            </BasicTable>
+            <BasicTable @register="registerUnfeedbackTable"> </BasicTable>
           </a-tab-pane>
         </a-tabs>
       </div>
@@ -41,13 +31,14 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, onMounted, h, nextTick } from 'vue';
+  import { ref, h, nextTick } from 'vue';
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { BasicTable, useTable } from '/@/components/Table';
   import { Icon } from '/@/components/Icon';
   import { Button } from 'ant-design-vue';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { getFeedbackListApi, getUnfeedbackListApi, confirmFeedbackApi } from '/@/api/system/announcement';
+
 
   defineOptions({ name: 'AnnouncementTrackFeedback' });
 
@@ -60,7 +51,7 @@
 
   // 反馈列表表格
   const [registerFeedbackTable, { reload: reloadFeedbackTable }] = useTable({
-    api: async (params) => {
+    api: async params => {
       const res = await getFeedbackListApi({ announcementId: announcementId.value, ...params });
       // 处理API响应
       if (res && res.data && res.data.list) {
@@ -69,7 +60,7 @@
       // 提供默认的空数据结构
       return {
         list: [],
-        total: 0
+        total: 0,
       };
     },
     showTableSetting: false,
@@ -79,7 +70,7 @@
       show: true,
       pageSize: 10,
       showSizeChanger: true,
-      showTotal: (total) => `共 ${total} 条数据`,
+      showTotal: total => `共 ${total} 条数据`,
     },
     rowKey: 'id',
     columns: [
@@ -92,40 +83,36 @@
           if (record.isConfirmed) {
             return h('span', { style: { color: '#52c41a' } }, '已确认');
           }
-          return h(
-            Button,
-            { type: 'link', onClick: () => handleConfirm(record.id) },
-            '确认'
-          );
-        }
+          return h(Button, { type: 'link', onClick: () => handleConfirm(record.id) }, '确认');
+        },
       },
       {
         title: '接收人',
         dataIndex: 'receiver',
-        width: 120
+        width: 120,
       },
       {
         title: '反馈内容',
         dataIndex: 'feedbackContent',
-        ellipsis: true
+        ellipsis: true,
       },
       {
         title: '反馈人',
         dataIndex: 'feedbackUser',
-        width: 100
+        width: 100,
       },
       {
         title: '反馈时间',
         dataIndex: 'feedbackTime',
         width: 150,
-        format: 'date|YYYY-MM-DD HH:mm:ss'
-      }
-    ]
+        format: 'date|YYYY-MM-DD HH:mm:ss',
+      },
+    ],
   });
 
   // 未反馈人员表格
   const [registerUnfeedbackTable, { reload: reloadUnfeedbackTable, getSelectRows }] = useTable({
-    api: async (params) => {
+    api: async params => {
       const res = await getUnfeedbackListApi({ announcementId: announcementId.value, ...params });
       // 处理API响应
       if (res && res.data && res.data.list) {
@@ -134,7 +121,7 @@
       // 提供默认的空数据结构
       return {
         list: [],
-        total: 0
+        total: 0,
       };
     },
     useSearchForm: false,
@@ -144,51 +131,41 @@
       show: true,
       pageSize: 10,
       showSizeChanger: true,
-      showTotal: (total) => `共 ${total} 条数据`,
+      showTotal: total => `共 ${total} 条数据`,
     },
     rowKey: 'id',
     rowSelection: {
-      type: 'checkbox'
+      type: 'checkbox',
     },
     columns: [
       {
         title: '姓名',
         dataIndex: 'userName',
-        width: 120
+        width: 120,
       },
       {
         title: '工号',
         dataIndex: 'workNo',
-        width: 150
+        width: 150,
       },
       {
         title: '联系方式',
-        dataIndex: 'contact'
+        dataIndex: 'contact',
       },
       {
         title: '操作',
         width: 80,
         align: 'center',
         fixed: 'right',
-        customRender: ({ record }) => h(
-          Button,
-          { type: 'link', onClick: () => handleRemind(record) },
-          '提醒'
-        )
-      }
-    ]
+        customRender: ({ record }) => h(Button, { type: 'link', onClick: () => handleRemind(record) }, '提醒'),
+      },
+    ],
   });
 
-  const [registerModal, { closeModal }] = useModalInner((data) => {
+  const [registerModal, { closeModal }] = useModalInner(data => {
     // 重置表单
     announcementId.value = data.id || '';
     announcementTitle.value = data.title || '';
-    
-    // 加载数据
-    onMounted(() => {
-      reloadFeedbackTable();
-      reloadUnfeedbackTable();
-    });
   });
 
   // 切换标签页
