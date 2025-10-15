@@ -82,9 +82,9 @@
   import { useMessage } from '/@/hooks/web/useMessage';
 
   defineOptions({ name: 'AnnouncementFeedback' });
-  defineEmits(['register']);
-
+  
   const { createMessage } = useMessage();
+  const emit = defineEmits(['register', 'success']);
 
   interface State {
     announcementId: string;
@@ -126,6 +126,7 @@
 
     // 这里调用反馈API
     createMessage.success('反馈提交成功');
+    emit('success'); // 触发成功事件
     closeModal();
   }
 

@@ -8,6 +8,7 @@
     :showOkBtn="false"
     :showCancelBtn="false"
     :canFullscreen="true"
+    :closeFunc="handleBeforeClose"
   >
     <div class="announcement-preview">
       <!-- 红头标题 -->
@@ -62,11 +63,15 @@
         </div>
         <div class="right-actions">
           <a-button @click="handleFeedback" type="primary" style="margin-right: 10px;">反馈</a-button>
-          <a-button @click="handlePrint">打印</a-button>
+          <a-button @click="handlePrint" style="margin-right: 10px;">打印</a-button>
+          <!-- 测试按钮，用于切换反馈状态 -->
+          <a-button @click="toggleFeedbackStatus" size="small" type="dashed">
+            {{ state.hasFeedback ? '已反馈' : '未反馈' }}
+          </a-button>
         </div>
       </div>
     </div>
-    <Feedback @register="registerFeedback" />
+    <Feedback @register="registerFeedback" @success="handleFeedbackSuccess" />
   </BasicModal>
 </template>
 
@@ -99,6 +104,8 @@
     hasNext: boolean;
     nextTitle: string;
     nextId: string;
+    hasFeedback: boolean; // 是否已反馈
+    needFeedback: boolean; // 是否需要反馈
   }
 
   const state = reactive<State>({
@@ -116,6 +123,8 @@
     hasNext: false,
     nextTitle: '',
     nextId: '',
+    hasFeedback: false, // 是否已反馈
+    needFeedback: false, // 是否需要反馈
   });
 
   const [registerModal, { setModalProps, closeModal }] = useModalInner(async (data) => {
@@ -142,6 +151,28 @@
           hasNext: resData.hasNext || false,
           nextTitle: resData.nextTitle || '',
           nextId: resData.nextId || '',
+          hasFeedback: resData.hasFeedback || false, // 是否已反馈
+          needFeedback: resData.needFeedback || true, // 是否需要反馈
+        });
+      } else {
+        // 模拟数据，用于测试
+        Object.assign(state, {
+          id: data.id,
+          title: '测试公告标题',
+          publisher: '张三',
+          department: '信息中心',
+          viewCount: 15,
+          publishTime: '2024-01-15 10:30:00',
+          deadline: '2024-01-20 18:00:00',
+          content: '<p>这是公告内容...</p>',
+          hasPrev: true,
+          prevTitle: '上一篇公告',
+          prevId: 'prev-001',
+          hasNext: true,
+          nextTitle: '下一篇公告',
+          nextId: 'next-001',
+          hasFeedback: false, // 模拟未反馈状态
+          needFeedback: true, // 模拟需要反馈
         });
       }
     } catch (error) {
@@ -182,6 +213,35 @@
       id: state.id,
       title: state.title
     });
+  }
+
+  // 反馈成功回调
+  function handleFeedbackSuccess() {
+    // 更新反馈状态
+    state.hasFeedback = true;
+    state.needFeedback = false;
+  }
+
+  // 切换反馈状态（测试用）
+  function toggleFeedbackStatus() {
+    state.hasFeedback = !state.hasFeedback;
+    createMessage.info(`反馈状态已切换为：${state.hasFeedback ? '已反馈' : '未反馈'}`);
+  }
+
+  // 关闭前判断是否需要反馈
+  async function handleBeforeClose() {
+    // 如果需要反馈且未反馈，则弹出反馈弹窗
+    if (state.needFeedback && !state.hasFeedback) {
+      // 使用setTimeout确保弹窗能正常显示
+      setTimeout(() => {
+        openFeedbackModal(true, { 
+          id: state.id,
+          title: state.title
+        });
+      }, 100);
+      return false; // 阻止关闭
+    }
+    return true; // 允许关闭
   }
 
   // 打印
