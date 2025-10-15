@@ -22,7 +22,6 @@
       </div>
       <div class="footer-btns">
         <a-button @click="handleClose">
-          <Icon icon="icon-zhpt:icon-zhpt-close" />
           关闭
         </a-button>
       </div>
