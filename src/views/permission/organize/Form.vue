@@ -42,21 +42,21 @@
     },
     {
       field: 'parentId',
-      label: '上级公司',
+      label: '上级单位',
       component: 'OrganizeSelect',
       slot: 'parentId',
       rules: [{ required: true, trigger: 'change', message: '必填' }],
     },
     {
       field: 'fullName',
-      label: '公司名称',
+      label: '单位名称',
       component: 'Input',
       componentProps: { placeholder: '请输入', maxlength: 50 },
       rules: [{ required: true, trigger: 'blur', message: '必填' }],
     },
     {
       field: 'enCode',
-      label: '公司编码',
+      label: '单位编码',
       component: 'Input',
       componentProps: { placeholder: '请输入', maxlength: 50 },
       rules: [
@@ -66,13 +66,13 @@
     },
     {
       field: 'propertyJson.shortName',
-      label: '公司简称',
+      label: '单位简称',
       component: 'Input',
       componentProps: { placeholder: '请输入' },
     },
     {
       field: 'propertyJson.enterpriseNature',
-      label: '公司性质',
+      label: '单位性质',
       component: 'Select',
       componentProps: { placeholder: '请选择', showSearch: true },
     },
@@ -90,25 +90,25 @@
     },
     {
       field: 'propertyJson.telePhone',
-      label: '公司电话',
+      label: '单位电话',
       component: 'Input',
       componentProps: { placeholder: '请输入' },
     },
     {
       field: 'propertyJson.fax',
-      label: '公司传真',
+      label: '单位传真',
       component: 'Input',
       componentProps: { placeholder: '请输入' },
     },
     {
       field: 'propertyJson.webSite',
-      label: '公司主页',
+      label: '单位主页',
       component: 'Input',
       componentProps: { placeholder: '请输入' },
     },
     {
       field: 'propertyJson.address',
-      label: '公司地址',
+      label: '单位地址',
       component: 'Input',
       componentProps: { placeholder: '请输入' },
       colProps: { sm: 24, span: 24 },
@@ -136,7 +136,7 @@
     },
     {
       field: 'propertyJson.managerName',
-      label: '公司法人',
+      label: '单位法人',
       component: 'Input',
       componentProps: { placeholder: '请输入' },
     },
@@ -209,7 +209,7 @@
     }
   }
   async function getOptions() {
-    // 获取公司性质
+    // 获取单位性质
     const natureRes = await baseStore.getDictionaryData('EnterpriseNature');
     updateSchema({ field: 'propertyJson.enterpriseNature', componentProps: { options: natureRes } });
     // 获取所属行业
