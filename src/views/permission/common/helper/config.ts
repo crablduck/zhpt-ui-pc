@@ -57,6 +57,12 @@ export const importInfo = {
       { title: '手机号码', dataIndex: 'mobilePhone', width: 150 },
       { title: '紧急联系', dataIndex: 'urgentContacts', width: 150 },
       { title: '紧急电话', dataIndex: 'urgentTelePhone', width: 150 },
+
+      { title: '工资号', dataIndex: 'bankCardNo', width: 150 },
+      { title: '职务', dataIndex: 'userPosition', width: 150 },
+      { title: '职称', dataIndex: 'userTitle', width: 150 },
+      { title: '岗位类别', dataIndex: 'dutyType', width: 150 },
+
       { title: '通讯地址', dataIndex: 'postalAddress', width: 150 },
       { title: '*状态', dataIndex: 'enabledMark', width: 150 },
       { title: '排序', dataIndex: 'sortCode', width: 150 },
@@ -64,13 +70,14 @@ export const importInfo = {
     ],
     exportData: [
       { title: '账户', dataIndex: 'account', width: 150 },
+      { title: '工号', dataIndex: 'staffNumber', width: 150 },
       { title: '姓名', dataIndex: 'realName', width: 150 },
+      { title: '拼音码', dataIndex: 'realNamePym', width: 150 },
       { title: '性别', dataIndex: 'gender', width: 150 },
       { title: '电子邮箱', dataIndex: 'email', width: 150 },
       { title: '所属组织', dataIndex: 'organizeId', width: 150 },
       { title: '直属主管', dataIndex: 'managerId', width: 150 },
       { title: '岗位', dataIndex: 'positionId', width: 150 },
-      { title: '职级', dataIndex: 'ranks', width: 150 },
       { title: '角色', dataIndex: 'roleId', width: 150 },
       { title: '民族', dataIndex: 'nation', width: 150 },
       { title: '籍贯', dataIndex: 'nativePlace', width: 150 },
@@ -84,6 +91,12 @@ export const importInfo = {
       { title: '手机号码', dataIndex: 'mobilePhone', width: 150 },
       { title: '紧急联系', dataIndex: 'urgentContacts', width: 150 },
       { title: '紧急电话', dataIndex: 'urgentTelePhone', width: 150 },
+
+      { title: '工资号', dataIndex: 'bankCardNo', width: 150 },
+      { title: '职务', dataIndex: 'userPosition', width: 150 },
+      { title: '职称', dataIndex: 'userTitle', width: 150 },
+      { title: '岗位类别', dataIndex: 'dutyType', width: 150 },
+
       { title: '通讯地址', dataIndex: 'postalAddress', width: 150 },
       { title: '状态', dataIndex: 'enabledMark', width: 150 },
       { title: '排序', dataIndex: 'sortCode', width: 150 },
