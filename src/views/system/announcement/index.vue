@@ -5,8 +5,8 @@
         <BasicTable @register="registerTable">
           <template #tableTitle>
             <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="handleAdd()"> 发布公告 </a-button>
-            <a-button type="primary" ghost preIcon="icon-zhpt icon-zhpt-setting" @click="handleSetFloating" :disabled="!hasSelected"> 设为漂浮公告 </a-button>
-            <a-button type="primary" ghost preIcon="icon-zhpt icon-zhpt-eye" @click="handleTrackFeedback" :disabled="!hasSelected"> 跟踪反馈 </a-button>
+            <a-button type="primary" ghost preIcon="icon-zhpt icon-zhpt-formExample1" @click="handleSetFloating" :disabled="!hasSelected"> 设为漂浮公告 </a-button>
+            <a-button type="primary" ghost preIcon="icon-zhpt icon-zhpt-chat" @click="handleTrackFeedback" :disabled="!hasSelected"> 跟踪反馈 </a-button>
           </template>
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'type'">
