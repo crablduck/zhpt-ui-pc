@@ -604,7 +604,7 @@
             <zhpt-textarea v-model:value="formConf.noticeContent" placeholder="请输入" />
           </a-form-item>
           <a-form-item label="流程指引文件附件上传" class="normal-item-content">
-            <JnpfUploadFile v-model:value="formConf.fileList"  />
+            <ZhptUploadFile v-model:value="formConf.fileList"  />
           </a-form-item>
 
 
@@ -1345,7 +1345,7 @@
       { id: '@launchTime', fullName: '发起时间' },
     ];
     const fields = props.usedFormItems.filter(
-      o => o.__config__.jnpfKey === 'input' || o.__config__.jnpfKey === 'textarea' || o.__config__.jnpfKey === 'inputNumber',
+      o => o.__config__.zhptKey === 'input' || o.__config__.zhptKey === 'textarea' || o.__config__.zhptKey === 'inputNumber',
     );
     const options = [...sysOptions, ...fields].map(o => ({ value: o.id, label: o.id + '(' + o.fullName + ')' }));
     return options;
@@ -1531,7 +1531,7 @@
       if (formId && props.processData.properties.allFormMap && props.processData.properties.allFormMap['form_' + formId]) {
         formFieldList = props.processData.properties.allFormMap['form_' + formId] || [];
       }
-      formFieldList = formFieldList.filter(o => o.__config__.jnpfKey !== 'table');
+      formFieldList = formFieldList.filter(o => o.__config__.zhptKey !== 'table');
       return {
         nodeId: o.nodeId,
         title: o.properties.title,
