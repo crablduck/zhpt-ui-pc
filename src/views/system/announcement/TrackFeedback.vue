@@ -41,7 +41,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, onMounted, h } from 'vue';
+  import { ref, onMounted, h, nextTick } from 'vue';
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { BasicTable, useTable } from '/@/components/Table';
   import { Icon } from '/@/components/Icon';
@@ -193,11 +193,14 @@
 
   // 切换标签页
   function handleTabChange(activeKey: string) {
-    if (activeKey === 'feedback') {
-      reloadFeedbackTable();
-    } else if (activeKey === 'unfeedback') {
-      reloadUnfeedbackTable();
-    }
+    // 使用nextTick确保表格组件已渲染完成再刷新数据
+    nextTick(() => {
+      if (activeKey === 'feedback') {
+        reloadFeedbackTable();
+      } else if (activeKey === 'unfeedback') {
+        reloadUnfeedbackTable();
+      }
+    });
   }
 
   // 确认反馈
