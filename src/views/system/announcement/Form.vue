@@ -59,6 +59,7 @@
     updateAnnouncementApi
   } from '/@/api/system/announcement';
   import { useMessage } from '/@/hooks/web/useMessage';
+  import { useOrganizeStore } from '/@/store/modules/organize';
   import mammoth from 'mammoth';
   import Preview from './Preview.vue';
 
@@ -66,6 +67,7 @@
   const wordFileInput = ref<HTMLInputElement>();
   const editorInstance = ref<any>(null);
   const { createMessage } = useMessage();
+  const organizeStore = useOrganizeStore();
   const [registerPreview, { openModal: openPreviewModal }] = useModal();
 
   const schemas: FormSchema[] = [
@@ -552,8 +554,8 @@
           title: res.data.subject, // 接口的subject映射到表单的title
           content: res.data.content, // 内容
           type: res.data.bulletinType?.toString(), // 公告类型，转为字符串
-          department: res.data.deptId ? { id: res.data.deptId, fullName: res.data.draftDept } : null, // 发布处室，构造部门对象
-          publisher: res.data.userId ? { id: res.data.userId, fullName: res.data.draftUser } : null, // 发布人，构造用户对象
+          department: res.data.deptId || '', // 发布处室ID
+          publisher: res.data.userId || '', // 发布人ID
           userId: res.data.userId, // 发布人ID
           deptId: res.data.deptId, // 发布部门ID
           publishTime: res.data.draftTime ? new Date(res.data.draftTime) : 
@@ -626,8 +628,8 @@
       const previewData = {
         id: id.value || 'preview',
         subject: (values as any).title || '', // 接口文档中是subject
-        draftUser: (values as any).publisher?.fullName || '系统管理员', // 接口文档中是draftUser，从用户对象中提取
-        draftDept: (values as any).department?.fullName || '', // 接口文档中是draftDept，从部门对象中提取
+        draftUser: (values as any).publisher || '系统管理员', // 接口文档中是draftUser，暂时使用ID
+        draftDept: (values as any).department || '', // 接口文档中是draftDept，暂时使用ID
         draftTime: (values as any).publishTime || new Date().toISOString(), // 接口文档中是draftTime
         deadline: (values as any).deadline || '',
         content: (values as any).content || '',
@@ -665,15 +667,38 @@
         values = {};
       }
       
+      // 获取部门和用户名称
+      let draftDeptName = '';
+      let draftUserName = '';
+      
+      if ((values as any).department) {
+        try {
+          const organizeList = await organizeStore.getOrganizeList();
+          const dept = organizeList.find(item => item.id === (values as any).department);
+          draftDeptName = dept?.fullName || '';
+        } catch (error) {
+          console.error('获取部门名称失败:', error);
+        }
+      }
+      
+      if ((values as any).publisher) {
+        try {
+          // 暂时使用ID作为名称
+          draftUserName = (values as any).publisher;
+        } catch (error) {
+          console.error('获取用户名称失败:', error);
+        }
+      }
+      
       // 准备草稿数据，字段名对应接口文档
       const draftData: any = {
         subject: (values as any).title || '', // 标题
         content: (values as any).content || '', // 内容
         bulletinType: parseInt((values as any).type) || 2, // 公告类型，数字
-        draftDept: (values as any).department?.fullName || '', // 发布科室名称，从部门对象中提取
-        draftUser: (values as any).publisher?.fullName || '系统管理员', // 发布人姓名，从用户对象中提取
-        userId: (values as any).publisher?.id || '', // 发布人ID，从用户对象中提取
-        deptId: (values as any).department?.id || '', // 发布部门ID，从部门对象中提取
+        draftDept: draftDeptName, // 发布科室名称
+        draftUser: draftUserName || '系统管理员', // 发布人姓名
+        userId: (values as any).publisher || '', // 发布人ID
+        deptId: (values as any).department || '', // 发布部门ID
         draftTime: (values as any).publishTime || new Date().toISOString(), // 发布时间
         deadline: (values as any).deadline || 'eternal', // 期限类型，默认永久
         deadTime: (values as any).deadTime || '', // 截止时间
@@ -720,16 +745,40 @@
       changeOkLoading(true);
       
       console.log(values,'valuesvalues');
-
+ 
+      // 获取部门和用户名称
+      let draftDeptName = '';
+      let draftUserName = '';
+      
+      if (values.department) {
+        try {
+          const organizeList = await organizeStore.getOrganizeList();
+          const dept = organizeList.find(item => item.id === values.department);
+          draftDeptName = dept?.fullName || '';
+        } catch (error) {
+          console.error('获取部门名称失败:', error);
+        }
+      }
+      
+      if (values.publisher) {
+        try {
+          // 这里需要通过用户ID获取用户名称，可能需要调用用户API
+          // 暂时使用ID作为名称，后续可以优化
+          draftUserName = values.publisher;
+        } catch (error) {
+          console.error('获取用户名称失败:', error);
+        }
+      }
+ 
       // 准备提交数据，字段名对应接口文档
       const submitData = {
         subject: values.title, // 标题
         content: values.content, // 内容
         bulletinType: parseInt(values.type) || 2, // 公告类型，数字
-        draftDept: values.department || '', // 发布科室名称，从部门对象中提取
-        draftUser: values.publisher || '系统管理员', // 发布人姓名，从用户对象中提取
-        userId: values.publisher || '', // 发布人ID，从用户对象中提取
-        deptId: values.department || '', // 发布部门ID，从部门对象中提取
+        draftDept: draftDeptName, // 发布科室名称
+        draftUser: draftUserName || '系统管理员', // 发布人姓名
+        userId: values.publisher || '', // 发布人ID
+        deptId: values.department || '', // 发布部门ID
         draftTime: values.publishTime, // 发布时间
         deadline: values.deadline, // 期限类型
         deadTime: values.deadTime, // 截止时间
