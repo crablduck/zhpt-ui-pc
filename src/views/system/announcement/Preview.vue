@@ -24,6 +24,10 @@
           <span class="meta-label">发布处室：</span>
           <span class="meta-value">{{ state.department }}</span>
         </div>
+        <div class="meta-item" v-if="state.scope">
+          <span class="meta-label">公告范围：</span>
+          <span class="meta-value">{{ getScopeName(state.scope) }}</span>
+        </div>
         <div class="meta-item">
           <span class="meta-label">浏览次数：</span>
           <span class="meta-value">{{ state.viewCount }} 次</span>
@@ -106,6 +110,9 @@
     nextId: string;
     hasFeedback: boolean; // 是否已反馈
     needFeedback: boolean; // 是否需要反馈
+    type: string; // 公告类型
+    scope: string; // 公告范围
+    isTop: boolean; // 是否置顶
   }
 
   const state = reactive<State>({
@@ -125,55 +132,91 @@
     nextId: '',
     hasFeedback: false, // 是否已反馈
     needFeedback: false, // 是否需要反馈
+    type: '', // 公告类型
+    scope: '', // 公告范围
+    isTop: false, // 是否置顶
   });
 
   const [registerModal, { setModalProps, closeModal }] = useModalInner(async (data) => {
     setModalProps({ loading: true });
     
     try {
-      // 获取公告详情
-      const res = await getAnnouncementInfoApi({ id: data.id });
+      console.log('Preview组件接收到的数据:', data);
       
-      if (res.code === 200) {
-        const resData = res.data as any;
+      // 如果传入了完整的预览数据，直接使用
+      if (data.previewData) {
+        const previewData = data.previewData;
+        console.log('使用预览数据模式:', previewData);
         Object.assign(state, {
-          id: resData.id,
-          title: resData.title,
-          publisher: resData.publisherName,
-          department: resData.departmentName,
-          viewCount: resData.viewCount || 0,
-          publishTime: resData.publishTime,
-          deadline: resData.deadline,
-          content: resData.content,
-          hasPrev: resData.hasPrev || false,
-          prevTitle: resData.prevTitle || '',
-          prevId: resData.prevId || '',
-          hasNext: resData.hasNext || false,
-          nextTitle: resData.nextTitle || '',
-          nextId: resData.nextId || '',
-          hasFeedback: resData.hasFeedback || false, // 是否已反馈
-          needFeedback: resData.needFeedback || true, // 是否需要反馈
+          id: previewData.id || 'preview',
+          title: previewData.title || '未设置标题',
+          publisher: previewData.publisher || '未设置发布人',
+          department: getDepartmentName(previewData.department) || '未设置处室',
+          viewCount: 0, // 预览模式下浏览次数为0
+          publishTime: previewData.publishTime ? formatDateTime(previewData.publishTime) : '未设置发布时间',
+          deadline: previewData.deadline ? formatDateTime(previewData.deadline) : '无',
+          content: previewData.content || '<p style="color: #999;">暂无内容</p>',
+          hasPrev: false, // 预览模式下不显示上下篇
+          prevTitle: '',
+          prevId: '',
+          hasNext: false,
+          nextTitle: '',
+          nextId: '',
+          hasFeedback: false,
+          needFeedback: previewData.needFeedback === '1' || previewData.needFeedback === true,
+          type: previewData.type || '',
+          scope: previewData.scope || '',
+          isTop: previewData.isTop === '1' || previewData.isTop === true,
         });
-      } else {
-        // 模拟数据，用于测试
-        Object.assign(state, {
-          id: data.id,
-          title: '测试公告标题',
-          publisher: '张三',
-          department: '信息中心',
-          viewCount: 15,
-          publishTime: '2024-01-15 10:30:00',
-          deadline: '2024-01-20 18:00:00',
-          content: '<p>这是公告内容...</p>',
-          hasPrev: true,
-          prevTitle: '上一篇公告',
-          prevId: 'prev-001',
-          hasNext: true,
-          nextTitle: '下一篇公告',
-          nextId: 'next-001',
-          hasFeedback: false, // 模拟未反馈状态
-          needFeedback: true, // 模拟需要反馈
-        });
+        setModalProps({ loading: false });
+        return;
+      }
+      
+      // 如果只传入了ID，从API获取数据
+      if (data.id) {
+        const res = await getAnnouncementInfoApi({ id: data.id });
+        
+        if (res.code === 200) {
+          const resData = res.data as any;
+          Object.assign(state, {
+            id: resData.id,
+            title: resData.title,
+            publisher: resData.publisherName,
+            department: resData.departmentName,
+            viewCount: resData.viewCount || 0,
+            publishTime: resData.publishTime,
+            deadline: resData.deadline,
+            content: resData.content,
+            hasPrev: resData.hasPrev || false,
+            prevTitle: resData.prevTitle || '',
+            prevId: resData.prevId || '',
+            hasNext: resData.hasNext || false,
+            nextTitle: resData.nextTitle || '',
+            nextId: resData.nextId || '',
+            hasFeedback: resData.hasFeedback || false,
+            needFeedback: resData.needFeedback || true,
+          });
+        } else {
+          // 模拟数据，用于测试
+          Object.assign(state, {
+            id: data.id,
+            title: '测试公告标题',
+            publisher: '张三',
+            department: '信息中心',
+            viewCount: 15,
+            publishTime: '2024-01-15 10:30:00',
+            deadline: '2024-01-20 18:00:00',
+            content: '<p>这是公告内容...</p>',
+            hasPrev: true,
+            prevTitle: '上一篇公告',
+            prevId: 'prev-001',
+            hasNext: true,
+            nextTitle: '下一篇公告',
+            nextId: 'next-001',
+            hasFeedback: false,
+            needFeedback: true,
+          });
+        }
       }
     } catch (error) {
       console.error('获取公告详情失败:', error);
@@ -182,6 +225,49 @@
       setModalProps({ loading: false });
     }
   });
+
+  // 格式化日期时间
+  function formatDateTime(dateTime: any): string {
+    if (!dateTime) return '';
+    
+    try {
+      const date = new Date(dateTime);
+      if (isNaN(date.getTime())) return dateTime.toString();
+      
+      return date.toLocaleString('zh-CN', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+    } catch {
+      return dateTime.toString();
+    }
+  }
+
+  // 获取部门名称
+  function getDepartmentName(department: string): string {
+    const departmentMap: Record<string, string> = {
+      '1': '信息部',
+      '2': '人事部', 
+      '3': '财务部',
+      '4': '技术部',
+    };
+    return departmentMap[department] || department;
+  }
+
+  // 获取公告范围名称
+  function getScopeName(scope: string): string {
+    const scopeMap: Record<string, string> = {
+      'all': '全院',
+      'department': '本科室',
+      'specific': '特定人群',
+      'group': '群组',
+    };
+    return scopeMap[scope] || scope;
+  }
 
   // 查看上一篇
   function handlePrev() {

@@ -375,7 +375,7 @@
   const getTitle = computed(() => (!unref(id) ? '新增公告' : '编辑公告'));
   const emit = defineEmits(['register', 'reload']);
 
-  const [registerForm, { setFieldsValue, validate, resetFields, clearValidate }] = useForm({ 
+  const [registerForm, { setFieldsValue, validate, resetFields, clearValidate, getFieldsValue }] = useForm({ 
     labelWidth: 100, 
     schemas: schemas,
     baseColProps: { span: 24 }
@@ -561,39 +561,52 @@
   // 预览功能
   async function handlePreview() {
     try {
-      // 如果是编辑模式且有ID，直接使用现有ID预览
-      if (id.value) {
-        openPreviewModal(true, { id: id.value });
-        return;
-      }
+      // 尝试获取表单数据，不强制验证
+      let values: any = {};
       
-      // 如果是新增模式，需要先保存为草稿再预览
-      const values = await validate().catch(() => {
-        // 验证失败时，提示用户先保存草稿
-        createMessage.warning('请先保存草稿后再预览');
-        return null;
-      });
-      
-      if (!values) return;
-      
-      // 先保存为草稿
-      const draftData: any = {
-        ...values,
-        status: 0, // 草稿状态
-        attachments: (values as any).attachments ? JSON.stringify((values as any).attachments) : '[]'
-      };
-      
+      // 先尝试获取所有字段值
       try {
-        const res = await createAnnouncementApi(draftData);
-        if (res.data && res.data.id) {
-          // 保存成功后更新ID并打开预览
-          id.value = res.data.id;
-          openPreviewModal(true, { id: res.data.id });
-          createMessage.success('已自动保存为草稿并打开预览');
+        values = getFieldsValue();
+        console.log('获取到的表单数据:', values);
+        
+        // 如果获取的数据为空，说明表单可能还没有初始化
+        if (!values || Object.keys(values).length === 0) {
+          console.log('表单数据为空，可能表单未初始化');
+          createMessage.info('表单数据为空，将显示默认预览');
+          values = {};
         }
       } catch (error) {
-        createMessage.error('保存草稿失败，无法预览');
+        console.log('getFieldsValue失败，尝试验证获取:', error);
+        try {
+          values = await validate();
+          console.log('通过验证获取到的数据:', values);
+        } catch (validateError) {
+          console.log('验证也失败，使用空数据进行预览:', validateError);
+          createMessage.info('无法获取表单数据，将显示默认预览');
+          values = {};
+        }
       }
+      
+      // 构造预览数据，使用默认值填充空字段
+      const previewData = {
+        id: id.value || 'preview',
+        title: values.title || '',
+        publisher: values.publisher || '系统管理员', // 使用表单默认值
+        department: values.department || '',
+        publishTime: values.publishTime || new Date().toISOString(),
+        deadline: values.deadline || '',
+        content: values.content || '',
+        needFeedback: values.needFeedback !== undefined ? values.needFeedback : false,
+        isTop: values.isTop !== undefined ? values.isTop : false,
+        type: values.type || '2', // 默认一般公告
+        scope: values.scope || 'all', // 默认全院
+        attachments: values.attachments || []
+      };
+      
+      console.log('构造的预览数据:', previewData);
+      
+      // 打开预览，传递表单数据
+      openPreviewModal(true, { previewData });
       
     } catch (error) {
       console.error('预览失败:', error);
