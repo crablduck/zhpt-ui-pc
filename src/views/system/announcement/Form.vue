@@ -84,9 +84,9 @@
       componentProps: { 
         placeholder: '请选择公告类型',
         options: [
-          { id: '1', fullName: '重要公告' },
+          { id: '1', fullName: '通知公告' },
           { id: '2', fullName: '一般公告' },
-          { id: '3', fullName: '通知' },
+          { id: '3', fullName: '重要公告' },
         ]
       },
       defaultValue: '2',
@@ -95,24 +95,25 @@
     {
       field: 'department',
       label: '发布处室',
-      component: 'Select',
+      component: 'DepSelect',
       componentProps: { 
         placeholder: '请选择发布处室',
-        options: [
-          { id: '1', fullName: '信息部' },
-          { id: '2', fullName: '人事部' },
-          { id: '3', fullName: '财务部' },
-          { id: '4', fullName: '技术部' },
-        ]
+        buttonType: 'button',
+        modalTitle: '选择发布处室',
+        multiple: false
       },
       colProps: { span: 8 },
     },
     {
       field: 'publisher',
       label: '发布人',
-      component: 'Input',
-      componentProps: { placeholder: '请输入发布人' },
-      defaultValue: '系统管理员',
+      component: 'UsersSelect',
+      componentProps: { 
+        placeholder: '请选择发布人',
+        buttonType: 'button',
+        modalTitle: '选择发布人',
+        multiple: false
+      },
       colProps: { span: 8 },
     },
     {
@@ -544,10 +545,44 @@
     if (id.value) {
       changeLoading(true);
       try {
-        const res = await getAnnouncementInfoApi(id.value);
+        const res = await getAnnouncementInfoApi({ id: id.value });
+        // 将接口返回的字段映射到表单字段
         const formData = {
-          ...res.data,
-          attachments: res.data.attachments ? (typeof res.data.attachments === 'string' ? JSON.parse(res.data.attachments) : res.data.attachments) : [],
+          // 基础信息字段映射
+          title: res.data.subject, // 接口的subject映射到表单的title
+          content: res.data.content, // 内容
+          type: res.data.bulletinType?.toString(), // 公告类型，转为字符串
+          department: res.data.deptId ? { id: res.data.deptId, fullName: res.data.draftDept } : null, // 发布处室，构造部门对象
+          publisher: res.data.userId ? { id: res.data.userId, fullName: res.data.draftUser } : null, // 发布人，构造用户对象
+          userId: res.data.userId, // 发布人ID
+          deptId: res.data.deptId, // 发布部门ID
+          publishTime: res.data.draftTime ? new Date(res.data.draftTime) : 
+                      (res.data.creatorTime ? new Date(res.data.creatorTime) : new Date()), // 发布时间，优先使用draftTime，其次creatorTime
+          deadline: res.data.deadline, // 期限类型
+          deadTime: res.data.deadTime ? new Date(res.data.deadTime) : null, // 截止时间
+          
+          // 状态相关字段
+          isTop: res.data.isTop, // 是否置顶，转为布尔值
+          topSort: res.data.topSort, // 置顶排序号
+          topDate: res.data.topDate ? new Date(res.data.topDate) : null, // 置顶日期
+          isFloating: res.data.isRoll, // 是否滚动（漂浮），转为布尔值
+          messagePush: res.data.isSms, // 是否发送短信，转为布尔值
+          
+          // 范围相关字段
+          scope: res.data.range === 0 ? 'all' : res.data.range === 1 ? 'department' : 'specific', // 范围映射
+          
+          // 其他字段
+          description: res.data.description, // 描述
+          attachments: res.data.attachmentList || [], // 附件列表
+          
+          // 反馈相关字段（如果有的话）
+          needFeedback: false, // 默认值，因为接口数据中没有这个字段
+          feedbackScope: 'all', // 默认值
+          feedbackUsers: [], // 默认值
+          
+          // 水印和下载权限（默认值）
+          watermark: false,
+          attachmentDownload: true,
         };
         setFieldsValue(formData);
       } catch (error) {
@@ -587,20 +622,20 @@
         }
       }
       
-      // 构造预览数据，使用默认值填充空字段
+      // 构造预览数据，使用默认值填充空字段，字段名对应接口文档
       const previewData = {
         id: id.value || 'preview',
-        title: values.title || '',
-        publisher: values.publisher || '系统管理员', // 使用表单默认值
-        department: values.department || '',
-        publishTime: values.publishTime || new Date().toISOString(),
-        deadline: values.deadline || '',
-        content: values.content || '',
-        needFeedback: values.needFeedback !== undefined ? values.needFeedback : false,
-        isTop: values.isTop !== undefined ? values.isTop : false,
-        type: values.type || '2', // 默认一般公告
-        scope: values.scope || 'all', // 默认全院
-        attachments: values.attachments || []
+        subject: (values as any).title || '', // 接口文档中是subject
+        draftUser: (values as any).publisher?.fullName || '系统管理员', // 接口文档中是draftUser，从用户对象中提取
+        draftDept: (values as any).department?.fullName || '', // 接口文档中是draftDept，从部门对象中提取
+        draftTime: (values as any).publishTime || new Date().toISOString(), // 接口文档中是draftTime
+        deadline: (values as any).deadline || '',
+        content: (values as any).content || '',
+        needFeedback: (values as any).needFeedback !== undefined ? (values as any).needFeedback : false,
+        isTop: (values as any).isTop !== undefined ? ((values as any).isTop ? 1 : 0) : 0, // 转换为数字
+        bulletinType: parseInt((values as any).type) || 2, // 接口文档中是bulletinType，数字类型
+        range: (values as any).scope === 'all' ? 0 : (values as any).scope === 'department' ? 1 : 2, // 接口文档中是range，数字类型
+        attachmentList: (values as any).attachments || [] // 接口文档中是attachmentList
       };
       
       console.log('构造的预览数据:', previewData);
@@ -630,11 +665,28 @@
         values = {};
       }
       
-      // 准备草稿数据
+      // 准备草稿数据，字段名对应接口文档
       const draftData: any = {
-        ...values,
-        status: 0, // 草稿状态
-        attachments: (values as any).attachments ? JSON.stringify((values as any).attachments) : '[]'
+        subject: (values as any).title || '', // 标题
+        content: (values as any).content || '', // 内容
+        bulletinType: parseInt((values as any).type) || 2, // 公告类型，数字
+        draftDept: (values as any).department?.fullName || '', // 发布科室名称，从部门对象中提取
+        draftUser: (values as any).publisher?.fullName || '系统管理员', // 发布人姓名，从用户对象中提取
+        userId: (values as any).publisher?.id || '', // 发布人ID，从用户对象中提取
+        deptId: (values as any).department?.id || '', // 发布部门ID，从部门对象中提取
+        draftTime: (values as any).publishTime || new Date().toISOString(), // 发布时间
+        deadline: (values as any).deadline || 'eternal', // 期限类型，默认永久
+        deadTime: (values as any).deadTime || '', // 截止时间
+        isTop: (values as any).isTop ? 1 : 0, // 是否置顶
+        topSort: (values as any).topSort || 0, // 置顶排序号
+        isRoll: (values as any).isFloating ? 1 : 0, // 是否滚动（漂浮）
+        isSms: (values as any).messagePush ? 1 : 0, // 是否发送短信
+        range: (values as any).scope === 'all' ? 0 : (values as any).scope === 'department' ? 1 : 2, // 可见范围
+        flowStatus: 0, // 流程状态：0-草稿
+        enabledMark: 1, // 启用标记
+        description: (values as any).description || '', // 描述
+        attachmentList: (values as any).attachments || [], // 附件列表
+        feedbackUsers: (values as any).needFeedback ? ((values as any).feedbackUsers || []) : [], // 需要反馈的人员列表
       };
       
       // 根据是否有ID决定是新增还是编辑草稿
@@ -667,18 +719,37 @@
       
       changeOkLoading(true);
       
-      // 准备提交数据
+      console.log(values,'valuesvalues');
+
+      // 准备提交数据，字段名对应接口文档
       const submitData = {
-        ...values,
-        status: 1, // 正式发布状态
-        attachments: values.attachments ? JSON.stringify(values.attachments) : '[]'
+        subject: values.title, // 标题
+        content: values.content, // 内容
+        bulletinType: parseInt(values.type) || 2, // 公告类型，数字
+        draftDept: values.department || '', // 发布科室名称，从部门对象中提取
+        draftUser: values.publisher || '系统管理员', // 发布人姓名，从用户对象中提取
+        userId: values.publisher || '', // 发布人ID，从用户对象中提取
+        deptId: values.department || '', // 发布部门ID，从部门对象中提取
+        draftTime: values.publishTime, // 发布时间
+        deadline: values.deadline, // 期限类型
+        deadTime: values.deadTime, // 截止时间
+        isTop: values.isTop ? 1 : 0, // 是否置顶
+        topSort: values.topSort || 0, // 置顶排序号
+        isRoll: values.isFloating ? 1 : 0, // 是否滚动（漂浮）
+        isSms: values.messagePush ? 1 : 0, // 是否发送短信
+        range: values.scope === 'all' ? 0 : values.scope === 'department' ? 1 : 2, // 可见范围
+        flowStatus: 4, // 流程状态：4-审核通过（已发布）
+        enabledMark: 1, // 启用标记
+        description: values.description || '', // 描述
+        attachmentList: values.attachments || [], // 附件列表
+        feedbackUsers: values.needFeedback ? (values.feedbackUsers || []) : [], // 需要反馈的人员列表
       };
       
       // 根据是否有ID决定是新增还是编辑
       let res;
       if (id.value) {
-        submitData.id = id.value;
-        res = await updateAnnouncementApi(submitData);
+        const updateData = { ...submitData, id: id.value };
+        res = await updateAnnouncementApi(updateData);
       } else {
         res = await createAnnouncementApi(submitData);
       }

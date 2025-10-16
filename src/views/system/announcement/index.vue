@@ -17,26 +17,18 @@
               <a-button v-if="buttonConfig.showTrackFeedback" type="primary" ghost preIcon="icon-zhpt icon-zhpt-chat" @click="handleTrackFeedback" :disabled="!hasSelected"> {{ buttonConfig.labels.trackFeedback }} </a-button>
             </template>
             <template #bodyCell="{ column, record }">
-              <template v-if="column.key === 'type'">
-                <a-tag color="blue">{{ record.typeName }}</a-tag>
-              </template>
-              <template v-if="column.key === 'isTop'">
-                <a-tag :color="record.isTop ? 'success' : 'default'">
-                  {{ record.isTop ? '是' : '否' }}
-                </a-tag>
-              </template>
-               <template v-if="column.key === 'needFeedback' && buttonConfig.showNeedFeedbackFilter">
+              <template v-if="column.key === 'needFeedback' && buttonConfig.showNeedFeedbackFilter">
                  <a-tag :color="record.needFeedback ? 'warning' : 'default'">
                    {{ record.needFeedback ? '是' : '否' }}
                  </a-tag>
                </template>
-               <template v-if="column.key === 'status' && buttonConfig.showStatusFilter">
-                 <a-tag :color="record.status === 1 ? 'success' : record.status === 0 ? 'warning' : 'error'">
-                   {{ record.statusName }}
+               <template v-if="column.key === 'flowStatusName' && buttonConfig.showStatusFilter">
+                 <a-tag :color="record.flowStatus === 4 ? 'success' : record.flowStatus === 0 ? 'warning' : 'processing'">
+                   {{ record.flowStatusName }}
                  </a-tag>
                </template>
-              <template v-if="column.key === 'viewRecord' && buttonConfig.showViewRecord">
-                <a-button type="link" @click="handleViewRecord(record)"> 浏览记录 ({{ record.viewCount }}) </a-button>
+              <template v-if="column.key === 'scanTotal' && buttonConfig.showViewRecord">
+                <a-button type="link" @click="handleViewRecord(record)"> 浏览记录 ({{ record.scanTotal || 0 }}) </a-button>
               </template>
               <template v-if="column.key === 'action'">
                 <TableAction :actions="getTableActions(record)" />
@@ -102,26 +94,74 @@
   // 动态计算表格列配置
   const columns = computed((): BasicColumn[] => {
     const baseColumns: BasicColumn[] = [
-      { title: '公告类型', dataIndex: 'type', width: 120, align: 'center' },
-      { title: '标题', dataIndex: 'title', ellipsis: true },
-      { title: '发布处室', dataIndex: 'department', width: 120 },
-      { title: '发布人', dataIndex: 'publisher', width: 100 },
-      { title: '发起时间', dataIndex: 'publishTime', width: 150, format: 'date|YYYY-MM-DD HH:mm:ss' },
-      { title: '是否置顶', dataIndex: 'isTop', width: 100, align: 'center' },
+      { 
+        title: '公告类型', 
+        dataIndex: 'bulletinTypeName', // 根据接口文档使用bulletinTypeName
+        width: 120, 
+        align: 'center' 
+      },
+      { 
+        title: '标题', 
+        dataIndex: 'subject', // 根据接口文档使用subject
+        ellipsis: true 
+      },
+      { 
+        title: '发布处室', 
+        dataIndex: 'draftDept', // 根据接口文档使用draftDept
+        width: 120 
+      },
+      { 
+        title: '发布人', 
+        dataIndex: 'draftUser', // 根据接口文档使用draftUser
+        width: 100 
+      },
+      { 
+        title: '发起时间', 
+        dataIndex: 'creatorTime', // 根据接口文档使用creatorTime
+        width: 150, 
+        format: 'date|YYYY-MM-DD HH:mm:ss' 
+      },
+      { 
+        title: '是否置顶', 
+        dataIndex: 'isTop', 
+        width: 100, 
+        align: 'center',
+        customRender: ({ text }) => text === 1 ? '是' : '否' // 数字转换为文字
+      },
     ];
 
     // 根据配置动态添加列
     if (buttonConfig.value.showNeedFeedbackFilter) {
-      baseColumns.push({ title: '是否需要反馈', dataIndex: 'needFeedback', width: 120, align: 'center' });
+      baseColumns.push({ 
+        title: '是否需要反馈', 
+        dataIndex: 'needFeedback', 
+        width: 120, 
+        align: 'center',
+        customRender: ({ text }) => {
+          if (text === null || text === undefined) return '-';
+          return text ? '是' : '否';
+        }
+      });
     }
 
     if (buttonConfig.value.showStatusFilter) {
-      baseColumns.push({ title: '公告状态', dataIndex: 'status', width: 100, align: 'center' });
+      baseColumns.push({ 
+        title: '公告状态', 
+        dataIndex: 'flowStatusName', // 根据接口文档使用flowStatusName
+        width: 100, 
+        align: 'center' 
+      });
     }
 
     // 根据配置显示浏览记录列
     if (buttonConfig.value.showViewRecord) {
-      baseColumns.push({ title: '浏览记录', dataIndex: 'viewRecord', width: 120, align: 'center' });
+      baseColumns.push({ 
+        title: '浏览记录', 
+        dataIndex: 'scanTotal', // 根据接口文档使用scanTotal
+        width: 120, 
+        align: 'center',
+        customRender: ({ text }) => `${text || 0} 次`
+      });
     }
 
     return baseColumns;
@@ -156,22 +196,22 @@
      formConfig: computed(() => {
        const baseSchemas: FormSchema[] = [
            {
-             field: 'type',
+             field: 'bulletinType',
              label: '公告类型',
              component: 'Select',
              componentProps: {
                placeholder: '请选择',
                allowClear: true,
                options: [
-                 { id: '1', fullName: '重要公告' },
-                 { id: '2', fullName: '一般公告' },
-                 { id: '3', fullName: '通知' },
+                 { value: 1, label: '重要公告' },
+                 { value: 2, label: '一般公告' },
+                 { value: 3, label: '通知' },
                ],
              },
              colProps: { span: 6 },
            },
            {
-             field: 'publishTime',
+             field: 'creatorTime',
              label: '发起时间',
              component: 'DateRange',
              componentProps: {
@@ -181,7 +221,7 @@
              colProps: { span: 6 },
            },
            {
-             field: 'title',
+             field: 'subject',
              label: '标题',
              component: 'Input',
              componentProps: {
@@ -191,7 +231,7 @@
              colProps: { span: 6 },
            },
            {
-             field: 'department',
+             field: 'draftDept',
              label: '发布处室',
              component: 'Input',
              componentProps: {
@@ -201,7 +241,7 @@
              colProps: { span: 6 },
            },
            {
-             field: 'publisher',
+             field: 'draftUser',
              label: '发布人',
              component: 'Input',
              componentProps: {
@@ -218,8 +258,8 @@
                placeholder: '请选择',
                allowClear: true,
                options: [
-                 { value: true, label: '是' },
-                 { value: false, label: '否' },
+                 { value: 1, label: '是' },
+                 { value: 0, label: '否' },
                ]
              },
              colProps: { span: 6 },
@@ -246,16 +286,18 @@
 
          if (buttonConfig.value.showStatusFilter) {
            baseSchemas.push({
-             field: 'status',
+             field: 'flowStatus',
              label: '公告状态',
              component: 'Select',
              componentProps: {
                placeholder: '请选择',
                allowClear: true,
                options: [
-                 { value: '0', label: '草稿' },
-                 { value: '1', label: '已发布' },
-                 { value: '2', label: '已下架' },
+                 { value: 0, label: '草稿' },
+                 { value: 1, label: '提交' },
+                 { value: 2, label: '审核中' },
+                 { value: 3, label: '审核不通过' },
+                 { value: 4, label: '已发布' },
                ],
              },
              colProps: { span: 6 },
@@ -493,7 +535,7 @@
   function handleToggleTop(record) {
     openTopManageModal(true, {
       id: record.id,
-      title: record.title,
+      title: record.subject, // 根据接口文档使用subject字段
       isTop: record.isTop
     });
   }
@@ -515,7 +557,7 @@
       // 打开漂浮公告弹窗，并传递真实标题
       openFloatingModal(true, {
         id: selectedRowKey.value,
-        title: selectedRows[0].title || '选中的公告',
+        title: selectedRows[0].subject || '选中的公告', // 根据接口文档使用subject字段
         floatingDeadline: '', // 初始化有效期为空
       });
     }
@@ -533,14 +575,14 @@
       // 打开跟踪反馈弹窗
       openTrackFeedbackModal(true, {
         id: selectedRowKey.value,
-        title: selectedRows[0].title || '公告',
+        title: selectedRows[0].subject || '公告', // 根据接口文档使用subject字段
       });
     }
   }
 
   // 查看浏览记录
   function handleViewRecord(record) {
-    openViewRecordModal(true, { id: record.id, title: record.title });
+    openViewRecordModal(true, { id: record.id, title: record.subject }); // 根据接口文档使用subject字段
   }
 
   // 处理组织选择

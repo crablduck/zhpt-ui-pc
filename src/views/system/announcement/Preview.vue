@@ -145,12 +145,14 @@
         console.log('使用预览数据模式:', previewData);
         Object.assign(state, {
           id: previewData.id || 'preview',
-          title: previewData.title || '未设置标题',
-          publisher: previewData.publisher || '未设置发布人',
-          department: getDepartmentName(previewData.department) || '未设置处室',
-          viewCount: 0, // 预览模式下浏览次数为0
-          publishTime: previewData.publishTime ? formatDateTime(previewData.publishTime) : '未设置发布时间',
-          deadline: previewData.deadline ? formatDateTime(previewData.deadline) : '无',
+          title: previewData.subject || previewData.title || '未设置标题', // 兼容subject和title
+          publisher: previewData.draftUser || previewData.publisher || '未设置发布人', // 兼容draftUser和publisher
+          department: previewData.draftDept || getDepartmentName(previewData.department) || '未设置处室', // 兼容draftDept和department
+          viewCount: previewData.scanTotal || 0, // 接口文档中是scanTotal
+          publishTime: previewData.draftTime ? formatDateTime(previewData.draftTime) : 
+                      (previewData.publishTime ? formatDateTime(previewData.publishTime) : '未设置发布时间'), // 兼容draftTime和publishTime
+          deadline: previewData.deadTime ? formatDateTime(previewData.deadTime) : 
+                   (previewData.deadline ? formatDateTime(previewData.deadline) : '无'), // 兼容deadTime和deadline
           content: previewData.content || '<p style="color: #999;">暂无内容</p>',
           hasPrev: false, // 预览模式下不显示上下篇
           prevTitle: '',
@@ -160,9 +162,9 @@
           nextId: '',
           hasFeedback: false,
           needFeedback: previewData.needFeedback === '1' || previewData.needFeedback === true,
-          type: previewData.type || '',
-          scope: previewData.scope || '',
-          isTop: previewData.isTop === '1' || previewData.isTop === true,
+          type: previewData.bulletinType?.toString() || previewData.type || '', // 兼容bulletinType和type
+          scope: getRangeScope(previewData.range) || previewData.scope || '', // 将数字range转换为scope
+          isTop: previewData.isTop === 1 || previewData.isTop === '1' || previewData.isTop === true,
         });
         setModalProps({ loading: false });
         return;
@@ -252,6 +254,17 @@
       '4': '技术部',
     };
     return departmentMap[department] || department;
+  }
+
+  // 将数字range转换为scope字符串（根据接口文档）
+  function getRangeScope(range: number | string): string {
+    const rangeNum = typeof range === 'string' ? parseInt(range) : range;
+    const rangeMap: Record<number, string> = {
+      0: 'all',        // 所有人
+      1: 'department', // 本科室
+      2: 'specific',   // 特定人员
+    };
+    return rangeMap[rangeNum] || '';
   }
 
 
