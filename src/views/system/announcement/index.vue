@@ -62,12 +62,10 @@
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useModal } from '/@/components/Modal';
   import { usePopup } from '/@/components/Popup';
+  import { useRoute } from 'vue-router';
   import { 
     getAnnouncementListApi,
-    deleteAnnouncementApi,
-    setAnnouncementTopApi,
-    setFloatingAnnouncementApi,
-    trackFeedbackApi
+    deleteAnnouncementApi
   } from '/@/api/system/announcement';
   import Form from './Form.vue';
   import ViewRecord from './ViewRecord.vue';
@@ -84,6 +82,10 @@
 
   const { t } = useI18n();
   const { createMessage } = useMessage();
+  const route = useRoute();
+
+  // 获取URL参数anID
+  const anID = computed(() => route.query.anID as string || '0');
 
   const [registerForm, { openPopup: openFormPopup }] = usePopup();
   const [registerViewRecord, { openModal: openViewRecordModal }] = useModal();
@@ -115,7 +117,7 @@
     useSearchForm: true,
     rowSelection: {
       type: 'checkbox',
-      selectedRowKeys: selectedRowKeys,
+      selectedRowKeys: selectedRowKeys.value,
       onChange: (keys: string[]) => {
         // 实现单选效果：只保留最后一个选中的项
         if (keys.length > 1) {
@@ -228,7 +230,7 @@
       ],
     },
     actionColumn: {
-      width: 180,
+      width: 'auto',
       title: '操作',
       dataIndex: 'action',
     },
@@ -236,32 +238,138 @@
 
   // 表格操作按钮
   // 按钮配置对象，用于控制各按钮的显示状态和文字
-  const buttonConfig = ref({
-    // 顶部工具栏按钮显示控制
-    showPublish: true,        // 发布公告
-    showFloating: true,       // 设为漂浮公告
-    showTrackFeedback: true,  // 跟踪反馈
-    showOrgTree: true,        // 组织结构树
+  const buttonConfig = computed(() => {
+    const currentAnID = anID.value;
     
-    // 表格行内按钮显示控制
-    showToggleTop: true,      // 置顶/取消置顶
-    showPreview: true,        // 预览
-    showEdit: true,           // 编辑
-    showDelete: true,         // 删除
-    
-    // 按钮显示文字配置
-    labels: {
-      // 顶部工具栏按钮文字
-      publish: '发布公告',
-      floating: '设为漂浮公告',
-      trackFeedback: '跟踪反馈',
-      orgTree: '组织结构',
+    // 根据anID参数配置不同的功能显示
+    switch (currentAnID) {
+      case '0':
+        // anID=0: 显示全部功能，隐藏左侧组织架构树
+        return {
+          // 顶部工具栏按钮显示控制
+          showPublish: true,        // 发布公告
+          showFloating: true,       // 设为漂浮公告
+          showTrackFeedback: true,  // 跟踪反馈
+          showOrgTree: false,       // 隐藏组织结构树
+          
+          // 搜索表单字段显示控制
+          showNeedFeedbackFilter: true,  // 是否需要反馈筛选
+          showStatusFilter: true,        // 公告状态筛选
+          
+          // 表格行内按钮显示控制
+          showToggleTop: true,      // 置顶/取消置顶
+          showPreview: true,        // 预览
+          showEdit: true,           // 编辑
+          showDelete: true,         // 删除
+          
+          // 按钮显示文字配置
+          labels: {
+            // 顶部工具栏按钮文字
+            publish: '发布公告',
+            floating: '设为漂浮公告',
+            trackFeedback: '跟踪反馈',
+            orgTree: '组织结构',
+            
+            // 表格行内按钮文字
+            toggleTop: '置顶',
+            preview: '预览',
+            edit: t('common.editText'),
+            delete: t('common.delText'),
+          }
+        };
       
-      // 表格行内按钮文字
-      toggleTop: '置顶',
-      preview: '预览',
-      edit: t('common.editText'),
-      delete: t('common.delText'),
+      case '1':
+        // anID=1: 仅显示预览按钮，文字为"浏览"，隐藏左侧组织架构树
+        return {
+          // 顶部工具栏按钮显示控制
+          showPublish: false,       // 隐藏发布公告
+          showFloating: false,      // 隐藏设为漂浮公告
+          showTrackFeedback: false, // 隐藏跟踪反馈
+          showOrgTree: false,       // 隐藏组织结构树
+          
+          // 表格行内按钮显示控制
+          showToggleTop: false,     // 隐藏置顶/取消置顶
+          showPreview: true,        // 仅显示预览
+          showEdit: false,          // 隐藏编辑
+          showDelete: false,        // 隐藏删除
+          
+          // 按钮显示文字配置
+          labels: {
+            // 顶部工具栏按钮文字
+            publish: '发布公告',
+            floating: '设为漂浮公告',
+            trackFeedback: '跟踪反馈',
+            orgTree: '组织结构',
+            
+            // 表格行内按钮文字
+            toggleTop: '置顶',
+            preview: '浏览',          // 预览文字改为"浏览"
+            edit: t('common.editText'),
+            delete: t('common.delText'),
+          }
+        };
+      
+      case '2':
+        // anID=2: 仅显示预览按钮，隐藏左侧组织架构树
+        return {
+          // 顶部工具栏按钮显示控制
+          showPublish: false,       // 隐藏发布公告
+          showFloating: false,      // 隐藏设为漂浮公告
+          showTrackFeedback: false, // 隐藏跟踪反馈
+          showOrgTree: true,       // 隐藏组织结构树
+          
+          // 表格行内按钮显示控制
+          showToggleTop: false,     // 隐藏置顶/取消置顶
+          showPreview: true,        // 仅显示预览
+          showEdit: false,          // 隐藏编辑
+          showDelete: false,        // 隐藏删除
+          
+          // 按钮显示文字配置
+          labels: {
+            // 顶部工具栏按钮文字
+            publish: '发布公告',
+            floating: '设为漂浮公告',
+            trackFeedback: '跟踪反馈',
+            orgTree: '组织结构',
+            
+            // 表格行内按钮文字
+            toggleTop: '置顶',
+            preview: '预览',          // 保持"预览"文字
+            edit: t('common.editText'),
+            delete: t('common.delText'),
+          }
+        };
+      
+      default:
+        // 默认情况：显示全部功能
+        return {
+          // 顶部工具栏按钮显示控制
+          showPublish: true,        // 发布公告
+          showFloating: true,       // 设为漂浮公告
+          showTrackFeedback: true,  // 跟踪反馈
+          showOrgTree: true,        // 显示组织结构树
+          
+          // 表格行内按钮显示控制
+          showToggleTop: true,      // 置顶/取消置顶
+          showPreview: true,        // 预览
+          showEdit: true,           // 编辑
+          showDelete: true,         // 删除
+          
+          // 按钮显示文字配置
+          labels: {
+            // 顶部工具栏按钮文字
+            publish: '发布公告',
+            floating: '设为漂浮公告',
+            trackFeedback: '跟踪反馈',
+            orgTree: '组织结构',
+            
+            // 表格行内按钮文字
+            toggleTop: '置顶',
+            preview: '预览',
+            edit: t('common.editText'),
+            delete: t('common.delText'),
+          }
+        };
     }
   });
 
