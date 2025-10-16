@@ -57,7 +57,7 @@
 
 <script lang="ts" setup>
   import { ref, computed } from 'vue';
-  import { BasicTable, useTable, TableAction, BasicColumn, ActionItem } from '/@/components/Table';
+  import { BasicTable, useTable, TableAction, BasicColumn, ActionItem, FormSchema } from '/@/components/Table';
   import { useI18n } from '/@/hooks/web/useI18n';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useModal } from '/@/components/Modal';
@@ -127,108 +127,119 @@
         }
       },
     },
-    formConfig: {
-      schemas: [
-        {
-          field: 'type',
-          label: '公告类型',
-          component: 'Select',
-          componentProps: {
-            placeholder: '请选择',
-            allowClear: true,
-            options: [
-              { id: '1', fullName: '重要公告' },
-              { id: '2', fullName: '一般公告' },
-              { id: '3', fullName: '通知' },
-            ],
-          },
-          colProps: { span: 6 },
-        },
-        {
-          field: 'publishTime',
-          label: '发起时间',
-          component: 'DateRange',
-          componentProps: {
-            format: 'YYYY-MM-DD',
-            placeholder: ['开始时间', '结束时间'],
-          },
-          colProps: { span: 6 },
-        },
-        {
-          field: 'title',
-          label: '标题',
-          component: 'Input',
-          componentProps: {
-            placeholder: '请输入标题关键字',
-            submitOnPressEnter: true,
-          },
-          colProps: { span: 6 },
-        },
-        {
-          field: 'department',
-          label: '发布处室',
-          component: 'Input',
-          componentProps: {
-            placeholder: '请输入发布处室',
-            submitOnPressEnter: true,
-          },
-          colProps: { span: 6 },
-        },
-        {
-          field: 'publisher',
-          label: '发布人',
-          component: 'Input',
-          componentProps: {
-            placeholder: '请输入发布人',
-            submitOnPressEnter: true,
-          },
-          colProps: { span: 6 },
-        },
-        {
-          field: 'isTop',
-          label: '是否置顶',
-          component: 'Select',
-          componentProps: {
-            placeholder: '请选择',
-            allowClear: true,
-            options: [
-              { value: true, label: '是' },
-              { value: false, label: '否' },
-            ]
-          },
-          colProps: { span: 6 },
-        },
-        {
-          field: 'needFeedback',
-          label: '是否需要反馈',
-          component: 'Select',
-          componentProps: {
-            placeholder: '请选择',
-            allowClear: true,
-            options: [
-              { id: true, fullName: '是' },
-              { id: false, fullName: '否' },
-            ],
-          },
-          colProps: { span: 6 },
-        },
-        {
-          field: 'status',
-          label: '公告状态',
-          component: 'Select',
-          componentProps: {
-            placeholder: '请选择',
-            allowClear: true,
-            options: [
-              { id: 0, fullName: '草稿' },
-              { id: 1, fullName: '已发布' },
-              { id: 2, fullName: '已下架' },
-            ],
-          },
-          colProps: { span: 6 },
-        },
-      ],
-    },
+     formConfig: computed(() => {
+       const baseSchemas: FormSchema[] = [
+           {
+             field: 'type',
+             label: '公告类型',
+             component: 'Select',
+             componentProps: {
+               placeholder: '请选择',
+               allowClear: true,
+               options: [
+                 { id: '1', fullName: '重要公告' },
+                 { id: '2', fullName: '一般公告' },
+                 { id: '3', fullName: '通知' },
+               ],
+             },
+             colProps: { span: 6 },
+           },
+           {
+             field: 'publishTime',
+             label: '发起时间',
+             component: 'DateRange',
+             componentProps: {
+               format: 'YYYY-MM-DD',
+               placeholder: ['开始时间', '结束时间'],
+             },
+             colProps: { span: 6 },
+           },
+           {
+             field: 'title',
+             label: '标题',
+             component: 'Input',
+             componentProps: {
+               placeholder: '请输入标题关键字',
+               submitOnPressEnter: true,
+             },
+             colProps: { span: 6 },
+           },
+           {
+             field: 'department',
+             label: '发布处室',
+             component: 'Input',
+             componentProps: {
+               placeholder: '请输入发布处室',
+               submitOnPressEnter: true,
+             },
+             colProps: { span: 6 },
+           },
+           {
+             field: 'publisher',
+             label: '发布人',
+             component: 'Input',
+             componentProps: {
+               placeholder: '请输入发布人',
+               submitOnPressEnter: true,
+             },
+             colProps: { span: 6 },
+           },
+           {
+             field: 'isTop',
+             label: '是否置顶',
+             component: 'Select',
+             componentProps: {
+               placeholder: '请选择',
+               allowClear: true,
+               options: [
+                 { value: true, label: '是' },
+                 { value: false, label: '否' },
+               ]
+             },
+             colProps: { span: 6 },
+           },
+         ];
+
+         // 根据配置动态添加字段
+         if (buttonConfig.value.showNeedFeedbackFilter) {
+           baseSchemas.push({
+             field: 'needFeedback',
+             label: '是否需要反馈',
+             component: 'Select',
+             componentProps: {
+               placeholder: '请选择',
+               allowClear: true,
+               options: [
+                 { value: true, label: '是' },
+                 { value: false, label: '否' },
+               ],
+             },
+             colProps: { span: 6 },
+           });
+         }
+
+         if (buttonConfig.value.showStatusFilter) {
+           baseSchemas.push({
+             field: 'status',
+             label: '公告状态',
+             component: 'Select',
+             componentProps: {
+               placeholder: '请选择',
+               allowClear: true,
+               options: [
+                 { value: '0', label: '草稿' },
+                 { value: '1', label: '已发布' },
+                 { value: '2', label: '已下架' },
+               ],
+             },
+             colProps: { span: 6 },
+           });
+         }
+
+       return {
+         schemas: baseSchemas,
+       };
+     }),
     actionColumn: {
       width: 'auto',
       title: '操作',
@@ -287,6 +298,10 @@
           showTrackFeedback: false, // 隐藏跟踪反馈
           showOrgTree: false,       // 隐藏组织结构树
           
+          // 搜索表单字段显示控制
+          showNeedFeedbackFilter: false, // 隐藏是否需要反馈筛选
+          showStatusFilter: false,       // 隐藏公告状态筛选
+          
           // 表格行内按钮显示控制
           showToggleTop: false,     // 隐藏置顶/取消置顶
           showPreview: true,        // 仅显示预览
@@ -316,7 +331,11 @@
           showPublish: false,       // 隐藏发布公告
           showFloating: false,      // 隐藏设为漂浮公告
           showTrackFeedback: false, // 隐藏跟踪反馈
-          showOrgTree: true,       // 隐藏组织结构树
+          showOrgTree: true,        // 显示组织结构树
+          
+          // 搜索表单字段显示控制
+          showNeedFeedbackFilter: false, // 隐藏是否需要反馈筛选
+          showStatusFilter: false,       // 隐藏公告状态筛选
           
           // 表格行内按钮显示控制
           showToggleTop: false,     // 隐藏置顶/取消置顶
@@ -348,6 +367,10 @@
           showFloating: true,       // 设为漂浮公告
           showTrackFeedback: true,  // 跟踪反馈
           showOrgTree: true,        // 显示组织结构树
+          
+          // 搜索表单字段显示控制
+          showNeedFeedbackFilter: true,  // 是否需要反馈筛选
+          showStatusFilter: true,        // 公告状态筛选
           
           // 表格行内按钮显示控制
           showToggleTop: true,      // 置顶/取消置顶
