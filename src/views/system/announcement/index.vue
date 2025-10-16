@@ -257,7 +257,7 @@
        };
      }),
     actionColumn: {
-      width: 'auto',
+      width: 180,
       title: '操作',
       dataIndex: 'action',
     },
