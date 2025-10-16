@@ -25,17 +25,17 @@
                   {{ record.isTop ? '是' : '否' }}
                 </a-tag>
               </template>
-              <template v-if="column.key === 'needFeedback'">
-                <a-tag :color="record.needFeedback ? 'warning' : 'default'">
-                  {{ record.needFeedback ? '是' : '否' }}
-                </a-tag>
-              </template>
-              <template v-if="column.key === 'status'">
-                <a-tag :color="record.status === 1 ? 'success' : record.status === 0 ? 'warning' : 'error'">
-                  {{ record.statusName }}
-                </a-tag>
-              </template>
-              <template v-if="column.key === 'viewRecord'">
+               <template v-if="column.key === 'needFeedback' && buttonConfig.showNeedFeedbackFilter">
+                 <a-tag :color="record.needFeedback ? 'warning' : 'default'">
+                   {{ record.needFeedback ? '是' : '否' }}
+                 </a-tag>
+               </template>
+               <template v-if="column.key === 'status' && buttonConfig.showStatusFilter">
+                 <a-tag :color="record.status === 1 ? 'success' : record.status === 0 ? 'warning' : 'error'">
+                   {{ record.statusName }}
+                 </a-tag>
+               </template>
+              <template v-if="column.key === 'viewRecord' && buttonConfig.showViewRecord">
                 <a-button type="link" @click="handleViewRecord(record)"> 浏览记录 ({{ record.viewCount }}) </a-button>
               </template>
               <template v-if="column.key === 'action'">
@@ -99,17 +99,33 @@
   const hasSelected = computed(() => selectedRowKeys.value.length > 0);
   const selectedRowKey = computed(() => selectedRowKeys.value.length > 0 ? selectedRowKeys.value[0] : '');
 
-  const columns: BasicColumn[] = [
-    { title: '公告类型', dataIndex: 'type', width: 120, align: 'center' },
-    { title: '标题', dataIndex: 'title', ellipsis: true },
-    { title: '发布处室', dataIndex: 'department', width: 120 },
-    { title: '发布人', dataIndex: 'publisher', width: 100 },
-    { title: '发起时间', dataIndex: 'publishTime', width: 150, format: 'date|YYYY-MM-DD HH:mm:ss' },
-    { title: '是否置顶', dataIndex: 'isTop', width: 100, align: 'center' },
-    { title: '是否需要反馈', dataIndex: 'needFeedback', width: 120, align: 'center' },
-    { title: '公告状态', dataIndex: 'status', width: 100, align: 'center' },
-    { title: '浏览记录', dataIndex: 'viewRecord', width: 120, align: 'center' },
-  ];
+  // 动态计算表格列配置
+  const columns = computed((): BasicColumn[] => {
+    const baseColumns: BasicColumn[] = [
+      { title: '公告类型', dataIndex: 'type', width: 120, align: 'center' },
+      { title: '标题', dataIndex: 'title', ellipsis: true },
+      { title: '发布处室', dataIndex: 'department', width: 120 },
+      { title: '发布人', dataIndex: 'publisher', width: 100 },
+      { title: '发起时间', dataIndex: 'publishTime', width: 150, format: 'date|YYYY-MM-DD HH:mm:ss' },
+      { title: '是否置顶', dataIndex: 'isTop', width: 100, align: 'center' },
+    ];
+
+    // 根据配置动态添加列
+    if (buttonConfig.value.showNeedFeedbackFilter) {
+      baseColumns.push({ title: '是否需要反馈', dataIndex: 'needFeedback', width: 120, align: 'center' });
+    }
+
+    if (buttonConfig.value.showStatusFilter) {
+      baseColumns.push({ title: '公告状态', dataIndex: 'status', width: 100, align: 'center' });
+    }
+
+    // 根据配置显示浏览记录列
+    if (buttonConfig.value.showViewRecord) {
+      baseColumns.push({ title: '浏览记录', dataIndex: 'viewRecord', width: 120, align: 'center' });
+    }
+
+    return baseColumns;
+  });
 
   const [registerTable, { reload, getSelectRows }] = useTable({
     api: getAnnouncementListApi,
@@ -266,6 +282,7 @@
           // 搜索表单字段显示控制
           showNeedFeedbackFilter: true,  // 是否需要反馈筛选
           showStatusFilter: true,        // 公告状态筛选
+          showViewRecord: true,          // 浏览记录列
           
           // 表格行内按钮显示控制
           showToggleTop: true,      // 置顶/取消置顶
@@ -301,6 +318,7 @@
           // 搜索表单字段显示控制
           showNeedFeedbackFilter: false, // 隐藏是否需要反馈筛选
           showStatusFilter: false,       // 隐藏公告状态筛选
+          showViewRecord: false,         // 隐藏浏览记录列
           
           // 表格行内按钮显示控制
           showToggleTop: false,     // 隐藏置顶/取消置顶
@@ -336,6 +354,7 @@
           // 搜索表单字段显示控制
           showNeedFeedbackFilter: false, // 隐藏是否需要反馈筛选
           showStatusFilter: false,       // 隐藏公告状态筛选
+          showViewRecord: false,         // 隐藏浏览记录列
           
           // 表格行内按钮显示控制
           showToggleTop: false,     // 隐藏置顶/取消置顶
@@ -371,6 +390,7 @@
           // 搜索表单字段显示控制
           showNeedFeedbackFilter: true,  // 是否需要反馈筛选
           showStatusFilter: true,        // 公告状态筛选
+          showViewRecord: true,          // 浏览记录列
           
           // 表格行内按钮显示控制
           showToggleTop: true,      // 置顶/取消置顶
