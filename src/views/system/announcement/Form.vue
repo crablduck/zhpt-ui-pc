@@ -273,13 +273,17 @@
       field: 'feedbackUsers',
       label: '需反馈人员',
       required: true,
-      component: 'Textarea',
+      component: 'UsersSelect',
       componentProps: { 
-        placeholder: '请输入需反馈人员',
-        rows: 2
+        placeholder: '请选择需反馈人员',
+        multiple: true,
+        buttonType: 'button',
+        modalTitle: '选择需反馈人员',
+        hasSys: true,
+        selectType: 'all'
       },
       ifShow: ({ values }) => values.needFeedback === '1' && values.feedbackScope === 'specific',
-      rules: [{ required: true, trigger: 'blur', message: '请输入需反馈人员' }],
+      rules: [{ required: true, trigger: 'change', message: '请选择需反馈人员' }],
       colProps: { span: 24 },
     },
     {
