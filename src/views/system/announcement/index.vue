@@ -4,9 +4,9 @@
       <div class="zhpt-content-wrapper-content">
         <BasicTable @register="registerTable">
           <template #tableTitle>
-            <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="handleAdd()"> 发布公告 </a-button>
-            <a-button type="primary" ghost preIcon="icon-zhpt icon-zhpt-formExample1" @click="handleSetFloating" :disabled="!hasSelected"> 设为漂浮公告 </a-button>
-            <a-button type="primary" ghost preIcon="icon-zhpt icon-zhpt-chat" @click="handleTrackFeedback" :disabled="!hasSelected"> 跟踪反馈 </a-button>
+            <a-button v-if="buttonConfig.showPublish" type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="handleAdd()"> {{ buttonConfig.labels.publish }} </a-button>
+            <a-button v-if="buttonConfig.showFloating" type="primary" ghost preIcon="icon-zhpt icon-zhpt-formExample1" @click="handleSetFloating" :disabled="!hasSelected"> {{ buttonConfig.labels.floating }} </a-button>
+            <a-button v-if="buttonConfig.showTrackFeedback" type="primary" ghost preIcon="icon-zhpt icon-zhpt-chat" @click="handleTrackFeedback" :disabled="!hasSelected"> {{ buttonConfig.labels.trackFeedback }} </a-button>
           </template>
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'type'">
@@ -225,29 +225,71 @@
   });
 
   // 表格操作按钮
+  // 按钮配置对象，用于控制各按钮的显示状态和文字
+  const buttonConfig = ref({
+    // 顶部工具栏按钮显示控制
+    showPublish: true,        // 发布公告
+    showFloating: true,       // 设为漂浮公告
+    showTrackFeedback: true,  // 跟踪反馈
+    
+    // 表格行内按钮显示控制
+    showToggleTop: true,      // 置顶/取消置顶
+    showPreview: true,        // 预览
+    showEdit: true,           // 编辑
+    showDelete: true,         // 删除
+    
+    // 按钮显示文字配置
+    labels: {
+      // 顶部工具栏按钮文字
+      publish: '发布公告',
+      floating: '设为漂浮公告',
+      trackFeedback: '跟踪反馈',
+      
+      // 表格行内按钮文字
+      toggleTop: '置顶',
+      preview: '预览',
+      edit: t('common.editText'),
+      delete: t('common.delText'),
+    }
+  });
+
   function getTableActions(record): ActionItem[] {
-    return [
-      {
-        label: '置顶',
+    const actions: ActionItem[] = [];
+    
+    // 根据配置添加行内按钮
+    if (buttonConfig.value.showToggleTop) {
+      actions.push({
+        label: buttonConfig.value.labels.toggleTop,
         color: record.isTop ? 'warning' : undefined,
         onClick: handleToggleTop.bind(null, record),
-      },
-      {
-        label: '预览',
+      });
+    }
+    
+    if (buttonConfig.value.showPreview) {
+      actions.push({
+        label: buttonConfig.value.labels.preview,
         onClick: handlePreview.bind(null, record.id),
-      },
-      {
-        label: t('common.editText'),
+      });
+    }
+    
+    if (buttonConfig.value.showEdit) {
+      actions.push({
+        label: buttonConfig.value.labels.edit,
         onClick: handleEdit.bind(null, record.id),
-      },
-      {
-        label: t('common.delText'),
+      });
+    }
+    
+    if (buttonConfig.value.showDelete) {
+      actions.push({
+        label: buttonConfig.value.labels.delete,
         color: 'error',
         modelConfirm: {
           onOk: handleDelete.bind(null, record.id),
         },
-      },
-    ];
+      });
+    }
+    
+    return actions;
   }
 
   // 新增/编辑
