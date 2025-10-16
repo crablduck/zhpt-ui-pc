@@ -166,11 +166,11 @@
       component: 'Radio',
       componentProps: {
         options: [
-          { id: true, fullName: '是' },
-          { id: false, fullName: '否' },
+          { id: '1', fullName: '是' },
+          { id: '0', fullName: '否' },
         ]
       },
-      defaultValue: true,
+      defaultValue: '1',
       rules: [{ required: true, trigger: 'change', message: '请选择是否消息推送' }],
       colProps: { span: 8 },
     },
@@ -188,7 +188,7 @@
         ]
       },
       defaultValue: 'all',
-      ifShow: ({ values }) => values.messagePush === true,
+      ifShow: ({ values }) => values.messagePush === '1',
       rules: [{ required: true, trigger: 'change', message: '请选择消息推送范围' }],
       colProps: { span: 16 },
     },
@@ -205,7 +205,7 @@
         hasSys: true,
         selectType: 'all'
       },
-      ifShow: ({ values }) => values.messagePush === true && values.pushScope === 'specific',
+      ifShow: ({ values }) => values.messagePush === '1' && values.pushScope === 'specific',
       rules: [{ required: true, trigger: 'change', message: '请选择需推送人员' }],
       colProps: { span: 24 },
     },
@@ -216,8 +216,8 @@
       component: 'Radio',
       componentProps: {
         options: [
-          { id: true, fullName: '是' },
-          { id: false, fullName: '否' },
+          { id: '1', fullName: '是' },
+          { id: '0', fullName: '否' },
         ]
       },
       defaultValue: false,
@@ -233,7 +233,7 @@
         format: 'YYYY/MM/DD H:mm:ss',
         showTime: true
       },
-      ifShow: ({ values }) => values.isTop === true,
+      ifShow: ({ values }) => values.isTop === '1',
       colProps: { span: 16 },
     },
     {
@@ -243,8 +243,8 @@
       component: 'Radio',
       componentProps: {
         options: [
-          { id: true, fullName: '是' },
-          { id: false, fullName: '否' },
+          { id: '1', fullName: '是' },
+          { id: '0', fullName: '否' },
         ]
       },
       defaultValue: false,
@@ -265,7 +265,7 @@
         ]
       },
       defaultValue: 'all',
-      ifShow: ({ values }) => values.needFeedback === true,
+      ifShow: ({ values }) => values.needFeedback === '1',
       rules: [{ required: true, trigger: 'change', message: '请选择需反馈人员范围' }],
       colProps: { span: 16 },
     },
@@ -278,7 +278,7 @@
         placeholder: '请输入需反馈人员',
         rows: 2
       },
-      ifShow: ({ values }) => values.needFeedback === true && values.feedbackScope === 'specific',
+      ifShow: ({ values }) => values.needFeedback === '1' && values.feedbackScope === 'specific',
       rules: [{ required: true, trigger: 'blur', message: '请输入需反馈人员' }],
       colProps: { span: 24 },
     },
@@ -289,11 +289,11 @@
       component: 'Radio',
       componentProps: {
         options: [
-          { id: true, fullName: '是' },
-          { id: false, fullName: '否' },
+          { id: '1', fullName: '是' },
+          { id: '0', fullName: '否' },
         ]
       },
-      defaultValue: false,
+      defaultValue: '0',
       rules: [{ required: true, trigger: 'change', message: '请选择是否安全水印' }],
       colProps: { span: 24 },
     },
@@ -317,11 +317,11 @@
       component: 'Radio',
       componentProps: {
         options: [
-          { id: true, fullName: '是' },
-          { id: false, fullName: '否' },
+          { id: '1', fullName: '是' },
+          { id: '0', fullName: '否' },
         ]
       },
-      defaultValue: true,
+      defaultValue: '0',
       rules: [{ required: true, trigger: 'change', message: '请选择附件是否可以下载' }],
       colProps: { span: 8 },
     },
