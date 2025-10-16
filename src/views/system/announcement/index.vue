@@ -127,22 +127,32 @@
     return baseColumns;
   });
 
-  const [registerTable, { reload, getSelectRows }] = useTable({
+  const [registerTable, { reload, getSelectRows, setSelectedRowKeys }] = useTable({
     api: getAnnouncementListApi,
     columns,
     useSearchForm: true,
-    rowSelection: {
-      type: 'checkbox',
-      selectedRowKeys: selectedRowKeys.value,
-      onChange: (keys: string[]) => {
-        // 实现单选效果：只保留最后一个选中的项
-        if (keys.length > 1) {
-          selectedRowKeys.value = [keys[keys.length - 1]];
-        } else {
-          selectedRowKeys.value = keys;
-        }
-      },
-    },
+    rowSelection: computed(() => {
+      // 根据buttonConfig控制选择功能
+      if (buttonConfig.value.showRowSelection) {
+        return {
+          type: 'checkbox',
+          onChange: (keys: string[]) => {
+            // 实现单选效果：只保留最后一个选中的项
+            if (keys.length > 1) {
+              const lastKey = keys[keys.length - 1];
+              selectedRowKeys.value = [lastKey];
+              // 使用BasicTable的方法来设置选择状态
+              setSelectedRowKeys([lastKey]);
+            } else {
+              selectedRowKeys.value = keys;
+              setSelectedRowKeys(keys);
+            }
+          },
+        };
+      }
+      // 其他情况不显示选择功能
+      return undefined;
+    }),
      formConfig: computed(() => {
        const baseSchemas: FormSchema[] = [
            {
@@ -283,6 +293,7 @@
           showNeedFeedbackFilter: true,  // 是否需要反馈筛选
           showStatusFilter: true,        // 公告状态筛选
           showViewRecord: true,          // 浏览记录列
+          showRowSelection: true,        // 表格行选择功能
           
           // 表格行内按钮显示控制
           showToggleTop: true,      // 置顶/取消置顶
@@ -319,6 +330,7 @@
           showNeedFeedbackFilter: false, // 隐藏是否需要反馈筛选
           showStatusFilter: false,       // 隐藏公告状态筛选
           showViewRecord: false,         // 隐藏浏览记录列
+          showRowSelection: false,       // 隐藏表格行选择功能
           
           // 表格行内按钮显示控制
           showToggleTop: false,     // 隐藏置顶/取消置顶
@@ -355,6 +367,7 @@
           showNeedFeedbackFilter: false, // 隐藏是否需要反馈筛选
           showStatusFilter: false,       // 隐藏公告状态筛选
           showViewRecord: false,         // 隐藏浏览记录列
+          showRowSelection: false,       // 隐藏表格行选择功能
           
           // 表格行内按钮显示控制
           showToggleTop: false,     // 隐藏置顶/取消置顶
@@ -391,6 +404,7 @@
           showNeedFeedbackFilter: true,  // 是否需要反馈筛选
           showStatusFilter: true,        // 公告状态筛选
           showViewRecord: true,          // 浏览记录列
+          showRowSelection: true,        // 表格行选择功能
           
           // 表格行内按钮显示控制
           showToggleTop: true,      // 置顶/取消置顶
