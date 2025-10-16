@@ -1,40 +1,49 @@
 <template>
   <div class="zhpt-content-wrapper">
     <div class="zhpt-content-wrapper-center">
-      <div class="zhpt-content-wrapper-content">
-        <BasicTable @register="registerTable">
-          <template #tableTitle>
-            <a-button v-if="buttonConfig.showPublish" type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="handleAdd()"> {{ buttonConfig.labels.publish }} </a-button>
-            <a-button v-if="buttonConfig.showFloating" type="primary" ghost preIcon="icon-zhpt icon-zhpt-formExample1" @click="handleSetFloating" :disabled="!hasSelected"> {{ buttonConfig.labels.floating }} </a-button>
-            <a-button v-if="buttonConfig.showTrackFeedback" type="primary" ghost preIcon="icon-zhpt icon-zhpt-chat" @click="handleTrackFeedback" :disabled="!hasSelected"> {{ buttonConfig.labels.trackFeedback }} </a-button>
-          </template>
-          <template #bodyCell="{ column, record }">
-            <template v-if="column.key === 'type'">
-              <a-tag color="blue">{{ record.typeName }}</a-tag>
+      <div class="announcement-layout">
+        <div class="announcement-sidebar" v-if="buttonConfig.showOrgTree">
+          <AnnouncementOrgTree 
+            :title="buttonConfig.labels.orgTree"
+            :show-toggle="true"
+            @select="handleOrgSelect"
+          />
+        </div>
+        <div class="zhpt-content-wrapper-content">
+          <BasicTable @register="registerTable">
+            <template #tableTitle>
+              <a-button v-if="buttonConfig.showPublish" type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="handleAdd()"> {{ buttonConfig.labels.publish }} </a-button>
+              <a-button v-if="buttonConfig.showFloating" type="primary" ghost preIcon="icon-zhpt icon-zhpt-formExample1" @click="handleSetFloating" :disabled="!hasSelected"> {{ buttonConfig.labels.floating }} </a-button>
+              <a-button v-if="buttonConfig.showTrackFeedback" type="primary" ghost preIcon="icon-zhpt icon-zhpt-chat" @click="handleTrackFeedback" :disabled="!hasSelected"> {{ buttonConfig.labels.trackFeedback }} </a-button>
             </template>
-            <template v-if="column.key === 'isTop'">
-              <a-tag :color="record.isTop ? 'success' : 'default'">
-                {{ record.isTop ? '是' : '否' }}
-              </a-tag>
+            <template #bodyCell="{ column, record }">
+              <template v-if="column.key === 'type'">
+                <a-tag color="blue">{{ record.typeName }}</a-tag>
+              </template>
+              <template v-if="column.key === 'isTop'">
+                <a-tag :color="record.isTop ? 'success' : 'default'">
+                  {{ record.isTop ? '是' : '否' }}
+                </a-tag>
+              </template>
+              <template v-if="column.key === 'needFeedback'">
+                <a-tag :color="record.needFeedback ? 'warning' : 'default'">
+                  {{ record.needFeedback ? '是' : '否' }}
+                </a-tag>
+              </template>
+              <template v-if="column.key === 'status'">
+                <a-tag :color="record.status === 1 ? 'success' : record.status === 0 ? 'warning' : 'error'">
+                  {{ record.statusName }}
+                </a-tag>
+              </template>
+              <template v-if="column.key === 'viewRecord'">
+                <a-button type="link" @click="handleViewRecord(record)"> 浏览记录 ({{ record.viewCount }}) </a-button>
+              </template>
+              <template v-if="column.key === 'action'">
+                <TableAction :actions="getTableActions(record)" />
+              </template>
             </template>
-            <template v-if="column.key === 'needFeedback'">
-              <a-tag :color="record.needFeedback ? 'warning' : 'default'">
-                {{ record.needFeedback ? '是' : '否' }}
-              </a-tag>
-            </template>
-            <template v-if="column.key === 'status'">
-              <a-tag :color="record.status === 1 ? 'success' : record.status === 0 ? 'warning' : 'error'">
-                {{ record.statusName }}
-              </a-tag>
-            </template>
-            <template v-if="column.key === 'viewRecord'">
-              <a-button type="link" @click="handleViewRecord(record)"> 浏览记录 ({{ record.viewCount }}) </a-button>
-            </template>
-            <template v-if="column.key === 'action'">
-              <TableAction :actions="getTableActions(record)" />
-            </template>
-          </template>
-        </BasicTable>
+          </BasicTable>
+        </div>
       </div>
     </div>
     <Form @register="registerForm" @reload="reload" />
@@ -66,6 +75,7 @@
   import TopManage from './TopManage.vue';
   import FloatingModal from './FloatingModal.vue';
   import TrackFeedback from './TrackFeedback.vue';
+  import AnnouncementOrgTree from '/@/components/Zhpt/Organize/src/AnnouncementOrgTree.vue';
 
   defineOptions({ name: 'system-announcement' });
   
@@ -231,6 +241,7 @@
     showPublish: true,        // 发布公告
     showFloating: true,       // 设为漂浮公告
     showTrackFeedback: true,  // 跟踪反馈
+    showOrgTree: true,        // 组织结构树
     
     // 表格行内按钮显示控制
     showToggleTop: true,      // 置顶/取消置顶
@@ -244,6 +255,7 @@
       publish: '发布公告',
       floating: '设为漂浮公告',
       trackFeedback: '跟踪反馈',
+      orgTree: '组织结构',
       
       // 表格行内按钮文字
       toggleTop: '置顶',
@@ -365,4 +377,29 @@
   function handleViewRecord(record) {
     openViewRecordModal(true, { id: record.id, title: record.title });
   }
+
+  // 处理组织选择
+  function handleOrgSelect(selectedKeys, node) {
+    console.log('选择的组织:', selectedKeys, node);
+    // 可以在这里添加根据组织筛选公告的逻辑
+  }
 </script>
+
+<style lang="less" scoped>
+  .announcement-layout {
+    display: flex;
+    height: 100%;
+    gap: 10px;
+
+    .announcement-sidebar {
+      width: 200px;
+      height: 100%;
+      flex-shrink: 0;
+    }
+
+    .zhpt-content-wrapper-content {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+</style>
