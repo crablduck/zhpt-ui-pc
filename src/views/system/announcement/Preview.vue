@@ -24,10 +24,6 @@
           <span class="meta-label">发布处室：</span>
           <span class="meta-value">{{ state.department }}</span>
         </div>
-        <div class="meta-item" v-if="state.scope">
-          <span class="meta-label">公告范围：</span>
-          <span class="meta-value">{{ getScopeName(state.scope) }}</span>
-        </div>
         <div class="meta-item">
           <span class="meta-label">浏览次数：</span>
           <span class="meta-value">{{ state.viewCount }} 次</span>
@@ -258,16 +254,6 @@
     return departmentMap[department] || department;
   }
 
-  // 获取公告范围名称
-  function getScopeName(scope: string): string {
-    const scopeMap: Record<string, string> = {
-      'all': '全院',
-      'department': '本科室',
-      'specific': '特定人群',
-      'group': '群组',
-    };
-    return scopeMap[scope] || scope;
-  }
 
   // 查看上一篇
   function handlePrev() {
