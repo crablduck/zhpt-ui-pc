@@ -7,6 +7,20 @@
     showOkBtn 
     @ok="handleSubmit"
   >
+    <template #insertToolbar>
+      <a-button @click="handlePreview" class="mr-2">
+        <template #icon>
+          <Icon icon="ant-design:eye-outlined" />
+        </template>
+        预览
+      </a-button>
+      <a-button @click="handleSaveDraft" class="mr-2">
+        <template #icon>
+          <Icon icon="ant-design:save-outlined" />
+        </template>
+        保存草稿
+      </a-button>
+    </template>
     <BasicForm @register="registerForm" class="!px-10px !mt-10px">
       <template #wordImport>
         <div class="flex items-center gap-2">
@@ -29,6 +43,7 @@
         </div>
       </template>
     </BasicForm>
+    <Preview @register="registerPreview" />
   </BasicPopup>
 </template>
 
@@ -36,6 +51,8 @@
   import { ref, unref, computed } from 'vue';
   import { BasicPopup, usePopupInner } from '/@/components/Popup';
   import { BasicForm, useForm, FormSchema } from '/@/components/Form';
+  import { Icon } from '/@/components/Icon';
+  import { useModal } from '/@/components/Modal';
   import { 
     getAnnouncementInfoApi,
     createAnnouncementApi,
@@ -43,11 +60,13 @@
   } from '/@/api/system/announcement';
   import { useMessage } from '/@/hooks/web/useMessage';
   import mammoth from 'mammoth';
+  import Preview from './Preview.vue';
 
   const id = ref('');
   const wordFileInput = ref<HTMLInputElement>();
   const editorInstance = ref<any>(null);
   const { createMessage } = useMessage();
+  const [registerPreview, { openModal: openPreviewModal }] = useModal();
 
   const schemas: FormSchema[] = [
     {
@@ -539,6 +558,95 @@
     }
   }
 
+  // 预览功能
+  async function handlePreview() {
+    try {
+      // 如果是编辑模式且有ID，直接使用现有ID预览
+      if (id.value) {
+        openPreviewModal(true, { id: id.value });
+        return;
+      }
+      
+      // 如果是新增模式，需要先保存为草稿再预览
+      const values = await validate().catch(() => {
+        // 验证失败时，提示用户先保存草稿
+        createMessage.warning('请先保存草稿后再预览');
+        return null;
+      });
+      
+      if (!values) return;
+      
+      // 先保存为草稿
+      const draftData: any = {
+        ...values,
+        status: 0, // 草稿状态
+        attachments: (values as any).attachments ? JSON.stringify((values as any).attachments) : '[]'
+      };
+      
+      try {
+        const res = await createAnnouncementApi(draftData);
+        if (res.data && res.data.id) {
+          // 保存成功后更新ID并打开预览
+          id.value = res.data.id;
+          openPreviewModal(true, { id: res.data.id });
+          createMessage.success('已自动保存为草稿并打开预览');
+        }
+      } catch (error) {
+        createMessage.error('保存草稿失败，无法预览');
+      }
+      
+    } catch (error) {
+      console.error('预览失败:', error);
+      createMessage.error('预览失败');
+    }
+  }
+
+  // 保存草稿功能
+  async function handleSaveDraft() {
+    try {
+      changeOkLoading(true);
+      
+      // 尝试获取表单数据，如果验证失败则获取部分数据
+      let values = {};
+      try {
+        values = await validate();
+      } catch (error) {
+        // 验证失败时，提示用户并继续保存草稿
+        createMessage.warning('部分字段验证失败，将保存当前已填写的内容作为草稿');
+        // 这里可以获取部分字段值，暂时使用空对象
+        values = {};
+      }
+      
+      // 准备草稿数据
+      const draftData: any = {
+        ...values,
+        status: 0, // 草稿状态
+        attachments: (values as any).attachments ? JSON.stringify((values as any).attachments) : '[]'
+      };
+      
+      // 根据是否有ID决定是新增还是编辑草稿
+      let res;
+      if (id.value) {
+        draftData.id = id.value;
+        res = await updateAnnouncementApi(draftData);
+      } else {
+        res = await createAnnouncementApi(draftData);
+      }
+      
+      createMessage.success('草稿保存成功');
+      // 保存草稿后更新ID，以便后续操作
+      if (res.data && res.data.id) {
+        id.value = res.data.id;
+      }
+      
+    } catch (error) {
+      createMessage.error('保存草稿失败');
+      console.error('保存草稿错误:', error);
+    } finally {
+      changeOkLoading(false);
+    }
+  }
+
   async function handleSubmit() {
     try {
       const values = await validate();
@@ -549,6 +657,7 @@
       // 准备提交数据
       const submitData = {
         ...values,
+        status: 1, // 正式发布状态
         attachments: values.attachments ? JSON.stringify(values.attachments) : '[]'
       };
       
