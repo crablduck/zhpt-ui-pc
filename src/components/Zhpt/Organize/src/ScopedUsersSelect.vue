@@ -74,7 +74,8 @@
   import { ZhptEmpty } from '/@/components/Zhpt/Empty';
   import { useI18n } from '/@/hooks/web/useI18n';
   import { useGlobSetting } from '/@/hooks/setting';
-  import { getSelectedList } from '/@/api/permission/user';
+  import { getSelectedList, getImUserSelector } from '/@/api/permission/user';
+  import { useUserStore } from '/@/store/modules/user';
   import { cloneDeep } from 'lodash-es';
 
   defineOptions({ name: 'ScopedUsersSelect', inheritAttrs: false });
@@ -95,6 +96,7 @@
     availableUserIds?: string[]; // 可选择的用户ID列表（用于异步获取用户信息）
     disabled?: boolean;
     placeholder?: string;
+    isDepartmentScope?: boolean; // 是否为部门范围
   }
 
   const props = withDefaults(defineProps<Props>(), {
@@ -104,13 +106,22 @@
     availableUsers: () => [],
     availableUserIds: () => [],
     disabled: false,
-    placeholder: '请选择人员'
+    placeholder: '请选择人员',
+    isDepartmentScope: false
+  });
+
+  console.log('ScopedUsersSelect setup - props:', {
+    isDepartmentScope: props.isDepartmentScope,
+    availableUserIds: props.availableUserIds,
+    modalTitle: props.modalTitle,
+    scopeTitle: props.scopeTitle
   });
 
   const emit = defineEmits(['update:value', 'change']);
 
   const { t } = useI18n();
   const globSetting = useGlobSetting();
+  const userStore = useUserStore();
   const apiUrl = ref(globSetting.apiUrl);
 
   const visible = ref(false);
@@ -215,6 +226,76 @@
     },
     { deep: true, immediate: true }
   );
+
+  // 监听 isDepartmentScope 变化，获取部门用户
+  watch(
+    () => props.isDepartmentScope,
+    async (isDept) => {
+      console.log('ScopedUsersSelect isDepartmentScope watch triggered:', isDept);
+      if (isDept) {
+        try {
+          loading.value = true;
+          console.log('开始获取部门用户信息');
+          
+          const userInfo = userStore.getUserInfo;
+          const currentDeptId = userInfo?.departmentId || userInfo?.organizeId;
+          
+          if (!currentDeptId) {
+            console.warn('无法获取当前用户的部门ID');
+            fetchedUsers.value = [];
+            return;
+          }
+          
+          console.log('当前用户部门ID:', currentDeptId);
+          
+          const res = await getImUserSelector(currentDeptId, {});
+          console.log('部门用户API响应:', res);
+          
+          if (res && res.code === 200 && res.data) {
+            console.log('部门用户API返回的原始数据:', res.data);
+            
+            // 处理不同的数据结构
+            let userData: any[] = [];
+            
+            if (Array.isArray(res.data)) {
+              // 直接是数组
+              userData = res.data;
+            } else if (res.data.list && Array.isArray(res.data.list)) {
+              // 数据在list字段中
+              userData = res.data.list;
+            } else if (res.data.data && Array.isArray(res.data.data)) {
+              // 数据在data字段中
+              userData = res.data.data;
+            }
+            
+            if (userData.length > 0) {
+              console.log('提取的用户数据:', userData);
+              
+              const users = userData.map((user: any) => ({
+                id: user.id,
+                fullName: user.fullName,
+                headIcon: user.headIcon || '/api/file/Image/userAvatar/001.png',
+                organize: user.organize || ''
+              }));
+              
+              console.log('格式化后的部门用户数据:', users);
+              fetchedUsers.value = users;
+            } else {
+              console.warn('未找到有效的用户数据');
+              fetchedUsers.value = [];
+            }
+          }
+        } catch (error) {
+          console.error('获取部门用户失败:', error);
+          fetchedUsers.value = [];
+        } finally {
+          loading.value = false;
+        }
+      }
+    },
+    { immediate: true }
+  );
+
 
   function openSelectModal() {
     if (props.disabled) return;

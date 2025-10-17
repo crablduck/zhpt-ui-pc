@@ -60,8 +60,6 @@
   } from '/@/api/system/announcement';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useOrganizeStore } from '/@/store/modules/organize';
-  import { useUserStore } from '/@/store/modules/user';
-  import { getImUserSelector } from '/@/api/permission/user';
   import mammoth from 'mammoth';
   import Preview from './Preview.vue';
 
@@ -70,7 +68,6 @@
   const editorInstance = ref<any>(null);
   const { createMessage } = useMessage();
   const organizeStore = useOrganizeStore();
-  const userStore = useUserStore();
   const [registerPreview, { openModal: openPreviewModal }] = useModal();
 
   const schemas: FormSchema[] = [
@@ -293,9 +290,9 @@
         if (pushScope === 'department' || (pushScope === 'specific' && scope === 'department')) {
           modalTitle = '选择本科室推送人员';
           scopeTitle = '本科室人员';
-          // 从store中获取本科室人员ID列表
+          // 从store中获取本科室人员ID列表（异步）
           availableUsers = [];
-          availableUserIds = getDepartmentUserIds();
+          availableUserIds = []; // 先设为空，让组件异步获取
         } else if (pushScope === 'specific' && scope === 'specific' && specificUsers.length > 0) {
           modalTitle = '从公告人员中选择推送人员';
           scopeTitle = '公告范围人员';
@@ -310,12 +307,23 @@
           availableUsers = [];
         }
         
+        const isDepartmentScope = pushScope === 'department' || (pushScope === 'specific' && scope === 'department');
+        console.log('Form.vue pushUsers componentProps:', {
+          pushScope,
+          scope,
+          modalTitle,
+          scopeTitle,
+          isDepartmentScope,
+          availableUserIds
+        });
+        
         return {
           modalTitle,
           scopeTitle,
           availableUsers,
           availableUserIds,
-          placeholder: '请选择需推送人员'
+          placeholder: '请选择需推送人员',
+          isDepartmentScope
         };
       },
       ifShow: ({ values }) => values.messagePush === '1' && values.pushScope === 'specific',
@@ -422,9 +430,9 @@
         if (feedbackScope === 'department' || (feedbackScope === 'specific' && scope === 'department')) {
           modalTitle = '选择本科室反馈人员';
           scopeTitle = '本科室人员';
-          // 从store中获取本科室人员ID列表
+          // 从store中获取本科室人员ID列表（异步）
           availableUsers = [];
-          availableUserIds = getDepartmentUserIds();
+          availableUserIds = []; // 先设为空，让组件异步获取
         } else if (feedbackScope === 'specific' && scope === 'specific' && specificUsers.length > 0) {
           modalTitle = '从公告人员中选择反馈人员';
           scopeTitle = '公告范围人员';
@@ -444,7 +452,8 @@
           scopeTitle,
           availableUsers,
           availableUserIds,
-          placeholder: '请选择需反馈人员'
+          placeholder: '请选择需反馈人员',
+          isDepartmentScope: feedbackScope === 'department' || (feedbackScope === 'specific' && scope === 'department')
         };
       },
       ifShow: ({ values }) => values.needFeedback === '1' && values.feedbackScope === 'specific',
@@ -615,29 +624,6 @@
   
   const [registerPopup, { closePopup, changeLoading, changeOkLoading }] = usePopupInner(init);
 
-  // 获取本科室人员ID列表
-  function getDepartmentUserIds(): string[] {
-    try {
-      const userInfo = userStore.getUserInfo;
-      const currentDeptId = userInfo?.deptId || userInfo?.organizationId;
-      
-      if (!currentDeptId) {
-        console.warn('无法获取当前用户的部门ID');
-        return [];
-      }
-      
-      console.log('当前用户部门ID:', currentDeptId);
-      
-      // 这里需要通过API获取部门下的所有用户
-      // 暂时返回空数组，实际应该调用API获取部门用户列表
-      // 可以使用 organizeStore 中的方法或者直接调用用户API
-      
-      return [];
-    } catch (error) {
-      console.error('获取部门用户ID失败:', error);
-      return [];
-    }
-  }
 
   // 导入Word文档
   function handleWordImport() {
