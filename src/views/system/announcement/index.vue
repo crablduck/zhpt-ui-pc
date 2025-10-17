@@ -18,15 +18,15 @@
             </template>
             <template #bodyCell="{ column, record }">
               <template v-if="column.key === 'needFeedback' && buttonConfig.showNeedFeedbackFilter">
-                 <a-tag :color="record.needFeedback ? 'warning' : 'default'">
-                   {{ record.needFeedback ? '是' : '否' }}
-                 </a-tag>
-               </template>
+                <a-tag :color="record.needFeedback ? 'warning' : 'default'">
+                  {{ record.needFeedback ? '是' : '否' }}
+                </a-tag>
+              </template>
                <template v-if="column.key === 'flowStatusName' && buttonConfig.showStatusFilter">
                  <a-tag :color="record.flowStatus === 4 ? 'success' : record.flowStatus === 0 ? 'warning' : 'processing'">
                    {{ record.flowStatusName }}
-                 </a-tag>
-               </template>
+                </a-tag>
+              </template>
               <template v-if="column.key === 'scanTotal' && buttonConfig.showViewRecord">
                 <a-button type="link" @click="handleViewRecord(record)"> 浏览记录 ({{ record.scanTotal || 0 }}) </a-button>
               </template>
@@ -226,16 +226,16 @@
       // 根据buttonConfig控制选择功能
       if (buttonConfig.value.showRowSelection) {
         return {
-          type: 'checkbox',
-          onChange: (keys: string[]) => {
-            // 实现单选效果：只保留最后一个选中的项
-            if (keys.length > 1) {
+      type: 'checkbox',
+      onChange: (keys: string[]) => {
+        // 实现单选效果：只保留最后一个选中的项
+        if (keys.length > 1) {
               const lastKey = keys[keys.length - 1];
               selectedRowKeys.value = [lastKey];
               // 使用BasicTable的方法来设置选择状态
               setSelectedRowKeys([lastKey]);
-            } else {
-              selectedRowKeys.value = keys;
+        } else {
+          selectedRowKeys.value = keys;
               setSelectedRowKeys(keys);
             }
           },
@@ -248,110 +248,110 @@
        const baseSchemas: FormSchema[] = [
            {
              field: 'bulletinType',
-             label: '公告类型',
-             component: 'Select',
-             componentProps: {
-               placeholder: '请选择',
-               allowClear: true,
-               options: [
+          label: '公告类型',
+          component: 'Select',
+          componentProps: {
+            placeholder: '请选择',
+            allowClear: true,
+            options: [
                  { value: 1, label: '重要公告' },
                  { value: 2, label: '一般公告' },
                  { value: 3, label: '通知' },
-               ],
-             },
-             colProps: { span: 6 },
-           },
-           {
+            ],
+          },
+          colProps: { span: 6 },
+        },
+        {
              field: 'creatorTime',
-             label: '发起时间',
-             component: 'DateRange',
-             componentProps: {
-               format: 'YYYY-MM-DD',
-               placeholder: ['开始时间', '结束时间'],
-             },
-             colProps: { span: 6 },
-           },
-           {
+          label: '发起时间',
+          component: 'DateRange',
+          componentProps: {
+            format: 'YYYY-MM-DD',
+            placeholder: ['开始时间', '结束时间'],
+          },
+          colProps: { span: 6 },
+        },
+        {
              field: 'subject',
-             label: '标题',
-             component: 'Input',
-             componentProps: {
-               placeholder: '请输入标题关键字',
-               submitOnPressEnter: true,
-             },
-             colProps: { span: 6 },
-           },
-           {
+          label: '标题',
+          component: 'Input',
+          componentProps: {
+            placeholder: '请输入标题关键字',
+            submitOnPressEnter: true,
+          },
+          colProps: { span: 6 },
+        },
+        {
              field: 'draftDept',
-             label: '发布处室',
-             component: 'Input',
-             componentProps: {
-               placeholder: '请输入发布处室',
-               submitOnPressEnter: true,
-             },
-             colProps: { span: 6 },
-           },
-           {
+          label: '发布处室',
+          component: 'Input',
+          componentProps: {
+            placeholder: '请输入发布处室',
+            submitOnPressEnter: true,
+          },
+          colProps: { span: 6 },
+        },
+        {
              field: 'draftUser',
-             label: '发布人',
-             component: 'Input',
-             componentProps: {
-               placeholder: '请输入发布人',
-               submitOnPressEnter: true,
-             },
-             colProps: { span: 6 },
-           },
-           {
-             field: 'isTop',
-             label: '是否置顶',
-             component: 'Select',
-             componentProps: {
-               placeholder: '请选择',
-               allowClear: true,
-               options: [
+          label: '发布人',
+          component: 'Input',
+          componentProps: {
+            placeholder: '请输入发布人',
+            submitOnPressEnter: true,
+          },
+          colProps: { span: 6 },
+        },
+        {
+          field: 'isTop',
+          label: '是否置顶',
+          component: 'Select',
+          componentProps: {
+            placeholder: '请选择',
+            allowClear: true,
+            options: [
                  { value: 1, label: '是' },
                  { value: 0, label: '否' },
-               ]
-             },
-             colProps: { span: 6 },
-           },
+            ]
+          },
+          colProps: { span: 6 },
+        },
          ];
 
          // 根据配置动态添加字段
          if (buttonConfig.value.showNeedFeedbackFilter) {
            baseSchemas.push({
-             field: 'needFeedback',
-             label: '是否需要反馈',
-             component: 'Select',
-             componentProps: {
-               placeholder: '请选择',
-               allowClear: true,
-               options: [
+          field: 'needFeedback',
+          label: '是否需要反馈',
+          component: 'Select',
+          componentProps: {
+            placeholder: '请选择',
+            allowClear: true,
+            options: [
                  { value: true, label: '是' },
                  { value: false, label: '否' },
-               ],
-             },
-             colProps: { span: 6 },
+            ],
+          },
+          colProps: { span: 6 },
            });
          }
 
          if (buttonConfig.value.showStatusFilter) {
            baseSchemas.push({
              field: 'flowStatus',
-             label: '公告状态',
-             component: 'Select',
-             componentProps: {
-               placeholder: '请选择',
-               allowClear: true,
-               options: [
+          label: '公告状态',
+          component: 'Select',
+          componentProps: {
+            placeholder: '请选择',
+            allowClear: true,
+            options: [
                  { value: 0, label: '草稿' },
                  { value: 1, label: '提交' },
                  { value: 2, label: '审核中' },
                  { value: 3, label: '审核不通过' },
                  { value: 4, label: '已发布' },
-               ],
-             },
-             colProps: { span: 6 },
+            ],
+          },
+          colProps: { span: 6 },
            });
          }
 
@@ -487,10 +487,10 @@
       default:
         // 默认情况：显示全部功能
         return {
-          // 顶部工具栏按钮显示控制
-          showPublish: true,        // 发布公告
-          showFloating: true,       // 设为漂浮公告
-          showTrackFeedback: true,  // 跟踪反馈
+    // 顶部工具栏按钮显示控制
+    showPublish: true,        // 发布公告
+    showFloating: true,       // 设为漂浮公告
+    showTrackFeedback: true,  // 跟踪反馈
           showOrgTree: true,        // 显示组织结构树
           
           // 搜索表单字段显示控制
@@ -498,26 +498,26 @@
           showStatusFilter: true,        // 公告状态筛选
           showViewRecord: true,          // 浏览记录列
           showRowSelection: true,        // 表格行选择功能
-          
-          // 表格行内按钮显示控制
-          showToggleTop: true,      // 置顶/取消置顶
-          showPreview: true,        // 预览
-          showEdit: true,           // 编辑
-          showDelete: true,         // 删除
-          
-          // 按钮显示文字配置
-          labels: {
-            // 顶部工具栏按钮文字
-            publish: '发布公告',
-            floating: '设为漂浮公告',
-            trackFeedback: '跟踪反馈',
-            orgTree: '组织结构',
-            
-            // 表格行内按钮文字
-            toggleTop: '置顶',
-            preview: '预览',
-            edit: t('common.editText'),
-            delete: t('common.delText'),
+    
+    // 表格行内按钮显示控制
+    showToggleTop: true,      // 置顶/取消置顶
+    showPreview: true,        // 预览
+    showEdit: true,           // 编辑
+    showDelete: true,         // 删除
+    
+    // 按钮显示文字配置
+    labels: {
+      // 顶部工具栏按钮文字
+      publish: '发布公告',
+      floating: '设为漂浮公告',
+      trackFeedback: '跟踪反馈',
+      orgTree: '组织结构',
+      
+      // 表格行内按钮文字
+      toggleTop: '置顶',
+      preview: '预览',
+      edit: t('common.editText'),
+      delete: t('common.delText'),
           }
         };
     }

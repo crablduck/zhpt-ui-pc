@@ -42,6 +42,7 @@ import {
   ZhptRoleSelect,
   ZhptUserSelect,
   ZhptUsersSelect,
+  ZhptScopedUsersSelect,
   ZhptQrcode,
   ZhptBarcode,
   ZhptRadio,
@@ -107,6 +108,7 @@ componentMap.set('GroupSelect', ZhptGroupSelect);
 componentMap.set('RoleSelect', ZhptRoleSelect);
 componentMap.set('UserSelect', ZhptUserSelect);
 componentMap.set('UsersSelect', ZhptUsersSelect);
+componentMap.set('ScopedUsersSelect', ZhptScopedUsersSelect);
 componentMap.set('Qrcode', ZhptQrcode);
 componentMap.set('Barcode', ZhptBarcode);
 componentMap.set('Radio', ZhptRadio);

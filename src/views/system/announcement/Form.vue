@@ -60,6 +60,8 @@
   } from '/@/api/system/announcement';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useOrganizeStore } from '/@/store/modules/organize';
+  import { useUserStore } from '/@/store/modules/user';
+  import { getImUserSelector } from '/@/api/permission/user';
   import mammoth from 'mammoth';
   import Preview from './Preview.vue';
 
@@ -68,6 +70,7 @@
   const editorInstance = ref<any>(null);
   const { createMessage } = useMessage();
   const organizeStore = useOrganizeStore();
+  const userStore = useUserStore();
   const [registerPreview, { openModal: openPreviewModal }] = useModal();
 
   const schemas: FormSchema[] = [
@@ -158,7 +161,11 @@
           { id: 'department', fullName: '本科室' },
           { id: 'specific', fullName: '特定人群' },
           { id: 'group', fullName: '群组' },
-        ]
+        ],
+        onChange: (e: any) => {
+          const value = e.target ? e.target.value : e;
+          handleScopeChange(value);
+        }
       },
       defaultValue: 'all',
       rules: [{ required: true, trigger: 'change', message: '请选择公告范围' }],
@@ -169,13 +176,38 @@
       label: '特定人员',
       required: true,
       component: 'UsersSelect',
-      componentProps: { 
-        placeholder: '请选择特定人员',
-        multiple: true,
-        buttonType: 'button',
-        modalTitle: '选择特定人员',
-        hasSys: true,
-        selectType: 'all'
+      componentProps: ({ formModel }) => {
+        const scope = formModel?.scope || 'all';
+        
+        // 根据公告范围设置选人组件的配置
+        let selectType = 'all';
+        let modalTitle = '选择特定人员';
+        
+        if (scope === 'department') {
+          selectType = 'dept'; // 只能选择本科室人员
+          modalTitle = '选择本科室人员';
+        } else if (scope === 'specific') {
+          selectType = 'all'; // 可以选择所有人员
+          modalTitle = '选择特定人员';
+        } else if (scope === 'group') {
+          selectType = 'group'; // 只能选择群组
+          modalTitle = '选择群组';
+        }
+        
+        return {
+          placeholder: '请选择人员',
+          multiple: true,
+          buttonType: 'button',
+          modalTitle,
+          hasSys: true,
+          selectType,
+          onChange: () => {
+            // 延迟执行，确保表单值已更新
+            setTimeout(() => {
+              handleSpecificUsersChange();
+            }, 100);
+          }
+        };
       },
       ifShow: ({ values }) => values.scope === 'specific',
       rules: [{ required: true, trigger: 'change', message: '请选择特定人员' }],
@@ -201,13 +233,35 @@
       label: '消息推送范围',
       required: true,
       component: 'Radio',
-      componentProps: {
-        options: [
-          { id: 'all', fullName: '全院' },
-          { id: 'department', fullName: '本科室' },
-          { id: 'specific', fullName: '特定人群' },
-          { id: 'group', fullName: '群组' },
-        ]
+      componentProps: ({ formModel }) => {
+        // 根据公告范围限制消息推送范围的选项
+        const scope = formModel?.scope || 'all';
+        let options: Array<{ id: string; fullName: string }> = [];
+        
+        if (scope === 'all') {
+          options = [
+            { id: 'all', fullName: '全院' },
+            { id: 'department', fullName: '本科室' },
+            { id: 'specific', fullName: '特定人群' },
+            { id: 'group', fullName: '群组' },
+          ];
+        } else if (scope === 'department') {
+          options = [
+            { id: 'department', fullName: '本科室' },
+            { id: 'specific', fullName: '特定人群' },
+            { id: 'group', fullName: '群组' },
+          ];
+        } else if (scope === 'specific') {
+          options = [
+            { id: 'specific', fullName: '特定人群' },
+          ];
+        } else if (scope === 'group') {
+          options = [
+            { id: 'group', fullName: '群组' },
+          ];
+        }
+        
+        return { options };
       },
       defaultValue: 'all',
       ifShow: ({ values }) => values.messagePush === '1',
@@ -218,14 +272,51 @@
       field: 'pushUsers',
       label: '需推送人员',
       required: true,
-      component: 'UsersSelect',
-      componentProps: { 
-        placeholder: '请选择需推送人员',
-        multiple: true,
-        buttonType: 'button',
-        modalTitle: '选择需推送人员',
-        hasSys: true,
-        selectType: 'all'
+      component: 'ScopedUsersSelect',
+      componentProps: ({ formModel }) => {
+        const pushScope = formModel?.pushScope || 'all';
+        const scope = formModel?.scope || 'all';
+        const specificUsers = formModel?.specificUsers || [];
+        
+        console.log('Form.vue pushUsers componentProps:', {
+          pushScope,
+          scope,
+          specificUsers,
+          specificUsersLength: specificUsers.length
+        });
+        
+        let modalTitle = '选择需推送人员';
+        let scopeTitle = '可选人员';
+        let availableUsers: any[] = [];
+        let availableUserIds: any[] = [];
+        
+        if (pushScope === 'department' || (pushScope === 'specific' && scope === 'department')) {
+          modalTitle = '选择本科室推送人员';
+          scopeTitle = '本科室人员';
+          // 从store中获取本科室人员ID列表
+          availableUsers = [];
+          availableUserIds = getDepartmentUserIds();
+        } else if (pushScope === 'specific' && scope === 'specific' && specificUsers.length > 0) {
+          modalTitle = '从公告人员中选择推送人员';
+          scopeTitle = '公告范围人员';
+          console.log('Form.vue specificUsers:', specificUsers);
+          // 传递用户ID列表，让组件异步获取用户信息
+          availableUsers = [];
+          availableUserIds = specificUsers;
+        } else {
+          // 全院范围时，暂时使用空数组，实际应该获取所有用户
+          modalTitle = '选择需推送人员';
+          scopeTitle = '全院人员';
+          availableUsers = [];
+        }
+        
+        return {
+          modalTitle,
+          scopeTitle,
+          availableUsers,
+          availableUserIds,
+          placeholder: '请选择需推送人员'
+        };
       },
       ifShow: ({ values }) => values.messagePush === '1' && values.pushScope === 'specific',
       rules: [{ required: true, trigger: 'change', message: '请选择需推送人员' }],
@@ -278,13 +369,35 @@
       label: '需反馈人员',
       required: true,
       component: 'Radio',
-      componentProps: {
-        options: [
-          { id: 'all', fullName: '全院' },
-          { id: 'department', fullName: '本科室' },
-          { id: 'specific', fullName: '特定人群' },
-          { id: 'group', fullName: '群组' },
-        ]
+      componentProps: ({ formModel }) => {
+        // 根据公告范围限制反馈范围的选项
+        const scope = formModel?.scope || 'all';
+        let options: Array<{ id: string; fullName: string }> = [];
+        
+        if (scope === 'all') {
+          options = [
+            { id: 'all', fullName: '全院' },
+            { id: 'department', fullName: '本科室' },
+            { id: 'specific', fullName: '特定人群' },
+            { id: 'group', fullName: '群组' },
+          ];
+        } else if (scope === 'department') {
+          options = [
+            { id: 'department', fullName: '本科室' },
+            { id: 'specific', fullName: '特定人群' },
+            { id: 'group', fullName: '群组' },
+          ];
+        } else if (scope === 'specific') {
+          options = [
+            { id: 'specific', fullName: '特定人群' },
+          ];
+        } else if (scope === 'group') {
+          options = [
+            { id: 'group', fullName: '群组' },
+          ];
+        }
+        
+        return { options };
       },
       defaultValue: 'all',
       ifShow: ({ values }) => values.needFeedback === '1',
@@ -295,14 +408,44 @@
       field: 'feedbackUsers',
       label: '需反馈人员',
       required: true,
-      component: 'UsersSelect',
-      componentProps: { 
-        placeholder: '请选择需反馈人员',
-        multiple: true,
-        buttonType: 'button',
-        modalTitle: '选择需反馈人员',
-        hasSys: true,
-        selectType: 'all'
+      component: 'ScopedUsersSelect',
+      componentProps: ({ formModel }) => {
+        const feedbackScope = formModel?.feedbackScope || 'all';
+        const scope = formModel?.scope || 'all';
+        const specificUsers = formModel?.specificUsers || [];
+        
+        let modalTitle = '选择需反馈人员';
+        let scopeTitle = '可选人员';
+        let availableUsers: any[] = [];
+        let availableUserIds: any[] = [];
+        
+        if (feedbackScope === 'department' || (feedbackScope === 'specific' && scope === 'department')) {
+          modalTitle = '选择本科室反馈人员';
+          scopeTitle = '本科室人员';
+          // 从store中获取本科室人员ID列表
+          availableUsers = [];
+          availableUserIds = getDepartmentUserIds();
+        } else if (feedbackScope === 'specific' && scope === 'specific' && specificUsers.length > 0) {
+          modalTitle = '从公告人员中选择反馈人员';
+          scopeTitle = '公告范围人员';
+          console.log('Form.vue feedback specificUsers:', specificUsers);
+          // 传递用户ID列表，让组件异步获取用户信息
+          availableUsers = [];
+          availableUserIds = specificUsers;
+        } else {
+          // 全院范围时，暂时使用空数组，实际应该获取所有用户
+          modalTitle = '选择需反馈人员';
+          scopeTitle = '全院人员';
+          availableUsers = [];
+        }
+        
+        return {
+          modalTitle,
+          scopeTitle,
+          availableUsers,
+          availableUserIds,
+          placeholder: '请选择需反馈人员'
+        };
       },
       ifShow: ({ values }) => values.needFeedback === '1' && values.feedbackScope === 'specific',
       rules: [{ required: true, trigger: 'change', message: '请选择需反馈人员' }],
@@ -384,7 +527,117 @@
     baseColProps: { span: 24 }
   });
   
+  // 监听公告范围变化，自动调整消息推送范围和反馈范围
+  function handleScopeChange(scope: string) {
+    const currentValues = getFieldsValue();
+    const updateFields: any = {};
+    
+    // 清空特定人员选择（因为选择范围可能已经改变）
+    if (scope !== currentValues.scope) {
+      updateFields.specificUsers = [];
+      
+      // 如果公告范围改为特定人群，且推送/反馈范围也是特定人群，需要清空相关选择
+      // 因为之前的选择可能不在新的特定人员范围内
+      if (currentValues.messagePush === '1' && currentValues.pushScope === 'specific') {
+        updateFields.pushUsers = [];
+      }
+      if (currentValues.needFeedback === '1' && currentValues.feedbackScope === 'specific') {
+        updateFields.feedbackUsers = [];
+      }
+    }
+    
+    // 根据公告范围调整消息推送范围
+    if (currentValues.messagePush === '1') {
+      let newPushScope = currentValues.pushScope;
+      
+      // 如果当前推送范围超出了公告范围，则调整为公告范围
+      if (scope === 'department' && currentValues.pushScope === 'all') {
+        newPushScope = 'department';
+      } else if (scope === 'specific' && ['all', 'department', 'group'].includes(currentValues.pushScope)) {
+        newPushScope = 'specific';
+      } else if (scope === 'group' && ['all', 'department', 'specific'].includes(currentValues.pushScope)) {
+        newPushScope = 'group';
+      }
+      
+      if (newPushScope !== currentValues.pushScope) {
+        updateFields.pushScope = newPushScope;
+        // 清空推送人员选择（因为推送范围改变了）
+        updateFields.pushUsers = [];
+      }
+    }
+    
+    // 根据公告范围调整反馈范围
+    if (currentValues.needFeedback === '1') {
+      let newFeedbackScope = currentValues.feedbackScope;
+      
+      // 如果当前反馈范围超出了公告范围，则调整为公告范围
+      if (scope === 'department' && currentValues.feedbackScope === 'all') {
+        newFeedbackScope = 'department';
+      } else if (scope === 'specific' && ['all', 'department', 'group'].includes(currentValues.feedbackScope)) {
+        newFeedbackScope = 'specific';
+      } else if (scope === 'group' && ['all', 'department', 'specific'].includes(currentValues.feedbackScope)) {
+        newFeedbackScope = 'group';
+      }
+      
+      if (newFeedbackScope !== currentValues.feedbackScope) {
+        updateFields.feedbackScope = newFeedbackScope;
+        // 清空反馈人员选择（因为反馈范围改变了）
+        updateFields.feedbackUsers = [];
+      }
+    }
+    
+    // 批量更新字段
+    if (Object.keys(updateFields).length > 0) {
+      setFieldsValue(updateFields);
+    }
+  }
+  
+  // 监听特定人员变化，清空相关的推送和反馈人员选择
+  function handleSpecificUsersChange() {
+    const currentValues = getFieldsValue();
+    const updateFields: any = {};
+    
+    // 如果推送范围是特定人群，清空推送人员选择（因为可选范围改变了）
+    if (currentValues.messagePush === '1' && currentValues.pushScope === 'specific') {
+      updateFields.pushUsers = [];
+    }
+    
+    // 如果反馈范围是特定人群，清空反馈人员选择（因为可选范围改变了）
+    if (currentValues.needFeedback === '1' && currentValues.feedbackScope === 'specific') {
+      updateFields.feedbackUsers = [];
+    }
+    
+    // 批量更新字段
+    if (Object.keys(updateFields).length > 0) {
+      setFieldsValue(updateFields);
+    }
+  }
+  
   const [registerPopup, { closePopup, changeLoading, changeOkLoading }] = usePopupInner(init);
+
+  // 获取本科室人员ID列表
+  function getDepartmentUserIds(): string[] {
+    try {
+      const userInfo = userStore.getUserInfo;
+      const currentDeptId = userInfo?.deptId || userInfo?.organizationId;
+      
+      if (!currentDeptId) {
+        console.warn('无法获取当前用户的部门ID');
+        return [];
+      }
+      
+      console.log('当前用户部门ID:', currentDeptId);
+      
+      // 这里需要通过API获取部门下的所有用户
+      // 暂时返回空数组，实际应该调用API获取部门用户列表
+      // 可以使用 organizeStore 中的方法或者直接调用用户API
+      
+      return [];
+    } catch (error) {
+      console.error('获取部门用户ID失败:', error);
+      return [];
+    }
+  }
 
   // 导入Word文档
   function handleWordImport() {

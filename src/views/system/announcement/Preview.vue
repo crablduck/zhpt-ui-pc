@@ -64,10 +64,6 @@
         <div class="right-actions">
           <a-button @click="handleFeedback" type="primary" style="margin-right: 10px;">反馈</a-button>
           <a-button @click="handlePrint" style="margin-right: 10px;">打印</a-button>
-          <!-- 测试按钮，用于切换反馈状态 -->
-          <a-button @click="toggleFeedbackStatus" size="small" type="dashed">
-            {{ state.hasFeedback ? '已反馈' : '未反馈' }}
-          </a-button>
         </div>
       </div>
     </div>
@@ -77,9 +73,8 @@
 
 <script lang="ts" setup>
   import { reactive } from 'vue';
-  import { BasicModal, useModalInner } from '/@/components/Modal';
-  import { useModal } from '/@/components/Modal';
-  import { getAnnouncementInfoApi } from '/@/api/system/announcement';
+  import { BasicModal, useModalInner, useModal } from '/@/components/Modal';
+  import { getAnnouncementInfoApi, recordViewLogApi } from '/@/api/system/announcement';
   import { getSelectedList } from '/@/api/permission/user';
   import { useMessage } from '/@/hooks/web/useMessage';
   import Feedback from './Feedback.vue';
@@ -219,26 +214,18 @@
             scope: getRangeScope(resData.range), // 将数字range转换为scope
             isTop: resData.isTop === 1, // 是否置顶
           });
+          
+          // 记录用户浏览行为
+          try {
+            await recordViewLogApi(resData.id);
+            console.log('浏览记录已记录');
+          } catch (error) {
+            console.error('记录浏览行为失败:', error);
+            // 记录失败不影响正常显示
+          }
         } else {
-          // 模拟数据，用于测试
-          Object.assign(state, {
-            id: data.id,
-            title: '测试公告标题',
-            publisher: '张三',
-            department: '信息中心',
-            viewCount: 15,
-            publishTime: '2024-01-15 10:30:00',
-            deadline: '2024-01-20 18:00:00',
-            content: '<p>这是公告内容...</p>',
-            hasPrev: true,
-            prevTitle: '上一篇公告',
-            prevId: 'prev-001',
-            hasNext: true,
-            nextTitle: '下一篇公告',
-            nextId: 'next-001',
-            hasFeedback: false,
-            needFeedback: true,
-          });
+          createMessage.error('获取公告详情失败');
+          return;
         }
       }
     } catch (error) {
@@ -332,11 +319,6 @@
     state.needFeedback = false;
   }
 
-  // 切换反馈状态（测试用）
-  function toggleFeedbackStatus() {
-    state.hasFeedback = !state.hasFeedback;
-    createMessage.info(`反馈状态已切换为：${state.hasFeedback ? '已反馈' : '未反馈'}`);
-  }
 
   // 关闭前判断是否需要反馈
   async function handleBeforeClose() {
