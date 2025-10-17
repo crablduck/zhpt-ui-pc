@@ -25,6 +25,7 @@ import {
   ZhptRoleSelect,
   ZhptUserSelect,
   ZhptUsersSelect,
+  ZhptScopedUsersSelect,
 } from '/@/components/Zhpt/Organize';
 import { ZhptQrcode } from '/@/components/Zhpt/Qrcode';
 import { ZhptBarcode } from '/@/components/Zhpt/Barcode';
@@ -99,6 +100,7 @@ export {
   ZhptRoleSelect,
   ZhptUserSelect,
   ZhptUsersSelect,
+  ZhptScopedUsersSelect,
   ZhptQrcode,
   ZhptBarcode,
   ZhptRadio,

@@ -117,6 +117,7 @@ export type ComponentType =
   | 'RoleSelect'
   | 'UserSelect'
   | 'UsersSelect'
+  | 'ScopedUsersSelect'
   | 'Qrcode'
   | 'Barcode'
   | 'Radio'
