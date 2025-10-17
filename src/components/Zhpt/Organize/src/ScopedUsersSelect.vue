@@ -6,18 +6,15 @@
     </div>
   </div>
   
-  <a-modal
-    v-model:visible="visible"
+  <BasicModal
+    @register="registerModal"
     :title="modalTitle"
     :width="800"
+    :height="600"
     class="transfer-modal"
     @ok="handleSubmit"
-    centered
     :maskClosable="false"
     :keyboard="false">
-    <template #closeIcon>
-      <ModalClose :canFullscreen="false" @cancel="handleCancel" />
-    </template>
     <div class="transfer__body">
       <div class="transfer-pane left-pane">
         <div class="transfer-pane__tool">
@@ -25,7 +22,7 @@
         </div>
         <div class="transfer-pane__body">
           <div class="custom-title">{{ scopeTitle }}</div>
-          <ScrollContainer v-loading="loading">
+          <ScrollContainer v-loading="loading" class="user-scroll-container">
             <div v-for="item in filteredAvailableUsers" :key="item.id" class="selected-item selected-item-user" @click="handleUserClick(item)">
               <div class="selected-item-main">
                 <a-avatar :size="36" :src="apiUrl + item.headIcon" class="selected-item-headIcon" />
@@ -45,7 +42,7 @@
           <span class="remove-all-btn" @click="removeAll">清空列表</span>
         </div>
         <div class="transfer-pane__body">
-          <ScrollContainer>
+          <ScrollContainer class="user-scroll-container">
             <template v-if="selectedUsers.length">
               <div v-for="(item, i) in selectedUsers" :key="i" class="selected-item selected-item-user">
                 <div class="selected-item-main">
@@ -63,14 +60,14 @@
         </div>
       </div>
     </div>
-  </a-modal>
+  </BasicModal>
 </template>
 
 <script lang="ts" setup>
   import { ref, computed, watch } from 'vue';
   import { DeleteOutlined } from '@ant-design/icons-vue';
   import { ScrollContainer } from '/@/components/Container';
-  import ModalClose from '/@/components/Modal/src/components/ModalClose.vue';
+  import { BasicModal, useModalInner } from '/@/components/Modal';
   import { ZhptEmpty } from '/@/components/Zhpt/Empty';
   import { useI18n } from '/@/hooks/web/useI18n';
   import { useGlobSetting } from '/@/hooks/setting';
@@ -124,11 +121,15 @@
   const userStore = useUserStore();
   const apiUrl = ref(globSetting.apiUrl);
 
-  const visible = ref(false);
   const loading = ref(false);
   const searchKeyword = ref('');
   const selectedUsers = ref<User[]>([]);
   const fetchedUsers = ref<User[]>([]); // 通过API获取的用户信息
+
+  const [registerModal, { setModalProps, closeModal }] = useModalInner(() => {
+    // 模态框打开时的初始化逻辑
+    searchKeyword.value = '';
+  });
 
   // 调试信息
   console.log('ScopedUsersSelect setup - props:', props);
@@ -299,21 +300,15 @@
 
   function openSelectModal() {
     if (props.disabled) return;
-    visible.value = true;
-    searchKeyword.value = '';
+    setModalProps({ visible: true });
   }
 
-  function handleCancel() {
-    visible.value = false;
-    searchKeyword.value = '';
-  }
 
   function handleSubmit() {
     const selectedIds = selectedUsers.value.map(user => user.id);
     emit('update:value', selectedIds);
     emit('change', selectedIds);
-    visible.value = false;
-    searchKeyword.value = '';
+    closeModal();
   }
 
   function handleSearch() {
@@ -360,7 +355,8 @@
   .transfer-modal {
     .transfer__body {
       display: flex;
-      height: 400px;
+      height: 480px;
+      max-height: 70vh;
       border: 1px solid #d9d9d9;
       border-radius: 6px;
 
@@ -392,6 +388,7 @@
         .transfer-pane__body {
           flex: 1;
           overflow: hidden;
+          min-height: 0; /* 确保flex子元素可以正确收缩 */
 
           .custom-title {
             padding: 8px 12px;
@@ -399,6 +396,11 @@
             border-bottom: 1px solid #d9d9d9;
             font-size: 12px;
             color: #666;
+          }
+
+          .user-scroll-container {
+            height: calc(100% - 32px); /* 减去title的高度 */
+            overflow-y: auto;
           }
 
           .selected-item {
