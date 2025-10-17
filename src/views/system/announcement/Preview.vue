@@ -80,6 +80,7 @@
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { useModal } from '/@/components/Modal';
   import { getAnnouncementInfoApi } from '/@/api/system/announcement';
+  import { getSelectedList } from '/@/api/permission/user';
   import { useMessage } from '/@/hooks/web/useMessage';
   import Feedback from './Feedback.vue';
 
@@ -176,15 +177,36 @@
         
         if (res.code === 200) {
           const resData = res.data as any;
+          
+          // 获取用户真实姓名
+          let publisherName = resData.draftUser;
+          if (resData.userId) {
+            try {
+              // 处理用户ID，去掉可能的--user后缀
+              const realUserId = resData.userId.includes && resData.userId.includes('--user') 
+                ? resData.userId.replace('--user', '') 
+                : resData.userId;
+              
+              const userRes = await getSelectedList([realUserId]);
+              if (userRes && userRes.data && userRes.data.list && userRes.data.list.length > 0) {
+                publisherName = userRes.data.list[0].fullName || resData.draftUser;
+              }
+            } catch (error) {
+              console.error('获取用户信息失败:', error);
+              // 失败时使用原始值
+            }
+          }
+          
           Object.assign(state, {
             id: resData.id,
-            title: resData.title,
-            publisher: resData.publisherName,
-            department: resData.departmentName,
-            viewCount: resData.viewCount || 0,
-            publishTime: resData.publishTime,
-            deadline: resData.deadline,
-            content: resData.content,
+            title: resData.subject, // 接口文档中是subject
+            publisher: publisherName, // 使用获取到的用户真实姓名
+            department: resData.draftDept, // 接口文档中是draftDept
+            viewCount: resData.scanTotal || 0, // 接口文档中是scanTotal
+            publishTime: resData.draftTime ? formatDateTime(resData.draftTime) : 
+                        (resData.creatorTime ? formatDateTime(resData.creatorTime) : ''), // 优先使用draftTime，其次creatorTime
+            deadline: resData.deadTime ? formatDateTime(resData.deadTime) : '无', // 接口文档中是deadTime
+            content: resData.content || '<p style="color: #999;">暂无内容</p>',
             hasPrev: resData.hasPrev || false,
             prevTitle: resData.prevTitle || '',
             prevId: resData.prevId || '',
@@ -192,7 +214,10 @@
             nextTitle: resData.nextTitle || '',
             nextId: resData.nextId || '',
             hasFeedback: resData.hasFeedback || false,
-            needFeedback: resData.needFeedback || true,
+            needFeedback: resData.feedbackRequiredCount > 0, // 根据feedbackRequiredCount判断是否需要反馈
+            type: resData.bulletinTypeName || '', // 公告类型名称
+            scope: getRangeScope(resData.range), // 将数字range转换为scope
+            isTop: resData.isTop === 1, // 是否置顶
           });
         } else {
           // 模拟数据，用于测试
