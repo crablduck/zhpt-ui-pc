@@ -59,6 +59,7 @@
     getAnnouncementListApi,
     deleteAnnouncementApi
   } from '/@/api/system/announcement';
+  import { getSelectedList } from '/@/api/permission/user';
   import Form from './Form.vue';
   import ViewRecord from './ViewRecord.vue';
   import Preview from './Preview.vue';
@@ -113,7 +114,13 @@
       { 
         title: '发布人', 
         dataIndex: 'draftUser', // 根据接口文档使用draftUser
-        width: 100 
+        width: 100,
+        customRender: ({ record }) => {
+          console.log(record,'recordrecordrecordrecordrecord');
+          
+          // 优先显示通过API获取的用户名称，否则显示原始字段
+          return record.draftUserName || record.draftUser || '-';
+        }
       },
       { 
         title: '发起时间', 
@@ -171,6 +178,52 @@
     api: getAnnouncementListApi,
     columns,
     useSearchForm: true,
+      afterFetch: async (data) => {
+        // 收集所有需要查询的用户ID，参考UserSelect.vue的实现
+        // 处理draftUser字段，去掉--user后缀
+        const userIds = data.filter(item => item.draftUser).map(item => {
+          const draftUser = item.draftUser;
+          // 如果包含--user后缀，则去掉后缀，否则直接使用原值
+          return draftUser.includes('--user') ? draftUser.replace('--user', '') : draftUser;
+        });
+        const uniqueUserIds = [...new Set(userIds)]; // 去重
+        console.log(uniqueUserIds,'uniqueUserIds');
+        
+        if (uniqueUserIds.length > 0) {
+          try {
+            // 使用与UserSelect.vue相同的API调用方式
+            const userRes = await getSelectedList(uniqueUserIds);
+            
+            // 构建用户ID到用户名的映射，参考UserSelect.vue的数据结构处理
+            const userMap = new Map();
+            if (userRes && userRes.data && userRes.data.list && Array.isArray(userRes.data.list)) {
+              userRes.data.list.forEach(user => {
+                // 使用fullName字段，与UserSelect.vue保持一致
+                userMap.set(user.id, user.fullName);
+              });
+            }
+            
+            // 为每条记录添加用户名称字段
+            data.forEach(item => {
+              if (item.draftUser) {
+                // 提取真实的用户ID（去掉--user后缀）
+                const realUserId = item.draftUser.includes('--user') 
+                  ? item.draftUser.replace('--user', '') 
+                  : item.draftUser;
+                
+                if (userMap.has(realUserId)) {
+                  item.draftUserName = userMap.get(realUserId);
+                }
+              }
+            });
+          } catch (error) {
+            console.error('获取用户信息失败:', error);
+            // 失败时不影响原有数据显示
+          }
+        }
+        
+        return data;
+      },
     rowSelection: computed(() => {
       // 根据buttonConfig控制选择功能
       if (buttonConfig.value.showRowSelection) {
