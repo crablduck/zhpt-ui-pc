@@ -52,15 +52,26 @@
         </div>
       </div>
       
-      <div class="detail-item">
-        <span class="label">附件信息：</span>
-        <div class="attachment-info">
-          <template v-if="feedbackDetailData.attachmentInfo && feedbackDetailData.attachmentInfo !== '无附件'">
-            <span class="attachment-link">📄 {{ feedbackDetailData.attachmentInfo }}</span>
-          </template>
-          <span v-else class="no-attachment">无附件</span>
+        <div class="detail-item">
+          <span class="label">附件信息：</span>
+          <div class="attachment-info">
+            <template v-if="feedbackDetailData.attachments && feedbackDetailData.attachments.length > 0">
+              <div class="attachment-list">
+                <div 
+                  v-for="(attachment, index) in feedbackDetailData.attachments" 
+                  :key="index"
+                  class="attachment-item"
+                  @click="handleDownloadAttachment(attachment)"
+                >
+                  <span class="attachment-icon">📄</span>
+                  <span class="attachment-name">{{ attachment.name || attachment }}</span>
+                  <span class="download-hint">(点击下载)</span>
+                </div>
+              </div>
+            </template>
+            <span v-else class="no-attachment">无附件</span>
+          </div>
         </div>
-      </div>
       
       <div class="detail-item">
         <span class="label">反馈时间：</span>
@@ -292,17 +303,32 @@
     }
     
     // 处理附件信息
-    let attachmentInfo = '';
-    if (record.attachmentInfo && record.attachmentInfo.trim()) {
-      attachmentInfo = record.attachmentInfo;
-    } else if (record.attachment && record.attachment !== '[]') {
+    let attachments: any[] = [];
+    if (record.attachment && record.attachment !== '[]') {
       try {
-        const attachments = JSON.parse(record.attachment);
-        if (Array.isArray(attachments) && attachments.length > 0) {
-          attachmentInfo = attachments.map(att => att.name || att).join(', ');
+        const parsedAttachments = JSON.parse(record.attachment);
+        if (Array.isArray(parsedAttachments)) {
+          attachments = parsedAttachments;
         }
       } catch (error) {
         // 解析附件信息失败，使用默认值
+      }
+    }
+    
+    // 如果有 feedbackMaterials 字段，也尝试解析
+    if (record.feedbackMaterials && record.feedbackMaterials !== '{}') {
+      try {
+        const materials = JSON.parse(record.feedbackMaterials);
+        if (materials.materials) {
+          // 如果 materials 是字符串，转换为对象
+          if (typeof materials.materials === 'string') {
+            attachments.push({ name: materials.materials, url: materials.materials });
+          } else if (Array.isArray(materials.materials)) {
+            attachments.push(...materials.materials);
+          }
+        }
+      } catch (error) {
+        // 解析失败，忽略
       }
     }
     
@@ -310,7 +336,7 @@
     feedbackDetailData.value = {
       ...record,
       formattedTime,
-      attachmentInfo: attachmentInfo || '无附件'
+      attachments
     };
     
     // 显示弹窗组件
@@ -320,6 +346,44 @@
     nextTick(() => {
       setFeedbackDetailModalProps({ visible: true });
     });
+  }
+
+  // 下载附件
+  function handleDownloadAttachment(attachment) {
+    try {
+      let downloadUrl = '';
+      let fileName = '';
+      
+      if (typeof attachment === 'string') {
+        // 如果是字符串，直接作为文件名和下载链接
+        fileName = attachment;
+        downloadUrl = attachment;
+      } else if (attachment && typeof attachment === 'object') {
+        // 如果是对象，提取 name 和 url
+        fileName = attachment.name || attachment.fileName || '附件';
+        downloadUrl = attachment.url || attachment.downloadUrl || attachment.path || attachment.name;
+      }
+      
+      if (!downloadUrl) {
+        createMessage.warning('附件下载链接不存在');
+        return;
+      }
+      
+      // 创建下载链接
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.download = fileName;
+      link.target = '_blank';
+      
+      // 触发下载
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      createMessage.success(`开始下载：${fileName}`);
+    } catch (error) {
+      createMessage.error('下载失败，请稍后重试');
+    }
   }
 
   // 关闭反馈详情弹窗
@@ -465,18 +529,58 @@
       .attachment-info {
         flex: 1;
 
-        .attachment-link {
-          padding: 0;
-          color: #1890ff;
-          text-decoration: none;
+        .attachment-list {
+          .attachment-item {
+            display: flex;
+            align-items: center;
+            padding: 8px 12px;
+            margin-bottom: 8px;
+            background-color: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s ease;
 
-          &:hover {
-            text-decoration: underline;
+            &:hover {
+              background-color: #e3f2fd;
+              border-color: #1890ff;
+              transform: translateY(-1px);
+              box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            }
+
+            &:last-child {
+              margin-bottom: 0;
+            }
+
+            .attachment-icon {
+              margin-right: 8px;
+              font-size: 16px;
+            }
+
+            .attachment-name {
+              flex: 1;
+              color: #1890ff;
+              font-weight: 500;
+              word-break: break-all;
+            }
+
+            .download-hint {
+              color: #999;
+              font-size: 12px;
+              margin-left: 8px;
+              opacity: 0;
+              transition: opacity 0.2s ease;
+            }
+
+            &:hover .download-hint {
+              opacity: 1;
+            }
           }
         }
 
         .no-attachment {
           color: #999;
+          font-style: italic;
         }
       }
     }
