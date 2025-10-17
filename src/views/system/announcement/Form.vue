@@ -535,13 +535,13 @@
       attachments: [],
       publishTime: new Date(),
       scope: 'all',
-      messagePush: true,
+      messagePush: '1',
       pushScope: 'all',
-      isTop: false,
-      needFeedback: false,
+      isTop: '0',
+      needFeedback: '0',
       feedbackScope: 'all',
-      watermark: false,
-      attachmentDownload: true,
+      watermark: '0',
+      attachmentDownload: '1',
     });
 
     if (id.value) {
@@ -564,11 +564,11 @@
           deadTime: res.data.deadTime ? new Date(res.data.deadTime) : null, // 截止时间
           
           // 状态相关字段
-          isTop: res.data.isTop, // 是否置顶，转为布尔值
+          isTop: String(res.data.isTop), // 是否置顶，转为布尔值
           topSort: res.data.topSort, // 置顶排序号
-          topDate: res.data.topDate ? new Date(res.data.topDate) : null, // 置顶日期
-          isFloating: res.data.isRoll, // 是否滚动（漂浮），转为布尔值
-          messagePush: res.data.isSms, // 是否发送短信，转为布尔值
+          topDeadline: res.data.topDate ? new Date(res.data.topDate) : null, // 置顶日期
+          isFloating: String(res.data.isRoll), // 是否滚动（漂浮），转为布尔值
+          messagePush: String(res.data.isSms), // 是否发送短信，转为布尔值
           
           // 范围相关字段
           scope: res.data.range === 0 ? 'all' : res.data.range === 1 ? 'department' : 'specific', // 范围映射
@@ -578,13 +578,13 @@
           attachments: res.data.attachmentList || [], // 附件列表
           
           // 反馈相关字段（如果有的话）
-          needFeedback: false, // 默认值，因为接口数据中没有这个字段
+          needFeedback:  res.data.feedbackRequiredCount> 0 ? '1' : '0', // 默认值，因为接口数据中没有这个字段
           feedbackScope: 'all', // 默认值
-          feedbackUsers: [], // 默认值
+          feedbackUsers: res.data.feedbackUsers, // 默认值
           
           // 水印和下载权限（默认值）
-          watermark: false,
-          attachmentDownload: true,
+          watermark: '0',
+          attachmentDownload: '1',
         };
         setFieldsValue(formData);
       } catch (error) {
@@ -782,6 +782,7 @@
         draftTime: values.publishTime, // 发布时间
         deadline: values.deadline, // 期限类型
         deadTime: values.deadTime, // 截止时间
+        topDate: values.topDeadline, // 置顶期限
         isTop: values.isTop ? 1 : 0, // 是否置顶
         topSort: values.topSort || 0, // 置顶排序号
         isRoll: values.isFloating ? 1 : 0, // 是否滚动（漂浮）
