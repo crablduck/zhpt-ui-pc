@@ -8,12 +8,15 @@
       </div>
 
       <!-- 反馈材料 -->
-      <div class="feedback-item">
+      <div class="feedback-item" v-if="state.attachmentList && state.attachmentList.length > 0">
         <span class="label">反馈材料：</span>
         <div class="material-content">
-          <a-button type="link" class="material-link">
-            {{ state.materialName }}
-          </a-button>
+          <div v-for="(material, index) in state.attachmentList" :key="index" class="material-item">
+            <a-button type="link" class="material-link" @click="handleDownloadMaterial(material)">
+              <Icon icon="icon-zhpt:icon-zhpt-file" />
+              {{ material.name || material.fileName || material }}
+            </a-button>
+          </div>
         </div>
       </div>
 
@@ -70,9 +73,9 @@
     receiver: string;
     receiverId: string;
     receiverName: string;
-    materialName: string;
+    attachmentList: any[]; // 反馈材料列表
     feedbackContent: string;
-    attachments: any[];
+    attachments: any[]; // 用户上传的附件
     feedbackMaterials: string;
   }
 
@@ -82,9 +85,9 @@
     receiver: '系统管理员',
     receiverId: '',
     receiverName: '系统管理员',
-    materialName: '亿同API相关文档.docx',
+    attachmentList: [], // 反馈材料列表
     feedbackContent: '',
-    attachments: [],
+    attachments: [], // 用户上传的附件
     feedbackMaterials: '',
   });
 
@@ -92,6 +95,7 @@
     // 重置表单
     state.announcementId = data.id || '';
     state.announcementTitle = data.title || '';
+    state.attachmentList = data.attachmentList || []; // 从传入数据中获取反馈材料
     state.feedbackContent = '';
     state.attachments = [];
   });
@@ -112,18 +116,58 @@
         receiverId: state.receiverId || userInfo.userId || '',
         receiverName: state.receiverName || userInfo.userName || '系统管理员',
         feedbackContent: state.feedbackContent,
-        feedbackMaterials: state.feedbackMaterials || JSON.stringify({ materials: state.materialName }),
+        feedbackMaterials: state.feedbackMaterials || JSON.stringify({ 
+          materials: state.attachmentList.map(item => item.name || item.fileName || item).join(',') 
+        }),
         feedbackSource: 'manual', // 手动反馈
         attachment: state.attachments ? JSON.stringify(state.attachments) : '',
         attachmentInfo: state.attachments ? state.attachments.map(f => f.name).join(',') : '',
       };
 
-      const res = await submitFeedbackApi(feedbackData);
+      await submitFeedbackApi(feedbackData);
       createMessage.success('反馈提交成功');
       emit('success'); // 触发成功事件
       closeModal();
     } catch (error) {
       createMessage.error('反馈提交失败');
+    }
+  }
+
+  // 下载反馈材料
+  function handleDownloadMaterial(material: any) {
+    try {
+      let downloadUrl = '';
+      let fileName = '';
+      
+      if (typeof material === 'string') {
+        // 如果是字符串，直接作为文件名和下载链接
+        fileName = material;
+        downloadUrl = material;
+      } else if (material && typeof material === 'object') {
+        // 如果是对象，提取 name 和 url
+        fileName = material.name || material.fileName || '反馈材料';
+        downloadUrl = material.url || material.downloadUrl || material.path || material.name;
+      }
+      
+      if (!downloadUrl) {
+        createMessage.warning('材料下载链接不存在');
+        return;
+      }
+      
+      // 创建下载链接
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.download = fileName;
+      link.target = '_blank';
+      
+      // 触发下载
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      createMessage.success(`开始下载：${fileName}`);
+    } catch (error) {
+      createMessage.error('下载失败，请稍后重试');
     }
   }
 
@@ -163,16 +207,30 @@
 
       .material-content {
         flex: 1;
-        display: flex;
-        align-items: center;
-        gap: 10px;
 
-        .material-link {
-          padding: 0;
-          color: #1890ff;
+        .material-item {
+          margin-bottom: 8px;
 
-          :deep(.anticon) {
-            margin-right: 5px;
+          &:last-child {
+            margin-bottom: 0;
+          }
+
+          .material-link {
+            padding: 4px 8px;
+            color: #1890ff;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            background-color: #fafafa;
+            transition: all 0.2s ease;
+
+            &:hover {
+              background-color: #e6f7ff;
+              border-color: #1890ff;
+            }
+
+            :deep(.anticon) {
+              margin-right: 5px;
+            }
           }
         }
       }
