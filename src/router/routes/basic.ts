@@ -23,6 +23,16 @@ export const PAGE_NOT_FOUND_ROUTE: AppRouteRecordRaw = {
         hideMenu: true,
       },
     },
+    {
+      path: '/system/knowledge',
+      component: () => import('/@/views/system/knowledge/index.vue'),
+      name: 'systemKnowledge',
+      meta: {
+        title: 'routes.system.knowledge',
+        defaultTitle: '知识库',
+        icon: 'icon-zhpt icon-zhpt-knowledge',
+      },
+    },
   ],
 };
 
