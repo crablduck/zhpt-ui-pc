@@ -473,23 +473,39 @@
           // 使用TinyMCE API插入内容到光标位置
           if (editorInstance.value) {
             try {
+              let insertSuccess = false;
+              
               // TinyMCE标准API - 使用selection.setContent插入内容
               if (editorInstance.value.selection && typeof editorInstance.value.selection.setContent === 'function') {
                 editorInstance.value.selection.setContent(html);
-                createMessage.success('Word文档导入成功！');
+                insertSuccess = true;
               } 
               // 备用方案 - 使用editorCommands
               else if (editorInstance.value.editorCommands && typeof editorInstance.value.editorCommands.execCommand === 'function') {
                 editorInstance.value.editorCommands.execCommand('mceInsertContent', false, html);
-                createMessage.success('Word文档导入成功！');
+                insertSuccess = true;
               }
               // 最后的备用方案 - 直接设置内容
               else if (typeof editorInstance.value.setContent === 'function') {
                 const currentContent = editorInstance.value.getContent() || '';
                 editorInstance.value.setContent(currentContent + html);
-                createMessage.success('Word文档导入成功！');
+                insertSuccess = true;
               }
-              else {
+              
+              if (insertSuccess) {
+                // 手动触发表单字段更新
+                setTimeout(() => {
+                  try {
+                    const updatedContent = editorInstance.value.getContent();
+                    setFieldsValue({ content: updatedContent });
+                    console.log('表单content字段已更新:', updatedContent);
+                  } catch (error) {
+                    console.error('更新表单字段失败:', error);
+                  }
+                }, 100); // 延迟100ms确保编辑器内容已更新
+                
+                createMessage.success('Word文档导入成功！');
+              } else {
                 console.error('无法找到插入内容的方法');
                 createMessage.error('编辑器API不可用，请刷新页面重试');
               }
