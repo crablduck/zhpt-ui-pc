@@ -71,7 +71,7 @@
   import { ZhptEmpty } from '/@/components/Zhpt/Empty';
   import { useI18n } from '/@/hooks/web/useI18n';
   import { useGlobSetting } from '/@/hooks/setting';
-  import { getSelectedList, getImUserSelector } from '/@/api/permission/user';
+  import { getSelectedList, getImUserSelector, getUserSelector } from '/@/api/permission/user';
   import { useUserStore } from '/@/store/modules/user';
   import { cloneDeep } from 'lodash-es';
 
@@ -94,6 +94,7 @@
     disabled?: boolean;
     placeholder?: string;
     isDepartmentScope?: boolean; // 是否为部门范围
+    isAllUsersScope?: boolean; // 是否为全院范围
   }
 
   const props = withDefaults(defineProps<Props>(), {
@@ -104,7 +105,8 @@
     availableUserIds: () => [],
     disabled: false,
     placeholder: '请选择人员',
-    isDepartmentScope: false
+    isDepartmentScope: false,
+    isAllUsersScope: false
   });
 
   console.log('ScopedUsersSelect setup - props:', {
@@ -274,9 +276,9 @@
               
               const users = userData.map((user: any) => ({
                 id: user.id,
-                fullName: user.fullName,
-                headIcon: user.headIcon || '/api/file/Image/userAvatar/001.png',
-                organize: user.organize || ''
+                fullName: user.fullName || user.realName || user.userName || user.account,
+                headIcon: user.headIcon ? (user.headIcon.startsWith('/api/') ? user.headIcon : `/api/file/Image/userAvatar/${user.headIcon}`) : '/api/file/Image/userAvatar/001.png',
+                organize: user.organize || user.organizeName || user.departmentName || '未知组织'
               }));
               
               console.log('格式化后的部门用户数据:', users);
@@ -297,6 +299,116 @@
     { immediate: true }
   );
 
+  // 监听 isAllUsersScope 变化，获取全院用户
+  watch(
+    () => props.isAllUsersScope,
+    async (isAllUsers) => {
+      console.log('ScopedUsersSelect isAllUsersScope watch triggered:', isAllUsers);
+      if (isAllUsers) {
+        try {
+          loading.value = true;
+          console.log('开始获取全院用户信息');
+          
+          const res = await getUserSelector();
+          console.log('全院用户API响应:', res);
+          
+          if (res && res.code === 200 && res.data) {
+            console.log('全院用户API返回的原始数据:', res.data);
+            
+            // 从树形结构中提取所有用户
+            console.log('开始解析树形数据结构...');
+            const userData = extractAllUsersFromTree(res.data);
+            
+            if (userData.length > 0) {
+              console.log('提取的全院用户数据:', userData);
+              console.log('用户数量:', userData.length);
+              
+              const users = userData.map((user: any) => ({
+                id: user.id,
+                fullName: user.fullName,
+                headIcon: user.headIcon ? (user.headIcon.startsWith('/api/') ? user.headIcon : `/api/file/Image/userAvatar/${user.headIcon}`) : '/api/file/Image/userAvatar/001.png',
+                organize: user.organize
+              }));
+              
+              console.log('格式化后的全院用户数据:', users);
+              fetchedUsers.value = users;
+            } else {
+              console.warn('未找到有效的全院用户数据');
+              fetchedUsers.value = [];
+            }
+          }
+        } catch (error) {
+          console.error('获取全院用户失败:', error);
+          fetchedUsers.value = [];
+        } finally {
+          loading.value = false;
+        }
+      }
+    },
+    { immediate: true }
+  );
+
+  // 从树形结构中递归提取所有用户
+  function extractAllUsersFromTree(treeData: any): any[] {
+    const users: any[] = [];
+    
+    function traverse(nodes: any[], parentPath: string[] = []) {
+      if (!Array.isArray(nodes)) return;
+      
+      nodes.forEach(node => {
+        console.log('处理节点:', { type: node.type, fullName: node.fullName, id: node.id, parentPath });
+        
+        // 如果是用户节点，添加到结果中
+        if (node.type === 'user' && node.id) {
+          // 构建组织路径：从根到当前用户的完整路径
+          const organizePath = [...parentPath];
+          if (node.organize) {
+            organizePath.push(node.organize);
+          }
+          
+          users.push({
+            id: node.id,
+            fullName: node.fullName || node.realName || node.userName || node.account,
+            headIcon: node.headIcon,
+            organize: organizePath.length > 0 ? organizePath.join('/') : (node.organize || ''),
+            type: node.type
+          });
+        } else if (node.type === 'organize' || node.type === 'department' || node.type === 'company') {
+          // 如果是组织节点，更新路径并继续递归
+          const newPath = [...parentPath];
+          if (node.fullName) {
+            newPath.push(node.fullName);
+          }
+          
+          // 递归处理子节点
+          if (node.children && Array.isArray(node.children)) {
+            traverse(node.children, newPath);
+          }
+        }
+        
+        // 对于其他类型的节点，也递归处理子节点
+        if (node.children && Array.isArray(node.children) && node.type !== 'organize' && node.type !== 'department' && node.type !== 'company') {
+          traverse(node.children, parentPath);
+        }
+      });
+    }
+    
+    // 如果数据直接是数组，开始遍历
+    if (Array.isArray(treeData)) {
+      traverse(treeData);
+    } else if (treeData && typeof treeData === 'object') {
+      // 如果数据是对象，可能包含在某个字段中
+      const possibleArrays = [treeData.list, treeData.data, treeData];
+      for (const arr of possibleArrays) {
+        if (Array.isArray(arr)) {
+          traverse(arr);
+          break;
+        }
+      }
+    }
+    
+    return users;
+  }
 
   function openSelectModal() {
     if (props.disabled) return;

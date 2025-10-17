@@ -301,19 +301,22 @@
           availableUsers = [];
           availableUserIds = specificUsers;
         } else {
-          // 全院范围时，暂时使用空数组，实际应该获取所有用户
+          // 全院范围时，获取所有用户
           modalTitle = '选择需推送人员';
           scopeTitle = '全院人员';
           availableUsers = [];
+          availableUserIds = []; // 让组件异步获取全院用户
         }
         
         const isDepartmentScope = pushScope === 'department' || (pushScope === 'specific' && scope === 'department');
+        const isAllUsersScope = pushScope === 'all' || (pushScope === 'specific' && scope === 'all');
         console.log('Form.vue pushUsers componentProps:', {
           pushScope,
           scope,
           modalTitle,
           scopeTitle,
           isDepartmentScope,
+          isAllUsersScope,
           availableUserIds
         });
         
@@ -323,7 +326,8 @@
           availableUsers,
           availableUserIds,
           placeholder: '请选择需推送人员',
-          isDepartmentScope
+          isDepartmentScope,
+          isAllUsersScope
         };
       },
       ifShow: ({ values }) => values.messagePush === '1' && values.pushScope === 'specific',
@@ -441,11 +445,15 @@
           availableUsers = [];
           availableUserIds = specificUsers;
         } else {
-          // 全院范围时，暂时使用空数组，实际应该获取所有用户
+          // 全院范围时，获取所有用户
           modalTitle = '选择需反馈人员';
           scopeTitle = '全院人员';
           availableUsers = [];
+          availableUserIds = []; // 让组件异步获取全院用户
         }
+        
+        const isDepartmentScope = feedbackScope === 'department' || (feedbackScope === 'specific' && scope === 'department');
+        const isAllUsersScope = feedbackScope === 'all' || (feedbackScope === 'specific' && scope === 'all');
         
         return {
           modalTitle,
@@ -453,7 +461,8 @@
           availableUsers,
           availableUserIds,
           placeholder: '请选择需反馈人员',
-          isDepartmentScope: feedbackScope === 'department' || (feedbackScope === 'specific' && scope === 'department')
+          isDepartmentScope,
+          isAllUsersScope
         };
       },
       ifShow: ({ values }) => values.needFeedback === '1' && values.feedbackScope === 'specific',
