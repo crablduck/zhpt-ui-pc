@@ -66,10 +66,6 @@ export function trackFeedbackApi(ids) {
   return defHttp.post({ url: Api.Prefix + '/Actions/TrackFeedback', data: { ids } });
 }
 
-// 获取浏览记录
-export function getViewRecordsApi(id) {
-  return defHttp.get({ url: Api.Prefix + `/${id}/ViewRecords` });
-}
 
 // ==================== 公告反馈相关接口（根据接口文档） ====================
 
@@ -158,4 +154,55 @@ export interface BulletinUnFeedbackVo {
   realName?: string;
   staffNumber?: string;
   mobilePhone?: string;
+}
+
+// ==================== 浏览记录相关接口 ====================
+
+// 1.记录用户浏览行为
+export function recordViewLogApi(bulletinId: string) {
+  return defHttp.put({ 
+    url: Api.Prefix + `/view-log/${bulletinId}`,
+  });
+}
+
+// 2.获取公告浏览记录（含用户和次数分组）
+export function getViewRecordsApi(bulletinId: string, params?: ViewRecordQuery) {
+  return defHttp.get({ 
+    url: Api.Prefix + `/view-log/record-group/${bulletinId}`,
+    params,
+  });
+}
+
+// 3.获取某用户的详细浏览记录
+export function getViewRecordDetailApi(bulletinId: string, params?: ViewRecordDetailQuery) {
+  return defHttp.get({ 
+    url: Api.Prefix + `/view-log/record-detail/${bulletinId}`,
+    params,
+  });
+}
+
+// ==================== 浏览记录类型定义 ====================
+
+// 浏览记录查询参数
+export interface ViewRecordQuery {
+  pageSize?: number;
+  sort?: string;
+  sidx?: string;
+  currentPage?: number;
+  keyword?: string;
+}
+
+// 浏览记录详情查询参数
+export interface ViewRecordDetailQuery extends ViewRecordQuery {
+  userId?: string;
+  startTime?: string;
+  endTime?: string;
+}
+
+// 浏览记录分组VO
+export interface BulletinViewLogRecordGroupVO {
+  userId: string;
+  userName: string;
+  viewCount: number;
+  viewTime: string; // ISO 8601 格式的时间字符串
 }

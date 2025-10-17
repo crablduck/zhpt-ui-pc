@@ -77,9 +77,8 @@
 
 <script lang="ts" setup>
   import { reactive } from 'vue';
-  import { BasicModal, useModalInner } from '/@/components/Modal';
-  import { useModal } from '/@/components/Modal';
-  import { getAnnouncementInfoApi } from '/@/api/system/announcement';
+  import { BasicModal, useModalInner, useModal } from '/@/components/Modal';
+  import { getAnnouncementInfoApi, recordViewLogApi } from '/@/api/system/announcement';
   import { getSelectedList } from '/@/api/permission/user';
   import { useMessage } from '/@/hooks/web/useMessage';
   import Feedback from './Feedback.vue';
@@ -219,6 +218,15 @@
             scope: getRangeScope(resData.range), // 将数字range转换为scope
             isTop: resData.isTop === 1, // 是否置顶
           });
+          
+          // 记录用户浏览行为
+          try {
+            await recordViewLogApi(resData.id);
+            console.log('浏览记录已记录');
+          } catch (error) {
+            console.error('记录浏览行为失败:', error);
+            // 记录失败不影响正常显示
+          }
         } else {
           // 模拟数据，用于测试
           Object.assign(state, {
