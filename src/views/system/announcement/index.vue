@@ -116,8 +116,6 @@
         dataIndex: 'draftUser', // 根据接口文档使用draftUser
         width: 100,
         customRender: ({ record }) => {
-          console.log(record,'recordrecordrecordrecordrecord');
-          
           // 优先显示通过API获取的用户名称，否则显示原始字段
           return record.draftUserName || record.draftUser || '-';
         }
@@ -625,6 +623,12 @@
     // 获取选中的行数据
     const selectedRows = getSelectRows();
     if (selectedRows && selectedRows.length > 0) {
+      console.log('打开跟踪反馈弹窗，选中的数据:', selectedRows[0]);
+      console.log('传递的参数:', {
+        id: selectedRowKey.value,
+        title: selectedRows[0].subject || '公告'
+      });
+      
       // 打开跟踪反馈弹窗
       openTrackFeedbackModal(true, {
         id: selectedRowKey.value,

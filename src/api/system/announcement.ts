@@ -71,17 +71,91 @@ export function getViewRecordsApi(id) {
   return defHttp.get({ url: Api.Prefix + `/${id}/ViewRecords` });
 }
 
-// 获取反馈列表
-export function getFeedbackListApi(data) {
-  return defHttp.post({ url: Api.Prefix + '/FeedbackList', data });
+// ==================== 公告反馈相关接口（根据接口文档） ====================
+
+// 1.获取某公告的所有反馈信息
+export function getBulletinFeedbackListApi(bulletinId: string) {
+  return defHttp.get({ 
+    url: Api.Prefix + `/feedback/${bulletinId}` 
+  });
 }
 
-// 获取未反馈人员列表
-export function getUnfeedbackListApi(data) {
-  return defHttp.post({ url: Api.Prefix + '/UnfeedbackList', data });
+// 2.获取未反馈人员列表
+export function getUnfeedbackUsersApi(bulletinId: string) {
+  return defHttp.get({ 
+    url: Api.Prefix + `/feedback/unfeedbackUsers/${bulletinId}` 
+  });
 }
 
-// 确认反馈
-export function confirmFeedbackApi(id) {
-  return defHttp.put({ url: Api.Prefix + `/Feedback/${id}/Confirm` });
+// 3.用户提交公告反馈
+export function submitFeedbackApi(data: BulletinFeedbackForm) {
+  return defHttp.post({ 
+    url: Api.Prefix + `/feedback/submitFeedback`,
+    data 
+  });
+}
+
+// 4.提醒单个未反馈人员
+export function remindSingleUserApi(bulletinId: string, userId: string) {
+  return defHttp.post({ 
+    url: Api.Prefix + `/feedback/remind/${bulletinId}`,
+    params: { userId, bulletinId }
+  });
+}
+
+// 5.批量提醒未反馈人员
+export function batchRemindUsersApi(bulletinId: string, userIds: string[]) {
+  return defHttp.post({ 
+    url: Api.Prefix + `/feedback/batchRemind/${bulletinId}`,
+    data: userIds,
+    params: { bulletinId, userIds }
+  });
+}
+
+// ==================== 类型定义 ====================
+
+// 公告反馈表单类型
+export interface BulletinFeedbackForm {
+  id?: string;
+  bulletinId: string;
+  receiverId: string;
+  receiverName: string;
+  feedbackContent?: string;
+  feedbackMaterials?: string;
+  feedbackSource?: string; // manual(手动)/popup(弹窗)/reminder(提醒)
+  ipAddress?: string;
+  deviceInfo?: string;
+  attachment?: string;
+  attachmentInfo?: string;
+  tenantId?: string;
+}
+
+// 公告反馈查询结果类型
+export interface BulletinFeedbackQuery {
+  keyword?: string;
+  pageSize?: number;
+  sort?: string;
+  sidx?: string;
+  currentPage?: number;
+  id?: string;
+  bulletinId?: string;
+  receiverId?: string;
+  receiverName?: string;
+  feedbackUserId?: string;
+  feedbackUserName?: string;
+  feedbackContent?: string;
+  feedbackTime?: string;
+  feedbackMaterials?: string;
+  confirmed?: number; // 是否已确认
+  attachment?: string;
+  attachmentInfo?: string;
+}
+
+// 未反馈人员信息类型
+export interface BulletinUnFeedbackVo {
+  bulletinId: string;
+  userId: string;
+  realName?: string;
+  staffNumber?: string;
+  mobilePhone?: string;
 }

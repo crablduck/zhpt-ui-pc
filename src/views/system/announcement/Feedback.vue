@@ -55,28 +55,37 @@
   import { Icon } from '/@/components/Icon';
   import { ZhptUploadFile } from '/@/components/Zhpt';
   import { useMessage } from '/@/hooks/web/useMessage';
+  import { useUserStore } from '/@/store/modules/user';
+  import { submitFeedbackApi, type BulletinFeedbackForm } from '/@/api/system/announcement';
 
   defineOptions({ name: 'AnnouncementFeedback' });
 
   const { createMessage } = useMessage();
+  const userStore = useUserStore();
   const emit = defineEmits(['register', 'success']);
 
   interface State {
     announcementId: string;
     announcementTitle: string;
     receiver: string;
+    receiverId: string;
+    receiverName: string;
     materialName: string;
     feedbackContent: string;
     attachments: any[];
+    feedbackMaterials: string;
   }
 
   const state = reactive<State>({
     announcementId: '',
     announcementTitle: '',
     receiver: '系统管理员',
+    receiverId: '',
+    receiverName: '系统管理员',
     materialName: '亿同API相关文档.docx',
     feedbackContent: '',
     attachments: [],
+    feedbackMaterials: '',
   });
 
   const [registerModal, { closeModal }] = useModalInner(data => {
@@ -88,16 +97,34 @@
   });
 
   // 提交反馈
-  function handleSubmit() {
+  async function handleSubmit() {
     if (!state.feedbackContent.trim()) {
       createMessage.warning('请输入反馈信息');
       return;
     }
 
-    // 这里调用反馈API
-    createMessage.success('反馈提交成功');
-    emit('success'); // 触发成功事件
-    closeModal();
+    try {
+      const userInfo = userStore.getUserInfo;
+      
+      // 构造反馈数据，根据接口文档
+      const feedbackData: BulletinFeedbackForm = {
+        bulletinId: state.announcementId,
+        receiverId: state.receiverId || userInfo.userId || '',
+        receiverName: state.receiverName || userInfo.userName || '系统管理员',
+        feedbackContent: state.feedbackContent,
+        feedbackMaterials: state.feedbackMaterials || JSON.stringify({ materials: state.materialName }),
+        feedbackSource: 'manual', // 手动反馈
+        attachment: state.attachments ? JSON.stringify(state.attachments) : '',
+        attachmentInfo: state.attachments ? state.attachments.map(f => f.name).join(',') : '',
+      };
+
+      const res = await submitFeedbackApi(feedbackData);
+      createMessage.success('反馈提交成功');
+      emit('success'); // 触发成功事件
+      closeModal();
+    } catch (error) {
+      createMessage.error('反馈提交失败');
+    }
   }
 
   // 取消
