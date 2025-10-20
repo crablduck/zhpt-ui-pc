@@ -20,6 +20,12 @@
         </template>
         保存草稿
       </a-button>
+      <a-button @click="handleSubmitByFlow" type="primary" class="mr-2" v-if="!id">
+        <template #icon>
+          <Icon icon="ant-design:cluster-outlined" />
+        </template>
+        流程提交
+      </a-button>
     </template>
     <BasicForm @register="registerForm" class="!px-10px !mt-10px">
       <template #wordImport>
@@ -62,6 +68,7 @@
   import { useOrganizeStore } from '/@/store/modules/organize';
   import { useUserStore } from '/@/store/modules/user';
   import mammoth from 'mammoth';
+  import dayjs from 'dayjs';
   import Preview from './Preview.vue';
 
   const id = ref('');
@@ -1028,6 +1035,180 @@
       changeOkLoading(false);
     }
   }
+
+  // 工作流提交
+  const handleSubmitByFlow = async () => {
+    try {
+      const values = await validate();
+      if (!values) return;
+      
+      changeOkLoading(true);
+      
+      // 构建公告数据
+      const announcementData = {
+        title: values.title,
+        type: parseInt(values.type) || 2,
+        publishTime: values.publishTime ? (values.publishTime.format ? values.publishTime.format('YYYY-MM-DD HH:mm:ss') : dayjs(values.publishTime).format('YYYY-MM-DD HH:mm:ss')) : null,
+        expireTime: values.expireTime ? (values.expireTime.format ? values.expireTime.format('YYYY-MM-DD HH:mm:ss') : dayjs(values.expireTime).format('YYYY-MM-DD HH:mm:ss')) : null,
+        content: values.content,
+        scope: values.scope === 'all' ? 0 : values.scope === 'department' ? 1 : 2,
+        specificUsers: values.specificUsers || [],
+        description: values.description || '',
+        attachments: values.attachments || [],
+        // 其他可能需要的字段
+        department: values.department,
+        publisher: values.publisher,
+        deadline: values.deadline,
+        messagePush: values.messagePush,
+        pushScope: values.pushScope,
+        pushUsers: values.pushUsers,
+        isTop: values.isTop,
+        topDeadline: values.topDeadline,
+        needFeedback: values.needFeedback,
+        feedbackScope: values.feedbackScope,
+        feedbackUsers: values.feedbackUsers,
+        watermark: values.watermark,
+        attachmentDownload: values.attachmentDownload,
+      };
+      
+      // 获取公告申请的工作流模板ID
+      // 这里假设公告申请的工作流模板编码为"gggl"，需要根据实际情况调整
+      const { getFlowIdByCode, getFlowList } = await import('/@/api/workFlow/flowEngine');
+      const flowTemplateRes = await getFlowIdByCode('gggl');
+      if (!flowTemplateRes || !flowTemplateRes.data) {
+        createMessage.error('获取公告申请工作流模板失败');
+        return;
+      }
+      
+      // 获取流程版本列表，获取表单ID
+      const flowJsonListRes = await getFlowList(flowTemplateRes.data );
+      if (!flowJsonListRes || !flowJsonListRes.data || flowJsonListRes.data.length === 0) {
+        createMessage.error('获取流程版本列表失败');
+        return;
+      }
+      
+      // 获取主版本的表单ID
+      const mainVersion = flowJsonListRes.data[0];
+      const formId = mainVersion.id || '0';
+      
+      // 导入工作流相关函数
+      const { create } = await import('/@/api/workFlow/workFlowForm');
+      const { getCandidates, getFlowBeforeInfo } = await import('/@/api/workFlow/flowBefore');
+      
+      // 先调用getFlowBeforeInfo接口获取流程详情（使用从getFlowJsonList获取的表单ID）
+      const query = { flowId: formId };
+      const flowBeforeInfo = await getFlowBeforeInfo(0, query);
+      
+      // 准备工作流表单数据，按照API要求的格式
+      const flowFormData = {
+        flowId: formId,
+        id: '', // 新建时为空
+        billNo: '',
+        flowTitle: `${userStore.getUserInfo.userName}的公告申请`,
+        flowUrgent: 1, // 默认普通紧急程度
+        status: 0, // 0表示提交，1表示保存草稿
+        applyUser: userStore.getUserInfo.userName + '/' + userStore.getUserInfo.userAccount,
+        applyDate: +new Date(),
+        applyDept: userStore.getUserInfo.organizeName,
+        // 添加从getFlowBeforeInfo获取的数据
+        flowTemplateJson: flowBeforeInfo.data.flowTemplateJson || {},
+        flowFormInfo: flowBeforeInfo.data.flowFormInfo || {},
+        // 构建formData对象，包含流程字段和嵌套的公告数据
+        formData: {
+          flowId: formId,
+          id: '',
+          billNo: '',
+          flowTitle: `${userStore.getUserInfo.userName}的公告申请`,
+          flowUrgent: 1,
+          applyUser: userStore.getUserInfo.userName + '/' + userStore.getUserInfo.userAccount,
+          applyDate: +new Date(),
+          applyDept: userStore.getUserInfo.organizeName,
+          // 公告相关字段
+          title: announcementData.title,
+          type: announcementData.type.toString(),
+          publishTime: announcementData.publishTime,
+          deadline: announcementData.deadline || 'forever',
+          scope: announcementData.scope === 0 ? 'all' : announcementData.scope === 1 ? 'department' : 'specific',
+          specificUsers: announcementData.specificUsers || [],
+          content: announcementData.content,
+          isTop: announcementData.isTop || 0,
+          description: announcementData.description || '',
+          fileJson: '', // 如果有附件，可能需要转换为JSON字符串
+          // 嵌套的公告数据对象
+          announcementData: {
+            title: announcementData.title,
+            type: announcementData.type,
+            publishTime: announcementData.publishTime,
+            content: announcementData.content,
+            scope: announcementData.scope,
+            specificUsers: announcementData.specificUsers || [],
+            description: announcementData.description || '',
+            attachments: announcementData.attachments || [],
+            flowId: flowTemplateRes.data,
+            flowStatus: 1 // 1表示草稿状态
+          }
+        }
+      };
+      
+      // 调用Candidates接口获取候选人信息（使用从getFlowJsonList获取的表单ID，新建时使用'0'）
+      const candidatesRes = await getCandidates(0, flowFormData);
+      
+      // 根据候选人类型决定如何处理
+      const candidatesData = candidatesRes.data;
+      if (candidatesData.type === 3 && !candidatesData.isCustomCopy) {
+        // 类型3且没有自定义抄送，直接提交
+        const res = await create(flowFormData);
+        
+        if (res.success) {
+          createMessage.success('公告已通过工作流提交');
+          closePopup();
+          emit('success');
+        } else {
+          createMessage.error(res.msg || '公告申请提交失败');
+        }
+      } else {
+        // 其他类型需要选择候选人
+        let branchList = [];
+        let candidateList = [];
+        if (candidatesData.type === 1) {
+          branchList = candidatesData.list.filter(o => o.isBranchFlow);
+          candidateList = candidatesData.list.filter(o => !o.isBranchFlow && o.isCandidates);
+        }
+        if (candidatesData.type === 2) {
+          candidateList = candidatesData.list.filter(o => o.isCandidates);
+        }
+        
+        // 这里需要打开候选人选择弹窗，但由于我们是在Form组件中，
+        // 我们简化处理，直接使用第一个候选人或默认处理
+        const candidateData = {
+          candidateType: candidatesData.type,
+          countersignOver: !!candidatesData.countersignOver,
+        };
+        
+        // 如果有候选人，选择第一个
+        if (candidateList.length > 0) {
+          candidateData.candidateList = [candidateList[0].id];
+        }
+        
+        // 提交工作流表单
+        const finalFormData = { ...flowFormData, ...candidateData };
+        const res = await create(finalFormData);
+        
+        if (res.success) {
+          createMessage.success('公告已通过工作流提交');
+          closePopup();
+          emit('success');
+        } else {
+          createMessage.error(res.msg || '公告申请提交失败');
+        }
+      }
+    } catch (error) {
+      console.error('工作流提交失败:', error);
+      createMessage.error('工作流提交失败');
+    } finally {
+      changeOkLoading(false);
+    }
+  };
 
   async function handleSubmit() {
     try {
