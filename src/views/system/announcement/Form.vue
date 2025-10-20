@@ -1274,7 +1274,7 @@
         isRoll: values.isFloating ? 1 : 0, // 是否滚动（漂浮）
         isSms: values.messagePush ? 1 : 0, // 是否发送短信
         range: values.scope === 'all' ? 0 : values.scope === 'department' ? 1 : 2, // 可见范围
-        flowStatus: 4, // 流程状态：4-审核通过（已发布）
+        flowStatus: 3, // 流程状态：4-审核通过（已发布）
         enabledMark: 1, // 启用标记
         description: values.description || '', // 描述
         attachmentList: values.attachments || [], // 附件列表
