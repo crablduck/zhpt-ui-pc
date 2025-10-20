@@ -6,6 +6,7 @@
     :width="900"
     showOkBtn 
     @ok="handleSubmit"
+    okText="发布"
   >
     <template #insertToolbar>
       <a-button @click="handlePreview" class="mr-2">
@@ -14,7 +15,7 @@
         </template>
         预览
       </a-button>
-      <a-button @click="handleSaveDraft" class="mr-2">
+      <a-button @click="handleSaveDraft" class="mr-2" v-if="!unref(id)">
         <template #icon>
           <Icon icon="ant-design:save-outlined" />
         </template>
