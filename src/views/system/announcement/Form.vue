@@ -943,16 +943,8 @@
     try {
       changeOkLoading(true);
       
-      // 尝试获取表单数据，如果验证失败则获取部分数据
-      let values = {};
-      try {
-        values = await validate();
-      } catch (error) {
-        // 验证失败时，提示用户并继续保存草稿
-        createMessage.warning('部分字段验证失败，将保存当前已填写的内容作为草稿');
-        // 这里可以获取部分字段值，暂时使用空对象
-        values = {};
-      }
+      // 获取表单当前值，不进行验证
+      const values = getFieldsValue();
       
       // 获取部门和用户名称
       const currentUser = userStore.getUserInfo;
