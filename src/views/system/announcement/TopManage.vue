@@ -5,6 +5,8 @@
     title="公告置顶优先级管理"
     :width="600"
     @ok="handleSubmit"
+    cancelText="取消"
+    okText="确定"
   >
     <a-form :label-col="{ style: { width: '100px' } }">
       <a-form-item label="标题">
