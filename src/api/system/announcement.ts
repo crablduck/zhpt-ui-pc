@@ -52,8 +52,14 @@ export function saveDraftAnnouncementApi(data) {
 }
 
 // 置顶/取消置顶公告
-export function setAnnouncementTopApi(id, isTop) {
-  return defHttp.put({ url: Api.Prefix + `/${id}/Actions/SetTop`, data: { isTop } });
+export function setAnnouncementTopApi(id, isTop, topExpireDate?) {
+  return defHttp.post({ 
+    url: Api.Prefix + `/${id}/top`, 
+    data: { 
+      isTop: isTop ? 1 : 0,  // 0-否，1-是
+      topExpireDate: topExpireDate || '' 
+    } 
+  });
 }
 
 // 设为漂浮公告

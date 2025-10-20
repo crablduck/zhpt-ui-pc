@@ -5,6 +5,8 @@
     title="公告置顶优先级管理"
     :width="600"
     @ok="handleSubmit"
+    cancelText="取消"
+    okText="确定"
   >
     <a-form :label-col="{ style: { width: '100px' } }">
       <a-form-item label="标题">
@@ -15,7 +17,7 @@
         <a-checkbox v-model:checked="formState.isTop" />
       </a-form-item>
       
-      <a-form-item label="置顶期限">
+      <a-form-item label="置顶期限" v-if="formState.isTop">
         <ZhptDatePicker
           v-model:value="formState.topDeadline"
           format="YYYY/MM/DD H:mm:ss"
@@ -57,26 +59,28 @@
   const [registerModal, { closeModal }] = useModalInner((data) => {
     formState.id = data.id;
     formState.title = data.title;
-    formState.isTop = true;
+    // 根据传入的数据设置是否置顶
+    formState.isTop = data.isTop !== undefined ? data.isTop : true;
     // 清空置顶期限，让用户选择
     formState.topDeadline = '';
   });
 
   async function handleSubmit() {
     try {
-      if (!formState.topDeadline) {
+      // 如果选择置顶但没有设置期限，则提示
+      if (formState.isTop && !formState.topDeadline) {
         createMessage.warning('请选择置顶期限');
         return;
       }
 
       // 调用设置置顶API
-      const res = await setAnnouncementTopApi({
-        ids: [formState.id],
-        topFlag: formState.isTop ? 0 : 1,
-        topExpireTime: formState.topDeadline
-      });
+      const res = await setAnnouncementTopApi(
+        formState.id, 
+        formState.isTop, 
+        formState.isTop ? formState.topDeadline : ''
+      );
 
-      createMessage.success(res.msg);
+      createMessage.success(res.msg || '操作成功');
       closeModal();
       emit('success');
     } catch (error) {
