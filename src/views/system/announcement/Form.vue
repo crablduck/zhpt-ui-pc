@@ -61,7 +61,6 @@
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useOrganizeStore } from '/@/store/modules/organize';
   import { useUserStore } from '/@/store/modules/user';
-  import { getImUserSelector } from '/@/api/permission/user';
   import mammoth from 'mammoth';
   import Preview from './Preview.vue';
 
@@ -102,7 +101,7 @@
       label: '发布处室',
       component: 'DepSelect',
       componentProps: { 
-        placeholder: '请选择发布处室',
+        placeholder: '已自动选择当前用户所在处室',
         buttonType: 'button',
         modalTitle: '选择发布处室',
         multiple: false
@@ -114,7 +113,7 @@
       label: '发布人',
       component: 'UsersSelect',
       componentProps: { 
-        placeholder: '请选择发布人',
+        placeholder: '已自动选择当前用户',
         buttonType: 'button',
         modalTitle: '选择发布人',
         multiple: false
@@ -293,9 +292,9 @@
         if (pushScope === 'department' || (pushScope === 'specific' && scope === 'department')) {
           modalTitle = '选择本科室推送人员';
           scopeTitle = '本科室人员';
-          // 从store中获取本科室人员ID列表
+          // 从store中获取本科室人员ID列表（异步）
           availableUsers = [];
-          availableUserIds = getDepartmentUserIds();
+          availableUserIds = []; // 先设为空，让组件异步获取
         } else if (pushScope === 'specific' && scope === 'specific' && specificUsers.length > 0) {
           modalTitle = '从公告人员中选择推送人员';
           scopeTitle = '公告范围人员';
@@ -304,18 +303,33 @@
           availableUsers = [];
           availableUserIds = specificUsers;
         } else {
-          // 全院范围时，暂时使用空数组，实际应该获取所有用户
+          // 全院范围时，获取所有用户
           modalTitle = '选择需推送人员';
           scopeTitle = '全院人员';
           availableUsers = [];
+          availableUserIds = []; // 让组件异步获取全院用户
         }
+        
+        const isDepartmentScope = pushScope === 'department' || (pushScope === 'specific' && scope === 'department');
+        const isAllUsersScope = pushScope === 'all' || (pushScope === 'specific' && scope === 'all');
+        console.log('Form.vue pushUsers componentProps:', {
+          pushScope,
+          scope,
+          modalTitle,
+          scopeTitle,
+          isDepartmentScope,
+          isAllUsersScope,
+          availableUserIds
+        });
         
         return {
           modalTitle,
           scopeTitle,
           availableUsers,
           availableUserIds,
-          placeholder: '请选择需推送人员'
+          placeholder: '请选择需推送人员',
+          isDepartmentScope,
+          isAllUsersScope
         };
       },
       ifShow: ({ values }) => values.messagePush === '1' && values.pushScope === 'specific',
@@ -422,9 +436,9 @@
         if (feedbackScope === 'department' || (feedbackScope === 'specific' && scope === 'department')) {
           modalTitle = '选择本科室反馈人员';
           scopeTitle = '本科室人员';
-          // 从store中获取本科室人员ID列表
+          // 从store中获取本科室人员ID列表（异步）
           availableUsers = [];
-          availableUserIds = getDepartmentUserIds();
+          availableUserIds = []; // 先设为空，让组件异步获取
         } else if (feedbackScope === 'specific' && scope === 'specific' && specificUsers.length > 0) {
           modalTitle = '从公告人员中选择反馈人员';
           scopeTitle = '公告范围人员';
@@ -433,18 +447,24 @@
           availableUsers = [];
           availableUserIds = specificUsers;
         } else {
-          // 全院范围时，暂时使用空数组，实际应该获取所有用户
+          // 全院范围时，获取所有用户
           modalTitle = '选择需反馈人员';
           scopeTitle = '全院人员';
           availableUsers = [];
+          availableUserIds = []; // 让组件异步获取全院用户
         }
+        
+        const isDepartmentScope = feedbackScope === 'department' || (feedbackScope === 'specific' && scope === 'department');
+        const isAllUsersScope = feedbackScope === 'all' || (feedbackScope === 'specific' && scope === 'all');
         
         return {
           modalTitle,
           scopeTitle,
           availableUsers,
           availableUserIds,
-          placeholder: '请选择需反馈人员'
+          placeholder: '请选择需反馈人员',
+          isDepartmentScope,
+          isAllUsersScope
         };
       },
       ifShow: ({ values }) => values.needFeedback === '1' && values.feedbackScope === 'specific',
@@ -615,29 +635,6 @@
   
   const [registerPopup, { closePopup, changeLoading, changeOkLoading }] = usePopupInner(init);
 
-  // 获取本科室人员ID列表
-  function getDepartmentUserIds(): string[] {
-    try {
-      const userInfo = userStore.getUserInfo;
-      const currentDeptId = userInfo?.deptId || userInfo?.organizationId;
-      
-      if (!currentDeptId) {
-        console.warn('无法获取当前用户的部门ID');
-        return [];
-      }
-      
-      console.log('当前用户部门ID:', currentDeptId);
-      
-      // 这里需要通过API获取部门下的所有用户
-      // 暂时返回空数组，实际应该调用API获取部门用户列表
-      // 可以使用 organizeStore 中的方法或者直接调用用户API
-      
-      return [];
-    } catch (error) {
-      console.error('获取部门用户ID失败:', error);
-      return [];
-    }
-  }
 
   // 导入Word文档
   function handleWordImport() {
@@ -799,8 +796,11 @@
     clearValidate();
     id.value = data.id;
     
-    // 设置默认值
-    setFieldsValue({
+    // 获取当前用户信息
+    const currentUser = userStore.getUserInfo;
+    
+    // 设置默认值，包括当前用户和部门信息
+    const defaultValues = {
       attachments: [],
       publishTime: new Date(),
       scope: 'all',
@@ -811,7 +811,17 @@
       feedbackScope: 'all',
       watermark: '0',
       attachmentDownload: '1',
-    });
+      // 自动填充当前用户信息
+      publisher: currentUser?.userId || '', // 发布人ID
+      department: currentUser?.departmentId || currentUser?.organizeId || '', // 发布处室ID，优先使用departmentId，其次organizeId
+    };
+    
+    setFieldsValue(defaultValues);
+    
+    // 如果是新增模式，显示自动填充提示
+    if (!id.value && (currentUser?.userId || currentUser?.departmentId)) {
+      createMessage.info('已自动填充当前用户和所在处室信息');
+    }
 
     if (id.value) {
       changeLoading(true);
@@ -823,8 +833,8 @@
           title: res.data.subject, // 接口的subject映射到表单的title
           content: res.data.content, // 内容
           type: res.data.bulletinType?.toString(), // 公告类型，转为字符串
-          department: res.data.deptId || '', // 发布处室ID
-          publisher: res.data.userId || '', // 发布人ID
+          department: res.data.deptId || currentUser?.departmentId || currentUser?.organizeId || '', // 发布处室ID，优先使用接口数据
+          publisher: res.data.userId || currentUser?.userId || '', // 发布人ID，优先使用接口数据
           userId: res.data.userId, // 发布人ID
           deptId: res.data.deptId, // 发布部门ID
           publishTime: res.data.draftTime ? new Date(res.data.draftTime) : 
@@ -937,25 +947,38 @@
       }
       
       // 获取部门和用户名称
+      const currentUser = userStore.getUserInfo;
       let draftDeptName = '';
       let draftUserName = '';
       
-      if ((values as any).department) {
+      // 获取部门名称
+      const departmentId = (values as any).department || currentUser?.departmentId || currentUser?.organizeId;
+      if (departmentId) {
         try {
           const organizeList = await organizeStore.getOrganizeList();
-          const dept = organizeList.find(item => item.id === (values as any).department);
-          draftDeptName = dept?.fullName || '';
+          const dept = organizeList.find(item => item.id === departmentId);
+          draftDeptName = dept?.fullName || currentUser?.departmentName || currentUser?.organizeName || '';
         } catch (error) {
           console.error('获取部门名称失败:', error);
+          // 使用当前用户的部门名称作为备选
+          draftDeptName = currentUser?.departmentName || currentUser?.organizeName || '';
         }
       }
       
-      if ((values as any).publisher) {
+      // 获取用户名称
+      const publisherId = (values as any).publisher || currentUser?.userId;
+      if (publisherId) {
         try {
-          // 暂时使用ID作为名称
-          draftUserName = (values as any).publisher;
+          // 如果是当前用户，直接使用当前用户信息
+          if (publisherId === currentUser?.userId) {
+            draftUserName = currentUser?.userName || currentUser?.userAccount || '';
+          } else {
+            // 其他用户暂时使用ID作为名称，后续可以优化为调用用户API
+            draftUserName = publisherId;
+          }
         } catch (error) {
           console.error('获取用户名称失败:', error);
+          draftUserName = currentUser?.userName || currentUser?.userAccount || '';
         }
       }
       
@@ -966,8 +989,8 @@
         bulletinType: parseInt((values as any).type) || 2, // 公告类型，数字
         draftDept: draftDeptName, // 发布科室名称
         draftUser: draftUserName || '系统管理员', // 发布人姓名
-        userId: (values as any).publisher || '', // 发布人ID
-        deptId: (values as any).department || '', // 发布部门ID
+        userId: (values as any).publisher || currentUser?.userId || '', // 发布人ID
+        deptId: (values as any).department || currentUser?.departmentId || currentUser?.organizeId || '', // 发布部门ID
         draftTime: (values as any).publishTime || new Date().toISOString(), // 发布时间
         deadline: (values as any).deadline || 'eternal', // 期限类型，默认永久
         deadTime: (values as any).deadTime || '', // 截止时间
@@ -1016,26 +1039,38 @@
       console.log(values,'valuesvalues');
  
       // 获取部门和用户名称
+      const currentUser = userStore.getUserInfo;
       let draftDeptName = '';
       let draftUserName = '';
       
-      if (values.department) {
+      // 获取部门名称
+      const departmentId = values.department || currentUser?.departmentId || currentUser?.organizeId;
+      if (departmentId) {
         try {
           const organizeList = await organizeStore.getOrganizeList();
-          const dept = organizeList.find(item => item.id === values.department);
-          draftDeptName = dept?.fullName || '';
+          const dept = organizeList.find(item => item.id === departmentId);
+          draftDeptName = dept?.fullName || currentUser?.departmentName || currentUser?.organizeName || '';
         } catch (error) {
           console.error('获取部门名称失败:', error);
+          // 使用当前用户的部门名称作为备选
+          draftDeptName = currentUser?.departmentName || currentUser?.organizeName || '';
         }
       }
       
-      if (values.publisher) {
+      // 获取用户名称
+      const publisherId = values.publisher || currentUser?.userId;
+      if (publisherId) {
         try {
-          // 这里需要通过用户ID获取用户名称，可能需要调用用户API
-          // 暂时使用ID作为名称，后续可以优化
-          draftUserName = values.publisher;
+          // 如果是当前用户，直接使用当前用户信息
+          if (publisherId === currentUser?.userId) {
+            draftUserName = currentUser?.userName || currentUser?.userAccount || '';
+          } else {
+            // 其他用户暂时使用ID作为名称，后续可以优化为调用用户API
+            draftUserName = publisherId;
+          }
         } catch (error) {
           console.error('获取用户名称失败:', error);
+          draftUserName = currentUser?.userName || currentUser?.userAccount || '';
         }
       }
  
@@ -1046,8 +1081,8 @@
         bulletinType: parseInt(values.type) || 2, // 公告类型，数字
         draftDept: draftDeptName, // 发布科室名称
         draftUser: draftUserName || '系统管理员', // 发布人姓名
-        userId: values.publisher || '', // 发布人ID
-        deptId: values.department || '', // 发布部门ID
+        userId: values.publisher || currentUser?.userId || '', // 发布人ID
+        deptId: values.department || currentUser?.departmentId || currentUser?.organizeId || '', // 发布部门ID
         draftTime: values.publishTime, // 发布时间
         deadline: values.deadline, // 期限类型
         deadTime: values.deadTime, // 截止时间

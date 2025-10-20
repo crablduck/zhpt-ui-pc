@@ -1,0 +1,83 @@
+{
+  "tree": [
+    {
+      "id": "1",
+      "parentId": null,
+      "name": "测试文件夹1",
+      "type": "folder",
+      "description": "测试文件夹1的描述",
+      "isActive": "enable",
+      "securityWatermark": "yes",
+      "browsingSettings": ["pc", "mobile"],
+      "downloadSettings": ["pc", "mobile"],
+      "administrator": ["admin1"],
+      "editPermission": "department",
+      "editablePersonnel": ["user1", "user2"],
+      "viewPermission": "hospital",
+      "viewablePersonnel": ["user1", "user2", "user3"]
+    },
+    {
+      "id": "2",
+      "parentId": null,
+      "name": "测试文件夹2",
+      "type": "folder",
+      "description": "测试文件夹2的描述",
+      "isActive": "enable",
+      "securityWatermark": "no",
+      "browsingSettings": ["pc"],
+      "downloadSettings": ["pc", "mobile"],
+      "administrator": ["admin2"],
+      "editPermission": "specific",
+      "editablePersonnel": ["user1"],
+      "viewPermission": "department",
+      "viewablePersonnel": ["user1", "user2"]
+    },
+    {
+      "id": "1-1",
+      "parentId": "1",
+      "name": "空子文件夹",
+      "type": "folder",
+      "description": "空子文件夹的描述",
+      "isActive": "enable",
+      "securityWatermark": "yes",
+      "browsingSettings": ["pc", "mobile"],
+      "downloadSettings": ["pc", "mobile"],
+      "administrator": ["admin1"],
+      "editPermission": "private",
+      "editablePersonnel": ["user1"],
+      "viewPermission": "private",
+      "viewablePersonnel": ["user1"]
+    }
+  ],
+  "contents": {
+    "root": [
+      { "key": "1", "id": "1", "name": "测试文件夹1", "type": "folder", "size": 0, "visits": 0, "updateTime": "2025-08-10 12:00:00", "updater": "TEST" },
+      { "key": "2", "id": "2", "name": "测试文件夹2", "type": "folder", "size": 0, "visits": 0, "updateTime": "2025-08-10 12:00:00", "updater": "TEST" }
+    ],
+    "1": [
+      { "key": "1-1", "id": "1-1", "name": "空子文件夹", "type": "folder", "size": 0, "visits": 0, "updateTime": "2025-08-10 12:00:00", "updater": "TEST" },
+      {
+        "key": "f1",
+        "id": "f1",
+        "name": "科研合同委托管理办法",
+        "type": "file",
+        "size": 21311,
+        "visits": 31,
+        "updateTime": "2025-08-10 12:00:00",
+        "updater": "TEST"
+      },
+      {
+        "key": "f2",
+        "id": "f2",
+        "name": "福建省立医院科研监测协作申请表2018.08.28",
+        "type": "file",
+        "size": 231,
+        "visits": 11,
+        "updateTime": "2025-08-10 12:00:00",
+        "updater": "TEST"
+      }
+    ],
+    "1-1": [],
+    "2": []
+  }
+}
