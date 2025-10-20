@@ -23,16 +23,6 @@ export const PAGE_NOT_FOUND_ROUTE: AppRouteRecordRaw = {
         hideMenu: true,
       },
     },
-    {
-      path: '/system/knowledge',
-      component: () => import('/@/views/system/knowledge/index.vue'),
-      name: 'systemKnowledge',
-      meta: {
-        title: 'routes.system.knowledge',
-        defaultTitle: '知识库',
-        icon: 'icon-zhpt icon-zhpt-knowledge',
-      },
-    },
   ],
 };
 
@@ -161,6 +151,16 @@ export const COMMON_ROUTE: AppRouteRecordRaw = {
         title: 'routes.basic.previewModel',
         defaultTitle: '功能预览',
         icon: 'icon-zhpt icon-zhpt-btn-preview',
+      },
+    },
+    {
+      path: '/system/knowledge',
+      component: () => import('/@/views/system/knowledge/index.vue'),
+      name: 'systemKnowledge',
+      meta: {
+        title: 'routes.system.knowledge',
+        defaultTitle: '知识库',
+        icon: 'icon-zhpt icon-zhpt-knowledge',
       },
     },
   ],
