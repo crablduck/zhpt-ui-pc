@@ -248,13 +248,6 @@
         const scope = formModel?.scope || 'all';
         const specificUsers = formModel?.specificUsers || [];
 
-        console.log('Form.vue pushUsers componentProps:', {
-          pushScope,
-          scope,
-          specificUsers,
-          specificUsersLength: specificUsers.length,
-        });
-
         let modalTitle = '选择需推送人员';
         let scopeTitle = '可选人员';
         let availableUsers: any[] = [];
@@ -269,7 +262,6 @@
         } else if (pushScope === 'specific' && scope === 'specific' && specificUsers.length > 0) {
           modalTitle = '从公告人员中选择推送人员';
           scopeTitle = '公告范围人员';
-          console.log('Form.vue specificUsers:', specificUsers);
           // 传递用户ID列表，让组件异步获取用户信息
           availableUsers = [];
           availableUserIds = specificUsers;
@@ -283,15 +275,6 @@
 
         const isDepartmentScope = pushScope === 'department' || (pushScope === 'specific' && scope === 'department');
         const isAllUsersScope = pushScope === 'all' || (pushScope === 'specific' && scope === 'all');
-        console.log('Form.vue pushUsers componentProps:', {
-          pushScope,
-          scope,
-          modalTitle,
-          scopeTitle,
-          isDepartmentScope,
-          isAllUsersScope,
-          availableUserIds,
-        });
 
         return {
           modalTitle,
@@ -301,10 +284,33 @@
           placeholder: '请选择需推送人员',
           isDepartmentScope,
           isAllUsersScope,
+          // 添加onChange回调，确保值被正确设置
+          onChange: (value: any) => {
+            console.log('pushUsers onChange:', value);
+            // 手动更新表单值，确保验证能正确识别
+            setTimeout(() => {
+              const currentValues = getFieldsValue();
+              if (currentValues.pushUsers && currentValues.pushUsers.length > 0) {
+                // 清除可能存在的验证错误
+                clearValidate(['pushUsers']);
+              }
+            }, 50);
+          }
         };
       },
       ifShow: ({ values }) => values.messagePush === '1' && values.pushScope === 'specific',
-      rules: [{ required: true, trigger: 'change', message: '请选择需推送人员' }],
+      rules: [{
+        required: true, 
+        trigger: ['change', 'blur'], 
+        message: '请选择需推送人员',
+        // 添加自定义验证器，更宽松地验证值
+        validator: (_, value) => {
+          if (!value || (Array.isArray(value) && value.length === 0)) {
+            return Promise.reject('请选择需推送人员');
+          }
+          return Promise.resolve();
+        }
+      }],
       colProps: { span: 24 },
     },
     {
