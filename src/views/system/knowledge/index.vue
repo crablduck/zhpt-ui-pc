@@ -4,6 +4,21 @@
       <KnowledgeOrgTree title="组织机构" @select="handleOrgSelect" />
     </div>
     <div class="knowledge-content">
+      <!-- 面包屑导航 -->
+      <div class="breadcrumb-navigation">
+        <div class="breadcrumb-container">
+          <template v-for="(item, index) in breadcrumbItems" :key="item.id">
+            <span v-if="index === breadcrumbItems.length - 1" class="breadcrumb-current">
+              {{ item.name }}
+            </span>
+            <a v-else @click="handleBreadcrumbClick(item.id)" class="breadcrumb-link">
+              {{ item.name }}
+            </a>
+            <span v-if="index < breadcrumbItems.length - 1" class="breadcrumb-separator">/</span>
+          </template>
+        </div>
+      </div>
+
       <div class="knowledge-toolbar">
         <div class="view-toggle">
           <Icon
@@ -26,7 +41,25 @@
           <Icon icon="ant-design:home-outlined" class="nav-icon" @click="goHome" title="首页" />
           <Icon icon="ant-design:right-outlined" :class="['nav-icon', { disabled: !canGoForward }]" @click="goForward" title="前进" />
         </div>
-        <Icon icon="ant-design:plus-square-outlined" class="kb-icon" @click="showNewFolderModal" title="新建文件夹" />
+        <a-popover v-model:visible="showNewOptionsPopover" trigger="click" placement="bottom">
+          <template #content>
+            <div class="new-options-menu">
+              <div class="new-option-item" @click="handleNewFolder">
+                <Icon icon="ant-design:folder-filled" class="option-icon folder-icon" />
+                <span>新建文件夹</span>
+              </div>
+              <div class="new-option-item" @click="handleNewDocument">
+                <Icon icon="ant-design:file-text-filled" class="option-icon document-icon" />
+                <span>新建文档</span>
+              </div>
+              <div class="new-option-item" @click="handleUploadFile">
+                <Icon icon="ant-design:upload-outlined" class="option-icon upload-icon" />
+                <span>上传文件</span>
+              </div>
+            </div>
+          </template>
+          <Icon icon="ant-design:plus-square-outlined" class="kb-icon" title="新建" />
+        </a-popover>
         <Icon icon="ant-design:upload-outlined" class="kb-icon" />
         <Icon icon="ant-design:download-outlined" class="kb-icon" />
         <Icon icon="ant-design:delete-outlined" class="kb-icon" />
@@ -74,11 +107,12 @@
               <span class="selection-count">共{{ tableData.length }}项</span>
             </div>
             <div class="kb-grid">
-              <div class="kb-item" v-for="item in tableData" :key="item.key">
+              <div class="kb-item" v-for="item in tableData" :key="item.key" @click="handleItemClick(item)" @dblclick="handleItemDoubleClick(item)">
                 <a-checkbox
                   class="kb-item-checkbox"
                   :checked="selectedRowKeys.includes(item.key)"
-                  @change="e => onItemSelectChange(item.key, e.target.checked)" />
+                  @change="e => onItemSelectChange(item.key, e.target.checked)"
+                  @click.stop />
                 <Icon :icon="item.type === 'folder' ? 'ant-design:folder-filled' : 'ant-design:file-text-filled'" class="kb-item-icon" />
                 <div class="kb-item-title">{{ item.name }}</div>
               </div>
@@ -87,7 +121,13 @@
 
           <!-- 三行表格视图 -->
           <div v-else class="kb-table">
-            <a-table :columns="tableColumns" :data-source="tableData" :pagination="false" :row-selection="{ type: 'checkbox' }" size="middle">
+            <a-table
+              :columns="tableColumns"
+              :data-source="tableData"
+              :pagination="false"
+              :row-selection="{ type: 'checkbox' }"
+              size="middle"
+              :customRow="getCustomRowProps">
               <template #bodyCell="{ column, record }">
                 <template v-if="column.key === 'name'">
                   <div class="table-name-cell">
@@ -103,98 +143,19 @@
     </div>
   </div>
 
-  <!-- 新增文件夹弹窗 -->
-  <BasicModal
-    @register="registerNewFolderModal"
-    title="新增文件夹"
-    :width="600"
-    :showOkBtn="true"
-    :showCancelBtn="true"
-    @ok="handleCreateFolder"
-    @cancel="handleCancelCreateFolder">
-    <a-form :model="newFolderForm" :label-col="{ span: 6 }" :wrapper-col="{ span: 18 }">
-      <div class="form-section">
-        <h4>基本信息设置</h4>
-        <a-form-item label="文件夹名称" required>
-          <a-input v-model:value="newFolderForm.folderName" placeholder="请输入文件夹名称" />
-        </a-form-item>
-        <a-form-item label="描述">
-          <a-input v-model:value="newFolderForm.description" placeholder="请输入描述" />
-        </a-form-item>
-        <a-form-item label="是否有效">
-          <a-radio-group v-model:value="newFolderForm.isActive">
-            <a-radio value="enable">启用</a-radio>
-            <a-radio value="disable">不启用</a-radio>
-          </a-radio-group>
-        </a-form-item>
-        <a-form-item label="文档浏览安全水印">
-          <a-radio-group v-model:value="newFolderForm.securityWatermark">
-            <a-radio value="yes">是</a-radio>
-            <a-radio value="no">否</a-radio>
-          </a-radio-group>
-        </a-form-item>
-        <a-form-item label="文档浏览设置">
-          <a-checkbox-group v-model:value="newFolderForm.browsingSettings">
-            <a-checkbox value="pc">支持PC端浏览</a-checkbox>
-            <a-checkbox value="mobile">支持移动端浏览</a-checkbox>
-          </a-checkbox-group>
-        </a-form-item>
-        <a-form-item label="文档下载设置">
-          <a-checkbox-group v-model:value="newFolderForm.downloadSettings">
-            <a-checkbox value="pc">支持PC端下载</a-checkbox>
-            <a-checkbox value="mobile">支持移动端下载</a-checkbox>
-          </a-checkbox-group>
-        </a-form-item>
-      </div>
+  <!-- 新建文件夹弹窗 -->
+  <NewFolderModal ref="newFolderModalRef" @success="handleFolderCreated" />
 
-      <div class="form-section">
-        <h4>管理权限设置</h4>
-        <a-form-item label="文件夹管理员">
-          <a-select v-model:value="newFolderForm.administrator" placeholder="请选择管理员" mode="multiple">
-            <a-select-option value="admin1">管理员1</a-select-option>
-            <a-select-option value="admin2">管理员2</a-select-option>
-          </a-select>
-        </a-form-item>
-        <a-form-item label="文档编辑权限">
-          <a-radio-group v-model:value="newFolderForm.editPermission">
-            <a-radio value="hospital">全院</a-radio>
-            <a-radio value="department">本科室</a-radio>
-            <a-radio value="specific">特定人群</a-radio>
-            <a-radio value="position">岗位群组</a-radio>
-            <a-radio value="private">私人群组</a-radio>
-          </a-radio-group>
-        </a-form-item>
-        <a-form-item label="可编辑人员" required>
-          <a-select v-model:value="newFolderForm.editablePersonnel" placeholder="请选择可编辑人员" mode="multiple">
-            <a-select-option value="user1">用户1</a-select-option>
-            <a-select-option value="user2">用户2</a-select-option>
-          </a-select>
-        </a-form-item>
-        <a-form-item label="文档查阅权限">
-          <a-radio-group v-model:value="newFolderForm.viewPermission">
-            <a-radio value="hospital">全院</a-radio>
-            <a-radio value="department">本科室</a-radio>
-            <a-radio value="specific">特定人群</a-radio>
-            <a-radio value="position">岗位群组</a-radio>
-            <a-radio value="private">私人群组</a-radio>
-          </a-radio-group>
-        </a-form-item>
-        <a-form-item label="可查阅人员" required>
-          <a-select v-model:value="newFolderForm.viewablePersonnel" placeholder="请选择可查阅人员" mode="multiple">
-            <a-select-option value="user1">用户1</a-select-option>
-            <a-select-option value="user2">用户2</a-select-option>
-          </a-select>
-        </a-form-item>
-      </div>
-    </a-form>
-  </BasicModal>
+  <!-- 新建文档弹窗 -->
+  <NewDocumentModal ref="newDocumentModalRef" @success="handleDocumentCreated" />
 </template>
 
 <script lang="ts" setup>
-  import { ref, onMounted } from 'vue';
+  import { ref, onMounted, nextTick } from 'vue';
   import { Icon } from '/@/components/Icon';
   import KnowledgeOrgTree from '/@/components/Zhpt/Organize/src/KnowledgeOrgTree.vue';
-  import { BasicModal, useModal } from '/@/components/Modal';
+  import { useMessage } from '/@/hooks/web/useMessage';
+  import { NewFolderModal, NewDocumentModal } from './components';
 
   // 视图模式状态
   const viewMode = ref<'grid' | 'list'>('grid');
@@ -216,24 +177,21 @@
   const canGoBack = ref(false);
   const canGoForward = ref(false);
 
-  // 新建文件夹弹窗状态
-  const [registerNewFolderModal, { openModal: openNewFolderModal }] = useModal();
-  const newFolderForm = ref({
-    folderName: '',
-    description: '',
-    isActive: 'enable',
-    securityWatermark: 'yes',
-    browsingSettings: ['pc', 'mobile'],
-    downloadSettings: ['pc', 'mobile'],
-    administrator: [],
-    editPermission: '',
-    editablePersonnel: [],
-    viewPermission: '',
-    viewablePersonnel: [],
-  });
+  // 新建选项popover状态
+  const showNewOptionsPopover = ref(false);
+
+  // 消息提示
+  const { createMessage } = useMessage();
+
+  // 组件引用
+  const newFolderModalRef = ref();
+  const newDocumentModalRef = ref();
 
   // 文件结构树形数据（从测试数据加载）
   const fileTreeData = ref<any[]>([]);
+
+  // 面包屑导航数据
+  const breadcrumbItems = ref<Array<{ id: string; name: string; path: string }>>([]);
 
   // 表格列配置
   const tableColumns = [
@@ -324,6 +282,8 @@
     await loadFolderContentsFromTestData();
     // 初始化历史记录（根目录）
     addToHistory('root');
+    // 初始化面包屑导航
+    updateBreadcrumb('root');
   });
 
   // 设置视图模式
@@ -342,6 +302,8 @@
     await loadFolderContentsFromTestData(folder.id);
     // 添加到历史记录
     addToHistory(folder.id);
+    // 更新面包屑导航
+    updateBreadcrumb(folder.id);
   }
 
   // 后退功能
@@ -349,7 +311,9 @@
     if (canGoBack.value) {
       currentHistoryIndex.value--;
       const folderId = navigationHistory.value[currentHistoryIndex.value];
-      await navigateToFolder(folderId);
+      await navigateToFolder(folderId, false);
+      // 更新面包屑导航
+      updateBreadcrumb(folderId);
     }
   }
 
@@ -358,28 +322,38 @@
     if (canGoForward.value) {
       currentHistoryIndex.value++;
       const folderId = navigationHistory.value[currentHistoryIndex.value];
-      await navigateToFolder(folderId);
+      await navigateToFolder(folderId, false);
+      // 更新面包屑导航
+      updateBreadcrumb(folderId);
     }
   }
 
   // 首页功能
   async function goHome() {
-    await navigateToFolder('root');
+    await navigateToFolder('root', false);
     // 重置历史记录到首页
     navigationHistory.value = ['root'];
     currentHistoryIndex.value = 0;
     updateNavigationButtons();
+    // 更新面包屑导航
+    updateBreadcrumb('root');
   }
 
-  // 导航到指定文件夹（不添加到历史记录）
-  async function navigateToFolder(folderId: string) {
+  // 导航到指定文件夹
+  async function navigateToFolder(folderId: string, addToHistoryFlag: boolean = true) {
     if (folderId === 'root') {
       selectedFolderId.value = '';
     } else {
       selectedFolderId.value = folderId;
     }
     await loadFolderContentsFromTestData(folderId);
-    updateNavigationButtons();
+
+    // 根据参数决定是否添加到历史记录
+    if (addToHistoryFlag) {
+      addToHistory(folderId);
+    } else {
+      updateNavigationButtons();
+    }
   }
 
   // 切换文件夹展开/收起
@@ -413,82 +387,147 @@
     indeterminate.value = selected > 0 && selected < total;
   }
 
-  // 显示新建文件夹弹窗
-  function showNewFolderModal() {
-    openNewFolderModal(true);
+  // 处理新建文件夹选项
+  function handleNewFolder() {
+    showNewOptionsPopover.value = false;
+    newFolderModalRef.value?.open();
   }
 
-  // 创建文件夹
-  async function handleCreateFolder() {
-    // 验证必填字段
-    if (!newFolderForm.value.folderName.trim()) {
-      console.error('文件夹名称不能为空');
-      return;
-    }
-    if (!newFolderForm.value.editablePersonnel.length) {
-      console.error('可编辑人员不能为空');
-      return;
-    }
-    if (!newFolderForm.value.viewablePersonnel.length) {
-      console.error('可查阅人员不能为空');
-      return;
-    }
+  // 处理新建文档选项
+  function handleNewDocument() {
+    showNewOptionsPopover.value = false;
+    newDocumentModalRef.value?.open();
+  }
 
-    // 生成新的ID
-    const newId = `new-${Date.now()}`;
-    const parentId = selectedFolderId.value || 'root';
+  // 处理文件夹创建成功
+  function handleFolderCreated(folderData: any) {
+    console.log('文件夹创建成功:', folderData);
+    // 这里可以添加刷新数据等逻辑
+  }
 
-    // 创建新的文件夹数据
-    const newFolder = {
-      id: newId,
-      parentId: parentId === 'root' ? null : parentId,
-      name: newFolderForm.value.folderName,
-      type: 'folder',
-      description: newFolderForm.value.description,
-      isActive: newFolderForm.value.isActive,
-      securityWatermark: newFolderForm.value.securityWatermark,
-      browsingSettings: newFolderForm.value.browsingSettings,
-      downloadSettings: newFolderForm.value.downloadSettings,
-      administrator: newFolderForm.value.administrator,
-      editPermission: newFolderForm.value.editPermission,
-      editablePersonnel: newFolderForm.value.editablePersonnel,
-      viewPermission: newFolderForm.value.viewPermission,
-      viewablePersonnel: newFolderForm.value.viewablePersonnel,
+  // 处理文档创建成功
+  function handleDocumentCreated(documentData: any) {
+    console.log('文档创建成功:', documentData);
+    // 这里可以添加刷新数据等逻辑
+  }
+
+  // 处理上传文件选项
+  function handleUploadFile() {
+    showNewOptionsPopover.value = false;
+    // TODO: 实现上传文件功能
+    console.log('上传文件功能待实现');
+  }
+
+  // 处理项目单击事件（选中）
+  function handleItemClick(item: any) {
+    // 切换选中状态
+    const isSelected = selectedRowKeys.value.includes(item.key);
+    onItemSelectChange(item.key, !isSelected);
+  }
+
+  // 处理项目双击事件（进入文件夹）
+  function handleItemDoubleClick(item: any) {
+    if (item.type === 'folder') {
+      // 进入文件夹
+      navigateToFolder(item.id);
+      // 更新文件结构树形导航的选中状态
+      updateTreeSelection(item.id);
+      // 更新面包屑导航
+      updateBreadcrumb(item.id);
+    }
+  }
+
+  // 获取表格行的自定义属性（用于添加点击事件）
+  function getCustomRowProps(record: any) {
+    return {
+      onClick: () => handleItemClick(record),
+      onDblClick: () => handleItemDoubleClick(record),
     };
-
-    // 添加到测试数据（这里模拟添加到静态数据）
-    console.log('创建新文件夹:', newFolder);
-
-    // 关闭弹窗并重置表单
-    openNewFolderModal(false);
-    resetNewFolderForm();
-
-    // 重新加载数据
-    await loadTreeFromTestData();
-    await loadFolderContentsFromTestData(parentId);
   }
 
-  // 取消创建文件夹
-  function handleCancelCreateFolder() {
-    openNewFolderModal(false);
-    resetNewFolderForm();
+  // 更新文件结构树形导航的选中状态
+  function updateTreeSelection(folderId: string) {
+    // 递归查找并更新树形结构中的选中状态
+    function updateTreeItemSelection(items: any[], targetId: string): boolean {
+      for (const item of items) {
+        if (item.id === targetId) {
+          selectedFolderId.value = targetId;
+          return true;
+        }
+        if (item.children && item.children.length > 0) {
+          // 展开父级文件夹
+          item.expanded = true;
+          if (updateTreeItemSelection(item.children, targetId)) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    updateTreeItemSelection(fileTreeData.value, folderId);
   }
 
-  // 重置新建文件夹表单
-  function resetNewFolderForm() {
-    newFolderForm.value = {
-      folderName: '',
-      description: '',
-      isActive: 'enable',
-      securityWatermark: 'yes',
-      browsingSettings: ['pc', 'mobile'],
-      downloadSettings: ['pc', 'mobile'],
-      administrator: [],
-      editPermission: '',
-      editablePersonnel: [],
-      viewPermission: '',
-      viewablePersonnel: [],
-    };
+  // 处理面包屑点击事件
+  async function handleBreadcrumbClick(folderId: string) {
+    // 导航到指定文件夹
+    await navigateToFolder(folderId, true);
+    // 更新面包屑导航
+    updateBreadcrumb(folderId);
+    // 同步更新树形导航
+    updateTreeSelection(folderId);
+  }
+
+  // 更新面包屑导航
+  function updateBreadcrumb(folderId: string) {
+    if (folderId === 'root' || !folderId) {
+      // 根目录
+      breadcrumbItems.value = [{ id: 'root', name: '医务部知识库', path: 'root' }];
+      return;
+    }
+
+    // 递归查找路径
+    const path: Array<{ id: string; name: string; path: string }> = [];
+
+    function findPath(items: any[], targetId: string, currentPath: string[] = []): boolean {
+      for (const item of items) {
+        const newPath = [...currentPath, item.id];
+        if (item.id === targetId) {
+          // 找到目标，构建完整路径
+          path.push({ id: 'root', name: '医务部知识库', path: 'root' });
+          for (const pathId of newPath) {
+            const pathItem = findItemById(fileTreeData.value, pathId);
+            if (pathItem) {
+              path.push({ id: pathItem.id, name: pathItem.name, path: pathId });
+            }
+          }
+          return true;
+        }
+        if (item.children && item.children.length > 0) {
+          if (findPath(item.children, targetId, newPath)) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    findPath(fileTreeData.value, folderId);
+    breadcrumbItems.value = path;
+  }
+
+  // 根据ID查找项目
+  function findItemById(items: any[], id: string): any {
+    for (const item of items) {
+      if (item.id === id) {
+        return item;
+      }
+      if (item.children && item.children.length > 0) {
+        const found = findItemById(item.children, id);
+        if (found) return found;
+      }
+    }
+    return null;
   }
 
   function handleOrgSelect() {}
@@ -517,6 +556,46 @@
       flex: 1;
       overflow: auto;
 
+      // 面包屑导航样式
+      .breadcrumb-navigation {
+        padding: 12px 16px;
+        background: #fafafa;
+        border-bottom: 1px solid #f0f0f0;
+
+        .breadcrumb-container {
+          display: flex;
+          align-items: center;
+          font-size: 16px;
+          line-height: 1.5;
+        }
+
+        .breadcrumb-link {
+          color: #1890ff;
+          text-decoration: none;
+          cursor: pointer;
+          transition: color 0.3s;
+          font-size: 16px;
+
+          &:hover {
+            color: #40a9ff;
+            text-decoration: underline;
+          }
+        }
+
+        .breadcrumb-current {
+          color: #666;
+          font-weight: 500;
+          font-size: 16px;
+        }
+
+        .breadcrumb-separator {
+          color: #d9d9d9;
+          margin: 0 12px;
+          font-size: 16px;
+          font-weight: normal;
+        }
+      }
+
       .knowledge-toolbar {
         display: flex;
         align-items: center;
@@ -532,7 +611,7 @@
           margin-right: 8px;
 
           .view-icon {
-            font-size: 18px;
+            font-size: 36px !important;
             color: #5a6a85;
             cursor: pointer;
             transition: color 0.3s;
@@ -553,7 +632,7 @@
           margin-right: 8px;
 
           .nav-icon {
-            font-size: 18px;
+            font-size: 36px !important;
             color: #5a6a85;
             cursor: pointer;
             transition: color 0.3s;
@@ -570,7 +649,7 @@
         }
 
         .kb-icon {
-          font-size: 18px;
+          font-size: 36px !important;
           color: #5a6a85;
           cursor: pointer;
         }
@@ -599,7 +678,7 @@
         .tree-header {
           padding: 12px 16px;
           border-bottom: 1px solid #f0f0f0;
-          background: #fafafa;
+          background: #d7d7d7;
 
           .tree-title {
             font-size: 14px;
@@ -677,7 +756,7 @@
       .kb-item {
         background: #fff;
         border-radius: 6px;
-        box-shadow: 0 1px 2px rgb(0 0 0 / 3%);
+        box-shadow: 2px 2px 4px rgb(0 0 0 / 10%);
         padding: 16px 12px;
         display: flex;
         flex-direction: column;
@@ -691,12 +770,12 @@
 
         &:hover {
           border-color: #1890ff;
-          box-shadow: 0 2px 8px rgb(24 144 255 / 20%);
+          box-shadow: 3px 3px 6px rgb(0 0 0 / 15%);
         }
       }
 
       .knowledge-body {
-        background: #fff;
+        background: #f2f2f2;
         border-radius: 6px;
         padding: 16px;
         flex: 1;
@@ -728,7 +807,7 @@
         .kb-item {
           background: #fff;
           border-radius: 6px;
-          box-shadow: 0 1px 2px rgb(0 0 0 / 3%);
+          box-shadow: 2px 2px 4px rgb(0 0 0 / 10%);
           padding: 28px 12px 4px;
           display: flex;
           flex-direction: column;
@@ -744,7 +823,7 @@
 
           &:hover {
             border-color: #1890ff;
-            box-shadow: 0 2px 8px rgb(24 144 255 / 20%);
+            box-shadow: 3px 3px 6px rgb(0 0 0 / 15%);
           }
 
           .kb-item-checkbox {
@@ -791,5 +870,86 @@
       border-bottom: 1px solid #f0f0f0;
       padding-bottom: 8px;
     }
+  }
+
+  // 新建选项菜单样式
+  .new-options-menu {
+    padding: 8px 0;
+    min-width: 120px;
+
+    .new-option-item {
+      display: flex;
+      align-items: center;
+      padding: 8px 12px;
+      cursor: pointer;
+      transition: background-color 0.3s;
+      font-size: 14px;
+      color: #333;
+      white-space: nowrap;
+
+      &:hover {
+        background-color: #f5f5f5;
+      }
+
+      .option-icon {
+        font-size: 16px;
+        margin-right: 8px;
+        width: 16px;
+        text-align: center;
+        flex-shrink: 0;
+
+        &.folder-icon {
+          color: #faad14; // 黄色文件夹图标
+        }
+
+        &.document-icon {
+          color: #1890ff; // 蓝色文档图标
+        }
+
+        &.upload-icon {
+          color: #666; // 灰色上传图标
+        }
+      }
+
+      span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+    }
+  }
+
+  // 新建文档弹窗样式
+  .upload-tip {
+    color: #999;
+    font-size: 12px;
+    margin-top: 4px;
+  }
+
+  .flex {
+    display: flex;
+  }
+
+  .items-center {
+    align-items: center;
+  }
+
+  .gap-2 {
+    gap: 8px;
+  }
+
+  .text-red-500 {
+    color: #ef4444;
+  }
+
+  .text-sm {
+    font-size: 12px;
+  }
+
+  .bg-blue-50 {
+    background-color: #eff6ff;
+  }
+
+  .border-blue-300 {
+    border-color: #93c5fd;
   }
 </style>
