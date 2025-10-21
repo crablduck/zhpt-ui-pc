@@ -786,11 +786,6 @@
 
     setFieldsValue(defaultValues);
 
-    // 如果是新增模式，显示自动填充提示
-    if (!id.value && (currentUser?.userId || currentUser?.departmentId)) {
-      createMessage.info('已自动填充当前用户和所在处室信息');
-    }
-
     if (id.value) {
       changeLoading(true);
       try {
