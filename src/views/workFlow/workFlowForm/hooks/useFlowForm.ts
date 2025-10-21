@@ -62,8 +62,17 @@ export function useFlowForm(data: UseFlowFormContext) {
       getForm().resetFields();
       // 自定义初始化前方法
       if (data.beforeInit && typeof data.beforeInit === 'function') data.beforeInit();
+      
+      // 无论新建还是编辑/审批，都需要确保关键字段存在
+      const userInfo = unref(getUserInfo);
       if (config.id) {
         selfState.dataForm = config.draftData || config.formData;
+        
+        // 确保关键字段初始化，防止在审批状态下显示undefined
+        if (!selfState.dataForm.applyDate) selfState.dataForm.applyDate = +new Date();
+        if (!selfState.dataForm.applyUser) selfState.dataForm.applyUser = userInfo.userName + '/' + userInfo.userAccount;
+        if (!selfState.dataForm.applyDept) selfState.dataForm.applyDept = userInfo.organizeName;
+        if (!selfState.dataForm.flowTitle) selfState.dataForm.flowTitle = userInfo.userName + '的公告申请';
         // 自定义获取详情方法
         if (data.selfGetInfo && typeof data.selfGetInfo === 'function') data.selfGetInfo(selfState.dataForm);
         if (includeList.includes(config.formEnCode) && selfState.dataForm.fileJson) selfState.fileList = JSON.parse(selfState.dataForm.fileJson);
@@ -130,16 +139,24 @@ export function useFlowForm(data: UseFlowFormContext) {
   async function dataFormSubmit(eventType, flowUrgent) {
     try {
       const values = await getForm()?.validate();
-      if (!values) return;
-      if (!exist()) return;
-      if (data.selfExist && typeof data.selfExist === 'function' && !data.selfExist()) return;
+      if (!values) {
+        return;
+      }
+      if (!exist()) {
+        return;
+      }
+      if (data.selfExist && typeof data.selfExist === 'function' && !data.selfExist()) {
+        return;
+      }
       let formData: any = {};
       if (data.beforeSubmit && typeof data.beforeSubmit === 'function') {
         formData = data.beforeSubmit();
       } else {
         formData = selfState.dataForm;
       }
-      if (includeList.includes(config.formEnCode)) formData.fileJson = JSON.stringify(selfState.fileList || []);
+      if (includeList.includes(config.formEnCode)) {
+        formData.fileJson = JSON.stringify(selfState.fileList || []);
+      }
       if (eventType === 'save' || eventType === 'submit') {
         if (data.selfSubmit && typeof data.selfSubmit === 'function') {
           data.selfSubmit(formData, eventType, flowUrgent);
@@ -147,7 +164,9 @@ export function useFlowForm(data: UseFlowFormContext) {
         }
       }
       emit('eventReceiver', { formData }, eventType);
-    } catch (_) {}
+    } catch (error) {
+      console.error('dataFormSubmit error:', error);
+    }
   }
   function exist() {
     let isOk = true;

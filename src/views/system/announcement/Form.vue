@@ -248,13 +248,6 @@
         const scope = formModel?.scope || 'all';
         const specificUsers = formModel?.specificUsers || [];
 
-        console.log('Form.vue pushUsers componentProps:', {
-          pushScope,
-          scope,
-          specificUsers,
-          specificUsersLength: specificUsers.length,
-        });
-
         let modalTitle = '选择需推送人员';
         let scopeTitle = '可选人员';
         let availableUsers: any[] = [];
@@ -269,7 +262,6 @@
         } else if (pushScope === 'specific' && scope === 'specific' && specificUsers.length > 0) {
           modalTitle = '从公告人员中选择推送人员';
           scopeTitle = '公告范围人员';
-          console.log('Form.vue specificUsers:', specificUsers);
           // 传递用户ID列表，让组件异步获取用户信息
           availableUsers = [];
           availableUserIds = specificUsers;
@@ -283,15 +275,6 @@
 
         const isDepartmentScope = pushScope === 'department' || (pushScope === 'specific' && scope === 'department');
         const isAllUsersScope = pushScope === 'all' || (pushScope === 'specific' && scope === 'all');
-        console.log('Form.vue pushUsers componentProps:', {
-          pushScope,
-          scope,
-          modalTitle,
-          scopeTitle,
-          isDepartmentScope,
-          isAllUsersScope,
-          availableUserIds,
-        });
 
         return {
           modalTitle,
@@ -301,10 +284,33 @@
           placeholder: '请选择需推送人员',
           isDepartmentScope,
           isAllUsersScope,
+          // 添加onChange回调，确保值被正确设置
+          onChange: (value: any) => {
+            console.log('pushUsers onChange:', value);
+            // 手动更新表单值，确保验证能正确识别
+            setTimeout(() => {
+              const currentValues = getFieldsValue();
+              if (currentValues.pushUsers && currentValues.pushUsers.length > 0) {
+                // 清除可能存在的验证错误
+                clearValidate(['pushUsers']);
+              }
+            }, 50);
+          }
         };
       },
       ifShow: ({ values }) => values.messagePush === '1' && values.pushScope === 'specific',
-      rules: [{ required: true, trigger: 'change', message: '请选择需推送人员' }],
+      rules: [{
+        required: true, 
+        trigger: ['change', 'blur'], 
+        message: '请选择需推送人员',
+        // 添加自定义验证器，更宽松地验证值
+        validator: (_, value) => {
+          if (!value || (Array.isArray(value) && value.length === 0)) {
+            return Promise.reject('请选择需推送人员');
+          }
+          return Promise.resolve();
+        }
+      }],
       colProps: { span: 24 },
     },
     {
@@ -452,7 +458,6 @@
     {
       field: 'attachments',
       label: '附件',
-      required: true,
       component: 'UploadFile',
       componentProps: {
         maxCount: 10,
@@ -988,40 +993,47 @@
       if (!values) return;
 
       changeOkLoading(true);
+      // 获取部门和用户名称
+      const currentUser = userStore.getUserInfo;
+      let draftDeptName = '';
+      let draftUserName = '';
 
+      // 获取部门名称
+      const departmentId = values.department || currentUser?.departmentId || currentUser?.organizeId;
+      if (departmentId) {
+        try {
+          const organizeList = await organizeStore.getOrganizeList();
+          const dept = organizeList.find(item => item.id === departmentId);
+          draftDeptName = dept?.fullName || currentUser?.departmentName || currentUser?.organizeName || '';
+        } catch (error) {
+          console.error('获取部门名称失败:', error);
+          // 使用当前用户的部门名称作为备选
+          draftDeptName = currentUser?.departmentName || currentUser?.organizeName || '';
+        }
+      }
       // 构建公告数据
       const announcementData = {
-        title: values.title,
-        type: parseInt(values.type) || 2,
-        publishTime: values.publishTime
-          ? values.publishTime.format
-            ? values.publishTime.format('YYYY-MM-DD HH:mm:ss')
-            : dayjs(values.publishTime).format('YYYY-MM-DD HH:mm:ss')
-          : null,
-        expireTime: values.expireTime
-          ? values.expireTime.format
-            ? values.expireTime.format('YYYY-MM-DD HH:mm:ss')
-            : dayjs(values.expireTime).format('YYYY-MM-DD HH:mm:ss')
-          : null,
-        content: values.content,
-        scope: values.scope === 'all' ? 0 : values.scope === 'department' ? 1 : 2,
-        specificUsers: values.specificUsers || [],
-        description: values.description || '',
-        attachments: values.attachments || [],
-        // 其他可能需要的字段
-        department: values.department,
-        publisher: values.publisher,
-        deadline: values.deadline,
-        messagePush: values.messagePush,
-        pushScope: values.pushScope,
-        pushUsers: values.pushUsers,
-        isTop: values.isTop,
-        topDeadline: values.topDeadline,
-        needFeedback: values.needFeedback,
-        feedbackScope: values.feedbackScope,
-        feedbackUsers: values.feedbackUsers,
-        watermark: values.watermark,
-        attachmentDownload: values.attachmentDownload,
+        subject: values.title, // 标题
+        content: values.content, // 内容
+        bulletinType: parseInt(values.type) || 2, // 公告类型，数字
+        draftDept: draftDeptName, // 发布科室名称
+        draftUser: draftUserName || '系统管理员', // 发布人姓名
+        userId: values.publisher || currentUser?.userId || '', // 发布人ID
+        deptId: values.department || currentUser?.departmentId || currentUser?.organizeId || '', // 发布部门ID
+        draftTime: values.publishTime, // 发布时间
+        deadline: values.deadline, // 期限类型
+        deadTime: values.deadTime, // 截止时间
+        topDate: values.topDeadline, // 置顶期限
+        isTop: values.isTop ? 1 : 0, // 是否置顶
+        topSort: values.topSort || 0, // 置顶排序号
+        isRoll: values.isFloating ? 1 : 0, // 是否滚动（漂浮）
+        isSms: values.messagePush ? 1 : 0, // 是否发送短信
+        range: values.scope === 'all' ? 0 : values.scope === 'department' ? 1 : 2, // 可见范围
+        flowStatus: 3, // 流程状态：4-审核通过（已发布）
+        enabledMark: 1, // 启用标记
+        description: values.description || '', // 描述
+        attachmentList: values.attachments || [], // 附件列表
+        feedbackUsers: values.needFeedback ? values.feedbackUsers || [] : [], // 需要反馈的人员列表
       };
 
       // 获取公告申请的工作流模板ID
@@ -1078,7 +1090,7 @@
           applyDept: userStore.getUserInfo.organizeName,
           // 公告相关字段
           title: announcementData.title,
-          type: announcementData.type.toString(),
+          type: announcementData.type,
           publishTime: announcementData.publishTime,
           deadline: announcementData.deadline || 'forever',
           scope: announcementData.scope === 0 ? 'all' : announcementData.scope === 1 ? 'department' : 'specific',
@@ -1088,18 +1100,28 @@
           description: announcementData.description || '',
           fileJson: '', // 如果有附件，可能需要转换为JSON字符串
           // 嵌套的公告数据对象
-          announcementData: {
-            title: announcementData.title,
-            type: announcementData.type,
-            publishTime: announcementData.publishTime,
-            content: announcementData.content,
-            scope: announcementData.scope,
-            specificUsers: announcementData.specificUsers || [],
-            description: announcementData.description || '',
-            attachments: announcementData.attachments || [],
-            flowId: flowTemplateRes.data,
-            flowStatus: 1, // 1表示草稿状态
-          },
+          announcementData: announcementData,
+          subject: values.title, // 标题
+          content: values.content, // 内容
+          bulletinType: parseInt(values.type) || 2, // 公告类型，数字
+          draftDept: draftDeptName, // 发布科室名称
+          draftUser: draftUserName || '系统管理员', // 发布人姓名
+          userId: values.publisher || currentUser?.userId || '', // 发布人ID
+          deptId: values.department || currentUser?.departmentId || currentUser?.organizeId || '', // 发布部门ID
+          draftTime: values.publishTime, // 发布时间
+          deadline: values.deadline, // 期限类型
+          deadTime: values.deadTime, // 截止时间
+          topDate: values.topDeadline, // 置顶期限
+          isTop: values.isTop ? 1 : 0, // 是否置顶
+          topSort: values.topSort || 0, // 置顶排序号
+          isRoll: values.isFloating ? 1 : 0, // 是否滚动（漂浮）
+          isSms: values.messagePush ? 1 : 0, // 是否发送短信
+          range: values.scope === 'all' ? 0 : values.scope === 'department' ? 1 : 2, // 可见范围
+          flowStatus: 3, // 流程状态：4-审核通过（已发布）
+          enabledMark: 1, // 启用标记
+          description: values.description || '', // 描述
+          attachmentList: values.attachments || [], // 附件列表
+          feedbackUsers: values.needFeedback ? values.feedbackUsers || [] : [], // 需要反馈的人员列表
         },
       };
 
