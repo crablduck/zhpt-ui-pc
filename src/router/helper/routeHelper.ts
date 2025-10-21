@@ -80,6 +80,8 @@ function dynamicImport(dynamicViewsModules: Record<string, () => Promise<Recorda
     const lastIndex = endFlag ? k.length : k.lastIndexOf('.');
     return k.substring(startIndex, lastIndex) === component || k.substring(startIndex, lastIndex) === component + '/index';
   });
+
+  // 组件匹配处理
   if (matchKeys?.length === 1) {
     const matchKey = matchKeys[0];
     return dynamicViewsModules[matchKey];
@@ -89,6 +91,7 @@ function dynamicImport(dynamicViewsModules: Record<string, () => Promise<Recorda
     );
     return;
   } else {
+    // 组件导入失败，返回异常组件
     // warn('在src/views/下找不到`' + component + '.vue` 或 `' + component + '.tsx`, 请自行创建!');
     return EXCEPTION_COMPONENT;
   }
@@ -103,6 +106,8 @@ export function transformObjToRoute<T = AppRouteModule>(routerList: BackMenu[]):
     for (let i = 0; i < routerList.length; i++) {
       const e = routerList[i];
       const name = e.enCode.replace(/\./g, '-');
+
+      // 静默处理，只在出错时记录
       if (e.type == 0 && e.hasChildren && e.children.length) {
         getRouteList(e.children);
       }
@@ -127,6 +132,7 @@ export function transformObjToRoute<T = AppRouteModule>(routerList: BackMenu[]):
             modelId: e.id,
           },
         };
+        // 路由创建成功
         routeList.push(route);
       }
       // 功能、字典、报表、门户
@@ -206,10 +212,35 @@ export function transformObjToRoute<T = AppRouteModule>(routerList: BackMenu[]):
           routeList.push(route);
         }
       }
+
+      // 处理未知菜单类型
+
+      // 如果是未处理的类型但有urlAddress，尝试创建路由
+      if (![0, 1, 3, 4, 5, 6, 7, 8].includes(e.type) && e.urlAddress && e.type !== 2) {
+
+        let path = e.urlAddress;
+        if (path.indexOf('?') > -1) path = path.split('?')[0];
+        e.path = '/' + e.urlAddress;
+        const route: AppRouteModule = {
+          path: '/' + path,
+          component: path,
+          name: name,
+          meta: {
+            title: 'routes.' + name,
+            defaultTitle: e.fullName,
+            icon: e.icon,
+            modelId: e.id,
+          },
+        };
+        // 创建未知类型路由
+        routeList.push(route);
+      }
     }
   }
   getRouteList(routerList);
+
   asyncImportRoute(routeList);
+
   const RootRoute: AppRouteRecordRaw = {
     path: '/asyncRoutes',
     name: 'asyncRoutes',

@@ -81,6 +81,16 @@ export function createPermissionGuard(router: Router) {
     }
 
     if (permissionStore.getIsDynamicAddedRoute) {
+      // 如果动态路由已添加，但用户访问的是404页面，可能是路由匹配问题
+      if (to.name === PAGE_NOT_FOUND_ROUTE.name || to.name === 'PageNotFoundChild') {
+        // 重新解析路由
+        const resolvedRoute = router.resolve(to.fullPath);
+        if (resolvedRoute.name !== PAGE_NOT_FOUND_ROUTE.name && resolvedRoute.name !== 'PageNotFoundChild') {
+          next({ path: to.fullPath, replace: true, query: to.query });
+          return;
+        }
+      }
+      
       next();
       return;
     }
@@ -95,9 +105,17 @@ export function createPermissionGuard(router: Router) {
 
     permissionStore.setDynamicAddedRoute(true);
 
-    if (to.name === PAGE_NOT_FOUND_ROUTE.name) {
-      // 动态添加路由后，此处应当重定向到fullPath，否则会加载404页面内容
-      next({ path: to.fullPath, replace: true, query: to.query });
+    if (to.name === PAGE_NOT_FOUND_ROUTE.name || to.name === 'PageNotFoundChild') {
+      // 重新解析路由，看看现在是否能找到匹配的路由
+      const resolvedRoute = router.resolve(to.fullPath);
+      
+      if (resolvedRoute.name !== PAGE_NOT_FOUND_ROUTE.name) {
+        // 路由现在可以解析，重新导航到目标路径
+        next({ path: to.fullPath, replace: true, query: to.query });
+      } else {
+        // 路由确实不存在，继续显示404页面
+        next();
+      }
     } else {
       const redirectPath = (from.query.redirect || to.path) as string;
       const redirect = decodeURIComponent(redirectPath);
