@@ -403,8 +403,13 @@
     state.formData.flowId = state.config.flowId;
     state.formData.id = state.config.id;
     state.eventType = eventType;
-    if (eventType === 'save' || eventType === 'submit') return submitOrSave();
-    if (eventType === 'saveAudit') return handleSaveAudit();
+    
+    if (eventType === 'save' || eventType === 'submit') {
+      return submitOrSave();
+    }
+    if (eventType === 'saveAudit') {
+      return handleSaveAudit();
+    }
     if (eventType === 'reject') {
       state.allBtnDisabled = true;
       getRejectList(state.config.taskId)
@@ -434,7 +439,7 @@
           }
           openApprovalModal(true, data);
         })
-        .catch(() => {
+        .catch(error => {
           state.allBtnDisabled = false;
         });
       return;
@@ -478,7 +483,7 @@
             properties: state.properties,
           });
         })
-        .catch(() => {
+        .catch(error => {
           eventType === 'freeApprover' ? (state.allBtnDisabled = false) : (state.btnLoading = false);
         });
     }
@@ -587,13 +592,15 @@
       ...state.approvalData,
       ...state.formData,
     };
+    
     const approvalMethod = state.eventType === 'freeApprover' ? freeApprover : state.eventType === 'audit' ? audit : reject;
+    
     state.allBtnDisabled = true;
     approvalMethod(state.config.taskId, query)
       .then(res => {
         handleError(res);
       })
-      .catch(() => {
+      .catch(error => {
         setApprovalModalProps({ confirmLoading: false });
         setErrorModalProps({ confirmLoading: false });
         state.allBtnDisabled = false;
