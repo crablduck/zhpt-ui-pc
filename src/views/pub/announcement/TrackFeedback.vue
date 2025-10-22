@@ -106,7 +106,7 @@
     batchRemindUsersApi,
     // type BulletinFeedbackQuery,
     // type BulletinUnFeedbackVo
-  } from '/@/api/system/announcement';
+  } from '../../../api/pub/announcement/announcement';
 
 
   defineOptions({ name: 'AnnouncementTrackFeedback' });

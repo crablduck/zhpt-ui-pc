@@ -36,7 +36,7 @@
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { ZhptDatePicker } from '/@/components/Zhpt';
   import { useMessage } from '/@/hooks/web/useMessage';
-  import { getCurrentFloatingAnnouncementApi, setFloatingAnnouncementApi } from '/@/api/system/announcement';
+  import { getCurrentFloatingAnnouncementApi, setFloatingAnnouncementApi } from '../../../api/pub/announcement/announcement';
 
   defineOptions({ name: 'AnnouncementFloatingModal' });
 

@@ -36,7 +36,7 @@
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { Icon } from '/@/components/Icon';
   import { BasicTable, useTable, BasicColumn } from '/@/components/Table';
-  import { getViewRecordsApi, getViewRecordDetailApi } from '/@/api/system/announcement';
+  import { getViewRecordsApi, getViewRecordDetailApi } from '../../../api/pub/announcement/announcement';
 
   defineEmits(['register']);
 

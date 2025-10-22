@@ -59,7 +59,7 @@
   import { ZhptUploadFile } from '/@/components/Zhpt';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useUserStore } from '/@/store/modules/user';
-  import { submitFeedbackApi, type BulletinFeedbackForm } from '/@/api/system/announcement';
+  import { submitFeedbackApi, type BulletinFeedbackForm } from '../../../api/pub/announcement/announcement';
 
   defineOptions({ name: 'AnnouncementFeedback' });
 

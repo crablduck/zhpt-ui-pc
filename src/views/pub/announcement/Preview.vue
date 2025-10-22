@@ -74,7 +74,7 @@
 <script lang="ts" setup>
   import { reactive } from 'vue';
   import { BasicModal, useModalInner, useModal } from '/@/components/Modal';
-  import { getAnnouncementInfoApi, recordViewLogApi } from '/@/api/system/announcement';
+  import { getAnnouncementInfoApi, recordViewLogApi } from '../../../api/pub/announcement/announcement';
   import { getSelectedList } from '/@/api/permission/user';
   import { useMessage } from '/@/hooks/web/useMessage';
   import Feedback from './Feedback.vue';

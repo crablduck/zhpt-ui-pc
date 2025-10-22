@@ -35,7 +35,7 @@
   import { ZhptDatePicker } from '/@/components/Zhpt';
   import { useMessage } from '/@/hooks/web/useMessage';
   import dayjs from 'dayjs';
-  import { setAnnouncementTopApi } from '/@/api/system/announcement';
+  import { setAnnouncementTopApi } from '../../../api/pub/announcement/announcement';
 
   defineOptions({ name: 'AnnouncementTopManage' });
 

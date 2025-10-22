@@ -52,7 +52,7 @@
   import { BasicForm, useForm, FormSchema } from '/@/components/Form';
   import { Icon } from '/@/components/Icon';
   import { useModal } from '/@/components/Modal';
-  import { getAnnouncementInfoApi, createAnnouncementApi, updateAnnouncementApi } from '/@/api/system/announcement';
+  import { getAnnouncementInfoApi, createAnnouncementApi, updateAnnouncementApi } from '../../../api/pub/announcement/announcement';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useOrganizeStore } from '/@/store/modules/organize';
   import { useUserStore } from '/@/store/modules/user';

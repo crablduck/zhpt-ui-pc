@@ -58,7 +58,7 @@
   import { 
     getAnnouncementListApi,
     deleteAnnouncementApi
-  } from '/@/api/system/announcement';
+  } from '../../../api/pub/announcement/announcement';
   import { getSelectedList } from '/@/api/permission/user';
   import Form from './Form.vue';
   import ViewRecord from './ViewRecord.vue';
@@ -667,20 +667,74 @@
 </script>
 
 <style lang="less" scoped>
+  .zhpt-content-wrapper {
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .zhpt-content-wrapper-center {
+    flex: 1;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
   .announcement-layout {
     display: flex;
-    height: 100%;
+    flex: 1;
     gap: 10px;
+    min-height: 0;
 
     .announcement-sidebar {
       width: 200px;
-      height: 100%;
       flex-shrink: 0;
+      overflow-y: auto;
     }
 
     .zhpt-content-wrapper-content {
       flex: 1;
       min-width: 0;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
     }
+  }
+
+  // 确保表格容器有足够空间显示分页
+  :deep(.ant-table-wrapper) {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  :deep(.ant-table-container) {
+    flex: 1;
+    overflow: auto;
+    min-height: 0;
+  }
+
+  :deep(.ant-pagination) {
+    margin: 16px 0;
+    padding: 0 16px;
+    flex-shrink: 0;
+    height: auto;
+    min-height: 32px;
+  }
+
+  // 确保分页组件底部有足够空间
+  :deep(.ant-pagination-options) {
+    margin-bottom: 0;
+  }
+
+  :deep(.ant-pagination-item) {
+    margin-bottom: 0;
+  }
+
+  // 为表格底部添加额外的空间
+  :deep(.ant-table-pagination) {
+    margin-bottom: 20px;
   }
 </style>
