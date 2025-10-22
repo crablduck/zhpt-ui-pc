@@ -62,9 +62,19 @@ export function setAnnouncementTopApi(id, isTop, topExpireDate?) {
   });
 }
 
-// 设为漂浮公告
-export function setFloatingAnnouncementApi(ids) {
-  return defHttp.put({ url: Api.Prefix + '/Actions/SetFloating', data: { ids } });
+// 获取当前漂浮公告
+export function getCurrentFloatingAnnouncementApi(bulletinId: string) {
+  return defHttp.get({ 
+    url: Api.Prefix + `/${bulletinId}/float/get`
+  });
+}
+
+// 设置漂浮公告
+export function setFloatingAnnouncementApi(bulletinId: string, data: { isFloat: number; floatExpireDate: string }) {
+  return defHttp.post({ 
+    url: Api.Prefix + `/${bulletinId}/float/set`,
+    data
+  });
 }
 
 // 跟踪反馈

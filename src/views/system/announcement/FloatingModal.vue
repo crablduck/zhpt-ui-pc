@@ -32,11 +32,11 @@
 </template>
 
 <script lang="ts" setup>
-  import { reactive } from 'vue';
+  import { reactive, onMounted } from 'vue';
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { ZhptDatePicker } from '/@/components/Zhpt';
   import { useMessage } from '/@/hooks/web/useMessage';
-  import { setFloatingAnnouncementApi } from '/@/api/system/announcement';
+  import { getCurrentFloatingAnnouncementApi, setFloatingAnnouncementApi } from '/@/api/system/announcement';
 
   defineOptions({ name: 'AnnouncementFloatingModal' });
 
@@ -48,6 +48,7 @@
     title: string;
     floatingDeadline: string;
     currentFloatingTitle: string;
+    currentFloatingId: string;
   }
 
   const formState = reactive<FormState>({
@@ -55,14 +56,32 @@
     title: 'XXX',
     floatingDeadline: '',
     currentFloatingTitle: '',
+    currentFloatingId: '',
   });
 
-  const [registerModal, { closeModal }] = useModalInner((data) => {
+  const [registerModal, { closeModal }] = useModalInner(async (data) => {
     formState.id = data.id || '';
     formState.title = data.title || 'XXX';
     formState.floatingDeadline = data.floatingDeadline || '';
-    // 模拟当前漂浮公告数据
-    formState.currentFloatingTitle = '院办关于收发室取件相关事宜的通知';
+    
+    // 获取当前漂浮公告
+    try {
+      const res = await getCurrentFloatingAnnouncementApi(formState.id);
+      if (res.data && res.data.subject) {
+        formState.currentFloatingTitle = res.data.subject;
+        formState.currentFloatingId = res.data.id || '';
+        formState.floatingDeadline = res.data.floatExpireDate || '';
+      } else {
+        formState.currentFloatingTitle = '暂无漂浮公告';
+        formState.currentFloatingId = '';
+        formState.floatingDeadline = '';
+      }
+    } catch (error) {
+      console.error('获取当前漂浮公告失败:', error);
+      formState.currentFloatingTitle = '获取失败';
+      formState.currentFloatingId = '';
+      formState.floatingDeadline = '';
+    }
   });
 
   async function handleSubmit() {
@@ -72,17 +91,20 @@
     }
 
     try {
-      // 调用设为漂浮公告API
-      const res = await setFloatingAnnouncementApi({
-        ids: [formState.id],
-        floatingDeadline: formState.floatingDeadline
+      // 确保floatExpireDate是Date类型
+      const expireDate = new Date(formState.floatingDeadline);
+      
+      // 调用设置漂浮公告API
+      const res = await setFloatingAnnouncementApi(formState.id, {
+        isFloat: 1,
+        floatExpireDate: formState.floatingDeadline
       });
       
-      createMessage.success(res.msg);
+      createMessage.success(res.msg || '设置漂浮公告成功');
       closeModal();
       emit('success');
     } catch (error) {
-      createMessage.error('设为漂浮公告失败');
+      createMessage.error('设置漂浮公告失败');
     }
   }
 </script>
