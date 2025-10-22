@@ -1,52 +1,52 @@
 <template>
-  <div class="login-cap">{{ t('sys.login.welcome') }}</div>
-  <!-- <template v-if="!isSso && !ssoLoading">
-    <div class="login-sub-title" v-if="activeTab == 1">
-      {{ t('sys.login.subTitle2') }}<span @click="activeTab = 2">{{ t('sys.login.qrSignInFormTitle') }}</span>
-    </div>
-    <div class="login-sub-title" v-if="activeTab == 2">
-      {{ t('sys.login.subTitle3') }}<span @click="activeTab = 1">{{ t('sys.login.signInFormTitle') }}</span>
-    </div>
-  </template> -->
-  <div v-show="!isSso && !ssoLoading">
-    <Form class="enter-x" :model="formData" :rules="getFormRules" ref="formRef" v-show="activeTab == 1">
-      <FormItem name="account" class="enter-x">
-        <Input size="large" v-model:value="formData.account" :placeholder="t('sys.login.username')" class="fix-auto-fill" @blur="onAccountChange" />
+  <div v-show="!isSso && !ssoLoading" class="login-form-wrapper">
+    <Form class="login-form" :model="formData" :rules="getFormRules" ref="formRef" v-show="activeTab == 1">
+      <FormItem name="account" class="form-item">
+        <Input 
+          size="large" 
+          v-model:value="formData.account" 
+          placeholder="用户名" 
+          class="form-input" 
+          @blur="onAccountChange" 
+        />
       </FormItem>
-      <FormItem name="password" class="enter-x">
-        <InputPassword size="large" v-model:value="formData.password" :placeholder="t('sys.login.password')" />
+      <FormItem name="password" class="form-item">
+        <InputPassword 
+          size="large" 
+          v-model:value="formData.password" 
+          placeholder="密码" 
+          class="form-input"
+        />
       </FormItem>
-      <FormItem name="code" class="enter-x" v-if="state.needCode">
+      <FormItem name="code" class="form-item" v-if="state.needCode">
         <a-row type="flex" justify="space-between">
           <a-col class="sms-input">
-            <a-input v-model:value="formData.code" :placeholder="t('sys.login.codeTip')" name="code" size="large" />
+            <a-input v-model:value="formData.code" placeholder="验证码" name="code" size="large" class="form-input" />
           </a-col>
           <a-col class="sms-right">
-            <a-tooltip :content="$t('sys.login.changeCode')" placement="bottom">
-              <img class="codeImg" :alt="$t('sys.login.changeCode')" :src="apiUrl + codeImgUrl" @click="handleChangeImg" />
+            <a-tooltip content="点击更换验证码" placement="bottom">
+              <img class="codeImg" alt="验证码" :src="apiUrl + codeImgUrl" @click="handleChangeImg" />
             </a-tooltip>
           </a-col>
         </a-row>
       </FormItem>
-      <div class="pt-10px">
-        <FormItem class="enter-x">
-          <Button type="primary" size="large" block @click="handleLogin" :loading="loading">
-            {{ t('sys.login.loginButton') }}
-          </Button>
-        </FormItem>
+      
+      <!-- 自动登录和忘记密码 -->
+      <div class="form-options">
+        <a-checkbox class="auto-login">自动登录</a-checkbox>
+        <a class="forgot-password">忘记密码</a>
+      </div>
+      
+      <!-- 登录按钮 -->
+      <div class="form-button">
+        <Button type="primary" size="large" block @click="handleLogin" :loading="loading" class="login-btn">
+          登录
+        </Button>
       </div>
     </Form>
     <QrCodeForm v-if="activeTab == 2" />
-    <!-- <div class="socials-box" v-if="socialsList.length">
-      <a-divider>{{ t('sys.login.otherLogin') }}</a-divider>
-      <div class="socials-list">
-        <a-tooltip :title="item.name + '登录'" v-for="(item, i) in socialsList" :key="i">
-          <div class="socials-item" @click="handleOtherLogin(item.enname)"><i :class="item.icon" /></div>
-        </a-tooltip>
-      </div>
-    </div> -->
   </div>
-  <a-button type="primary" class="sso-login-btn enter-x" size="large" :loading="loading" @click="handleSsoLogin" v-show="isSso && !ssoLoading">登录</a-button>
+  <a-button type="primary" class="sso-login-btn" size="large" :loading="loading" @click="handleSsoLogin" v-show="isSso && !ssoLoading">登录</a-button>
 
   <BasicModal v-bind="$attrs" @register="registerSsoModal" title="登录" :footer="null" :width="1000" class="zhpt-sso-modal" :closeFunc="onSsoModalClose">
     <iframe width="100%" height="100%" :src="ssoUrl" frameborder="0" v-if="showIframe"></iframe>
