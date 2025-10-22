@@ -23,7 +23,7 @@
   import { ref, computed } from 'vue';
   import { BasicTable, useTable, TableAction, BasicColumn, ActionItem, FormSchema } from '/@/components/Table';
   import { usePopup } from '/@/components/Popup';
-  import { getDispatchListApi, deleteDispatchApi, archiveDispatchApi } from '/@/api/system/dispatch';
+  import { getDispatchListApi, deleteDispatchApi, archiveDispatchApi } from '../../../../api/pub/document/dispatch';
   import Form from './Form.vue';
   import View from './View.vue';
   import FlowInfo from './FlowInfo.vue';
@@ -38,21 +38,21 @@
   const hasSelected = computed(() => selectedRowKeys.value.length > 0);
 
   const columns: BasicColumn[] = [
-    { title: '公文标题', dataIndex: 'title', ellipsis: true },
+    { title: '公文标题', dataIndex: 'title', ellipsis: true, width: 200 },
     { 
       title: '起草时间', 
       dataIndex: 'draftTime', 
-      width: 150,
+      width: 160,
       customRender: ({ text }) => {
         if (!text) return '-';
         return new Date(text).toLocaleString('zh-CN');
       }
     },
-    { title: '文号', dataIndex: 'docNo', width: 150 },
+    { title: '文号', dataIndex: 'docNo', width: 140 },
     { 
       title: '缓急程度', 
       dataIndex: 'urgency', 
-      width: 100,
+      width: 90,
       customRender: ({ text }) => {
         const urgencyMap = {
           'urgent': '特急',
@@ -63,12 +63,12 @@
         return urgencyMap[text] || text;
       }
     },
-    { title: '拟稿部门', dataIndex: 'draftDept', width: 120 },
-    { title: '拟稿人', dataIndex: 'draftUser', width: 100 },
+    { title: '拟稿部门', dataIndex: 'draftDept', width: 110 },
+    { title: '拟稿人', dataIndex: 'draftUser', width: 90 },
     { 
       title: '公文状态', 
       dataIndex: 'status', 
-      width: 100,
+      width: 90,
       customRender: ({ text }) => {
         const statusMap = {
           'draft': '草稿',
@@ -82,7 +82,7 @@
     { 
       title: '流程状态', 
       dataIndex: 'flowStatus', 
-      width: 100,
+      width: 90,
       customRender: ({ text }) => {
         const flowStatusMap = {
           'pending': '待办',
@@ -93,17 +93,17 @@
         return flowStatusMap[text] || text;
       }
     },
-    { title: '流程节点', dataIndex: 'flowNode', width: 120 },
+    { title: '流程节点', dataIndex: 'flowNode', width: 110 },
     { 
       title: '是否归档', 
       dataIndex: 'archived', 
-      width: 100,
+      width: 90,
       customRender: ({ text }) => text ? '已归档' : '未归档'
     },
   ];
 
   const searchFormSchema: FormSchema[] = [
-    { field: 'title', label: '公告标题', component: 'Input', colProps: { span: 6 } },
+    { field: 'title', label: '公文标题', component: 'Input', colProps: { span: 6 } },
     { field: 'draftTime', label: '起草时间', component: 'RangePicker', colProps: { span: 6 } },
     { field: 'docNo', label: '文号', component: 'Input', colProps: { span: 6 } },
     { field: 'draftDept', label: '拟稿部门', component: 'Input', colProps: { span: 6 } },
@@ -183,7 +183,7 @@
       },
     },
     actionColumn: {
-      width: 220,
+      width: 280,
       title: '操作',
       dataIndex: 'action',
     },

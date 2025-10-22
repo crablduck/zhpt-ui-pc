@@ -16,7 +16,7 @@
   import { BasicPopup, usePopupInner } from '/@/components/Popup';
   import { BasicForm, useForm, FormSchema } from '/@/components/Form';
   import { useMessage } from '/@/hooks/web/useMessage';
-  import { getDispatchInfoApi, createDispatchApi, updateDispatchApi } from '/@/api/system/dispatch';
+  import { getDispatchInfoApi, createDispatchApi, updateDispatchApi } from '../../../../api/pub/document/dispatch';
 
   defineOptions({ name: 'DispatchForm' });
 

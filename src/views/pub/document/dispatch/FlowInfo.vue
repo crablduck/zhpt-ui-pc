@@ -34,7 +34,7 @@
   import { ref } from 'vue';
   import { BasicPopup, usePopupInner } from '/@/components/Popup';
   import { Icon } from '/@/components/Icon';
-  import { getDispatchFlowInfoApi } from '/@/api/system/dispatch';
+  import { getDispatchFlowInfoApi } from '../../../../api/pub/document/dispatch';
 
   defineOptions({ name: 'DispatchFlowInfo' });
 

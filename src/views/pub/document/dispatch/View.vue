@@ -7,7 +7,7 @@
 <script lang="ts" setup>
   import { BasicPopup, usePopupInner } from '/@/components/Popup';
   import { Description, useDescription, DescItem } from '/@/components/Description';
-  import { getDispatchInfoApi } from '/@/api/system/dispatch';
+  import { getDispatchInfoApi } from '../../../../api/pub/document/dispatch';
 
   defineOptions({ name: 'DispatchView' });
 
