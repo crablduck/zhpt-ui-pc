@@ -490,7 +490,7 @@ ant-table.ant-table-middle {
   width: 1px;
   margin-left: 7px;
   height: 100% !important;
-  background-color: #1890ff;
+  background-color: #3772FF;
   opacity: 0;
 }
 .ant-table-resize-handle:hover .ant-table-resize-handle-line {
@@ -731,7 +731,7 @@ td.ant-table-column-sort {
 }
 .ant-table-column-sorter-up.active,
 .ant-table-column-sorter-down.active {
-  color: #1890ff;
+  color: #3772FF;
 }
 .ant-table-column-sorter-up + .ant-table-column-sorter-down {
   margin-top: -0.3em;
@@ -760,7 +760,7 @@ td.ant-table-column-sort {
   background: rgba(0, 0, 0, 0.04);
 }
 .ant-table-filter-trigger.active {
-  color: #1890ff;
+  color: #3772FF;
 }
 .ant-table-filter-dropdown {
   box-sizing: border-box;
@@ -889,7 +889,7 @@ table tr th.ant-table-selection-column::after {
   height: 1px;
 }
 .ant-table-row-expand-icon {
-  color: #1890ff;
+  color: #3772FF;
   text-decoration: none;
   cursor: pointer;
   transition: color 0.3s;

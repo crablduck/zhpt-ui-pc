@@ -69,7 +69,7 @@
     align-items: center;
     cursor: pointer;
     transition: all 0.2s ease;
-    background-color: #1890FF;
+    background-color: #3772FF;
     height: 60.5px;
 
     &.light {

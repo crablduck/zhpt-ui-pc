@@ -115,7 +115,7 @@
       urlAddress: '',
       linkTarget: '_self',
       icon: 'icon-zhpt icon-zhpt-webDesign',
-      iconBgColor: '#1890FF',
+      iconBgColor: '#3772FF',
       type: 2,
       id: buildBitUUID(),
     };

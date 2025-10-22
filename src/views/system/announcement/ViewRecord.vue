@@ -201,7 +201,7 @@
     padding: 10px 12px;
     margin-bottom: 12px;
     background-color: #f5f5f5;
-    border-left: 3px solid #1890ff;
+    border-left: 3px solid #3772FF;
     font-size: 14px;
     color: #333;
   }
@@ -216,7 +216,7 @@
 
     .back-btn {
       padding: 0;
-      color: #1890ff;
+      color: #3772FF;
       font-size: 14px;
 
       :deep(.anticon) {
@@ -233,7 +233,7 @@
 
   .view-count-link {
     padding: 0;
-    color: #1890ff;
+    color: #3772FF;
     font-weight: 500;
   }
 

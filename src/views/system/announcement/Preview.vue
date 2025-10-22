@@ -363,7 +363,7 @@
             font-size: 24px;
             margin-bottom: 20px;
             padding-bottom: 10px;
-            border-bottom: 2px solid #1890ff;
+            border-bottom: 2px solid #3772FF;
           }
           .meta-info {
             display: flex;

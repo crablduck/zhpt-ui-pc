@@ -379,7 +379,7 @@
       margin-right: 10px;
     }
     .name {
-      color: #1890ff;
+      color: #3772FF;
     }
   }
   .add-btn {

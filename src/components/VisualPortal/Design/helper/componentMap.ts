@@ -195,7 +195,7 @@ export const basicComponents = [
           linkTarget: '_self',
           urlAddress: 'permission/authorize',
           icon: 'icon-zhpt icon-zhpt-authorize',
-          iconBgColor: '#1890FF',
+          iconBgColor: '#3772FF',
           type: 2,
           id: '3',
         },

@@ -74,7 +74,7 @@
   .rule-cell {
     line-height: 32px;
     &.mid {
-      color: #1890ff;
+      color: #3772FF;
       text-align: center;
     }
   }

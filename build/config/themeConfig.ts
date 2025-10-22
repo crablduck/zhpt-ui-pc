@@ -1,6 +1,6 @@
 import { generate } from '@ant-design/colors';
 
-export const primaryColor = '#1890ff';
+export const primaryColor = '#3772FF';
 
 export const darkMode = 'light';
 

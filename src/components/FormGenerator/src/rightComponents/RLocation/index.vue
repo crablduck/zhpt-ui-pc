@@ -79,7 +79,7 @@
       }
     }
     .edit-btn {
-      color: #1890ff;
+      color: #3772FF;
       margin: 0 5px 0 10px;
     }
     .close-btn {
