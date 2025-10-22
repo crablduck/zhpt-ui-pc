@@ -28,6 +28,15 @@ export interface DispatchItem {
   draftTime: string;
   createTime: string;
   updateTime: string;
+  // 新增字段用于支持不同tab的显示需求
+  currentNode?: string;        // 当前节点
+  currentHandler?: string;     // 当前办理人
+  previousNode?: string;       // 上一节点
+  previousHandler?: string;    // 上一办理人
+  taskStatus?: 'approved' | 'rejected' | 'returned'; // 任务状态
+  handleTime?: string;         // 办理时间
+  completedTime?: string;      // 办结时间
+  completedResult?: string;    // 办结结果
 }
 
 export interface DispatchQuery {
@@ -89,10 +98,18 @@ const mockApiImplementations = {
       filteredList = filteredList.filter(item => item.urgency === params.urgency);
     }
     if (params.status) {
-      filteredList = filteredList.filter(item => item.status === params.status);
+      if (Array.isArray(params.status)) {
+        filteredList = filteredList.filter(item => params.status!.includes(item.status));
+      } else {
+        filteredList = filteredList.filter(item => item.status === params.status);
+      }
     }
     if (params.flowStatus) {
-      filteredList = filteredList.filter(item => item.flowStatus === params.flowStatus);
+      if (Array.isArray(params.flowStatus)) {
+        filteredList = filteredList.filter(item => params.flowStatus!.includes(item.flowStatus));
+      } else {
+        filteredList = filteredList.filter(item => item.flowStatus === params.flowStatus);
+      }
     }
     if (params.archived !== undefined) {
       filteredList = filteredList.filter(item => item.archived === params.archived);
@@ -111,6 +128,44 @@ const mockApiImplementations = {
       filteredList = filteredList.filter(item => 
         item.docNo?.includes(params.docNo!) || false
       );
+    }
+    
+    // 根据tab类型进行特殊筛选
+    // 这里通过searchInfo参数来模拟不同tab的筛选需求
+    const searchInfo = (params as any).searchInfo;
+    if (searchInfo) {
+      // 发文管理：显示已发布的公文
+      if (searchInfo.status === 'published') {
+        filteredList = filteredList.filter(item => 
+          item.status === 'published' && item.flowStatus === 'completed'
+        );
+      }
+      
+      // 待办列表：显示待处理的公文
+      if (Array.isArray(searchInfo.flowStatus) && 
+          searchInfo.flowStatus.includes('pending') && 
+          searchInfo.flowStatus.includes('processing')) {
+        filteredList = filteredList.filter(item => 
+          (item.flowStatus === 'pending' || item.flowStatus === 'processing') &&
+          item.status === 'reviewing'
+        );
+      }
+      
+      // 已办列表：显示已处理完成的公文
+      if (Array.isArray(searchInfo.flowStatus) && 
+          searchInfo.flowStatus.includes('completed') && 
+          searchInfo.flowStatus.includes('returned')) {
+        filteredList = filteredList.filter(item => 
+          item.flowStatus === 'completed' || item.flowStatus === 'returned'
+        );
+      }
+      
+      // 我的发起：显示当前用户发起的公文
+      if (searchInfo.draftUser) {
+        filteredList = filteredList.filter(item => 
+          item.draftUser === 'currentUser' // 模拟当前用户
+        );
+      }
     }
     
     // 模拟分页

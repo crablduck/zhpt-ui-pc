@@ -668,7 +668,6 @@
 
 <style lang="less" scoped>
   .zhpt-content-wrapper {
-    height: 100vh;
     overflow: hidden;
     display: flex;
     flex-direction: column;
