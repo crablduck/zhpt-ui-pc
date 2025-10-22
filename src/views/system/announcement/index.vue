@@ -48,7 +48,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, computed } from 'vue';
+  import { ref, computed, nextTick } from 'vue';
   import { BasicTable, useTable, TableAction, BasicColumn, ActionItem, FormSchema } from '/@/components/Table';
   import { useI18n } from '/@/hooks/web/useI18n';
   import { useMessage } from '/@/hooks/web/useMessage';
@@ -91,6 +91,9 @@
   const selectedRowKeys = ref<string[]>([]);
   const hasSelected = computed(() => selectedRowKeys.value.length > 0);
   const selectedRowKey = computed(() => selectedRowKeys.value.length > 0 ? selectedRowKeys.value[0] : '');
+
+  // 选中的部门ID
+  const selectedDeptId = ref<string>('');
 
   // 动态计算表格列配置
   const columns = computed((): BasicColumn[] => {
@@ -172,7 +175,7 @@
     return baseColumns;
   });
 
-  const [registerTable, { reload, getSelectRows, setSelectedRowKeys }] = useTable({
+  const [registerTable, { reload, getSelectRows, setSelectedRowKeys, getForm }] = useTable({
     api: getAnnouncementListApi,
     columns,
     useSearchForm: true,
@@ -246,6 +249,14 @@
     }),
      formConfig: computed(() => {
        const baseSchemas: FormSchema[] = [
+         // 添加隐藏的部门ID字段，用于组织架构树筛选
+         {
+           field: 'deptId',
+           label: '',
+           component: 'Input',
+           show: false,
+           colProps: { span: 0 },
+         },
            {
              field: 'bulletinType',
           label: '公告类型',
@@ -645,7 +656,13 @@
   // 处理组织选择
   function handleOrgSelect(selectedKeys, node) {
     console.log('选择的组织:', selectedKeys, node);
-    // 可以在这里添加根据组织筛选公告的逻辑
+    // 获取选中的部门ID
+    const deptId = selectedKeys.length > 0 ? selectedKeys[0] : '';
+    selectedDeptId.value = deptId;
+    console.log('选中的部门ID:', deptId);
+    
+    // 使用searchInfo包装参数
+    reload({ searchInfo: { deptId: deptId } });
   }
 </script>
 
