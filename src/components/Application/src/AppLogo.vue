@@ -69,6 +69,8 @@
     align-items: center;
     cursor: pointer;
     transition: all 0.2s ease;
+    background-color: #1890FF;
+    height: 60.5px;
 
     &.light {
       border-bottom: 1px solid @border-color-base1;
@@ -94,8 +96,8 @@
     }
     :deep(.ant-image),
     .login-logo {
-      width: \80%;
-      height: 80%;
+      width: 80%;
+      height: 70%;
       margin: 0 auto;
       .login-logo {
         width: 100%;
