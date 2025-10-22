@@ -60,6 +60,8 @@
           </template>
           <Icon icon="ant-design:plus-square-outlined" class="kb-icon" title="新建" />
         </a-popover>
+        <Icon icon="ant-design:setting-outlined" :class="['kb-icon', { disabled: !canShowSettings }]" @click="handleSettings" title="设置" />
+        <Icon icon="ant-design:swap-outlined" :class="['kb-icon', { disabled: !canShowSettings }]" @click="handleMigrate" title="迁移" />
         <Icon icon="ant-design:upload-outlined" class="kb-icon" />
         <Icon icon="ant-design:download-outlined" class="kb-icon" />
         <Icon icon="ant-design:delete-outlined" class="kb-icon" />
@@ -125,7 +127,7 @@
               :columns="tableColumns"
               :data-source="tableData"
               :pagination="false"
-              :row-selection="{ type: 'checkbox' }"
+              :row-selection="tableRowSelection"
               size="middle"
               :customRow="getCustomRowProps">
               <template #bodyCell="{ column, record }">
@@ -148,14 +150,23 @@
 
   <!-- 新建文档弹窗 -->
   <NewDocumentModal ref="newDocumentModalRef" @success="handleDocumentCreated" />
+
+  <!-- 文件夹设置弹窗 -->
+  <FolderSettingsModal ref="folderSettingsModalRef" />
+
+  <!-- 文件设置弹窗 -->
+  <FileSettingsModal ref="fileSettingsModalRef" />
+
+  <!-- 迁移弹窗 -->
+  <MigrateModal ref="migrateModalRef" />
 </template>
 
 <script lang="ts" setup>
-  import { ref, onMounted, nextTick } from 'vue';
+  import { ref, onMounted, nextTick, computed } from 'vue';
   import { Icon } from '/@/components/Icon';
   import KnowledgeOrgTree from '/@/components/Zhpt/Organize/src/KnowledgeOrgTree.vue';
   import { useMessage } from '/@/hooks/web/useMessage';
-  import { NewFolderModal, NewDocumentModal } from './components';
+  import { NewFolderModal, NewDocumentModal, FolderSettingsModal, FileSettingsModal, MigrateModal, FolderSelectModal } from './components';
 
   // 视图模式状态
   const viewMode = ref<'grid' | 'list'>('grid');
@@ -186,12 +197,29 @@
   // 组件引用
   const newFolderModalRef = ref();
   const newDocumentModalRef = ref();
+  const folderSettingsModalRef = ref();
+  const fileSettingsModalRef = ref();
+  const migrateModalRef = ref();
+  const folderSelectModalRef = ref();
 
   // 文件结构树形数据（从测试数据加载）
   const fileTreeData = ref<any[]>([]);
 
   // 面包屑导航数据
   const breadcrumbItems = ref<Array<{ id: string; name: string; path: string }>>([]);
+
+  // 计算属性：是否可以显示设置按钮（只选中一个项目时）
+  const canShowSettings = computed(() => {
+    return selectedRowKeys.value.length === 1;
+  });
+
+  // 计算属性：获取选中的项目
+  const selectedItem = computed(() => {
+    if (selectedRowKeys.value.length === 1) {
+      return tableData.value.find(item => item.key === selectedRowKeys.value[0]);
+    }
+    return null;
+  });
 
   // 表格列配置
   const tableColumns = [
@@ -226,6 +254,35 @@
       width: '10%',
     },
   ];
+
+  // 表格行选择配置
+  const tableRowSelection = {
+    type: 'checkbox' as const,
+    selectedRowKeys: selectedRowKeys,
+    onChange: (keys: string[]) => {
+      selectedRowKeys.value = keys;
+      updateSelectionState();
+    },
+    onSelect: (record: any, selected: boolean) => {
+      const index = selectedRowKeys.value.indexOf(record.key);
+      if (selected && index === -1) {
+        selectedRowKeys.value.push(record.key);
+      } else if (!selected && index > -1) {
+        selectedRowKeys.value.splice(index, 1);
+      }
+      updateSelectionState();
+    },
+    onSelectAll: (selected: boolean, selectedRows: any[], changeRows: any[]) => {
+      if (selected) {
+        // 全选
+        selectedRowKeys.value = tableData.value.map(item => item.key);
+      } else {
+        // 取消全选
+        selectedRowKeys.value = [];
+      }
+      updateSelectionState();
+    },
+  };
 
   // 目录内容数据（接口A）
   const tableData = ref<any[]>([]);
@@ -304,6 +361,8 @@
     addToHistory(folder.id);
     // 更新面包屑导航
     updateBreadcrumb(folder.id);
+    // 清空选中状态
+    clearSelection();
   }
 
   // 后退功能
@@ -314,6 +373,8 @@
       await navigateToFolder(folderId, false);
       // 更新面包屑导航
       updateBreadcrumb(folderId);
+      // 清空选中状态
+      clearSelection();
     }
   }
 
@@ -325,6 +386,8 @@
       await navigateToFolder(folderId, false);
       // 更新面包屑导航
       updateBreadcrumb(folderId);
+      // 清空选中状态
+      clearSelection();
     }
   }
 
@@ -337,6 +400,8 @@
     updateNavigationButtons();
     // 更新面包屑导航
     updateBreadcrumb('root');
+    // 清空选中状态
+    clearSelection();
   }
 
   // 导航到指定文件夹
@@ -361,12 +426,27 @@
     folder.expanded = !folder.expanded;
   }
 
+  // 更新选中状态（统一函数）
+  function updateSelectionState() {
+    const total = tableData.value.length;
+    const selected = selectedRowKeys.value.length;
+
+    checkAll.value = selected === total;
+    indeterminate.value = selected > 0 && selected < total;
+  }
+
+  // 清空选中状态
+  function clearSelection() {
+    selectedRowKeys.value = [];
+    checkAll.value = false;
+    indeterminate.value = false;
+  }
+
   // 全选/取消全选
   function onCheckAllChange(e: any) {
     const checked = e.target.checked;
     selectedRowKeys.value = checked ? tableData.value.map(item => item.key) : [];
-    checkAll.value = checked;
-    indeterminate.value = false;
+    updateSelectionState();
   }
 
   // 单项选择变化
@@ -379,12 +459,7 @@
         selectedRowKeys.value.splice(index, 1);
       }
     }
-
-    const total = tableData.value.length;
-    const selected = selectedRowKeys.value.length;
-
-    checkAll.value = selected === total;
-    indeterminate.value = selected > 0 && selected < total;
+    updateSelectionState();
   }
 
   // 处理新建文件夹选项
@@ -418,6 +493,35 @@
     console.log('上传文件功能待实现');
   }
 
+  // 处理设置按钮点击
+  function handleSettings() {
+    if (!canShowSettings.value || !selectedItem.value) {
+      createMessage.warning('请先选择一个文件或文件夹');
+      return;
+    }
+
+    const item = selectedItem.value;
+    if (item.type === 'folder') {
+      // 打开文件夹设置弹窗
+      folderSettingsModalRef.value?.open(item);
+    } else {
+      // 打开文件设置弹窗
+      fileSettingsModalRef.value?.open(item);
+    }
+  }
+
+  // 处理迁移按钮点击
+  function handleMigrate() {
+    if (!canShowSettings.value || !selectedItem.value) {
+      createMessage.warning('请先选择一个文件或文件夹');
+      return;
+    }
+
+    const item = selectedItem.value;
+    // 打开迁移弹窗
+    migrateModalRef.value?.open(item);
+  }
+
   // 处理项目单击事件（选中）
   function handleItemClick(item: any) {
     // 切换选中状态
@@ -434,6 +538,8 @@
       updateTreeSelection(item.id);
       // 更新面包屑导航
       updateBreadcrumb(item.id);
+      // 清空选中状态
+      clearSelection();
     }
   }
 
@@ -476,6 +582,8 @@
     updateBreadcrumb(folderId);
     // 同步更新树形导航
     updateTreeSelection(folderId);
+    // 清空选中状态
+    clearSelection();
   }
 
   // 更新面包屑导航
@@ -652,6 +760,16 @@
           font-size: 36px !important;
           color: #5a6a85;
           cursor: pointer;
+          transition: color 0.3s;
+
+          &:hover:not(.disabled) {
+            color: #1890ff;
+          }
+
+          &.disabled {
+            color: #d9d9d9;
+            cursor: not-allowed;
+          }
         }
 
         .kb-search {

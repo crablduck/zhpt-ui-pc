@@ -112,9 +112,10 @@
   }
 
   // 处理编辑器初始化
-  function handleEditorInited(editor: any) {
-    documentEditorInstance.value = editor;
-    console.log('文档编辑器已初始化:', editor);
+  function handleEditorInited(editors: any) {
+    // TinyMCE的inited事件传递的是编辑器数组，取第一个
+    documentEditorInstance.value = Array.isArray(editors) ? editors[0] : editors;
+    console.log('文档编辑器已初始化:', documentEditorInstance.value);
   }
 
   // 创建文档
