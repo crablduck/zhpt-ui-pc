@@ -9,8 +9,8 @@
   >
     <div class="permission-content">
       <div class="permission-header">
-        <h3>{{ templateInfo.moduleName }} - {{ permissionType === 'operation' ? '操作权限' : '查阅权限' }}</h3>
-        <p>模块代码：{{ templateInfo.moduleCode }}</p>
+        <h3>{{ templateInfo.modName }} - {{ permissionType === 'operation' ? '操作权限' : '查阅权限' }}</h3>
+        <p>模块代码：{{ templateInfo.modCode }}</p>
       </div>
 
       <div class="select-section">

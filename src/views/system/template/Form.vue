@@ -16,7 +16,8 @@ import { computed, unref, ref } from 'vue';
 import { BasicPopup, usePopupInner } from '/@/components/Popup';
 import { BasicForm, useForm } from '/@/components/Form';
 import { useMessage } from '/@/hooks/web/useMessage';
-import { saveTemplateApi, getTemplateDetailApi } from '/@/api/system/template';
+import { createBulletinConfigApi, updateBulletinConfigApi, getBulletinConfigInfoApi } from '/@/api/system/bulletinConfig';
+import type { BulletinConfigCrForm, BulletinConfigUpForm } from '/@/api/system/bulletinConfig';
 
 defineOptions({ name: 'TemplateForm' });
 
@@ -31,16 +32,16 @@ const [registerForm, { setFieldsValue, updateSchema, resetFields, validate }] = 
   labelWidth: 120,
   schemas: [
     {
-      field: 'moduleCode',
+      field: 'modCode',
       label: '模块代码',
       component: 'Input',
-      required: true,
+      required: false,
       componentProps: {
         placeholder: '请输入模块代码',
       },
     },
     {
-      field: 'moduleName',
+      field: 'modName',
       label: '模块名称',
       component: 'Input',
       required: true,
@@ -49,26 +50,26 @@ const [registerForm, { setFieldsValue, updateSchema, resetFields, validate }] = 
       },
     },
     {
-      field: 'hasValidityPeriod',
+      field: 'isLimit',
       label: '是否设置有限期',
       component: 'Radio',
       required: true,
       componentProps: {
         options: [
-          { id: true, fullName: '是' },
-          { id: false, fullName: '否' },
+          { id: 1, fullName: '是' },
+          { id: 0, fullName: '否' },
         ],
       },
     },
     {
-      field: 'canModifyPublishTime',
+      field: 'isEditTimer',
       label: '发布时间是否可修改',
       component: 'Radio',
       required: true,
       componentProps: {
         options: [
-          { id: true, fullName: '是' },
-          { id: false, fullName: '否' },
+          { id: 1, fullName: '是' },
+          { id: 0, fullName: '否' },
         ],
       },
     },
@@ -85,43 +86,67 @@ const [registerForm, { setFieldsValue, updateSchema, resetFields, validate }] = 
       },
     },
     {
-      field: 'hasSms',
+      field: 'isSms',
       label: '是否设置发短信',
       component: 'Radio',
       required: true,
       componentProps: {
         options: [
-          { id: true, fullName: '是' },
-          { id: false, fullName: '否' },
+          { id: 1, fullName: '是' },
+          { id: 0, fullName: '否' },
         ],
       },
     },
     {
-      field: 'hasWorkflow',
+      field: 'enableFlow',
       label: '是否启用流程',
       component: 'Radio',
       required: true,
       componentProps: {
         options: [
-          { id: true, fullName: '是' },
-          { id: false, fullName: '否' },
+          { id: 1, fullName: '是' },
+          { id: 0, fullName: '否' },
         ],
       },
     },
     {
-      field: 'workflowName',
-      label: '流程名称',
-      component: 'Select',
+      field: 'flowTemplateId',
+      label: '流程模板ID',
+      component: 'Input',
       componentProps: {
-        placeholder: '请选择流程名称',
-        allowClear: true,
+        placeholder: '请输入流程模板ID',
+      },
+      ifShow: ({ values }) => values.enableFlow === 1,
+    },
+    {
+      field: 'enabledMark',
+      label: '启用状态',
+      component: 'Radio',
+      required: true,
+      componentProps: {
         options: [
-          { id: 'approval', fullName: '审批流程' },
-          { id: 'publish', fullName: '发布流程' },
-          { id: 'review', fullName: '审核流程' },
+          { id: 1, fullName: '启用' },
+          { id: 0, fullName: '禁用' },
         ],
       },
-      ifShow: ({ values }) => !!values.hasWorkflow,
+    },
+    {
+      field: 'sortCode',
+      label: '排序码',
+      component: 'InputNumber',
+      componentProps: {
+        placeholder: '请输入排序码',
+        min: 0,
+      },
+    },
+    {
+      field: 'description',
+      label: '描述',
+      component: 'InputTextArea',
+      componentProps: {
+        placeholder: '请输入描述',
+        rows: 3,
+      },
     },
   ],
   showActionButtonGroup: false,
@@ -137,17 +162,20 @@ const [registerPopup, { setPopupProps, closePopup }] = usePopupInner(async (data
 
   if (unref(isUpdate)) {
     rowId.value = data.record.id;
+    const detail = await getBulletinConfigInfoApi(data.record.id);
     setFieldsValue({
-      ...data.record,
+      ...detail,
     });
   } else {
     // 新建时设置默认值
     setFieldsValue({
-      hasValidityPeriod: true,
-      hasSms: false,
-      canModifyPublishTime: true,
+      isLimit: 0,
+      isSms: 0,
+      isEditTimer: 1,
       hasPushMessage: true,
-      hasWorkflow: false,
+      enableFlow: 0,
+      enabledMark: 1,
+      sortCode: 0,
     });
   }
 });
@@ -160,12 +188,31 @@ async function handleSubmit() {
     const values = await validate();
     setPopupProps({ confirmLoading: true });
     
-    const params = {
+    // 转换布尔值为数字
+    const formData = {
       ...values,
-      id: unref(isUpdate) ? rowId.value : undefined,
+      isLimit: values.isLimit === 1 ? 1 : 0,
+      isSms: values.isSms === 1 ? 1 : 0,
+      isEditTimer: values.isEditTimer === 1 ? 1 : 0,
+      enableFlow: values.enableFlow === 1 ? 1 : 0,
+      enabledMark: values.enabledMark === 1 ? 1 : 0,
+      hasPushMessage: values.hasPushMessage ? true : false,
     };
 
-    await saveTemplateApi(params);
+    if (unref(isUpdate)) {
+      const updateData: BulletinConfigUpForm = {
+        ...formData,
+        modName: formData.modName,
+      };
+      await updateBulletinConfigApi(rowId.value, updateData);
+    } else {
+      const createData: BulletinConfigCrForm = {
+        ...formData,
+        modName: formData.modName,
+      };
+      await createBulletinConfigApi(createData);
+    }
+    
     createMessage.success(unref(isUpdate) ? '编辑成功' : '新建成功');
     closePopup();
     emit('success');

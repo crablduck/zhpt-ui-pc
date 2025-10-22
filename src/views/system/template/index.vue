@@ -7,19 +7,19 @@
             <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="handleAdd()"> 新建模板 </a-button>
           </template>
           <template #bodyCell="{ column, record }">
-            <template v-if="column.key === 'hasValidityPeriod'">
-              <a-tag :color="record.hasValidityPeriod ? 'success' : 'default'">
-                {{ record.hasValidityPeriod ? '是' : '否' }}
+            <template v-if="column.key === 'isLimit'">
+              <a-tag :color="record.isLimit === 1 ? 'success' : 'default'">
+                {{ record.isLimit === 1 ? '是' : '否' }}
               </a-tag>
             </template>
-            <template v-if="column.key === 'hasSms'">
-              <a-tag :color="record.hasSms ? 'success' : 'default'">
-                {{ record.hasSms ? '是' : '否' }}
+            <template v-if="column.key === 'isSms'">
+              <a-tag :color="record.isSms === 1 ? 'success' : 'default'">
+                {{ record.isSms === 1 ? '是' : '否' }}
               </a-tag>
             </template>
-            <template v-if="column.key === 'canModifyPublishTime'">
-              <a-tag :color="record.canModifyPublishTime ? 'success' : 'default'">
-                {{ record.canModifyPublishTime ? '是' : '否' }}
+            <template v-if="column.key === 'isEditTimer'">
+              <a-tag :color="record.isEditTimer === 1 ? 'success' : 'default'">
+                {{ record.isEditTimer === 1 ? '是' : '否' }}
               </a-tag>
             </template>
             <template v-if="column.key === 'hasPushMessage'">
@@ -27,9 +27,14 @@
                 {{ record.hasPushMessage ? '是' : '否' }}
               </a-tag>
             </template>
-            <template v-if="column.key === 'hasWorkflow'">
-              <a-tag :color="record.hasWorkflow ? 'success' : 'default'">
-                {{ record.hasWorkflow ? '是' : '否' }}
+            <template v-if="column.key === 'enableFlow'">
+              <a-tag :color="record.enableFlow === 1 ? 'success' : 'default'">
+                {{ record.enableFlow === 1 ? '是' : '否' }}
+              </a-tag>
+            </template>
+            <template v-if="column.key === 'enabledMark'">
+              <a-tag :color="record.enabledMark === 1 ? 'success' : 'error'">
+                {{ record.enabledMark === 1 ? '启用' : '禁用' }}
               </a-tag>
             </template>
             <template v-if="column.key === 'action'">
@@ -39,7 +44,7 @@
         </BasicTable>
       </div>
     </div>
-    <Form @register="registerForm" @reload="reload" />
+    <Form @register="registerForm" @success="reload" />
     <PermissionManage @register="registerPermissionModal" @success="reload" />
   </div>
 </template>
@@ -50,7 +55,8 @@ import { useI18n } from '/@/hooks/web/useI18n';
 import { useMessage } from '/@/hooks/web/useMessage';
 import { useModal } from '/@/components/Modal';
 import { usePopup } from '/@/components/Popup';
-import { getTemplateListApi, deleteTemplateApi } from '/@/api/system/template';
+import { getBulletinConfigListApi, deleteBulletinConfigApi } from '/@/api/system/bulletinConfig';
+import type { BulletinConfigListVO } from '/@/api/system/bulletinConfig';
 import Form from './Form.vue';
 import PermissionManage from './PermissionManage.vue';
 
@@ -66,24 +72,27 @@ const [registerForm, { openPopup: openFormPopup }] = usePopup();
 const [registerPermissionModal, { openModal: openPermissionModal }] = useModal();
 
 const columns: BasicColumn[] = [
-  { title: '模块代码', dataIndex: 'moduleCode', width: 100, align: 'center' },
-  { title: '模块名称', dataIndex: 'moduleName', width: 120 },
-  { title: '是否设置有限期', dataIndex: 'hasValidityPeriod', width: 140, align: 'center', key: 'hasValidityPeriod' },
-  { title: '发布时间是否可修改', dataIndex: 'canModifyPublishTime', width: 160, align: 'center', key: 'canModifyPublishTime' },
+  { title: '模块代码', dataIndex: 'modCode', width: 100, align: 'center' },
+  { title: '模块名称', dataIndex: 'modName', width: 120 },
+  { title: '是否设置有限期', dataIndex: 'isLimit', width: 140, align: 'center', key: 'isLimit' },
+  { title: '发布时间是否可修改', dataIndex: 'isEditTimer', width: 160, align: 'center', key: 'isEditTimer' },
   { title: '是否发送推送消息', dataIndex: 'hasPushMessage', width: 160, align: 'center', key: 'hasPushMessage' },
-  { title: '是否设置发短信', dataIndex: 'hasSms', width: 140, align: 'center', key: 'hasSms' },
-  { title: '是否启用流程', dataIndex: 'hasWorkflow', width: 140, align: 'center', key: 'hasWorkflow' },
-  { title: '流程名称', dataIndex: 'workflowName', width: 200 },
+  { title: '是否设置发短信', dataIndex: 'isSms', width: 140, align: 'center', key: 'isSms' },
+  { title: '是否启用流程', dataIndex: 'enableFlow', width: 140, align: 'center', key: 'enableFlow' },
+  { title: '流程名称', dataIndex: 'flowTemplateName', width: 200 },
+  { title: '启用状态', dataIndex: 'enabledMark', width: 100, align: 'center', key: 'enabledMark' },
+  { title: '排序码', dataIndex: 'sortCode', width: 80, align: 'center' },
+  { title: '描述', dataIndex: 'description', width: 200 },
 ];
 
 const [registerTable, { reload }] = useTable({
-  api: getTemplateListApi,
+  api: getBulletinConfigListApi,
   columns,
   useSearchForm: true,
   formConfig: {
     schemas: [
       {
-        field: 'moduleCode',
+        field: 'modCode',
         label: '模块代码',
         component: 'Input',
         componentProps: {
@@ -93,7 +102,7 @@ const [registerTable, { reload }] = useTable({
         colProps: { span: 6 },
       },
       {
-        field: 'moduleName',
+        field: 'modName',
         label: '模块名称',
         component: 'Input',
         componentProps: {
@@ -148,8 +157,8 @@ function handleEdit(id: string) {
 // 删除
 async function handleDelete(id: string) {
   try {
-    const res = await deleteTemplateApi(id);
-    createMessage.success(res.msg);
+    const res = await deleteBulletinConfigApi(id);
+    createMessage.success('删除成功');
     reload();
   } catch (error) {
     createMessage.error('删除失败');
