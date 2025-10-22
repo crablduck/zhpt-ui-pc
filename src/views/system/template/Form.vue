@@ -111,12 +111,25 @@ const [registerForm, { setFieldsValue, updateSchema, resetFields, validate }] = 
     },
     {
       field: 'flowTemplateId',
-      label: '流程模板ID',
-      component: 'Input',
+      label: '流程模板',
+      component: 'FlowSelector',
       componentProps: {
-        placeholder: '请输入流程模板ID',
+        placeholder: '请选择流程模板',
+        onChange: (value, item) => {
+          // 同时设置流程模板ID和名称
+          setFieldsValue({
+            flowTemplateId: value,
+            flowTemplateName: item.fullName,
+          });
+        },
       },
-      ifShow: ({ values }) => values.enableFlow === 1,
+      ifShow: ({ values }) => values.enableFlow == 1,
+    },
+    {
+      field: 'flowTemplateName',
+      label: '流程模板名称',
+      component: 'Input',
+      ifShow: false, // 隐藏字段，用于存储流程模板名称
     },
     {
       field: 'enabledMark',
@@ -165,6 +178,8 @@ const [registerPopup, { setPopupProps, closePopup }] = usePopupInner(async (data
     const detail = await getBulletinConfigInfoApi(data.record.id);
     setFieldsValue({
       ...detail,
+      // 确保流程模板名称也能正确设置
+      flowTemplateName: detail.flowTemplateName || '',
     });
   } else {
     // 新建时设置默认值

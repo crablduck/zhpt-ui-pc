@@ -148,4 +148,5 @@ export type ComponentType =
   | 'CurrOrganize'
   | 'CurrPosition'
   | 'Location'
-  | 'Iframe';
+  | 'Iframe'
+  | 'FlowSelector';
