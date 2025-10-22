@@ -27,13 +27,103 @@
   const rowId = ref('');
 
   const formSchemas: FormSchema[] = [
-    { field: 'title', label: '公文标题', component: 'Input', required: true },
-    { field: 'urgency', label: '缓急程度', component: 'Select', required: true },
-    { field: 'draftDept', label: '拟稿部门', component: 'Input', required: true },
-    { field: 'draftUser', label: '拟稿人', component: 'Input', required: true },
-    { field: 'docNo', label: '文号', component: 'Input' },
-    { field: 'content', label: '正文', component: 'Editor', required: true },
-    { field: 'attachment', label: '附件', component: 'Upload' },
+    { 
+      field: 'title', 
+      label: '公文标题', 
+      component: 'Input', 
+      required: true,
+      componentProps: {
+        placeholder: '请输入公文标题'
+      }
+    },
+    { 
+      field: 'urgency', 
+      label: '缓急程度', 
+      component: 'Select', 
+      required: true,
+      componentProps: {
+        options: [
+          { label: '特急', value: 'urgent' },
+          { label: '加急', value: 'important' },
+          { label: '平急', value: 'normal' },
+          { label: '一般', value: 'general' },
+        ],
+        placeholder: '请选择缓急程度'
+      }
+    },
+    { 
+      field: 'draftDept', 
+      label: '拟稿部门', 
+      component: 'Input', 
+      required: true,
+      componentProps: {
+        placeholder: '请输入拟稿部门'
+      }
+    },
+    { 
+      field: 'draftUser', 
+      label: '拟稿人', 
+      component: 'Input', 
+      required: true,
+      componentProps: {
+        placeholder: '请输入拟稿人'
+      }
+    },
+    { 
+      field: 'docNo', 
+      label: '文号', 
+      component: 'Input',
+      componentProps: {
+        placeholder: '请输入文号'
+      }
+    },
+    { 
+      field: 'docType', 
+      label: '公文类型', 
+      component: 'Select', 
+      required: true,
+      componentProps: {
+        options: [
+          { label: '通知', value: 'notice' },
+          { label: '通报', value: 'bulletin' },
+          { label: '决定', value: 'decision' },
+          { label: '公告', value: 'announcement' },
+          { label: '通告', value: 'circular' },
+          { label: '意见', value: 'opinion' },
+          { label: '函', value: 'letter' },
+          { label: '会议纪要', value: 'minutes' },
+        ],
+        placeholder: '请选择公文类型'
+      }
+    },
+    { 
+      field: 'content', 
+      label: '正文', 
+      component: 'Editor', 
+      required: true,
+      componentProps: {
+        placeholder: '请输入公文正文内容'
+      }
+    },
+    { 
+      field: 'attachment', 
+      label: '附件', 
+      component: 'Upload',
+      componentProps: {
+        maxCount: 10,
+        accept: '.doc,.docx,.pdf,.xls,.xlsx,.ppt,.pptx,.txt,.jpg,.jpeg,.png,.gif',
+        placeholder: '支持上传多种格式文件，最多10个'
+      }
+    },
+    { 
+      field: 'remark', 
+      label: '备注', 
+      component: 'InputTextArea',
+      componentProps: {
+        placeholder: '请输入备注信息',
+        rows: 3
+      }
+    },
   ];
 
   const [registerForm, { setFieldsValue, resetFields, validate }] = useForm({
