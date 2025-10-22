@@ -1,5 +1,5 @@
 <template>
-  <BasicPopup v-bind="$attrs" @register="registerPopup" :title="getTitle" :width="900" showOkBtn @ok="handleSubmit" okText="发布">
+  <BasicPopup v-bind="$attrs" @register="registerPopup" :title="getTitle" :width="1200" showOkBtn @ok="handleSubmit" okText="发布">
     <template #insertToolbar>
       <a-button @click="handlePreview" class="mr-2">
         <template #icon>
@@ -20,15 +20,28 @@
         流程提交
       </a-button>
     </template>
-    <BasicForm @register="registerForm" class="!px-10px !mt-10px">
-      <template #wordImport>
-        <div class="flex items-center gap-2">
-          <a-button type="primary" ghost @click="handleWordImport" class="bg-blue-50 border-blue-300"> 📄 导入WORD </a-button>
-          <span class="text-red-500 text-sm">快速将word的内容导入到下面的内容编辑框中</span>
-          <input ref="wordFileInput" type="file" accept=".doc,.docx" style="display: none" @change="handleWordFileChange" />
+    <div class="flex gap-6 !px-10px !mt-10px">
+      <!-- 左侧：基本信息 -->
+      <div class="flex-1 min-w-0">
+        <BasicForm @register="registerBasicForm" class="basic-form">
+          <template #wordImport>
+            <div class="flex items-center gap-2">
+              <a-button type="primary" ghost @click="handleWordImport" class="bg-blue-50 border-blue-300"> 📄 导入WORD </a-button>
+              <span class="text-red-500 text-sm">快速将word的内容导入到下面的内容编辑框中</span>
+              <input ref="wordFileInput" type="file" accept=".doc,.docx" style="display: none" @change="handleWordFileChange" />
+            </div>
+          </template>
+        </BasicForm>
+      </div>
+      
+      <!-- 右侧：高级配置 -->
+      <div class="w-96 flex-shrink-0">
+        <div class="bg-gray-50 p-4 rounded-lg h-fit sticky top-4">
+          <h3 class="text-lg font-medium mb-4 text-center">高级配置</h3>
+          <BasicForm @register="registerAdvancedForm" class="advanced-form" />
         </div>
-      </template>
-    </BasicForm>
+      </div>
+    </div>
     <Preview @register="registerPreview" />
   </BasicPopup>
 </template>
@@ -44,7 +57,6 @@
   import { useOrganizeStore } from '/@/store/modules/organize';
   import { useUserStore } from '/@/store/modules/user';
   import mammoth from 'mammoth';
-  import dayjs from 'dayjs';
   import Preview from './Preview.vue';
 
   const id = ref('');
@@ -55,7 +67,15 @@
   const userStore = useUserStore();
   const [registerPreview, { openModal: openPreviewModal }] = useModal();
 
-  const schemas: FormSchema[] = [
+  // 基本信息表单配置
+  const basicSchemas: FormSchema[] = [
+    {
+      field: 'wordImportBtn',
+      label: '快速发起',
+      component: 'Input',
+      slot: 'wordImport',
+      colProps: { span: 24 },
+    },
     {
       field: 'title',
       label: '标题',
@@ -64,6 +84,7 @@
       rules: [{ required: true, trigger: 'blur', message: '请输入公告标题' }],
       colProps: { span: 24 },
     },
+    // 第一行：公告类型，发布处室，发布人
     {
       field: 'type',
       label: '公告类型',
@@ -103,6 +124,7 @@
       },
       colProps: { span: 8 },
     },
+    // 第二行：发布时间，截止期限
     {
       field: 'publishTime',
       label: '发布时间',
@@ -112,7 +134,7 @@
         format: 'YYYY/MM/DD H:mm:ss',
         showTime: true,
       },
-      colProps: { span: 8 },
+      colProps: { span: 12 },
     },
     {
       field: 'deadline',
@@ -130,8 +152,55 @@
         ],
       },
       defaultValue: 'forever',
+      colProps: { span: 12 },
+    },
+    // 附件相关
+    {
+      field: 'attachments',
+      label: '附件',
+      component: 'UploadFile',
+      componentProps: {
+        maxCount: 10,
+        accept: '*',
+        buttonText: '附件上传',
+        tip: '格式要求：支持所有类型文件',
+      },
+      colProps: { span: 16 },
+    },
+    {
+      field: 'attachmentDownload',
+      label: '附件是否可以下载',
+      required: true,
+      component: 'Switch',
+      componentProps: {
+        checkedChildren: '是',
+        unCheckedChildren: '否',
+        checkedValue: 1,
+        unCheckedValue: 0,
+      },
+      rules: [{ required: true, trigger: 'change', message: '请选择附件是否可以下载' }],
       colProps: { span: 8 },
     },
+    {
+      field: 'content',
+      label: '内容',
+      component: 'Editor',
+      componentProps: () => ({
+        height: 500,
+        placeholder: '请输入公告详细内容',
+        onInited: editors => {
+          // TinyMCE的inited事件传递的是编辑器数组，取第一个
+          editorInstance.value = Array.isArray(editors) ? editors[0] : editors;
+          console.log('编辑器实例已初始化:', editorInstance.value);
+        },
+      }),
+      colProps: { span: 24 },
+    },
+  ];
+
+  // 高级配置表单配置  
+  const advancedSchemas: FormSchema[] = [
+    // 公告范围配置
     {
       field: 'scope',
       label: '公告范围',
@@ -195,16 +264,15 @@
       field: 'messagePush',
       label: '是否消息推送',
       required: true,
-      component: 'Radio',
+      component: 'Switch',
       componentProps: {
-        options: [
-          { id: '1', fullName: '是' },
-          { id: '0', fullName: '否' },
-        ],
+        checkedChildren: '是',
+        unCheckedChildren: '否',
+        checkedValue: 1,
+        unCheckedValue: 0,
       },
-      defaultValue: '1',
       rules: [{ required: true, trigger: 'change', message: '请选择是否消息推送' }],
-      colProps: { span: 8 },
+      colProps: { span: 24 },
     },
     {
       field: 'pushScope',
@@ -234,9 +302,9 @@
         return { options };
       },
       defaultValue: 'all',
-      ifShow: ({ values }) => values.messagePush === '1',
+      ifShow: ({ values }) => values.messagePush === 1,
       rules: [{ required: true, trigger: 'change', message: '请选择消息推送范围' }],
-      colProps: { span: 16 },
+      colProps: { span: 24 },
     },
     {
       field: 'pushUsers',
@@ -298,7 +366,7 @@
           }
         };
       },
-      ifShow: ({ values }) => values.messagePush === '1' && values.pushScope === 'specific',
+      ifShow: ({ values }) => values.messagePush === 1 && values.pushScope === 'specific',
       rules: [{
         required: true, 
         trigger: ['change', 'blur'], 
@@ -317,16 +385,15 @@
       field: 'isTop',
       label: '是否置顶',
       required: true,
-      component: 'Radio',
+      component: 'Switch',
       componentProps: {
-        options: [
-          { id: '1', fullName: '是' },
-          { id: '0', fullName: '否' },
-        ],
+        checkedChildren: '是',
+        unCheckedChildren: '否',
+        checkedValue: 1,
+        unCheckedValue: 0,
       },
-      defaultValue: false,
       rules: [{ required: true, trigger: 'change', message: '请选择是否置顶' }],
-      colProps: { span: 8 },
+      colProps: { span: 24 },
     },
     {
       field: 'topDeadline',
@@ -337,23 +404,22 @@
         format: 'YYYY/MM/DD H:mm:ss',
         showTime: true,
       },
-      ifShow: ({ values }) => values.isTop === '1',
-      colProps: { span: 16 },
+      ifShow: ({ values }) => values.isTop === 1,
+      colProps: { span: 24 },
     },
     {
       field: 'needFeedback',
       label: '是否需要反馈',
       required: true,
-      component: 'Radio',
+      component: 'Switch',
       componentProps: {
-        options: [
-          { id: '1', fullName: '是' },
-          { id: '0', fullName: '否' },
-        ],
+        checkedChildren: '是',
+        unCheckedChildren: '否',
+        checkedValue: 1,
+        unCheckedValue: 0,
       },
-      defaultValue: false,
       rules: [{ required: true, trigger: 'change', message: '请选择是否需要反馈' }],
-      colProps: { span: 8 },
+      colProps: { span: 24 },
     },
     {
       field: 'feedbackScope',
@@ -383,9 +449,9 @@
         return { options };
       },
       defaultValue: 'all',
-      ifShow: ({ values }) => values.needFeedback === '1',
+      ifShow: ({ values }) => values.needFeedback === 1,
       rules: [{ required: true, trigger: 'change', message: '请选择需反馈人员范围' }],
-      colProps: { span: 16 },
+      colProps: { span: 24 },
     },
     {
       field: 'feedbackUsers',
@@ -436,7 +502,7 @@
           isAllUsersScope,
         };
       },
-      ifShow: ({ values }) => values.needFeedback === '1' && values.feedbackScope === 'specific',
+      ifShow: ({ values }) => values.needFeedback === 1 && values.feedbackScope === 'specific',
       rules: [{ required: true, trigger: 'change', message: '请选择需反馈人员' }],
       colProps: { span: 24 },
     },
@@ -444,64 +510,14 @@
       field: 'watermark',
       label: '是否安全水印',
       required: true,
-      component: 'Radio',
+      component: 'Switch',
       componentProps: {
-        options: [
-          { id: '1', fullName: '是' },
-          { id: '0', fullName: '否' },
-        ],
+        checkedChildren: '是',
+        unCheckedChildren: '否',
+        checkedValue: 1,
+        unCheckedValue: 0,
       },
-      defaultValue: '0',
       rules: [{ required: true, trigger: 'change', message: '请选择是否安全水印' }],
-      colProps: { span: 24 },
-    },
-    {
-      field: 'attachments',
-      label: '附件',
-      component: 'UploadFile',
-      componentProps: {
-        maxCount: 10,
-        accept: '*',
-        buttonText: '附件上传',
-        tip: '格式要求：支持所有类型文件',
-      },
-      colProps: { span: 16 },
-    },
-    {
-      field: 'attachmentDownload',
-      label: '附件是否可以下载',
-      required: true,
-      component: 'Radio',
-      componentProps: {
-        options: [
-          { id: '1', fullName: '是' },
-          { id: '0', fullName: '否' },
-        ],
-      },
-      defaultValue: '0',
-      rules: [{ required: true, trigger: 'change', message: '请选择附件是否可以下载' }],
-      colProps: { span: 8 },
-    },
-    {
-      field: 'wordImportBtn',
-      label: '导入WORD',
-      component: 'Input',
-      slot: 'wordImport',
-      colProps: { span: 24 },
-    },
-    {
-      field: 'content',
-      label: '内容',
-      component: 'Editor',
-      componentProps: () => ({
-        height: 500,
-        placeholder: '请输入公告详细内容',
-        onInited: editors => {
-          // TinyMCE的inited事件传递的是编辑器数组，取第一个
-          editorInstance.value = Array.isArray(editors) ? editors[0] : editors;
-          console.log('编辑器实例已初始化:', editorInstance.value);
-        },
-      }),
       colProps: { span: 24 },
     },
   ];
@@ -509,11 +525,90 @@
   const getTitle = computed(() => (!unref(id) ? '新增公告' : '编辑公告'));
   const emit = defineEmits(['register', 'reload']);
 
-  const [registerForm, { setFieldsValue, validate, resetFields, clearValidate, getFieldsValue }] = useForm({
+  // 基本信息表单
+  const [registerBasicForm, { 
+    setFieldsValue: setBasicFieldsValue, 
+    validate: validateBasic, 
+    resetFields: resetBasicFields, 
+    clearValidate: clearBasicValidate, 
+    getFieldsValue: getBasicFieldsValue 
+  }] = useForm({
     labelWidth: 100,
-    schemas: schemas,
+    schemas: basicSchemas,
     baseColProps: { span: 24 },
   });
+
+  // 高级配置表单
+  const [registerAdvancedForm, { 
+    setFieldsValue: setAdvancedFieldsValue, 
+    validate: validateAdvanced, 
+    resetFields: resetAdvancedFields, 
+    clearValidate: clearAdvancedValidate, 
+    getFieldsValue: getAdvancedFieldsValue 
+  }] = useForm({
+    labelWidth: 100,
+    schemas: advancedSchemas,
+    baseColProps: { span: 24 },
+  });
+
+  // 统一的表单操作方法
+  const setFieldsValue = (values: any) => {
+    const basicFields = ['title', 'type', 'department', 'publisher', 'publishTime', 'deadline', 'attachments', 'attachmentDownload', 'wordImportBtn', 'content'];
+    const basicValues: any = {};
+    const advancedValues: any = {};
+    
+    Object.keys(values).forEach(key => {
+      if (basicFields.includes(key)) {
+        basicValues[key] = values[key];
+      } else {
+        advancedValues[key] = values[key];
+      }
+    });
+    
+    if (Object.keys(basicValues).length > 0) {
+      setBasicFieldsValue(basicValues);
+    }
+    if (Object.keys(advancedValues).length > 0) {
+      setAdvancedFieldsValue(advancedValues);
+    }
+  };
+
+  const validate = async () => {
+    const [basicValues, advancedValues] = await Promise.all([
+      validateBasic(),
+      validateAdvanced()
+    ]);
+    return { ...basicValues, ...advancedValues };
+  };
+
+  const resetFields = () => {
+    resetBasicFields();
+    resetAdvancedFields();
+  };
+
+  const clearValidate = (fields?: string[]) => {
+    if (!fields) {
+      clearBasicValidate();
+      clearAdvancedValidate();
+    } else {
+      const basicFields = ['title', 'type', 'department', 'publisher', 'publishTime', 'deadline', 'attachments', 'attachmentDownload', 'wordImportBtn', 'content'];
+      const basicFieldsToValidate = fields.filter(f => basicFields.includes(f));
+      const advancedFieldsToValidate = fields.filter(f => !basicFields.includes(f));
+      
+      if (basicFieldsToValidate.length > 0) {
+        clearBasicValidate(basicFieldsToValidate);
+      }
+      if (advancedFieldsToValidate.length > 0) {
+        clearAdvancedValidate(advancedFieldsToValidate);
+      }
+    }
+  };
+
+  const getFieldsValue = () => {
+    const basicValues = getBasicFieldsValue();
+    const advancedValues = getAdvancedFieldsValue();
+    return { ...basicValues, ...advancedValues };
+  };
 
   // 监听公告范围变化，自动调整消息推送范围和反馈范围
   function handleScopeChange(scope: string) {
@@ -526,16 +621,16 @@
 
       // 如果公告范围改为特定人群，且推送/反馈范围也是特定人群，需要清空相关选择
       // 因为之前的选择可能不在新的特定人员范围内
-      if (currentValues.messagePush === '1' && currentValues.pushScope === 'specific') {
+      if (currentValues.messagePush === 1 && currentValues.pushScope === 'specific') {
         updateFields.pushUsers = [];
       }
-      if (currentValues.needFeedback === '1' && currentValues.feedbackScope === 'specific') {
+      if (currentValues.needFeedback === 1 && currentValues.feedbackScope === 'specific') {
         updateFields.feedbackUsers = [];
       }
     }
 
     // 根据公告范围调整消息推送范围
-    if (currentValues.messagePush === '1') {
+    if (currentValues.messagePush === 1) {
       let newPushScope = currentValues.pushScope;
 
       // 如果当前推送范围超出了公告范围，则调整为公告范围
@@ -555,7 +650,7 @@
     }
 
     // 根据公告范围调整反馈范围
-    if (currentValues.needFeedback === '1') {
+    if (currentValues.needFeedback === 1) {
       let newFeedbackScope = currentValues.feedbackScope;
 
       // 如果当前反馈范围超出了公告范围，则调整为公告范围
@@ -586,12 +681,12 @@
     const updateFields: any = {};
 
     // 如果推送范围是特定人群，清空推送人员选择（因为可选范围改变了）
-    if (currentValues.messagePush === '1' && currentValues.pushScope === 'specific') {
+    if (currentValues.messagePush === 1 && currentValues.pushScope === 'specific') {
       updateFields.pushUsers = [];
     }
 
     // 如果反馈范围是特定人群，清空反馈人员选择（因为可选范围改变了）
-    if (currentValues.needFeedback === '1' && currentValues.feedbackScope === 'specific') {
+    if (currentValues.needFeedback === 1 && currentValues.feedbackScope === 'specific') {
       updateFields.feedbackUsers = [];
     }
 
@@ -715,8 +810,19 @@
                 setTimeout(() => {
                   try {
                     const updatedContent = editorInstance.value.getContent();
-                    setFieldsValue({ content: updatedContent });
-                    console.log('表单content字段已更新:', updatedContent);
+                    const updateFields: any = { content: updatedContent };
+                    
+                    // 如果标题为空，则使用文件名作为标题
+                    const currentValues = getFieldsValue();
+                    if (!currentValues.title || currentValues.title.trim() === '') {
+                      // 获取不含扩展名的文件名
+                      const fileName = file.name.replace(/\.(docx?|DOCX?)$/, '');
+                      updateFields.title = fileName;
+                      console.log('自动填充标题:', fileName);
+                    }
+                    
+                    setFieldsValue(updateFields);
+                    console.log('表单字段已更新:', updateFields);
                   } catch (error) {
                     console.error('更新表单字段失败:', error);
                   }
@@ -772,13 +878,13 @@
       attachments: [],
       publishTime: new Date(),
       scope: 'all',
-      messagePush: '1',
+      messagePush: 0, // 改为数字类型
       pushScope: 'all',
-      isTop: '0',
-      needFeedback: '0',
+      isTop: 0, // 改为数字类型
+      needFeedback: 0, // 改为数字类型
       feedbackScope: 'all',
-      watermark: '0',
-      attachmentDownload: '1',
+      watermark: 0, // 改为数字类型
+      attachmentDownload: 1, // 改为数字类型
       // 自动填充当前用户信息
       publisher: currentUser?.userId || '', // 发布人ID
       department: currentUser?.departmentId || currentUser?.organizeId || '', // 发布处室ID，优先使用departmentId，其次organizeId
@@ -805,11 +911,11 @@
           deadTime: res.data.deadTime ? new Date(res.data.deadTime) : null, // 截止时间
 
           // 状态相关字段
-          isTop: String(res.data.isTop), // 是否置顶，转为布尔值
+          isTop: Number(res.data.isTop), // 是否置顶，转为数字
           topSort: res.data.topSort, // 置顶排序号
           topDeadline: res.data.topDate ? new Date(res.data.topDate) : null, // 置顶日期
-          isFloating: String(res.data.isRoll), // 是否滚动（漂浮），转为布尔值
-          messagePush: String(res.data.isSms), // 是否发送短信，转为布尔值
+          isFloating: Number(res.data.isRoll), // 是否滚动（漂浮），转为数字
+          messagePush: Number(res.data.isSms), // 是否发送短信，转为数字
 
           // 范围相关字段
           scope: res.data.range === 0 ? 'all' : res.data.range === 1 ? 'department' : 'specific', // 范围映射
@@ -819,13 +925,13 @@
           attachments: res.data.attachmentList || [], // 附件列表
 
           // 反馈相关字段（如果有的话）
-          needFeedback: res.data.feedbackRequiredCount > 0 ? '1' : '0', // 默认值，因为接口数据中没有这个字段
+          needFeedback: res.data.feedbackRequiredCount > 0 ? 1 : 0, // 默认值，因为接口数据中没有这个字段
           feedbackScope: 'all', // 默认值
           feedbackUsers: res.data.feedbackUsers, // 默认值
 
           // 水印和下载权限（默认值）
-          watermark: '0',
-          attachmentDownload: '1',
+          watermark: 0,
+          attachmentDownload: 1,
         };
         setFieldsValue(formData);
       } catch (error) {
@@ -875,7 +981,7 @@
         deadline: (values as any).deadline || '',
         content: (values as any).content || '',
         needFeedback: (values as any).needFeedback !== undefined ? (values as any).needFeedback : false,
-        isTop: (values as any).isTop !== undefined ? ((values as any).isTop ? 1 : 0) : 0, // 转换为数字
+        isTop: (values as any).isTop !== undefined ? (values as any).isTop : 0, // 直接使用数字值
         bulletinType: parseInt((values as any).type) || 2, // 接口文档中是bulletinType，数字类型
         range: (values as any).scope === 'all' ? 0 : (values as any).scope === 'department' ? 1 : 2, // 接口文档中是range，数字类型
         attachmentList: (values as any).attachments || [], // 接口文档中是attachmentList
@@ -947,10 +1053,10 @@
         draftTime: (values as any).publishTime || new Date().toISOString(), // 发布时间
         deadline: (values as any).deadline || 'eternal', // 期限类型，默认永久
         deadTime: (values as any).deadTime || '', // 截止时间
-        isTop: (values as any).isTop ? 1 : 0, // 是否置顶
+        isTop: (values as any).isTop, // 是否置顶
         topSort: (values as any).topSort || 0, // 置顶排序号
-        isRoll: (values as any).isFloating ? 1 : 0, // 是否滚动（漂浮）
-        isSms: (values as any).messagePush ? 1 : 0, // 是否发送短信
+        isRoll: (values as any).isFloating, // 是否滚动（漂浮）
+        isSms: (values as any).messagePush, // 是否发送短信
         range: (values as any).scope === 'all' ? 0 : (values as any).scope === 'department' ? 1 : 2, // 可见范围
         flowStatus: 0, // 流程状态：0-草稿
         enabledMark: 1, // 启用标记
@@ -1006,30 +1112,6 @@
           draftDeptName = currentUser?.departmentName || currentUser?.organizeName || '';
         }
       }
-      // 构建公告数据
-      const announcementData = {
-        subject: values.title, // 标题
-        content: values.content, // 内容
-        bulletinType: parseInt(values.type) || 2, // 公告类型，数字
-        draftDept: draftDeptName, // 发布科室名称
-        draftUser: draftUserName || '系统管理员', // 发布人姓名
-        userId: values.publisher || currentUser?.userId || '', // 发布人ID
-        deptId: values.department || currentUser?.departmentId || currentUser?.organizeId || '', // 发布部门ID
-        draftTime: values.publishTime, // 发布时间
-        deadline: values.deadline, // 期限类型
-        deadTime: values.deadTime, // 截止时间
-        topDate: values.topDeadline, // 置顶期限
-        isTop: values.isTop ? 1 : 0, // 是否置顶
-        topSort: values.topSort || 0, // 置顶排序号
-        isRoll: values.isFloating ? 1 : 0, // 是否滚动（漂浮）
-        isSms: values.messagePush ? 1 : 0, // 是否发送短信
-        range: values.scope === 'all' ? 0 : values.scope === 'department' ? 1 : 2, // 可见范围
-        flowStatus: 3, // 流程状态：4-审核通过（已发布）
-        enabledMark: 1, // 启用标记
-        description: values.description || '', // 描述
-        attachmentList: values.attachments || [], // 附件列表
-        feedbackUsers: values.needFeedback ? values.feedbackUsers || [] : [], // 需要反馈的人员列表
-      };
 
       // 获取公告申请的工作流模板ID
       // 这里假设公告申请的工作流模板编码为"gggl"，需要根据实际情况调整
@@ -1084,39 +1166,39 @@
           applyDate: +new Date(),
           applyDept: userStore.getUserInfo.organizeName,
           // 公告相关字段
-          title: announcementData.title,
-          type: announcementData.type,
-          publishTime: announcementData.publishTime,
-          deadline: announcementData.deadline || 'forever',
-          scope: announcementData.scope === 0 ? 'all' : announcementData.scope === 1 ? 'department' : 'specific',
-          specificUsers: announcementData.specificUsers || [],
-          content: announcementData.content,
-          isTop: announcementData.isTop || 0,
-          description: announcementData.description || '',
+          title: values.title,
+          type: values.type,
+          publishTime: values.publishTime,
+          deadline: values.deadline || 'forever',
+          scope: values.scope === 'all' ? 0 : values.scope === 'department' ? 1 : 2,
+          specificUsers: values.specificUsers || [],
+          content: values.content, // 内容
+          isTop: values.isTop ? 1 : 0, // 是否置顶
+          description: values.description || '', // 描述
           fileJson: '', // 如果有附件，可能需要转换为JSON字符串
           // 嵌套的公告数据对象
-          announcementData: announcementData,
-          subject: values.title, // 标题
-          content: values.content, // 内容
-          bulletinType: parseInt(values.type) || 2, // 公告类型，数字
-          draftDept: draftDeptName, // 发布科室名称
-          draftUser: draftUserName || '系统管理员', // 发布人姓名
-          userId: values.publisher || currentUser?.userId || '', // 发布人ID
-          deptId: values.department || currentUser?.departmentId || currentUser?.organizeId || '', // 发布部门ID
-          draftTime: values.publishTime, // 发布时间
-          deadline: values.deadline, // 期限类型
-          deadTime: values.deadTime, // 截止时间
-          topDate: values.topDeadline, // 置顶期限
-          isTop: values.isTop ? 1 : 0, // 是否置顶
-          topSort: values.topSort || 0, // 置顶排序号
-          isRoll: values.isFloating ? 1 : 0, // 是否滚动（漂浮）
-          isSms: values.messagePush ? 1 : 0, // 是否发送短信
-          range: values.scope === 'all' ? 0 : values.scope === 'department' ? 1 : 2, // 可见范围
-          flowStatus: 3, // 流程状态：4-审核通过（已发布）
-          enabledMark: 1, // 启用标记
-          description: values.description || '', // 描述
-          attachmentList: values.attachments || [], // 附件列表
-          feedbackUsers: values.needFeedback ? values.feedbackUsers || [] : [], // 需要反馈的人员列表
+          announcementData: {
+            subject: values.title, // 标题
+            content: values.content, // 内容
+            bulletinType: parseInt(values.type) || 2, // 公告类型，数字
+            draftDept: draftDeptName, // 发布科室名称
+            draftUser: draftUserName || '系统管理员', // 发布人姓名
+            userId: values.publisher || currentUser?.userId || '', // 发布人ID
+            deptId: values.department || currentUser?.departmentId || currentUser?.organizeId || '', // 发布部门ID
+            draftTime: values.publishTime, // 发布时间
+            deadline: values.deadline, // 期限类型
+            deadTime: values.deadTime, // 截止时间
+            topDate: values.topDeadline, // 置顶期限
+            isTop: values.isTop ? 1 : 0, // 是否置顶
+            topSort: values.topSort || 0, // 置顶排序号
+            isRoll: values.isFloating ? 1 : 0, // 是否滚动（漂浮）
+            isSms: values.messagePush ? 1 : 0, // 是否发送短信
+            range: values.scope === 'all' ? 0 : values.scope === 'department' ? 1 : 2, // 可见范围
+            flowStatus: 3, // 流程状态：4-审核通过（已发布）
+            enabledMark: 1, // 启用标记
+            attachmentList: values.attachments || [], // 附件列表
+            feedbackUsers: values.needFeedback ? values.feedbackUsers || [] : [], // 需要反馈的人员列表
+          }
         },
       };
 
@@ -1132,25 +1214,23 @@
         if (res.success) {
           createMessage.success('公告已通过工作流提交');
           closePopup();
-          emit('success');
+          emit('reload');
         } else {
           createMessage.error(res.msg || '公告申请提交失败');
         }
       } else {
         // 其他类型需要选择候选人
-        let branchList = [];
-        let candidateList = [];
+        let candidateList: any[] = [];
         if (candidatesData.type === 1) {
-          branchList = candidatesData.list.filter(o => o.isBranchFlow);
-          candidateList = candidatesData.list.filter(o => !o.isBranchFlow && o.isCandidates);
+          candidateList = candidatesData.list.filter((o: any) => !o.isBranchFlow && o.isCandidates);
         }
         if (candidatesData.type === 2) {
-          candidateList = candidatesData.list.filter(o => o.isCandidates);
+          candidateList = candidatesData.list.filter((o: any) => o.isCandidates);
         }
 
         // 这里需要打开候选人选择弹窗，但由于我们是在Form组件中，
         // 我们简化处理，直接使用第一个候选人或默认处理
-        const candidateData = {
+        const candidateData: any = {
           candidateType: candidatesData.type,
           countersignOver: !!candidatesData.countersignOver,
         };
@@ -1167,7 +1247,7 @@
         if (res.success) {
           createMessage.success('公告已通过工作流提交');
           closePopup();
-          emit('success');
+          emit('reload');
         } else {
           createMessage.error(res.msg || '公告申请提交失败');
         }
