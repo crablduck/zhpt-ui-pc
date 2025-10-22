@@ -147,11 +147,11 @@ function getTableActions(record): ActionItem[] {
 
 // 新增/编辑
 function handleAdd() {
-  openFormPopup(true, { id: '' });
+  openFormPopup(true, { isUpdate: false, record: {} });
 }
 
 function handleEdit(id: string) {
-  openFormPopup(true, { id });
+  openFormPopup(true, { isUpdate: true, record: { id } });
 }
 
 // 删除

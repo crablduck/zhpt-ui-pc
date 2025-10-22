@@ -175,12 +175,32 @@ const [registerPopup, { setPopupProps, closePopup }] = usePopupInner(async (data
 
   if (unref(isUpdate)) {
     rowId.value = data.record.id;
-    const detail = await getBulletinConfigInfoApi(data.record.id);
-    setFieldsValue({
-      ...detail,
-      // 确保流程模板名称也能正确设置
-      flowTemplateName: detail.flowTemplateName || '',
-    });
+    try {
+      const detail = await getBulletinConfigInfoApi(data.record.id);
+      
+      // 检查数据结构，确保正确处理响应格式
+      const formData = detail && detail.data ? detail.data : detail;
+      
+      // 构建要设置到表单的数据对象
+      const formValues = {
+        ...formData,
+        // 确保流程模板名称也能正确设置
+        flowTemplateName: formData.flowTemplateName || '',
+      };
+      
+      // 逐个字段设置，确保每个字段都能正确设置
+      const fieldsToSet = {};
+      Object.keys(formValues).forEach(key => {
+        if (formValues[key] !== undefined && formValues[key] !== null) {
+          fieldsToSet[key] = formValues[key];
+        }
+      });
+      
+      setFieldsValue(fieldsToSet);
+    } catch (error) {
+      console.error('获取详情数据失败:', error);
+      createMessage.error('获取详情数据失败，请重试');
+    }
   } else {
     // 新建时设置默认值
     setFieldsValue({
