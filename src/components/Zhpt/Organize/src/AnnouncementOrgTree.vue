@@ -247,7 +247,7 @@
         box-shadow: none;
 
         &:hover {
-          color: #1890ff;
+          color: #3772FF;
           background: #f0f0f0;
         }
       }
@@ -314,7 +314,7 @@
 
             &.ant-tree-node-selected {
               background: #e6f7ff;
-              color: #1890ff;
+              color: #3772FF;
             }
           }
         }
@@ -335,7 +335,7 @@
 
           &:hover {
             .ant-tree-switcher-icon {
-              color: #1890ff;
+              color: #3772FF;
             }
           }
         }

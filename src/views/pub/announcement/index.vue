@@ -3,32 +3,18 @@
     <div class="zhpt-content-wrapper-center">
       <div class="announcement-layout">
         <div class="announcement-sidebar" v-if="buttonConfig.showOrgTree">
-          <AnnouncementOrgTree :title="buttonConfig.labels.orgTree" :show-toggle="true" @select="handleOrgSelect" />
+          <AnnouncementOrgTree 
+            :title="buttonConfig.labels.orgTree"
+            :show-toggle="true"
+            @select="handleOrgSelect"
+          />
         </div>
         <div class="zhpt-content-wrapper-content">
           <BasicTable @register="registerTable">
             <template #tableTitle>
-              <a-button v-if="buttonConfig.showPublish" type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="handleAdd()">
-                {{ buttonConfig.labels.publish }}
-              </a-button>
-              <a-button
-                v-if="buttonConfig.showFloating"
-                type="primary"
-                ghost
-                preIcon="icon-zhpt icon-zhpt-formExample1"
-                @click="handleSetFloating"
-                :disabled="!hasSelected">
-                {{ buttonConfig.labels.floating }}
-              </a-button>
-              <a-button
-                v-if="buttonConfig.showTrackFeedback"
-                type="primary"
-                ghost
-                preIcon="icon-zhpt icon-zhpt-chat"
-                @click="handleTrackFeedback"
-                :disabled="!hasSelected">
-                {{ buttonConfig.labels.trackFeedback }}
-              </a-button>
+              <a-button v-if="buttonConfig.showPublish" type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="handleAdd()"> {{ buttonConfig.labels.publish }} </a-button>
+              <a-button v-if="buttonConfig.showFloating" type="primary" ghost preIcon="icon-zhpt icon-zhpt-formExample1" @click="handleSetFloating" :disabled="!hasSelected"> {{ buttonConfig.labels.floating }} </a-button>
+              <a-button v-if="buttonConfig.showTrackFeedback" type="primary" ghost preIcon="icon-zhpt icon-zhpt-chat" @click="handleTrackFeedback" :disabled="!hasSelected"> {{ buttonConfig.labels.trackFeedback }} </a-button>
             </template>
             <template #bodyCell="{ column, record }">
               <template v-if="column.key === 'needFeedback' && buttonConfig.showNeedFeedbackFilter">
@@ -36,9 +22,9 @@
                   {{ record.needFeedback ? '是' : '否' }}
                 </a-tag>
               </template>
-              <template v-if="column.key === 'flowStatusName' && buttonConfig.showStatusFilter">
-                <a-tag :color="record.flowStatus === 4 ? 'success' : record.flowStatus === 0 ? 'warning' : 'processing'">
-                  {{ record.flowStatusName }}
+               <template v-if="column.key === 'flowStatusName' && buttonConfig.showStatusFilter">
+                 <a-tag :color="record.flowStatus === 4 ? 'success' : record.flowStatus === 0 ? 'warning' : 'processing'">
+                   {{ record.flowStatusName }}
                 </a-tag>
               </template>
               <template v-if="column.key === 'scanTotal' && buttonConfig.showViewRecord">
@@ -62,14 +48,17 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, computed } from 'vue';
+  import { ref, computed, nextTick } from 'vue';
   import { BasicTable, useTable, TableAction, BasicColumn, ActionItem, FormSchema } from '/@/components/Table';
   import { useI18n } from '/@/hooks/web/useI18n';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useModal } from '/@/components/Modal';
   import { usePopup } from '/@/components/Popup';
   import { useRoute } from 'vue-router';
-  import { getAnnouncementListApi, deleteAnnouncementApi } from '/@/api/system/announcement';
+  import { 
+    getAnnouncementListApi,
+    deleteAnnouncementApi
+  } from '../../../api/pub/announcement/announcement';
   import { getSelectedList } from '/@/api/permission/user';
   import Form from './Form.vue';
   import ViewRecord from './ViewRecord.vue';
@@ -80,7 +69,7 @@
   import AnnouncementOrgTree from '/@/components/Zhpt/Organize/src/AnnouncementOrgTree.vue';
 
   defineOptions({ name: 'system-announcement' });
-
+  
   // 声明组件可能发出的事件
   defineEmits(['register', 'reload', 'success']);
 
@@ -89,7 +78,7 @@
   const route = useRoute();
 
   // 获取URL参数anID
-  const anID = computed(() => (route.query.anID as string) || '0');
+  const anID = computed(() => route.query.anID as string || '0');
 
   const [registerForm, { openPopup: openFormPopup }] = usePopup();
   const [registerViewRecord, { openModal: openViewRecordModal }] = useModal();
@@ -101,152 +90,155 @@
   // 选中的行
   const selectedRowKeys = ref<string[]>([]);
   const hasSelected = computed(() => selectedRowKeys.value.length > 0);
-  const selectedRowKey = computed(() => (selectedRowKeys.value.length > 0 ? selectedRowKeys.value[0] : ''));
+  const selectedRowKey = computed(() => selectedRowKeys.value.length > 0 ? selectedRowKeys.value[0] : '');
+
+  // 选中的部门ID
+  const selectedDeptId = ref<string>('');
 
   // 动态计算表格列配置
   const columns = computed((): BasicColumn[] => {
     const baseColumns: BasicColumn[] = [
-      {
-        title: '公告类型',
+      { 
+        title: '公告类型', 
         dataIndex: 'bulletinTypeName', // 根据接口文档使用bulletinTypeName
-        width: 120,
-        align: 'center',
+        width: 120, 
+        align: 'center' 
       },
-      {
-        title: '标题',
+      { 
+        title: '标题', 
         dataIndex: 'subject', // 根据接口文档使用subject
-        ellipsis: true,
+        ellipsis: true 
       },
-      {
-        title: '发布处室',
+      { 
+        title: '发布处室', 
         dataIndex: 'draftDept', // 根据接口文档使用draftDept
-        width: 120,
+        width: 120 
       },
-      {
-        title: '发布人',
+      { 
+        title: '发布人', 
         dataIndex: 'draftUser', // 根据接口文档使用draftUser
         width: 100,
         customRender: ({ record }) => {
           // 优先显示通过API获取的用户名称，否则显示原始字段
           return record.draftUserName || record.draftUser || '-';
-        },
+        }
       },
-      {
-        title: '发起时间',
+      { 
+        title: '发起时间', 
         dataIndex: 'creatorTime', // 根据接口文档使用creatorTime
-        width: 150,
-        format: 'date|YYYY-MM-DD HH:mm:ss',
+        width: 150, 
+        format: 'date|YYYY-MM-DD HH:mm:ss' 
       },
-      {
-        title: '是否置顶',
-        dataIndex: 'isTop',
-        width: 100,
+      { 
+        title: '是否置顶', 
+        dataIndex: 'isTop', 
+        width: 100, 
         align: 'center',
-        customRender: ({ text }) => (text === 1 ? '是' : '否'), // 数字转换为文字
+        customRender: ({ text }) => text === 1 ? '是' : '否' // 数字转换为文字
       },
     ];
 
     // 根据配置动态添加列
     if (buttonConfig.value.showNeedFeedbackFilter) {
-      baseColumns.push({
-        title: '是否需要反馈',
-        dataIndex: 'needFeedback',
-        width: 120,
+      baseColumns.push({ 
+        title: '是否需要反馈', 
+        dataIndex: 'needFeedback', 
+        width: 120, 
         align: 'center',
         customRender: ({ text }) => {
           if (text === null || text === undefined) return '-';
           return text ? '是' : '否';
-        },
+        }
       });
     }
 
     if (buttonConfig.value.showStatusFilter) {
-      baseColumns.push({
-        title: '公告状态',
+      baseColumns.push({ 
+        title: '公告状态', 
         dataIndex: 'flowStatusName', // 根据接口文档使用flowStatusName
-        width: 100,
-        align: 'center',
+        width: 100, 
+        align: 'center' 
       });
     }
 
     // 根据配置显示浏览记录列
     if (buttonConfig.value.showViewRecord) {
-      baseColumns.push({
-        title: '浏览记录',
+      baseColumns.push({ 
+        title: '浏览记录', 
         dataIndex: 'scanTotal', // 根据接口文档使用scanTotal
-        width: 120,
+        width: 120, 
         align: 'center',
-        customRender: ({ text }) => `${text || 0} 次`,
+        customRender: ({ text }) => `${text || 0} 次`
       });
     }
 
     return baseColumns;
   });
 
-  const [registerTable, { reload, getSelectRows, setSelectedRowKeys }] = useTable({
+  const [registerTable, { reload, getSelectRows, setSelectedRowKeys, getForm }] = useTable({
     api: getAnnouncementListApi,
     columns,
     useSearchForm: true,
-    afterFetch: async data => {
-      // 收集所有需要查询的用户ID，参考UserSelect.vue的实现
-      // 处理draftUser字段，去掉--user后缀
-      const userIds = data
-        .filter(item => item.draftUser)
-        .map(item => {
+      afterFetch: async (data) => {
+        // 收集所有需要查询的用户ID，参考UserSelect.vue的实现
+        // 处理draftUser字段，去掉--user后缀
+        const userIds = data.filter(item => item.draftUser).map(item => {
           const draftUser = item.draftUser;
           // 如果包含--user后缀，则去掉后缀，否则直接使用原值
           return draftUser.includes('--user') ? draftUser.replace('--user', '') : draftUser;
         });
-      const uniqueUserIds = [...new Set(userIds)]; // 去重
-      console.log(uniqueUserIds, 'uniqueUserIds');
-
-      if (uniqueUserIds.length > 0) {
-        try {
-          // 使用与UserSelect.vue相同的API调用方式
-          const userRes = await getSelectedList(uniqueUserIds);
-
-          // 构建用户ID到用户名的映射，参考UserSelect.vue的数据结构处理
-          const userMap = new Map();
-          if (userRes && userRes.data && userRes.data.list && Array.isArray(userRes.data.list)) {
-            userRes.data.list.forEach(user => {
-              // 使用fullName字段，与UserSelect.vue保持一致
-              userMap.set(user.id, user.fullName);
-            });
-          }
-
-          // 为每条记录添加用户名称字段
-          data.forEach(item => {
-            if (item.draftUser) {
-              // 提取真实的用户ID（去掉--user后缀）
-              const realUserId = item.draftUser.includes('--user') ? item.draftUser.replace('--user', '') : item.draftUser;
-
-              if (userMap.has(realUserId)) {
-                item.draftUserName = userMap.get(realUserId);
-              }
+        const uniqueUserIds = [...new Set(userIds)]; // 去重
+        console.log(uniqueUserIds,'uniqueUserIds');
+        
+        if (uniqueUserIds.length > 0) {
+          try {
+            // 使用与UserSelect.vue相同的API调用方式
+            const userRes = await getSelectedList(uniqueUserIds);
+            
+            // 构建用户ID到用户名的映射，参考UserSelect.vue的数据结构处理
+            const userMap = new Map();
+            if (userRes && userRes.data && userRes.data.list && Array.isArray(userRes.data.list)) {
+              userRes.data.list.forEach(user => {
+                // 使用fullName字段，与UserSelect.vue保持一致
+                userMap.set(user.id, user.fullName);
+              });
             }
-          });
-        } catch (error) {
-          console.error('获取用户信息失败:', error);
-          // 失败时不影响原有数据显示
+            
+            // 为每条记录添加用户名称字段
+            data.forEach(item => {
+              if (item.draftUser) {
+                // 提取真实的用户ID（去掉--user后缀）
+                const realUserId = item.draftUser.includes('--user') 
+                  ? item.draftUser.replace('--user', '') 
+                  : item.draftUser;
+                
+                if (userMap.has(realUserId)) {
+                  item.draftUserName = userMap.get(realUserId);
+                }
+              }
+            });
+          } catch (error) {
+            console.error('获取用户信息失败:', error);
+            // 失败时不影响原有数据显示
+          }
         }
-      }
-
-      return data;
-    },
+        
+        return data;
+      },
     rowSelection: computed(() => {
       // 根据buttonConfig控制选择功能
       if (buttonConfig.value.showRowSelection) {
         return {
-          type: 'checkbox',
-          onChange: (keys: string[]) => {
-            // 实现单选效果：只保留最后一个选中的项
-            if (keys.length > 1) {
+      type: 'checkbox',
+      onChange: (keys: string[]) => {
+        // 实现单选效果：只保留最后一个选中的项
+        if (keys.length > 1) {
               const lastKey = keys[keys.length - 1];
               selectedRowKeys.value = [lastKey];
               // 使用BasicTable的方法来设置选择状态
               setSelectedRowKeys([lastKey]);
-            } else {
-              selectedRowKeys.value = keys;
+        } else {
+          selectedRowKeys.value = keys;
               setSelectedRowKeys(keys);
             }
           },
@@ -255,25 +247,33 @@
       // 其他情况不显示选择功能
       return undefined;
     }),
-    formConfig: computed(() => {
-      const baseSchemas: FormSchema[] = [
-        {
-          field: 'bulletinType',
+     formConfig: computed(() => {
+       const baseSchemas: FormSchema[] = [
+         // 添加隐藏的部门ID字段，用于组织架构树筛选
+         {
+           field: 'deptId',
+           label: '',
+           component: 'Input',
+           show: false,
+           colProps: { span: 0 },
+         },
+           {
+             field: 'bulletinType',
           label: '公告类型',
           component: 'Select',
           componentProps: {
             placeholder: '请选择',
             allowClear: true,
             options: [
-              { value: 1, label: '重要公告' },
-              { value: 2, label: '一般公告' },
-              { value: 3, label: '通知' },
+                 { value: 1, label: '重要公告' },
+                 { value: 2, label: '一般公告' },
+                 { value: 3, label: '通知' },
             ],
           },
           colProps: { span: 6 },
         },
         {
-          field: 'creatorTime',
+             field: 'creatorTime',
           label: '发起时间',
           component: 'DateRange',
           componentProps: {
@@ -283,7 +283,7 @@
           colProps: { span: 6 },
         },
         {
-          field: 'subject',
+             field: 'subject',
           label: '标题',
           component: 'Input',
           componentProps: {
@@ -293,7 +293,7 @@
           colProps: { span: 6 },
         },
         {
-          field: 'draftDept',
+             field: 'draftDept',
           label: '发布处室',
           component: 'Input',
           componentProps: {
@@ -303,7 +303,7 @@
           colProps: { span: 6 },
         },
         {
-          field: 'draftUser',
+             field: 'draftUser',
           label: '发布人',
           component: 'Input',
           componentProps: {
@@ -320,17 +320,17 @@
             placeholder: '请选择',
             allowClear: true,
             options: [
-              { value: 1, label: '是' },
-              { value: 0, label: '否' },
-            ],
+                 { value: 1, label: '是' },
+                 { value: 0, label: '否' },
+            ]
           },
           colProps: { span: 6 },
         },
-      ];
+         ];
 
-      // 根据配置动态添加字段
-      if (buttonConfig.value.showNeedFeedbackFilter) {
-        baseSchemas.push({
+         // 根据配置动态添加字段
+         if (buttonConfig.value.showNeedFeedbackFilter) {
+           baseSchemas.push({
           field: 'needFeedback',
           label: '是否需要反馈',
           component: 'Select',
@@ -338,38 +338,38 @@
             placeholder: '请选择',
             allowClear: true,
             options: [
-              { value: true, label: '是' },
-              { value: false, label: '否' },
+                 { value: true, label: '是' },
+                 { value: false, label: '否' },
             ],
           },
           colProps: { span: 6 },
-        });
-      }
+           });
+         }
 
-      if (buttonConfig.value.showStatusFilter) {
-        baseSchemas.push({
-          field: 'flowStatus',
+         if (buttonConfig.value.showStatusFilter) {
+           baseSchemas.push({
+             field: 'flowStatus',
           label: '公告状态',
           component: 'Select',
           componentProps: {
             placeholder: '请选择',
             allowClear: true,
             options: [
-              { value: 0, label: '草稿' },
-              { value: 1, label: '提交' },
-              { value: 2, label: '审核中' },
-              { value: 3, label: '审核不通过' },
-              { value: 4, label: '已发布' },
+                 { value: 0, label: '草稿' },
+                 { value: 1, label: '提交' },
+                 { value: 2, label: '审核中' },
+                 { value: 3, label: '审核不通过' },
+                 { value: 4, label: '已发布' },
             ],
           },
           colProps: { span: 6 },
-        });
-      }
+           });
+         }
 
-      return {
-        schemas: baseSchemas,
-      };
-    }),
+       return {
+         schemas: baseSchemas,
+       };
+     }),
     actionColumn: {
       width: 180,
       title: '操作',
@@ -381,30 +381,30 @@
   // 按钮配置对象，用于控制各按钮的显示状态和文字
   const buttonConfig = computed(() => {
     const currentAnID = anID.value;
-
+    
     // 根据anID参数配置不同的功能显示
     switch (currentAnID) {
       case '0':
         // anID=0: 显示全部功能，隐藏左侧组织架构树
         return {
           // 顶部工具栏按钮显示控制
-          showPublish: true, // 发布公告
-          showFloating: true, // 设为漂浮公告
-          showTrackFeedback: true, // 跟踪反馈
-          showOrgTree: false, // 隐藏组织结构树
-
+          showPublish: true,        // 发布公告
+          showFloating: true,       // 设为漂浮公告
+          showTrackFeedback: true,  // 跟踪反馈
+          showOrgTree: false,       // 隐藏组织结构树
+          
           // 搜索表单字段显示控制
-          showNeedFeedbackFilter: true, // 是否需要反馈筛选
-          showStatusFilter: true, // 公告状态筛选
-          showViewRecord: true, // 浏览记录列
-          showRowSelection: true, // 表格行选择功能
-
+          showNeedFeedbackFilter: true,  // 是否需要反馈筛选
+          showStatusFilter: true,        // 公告状态筛选
+          showViewRecord: true,          // 浏览记录列
+          showRowSelection: true,        // 表格行选择功能
+          
           // 表格行内按钮显示控制
-          showToggleTop: true, // 置顶/取消置顶
-          showPreview: true, // 预览
-          showEdit: true, // 编辑
-          showDelete: true, // 删除
-
+          showToggleTop: true,      // 置顶/取消置顶
+          showPreview: true,        // 预览
+          showEdit: true,           // 编辑
+          showDelete: true,         // 删除
+          
           // 按钮显示文字配置
           labels: {
             // 顶部工具栏按钮文字
@@ -412,36 +412,36 @@
             floating: '设为漂浮公告',
             trackFeedback: '跟踪反馈',
             orgTree: '组织结构',
-
+            
             // 表格行内按钮文字
             toggleTop: '置顶',
             preview: '预览',
             edit: t('common.editText'),
             delete: t('common.delText'),
-          },
+          }
         };
-
+      
       case '1':
         // anID=1: 仅显示预览按钮，文字为"浏览"，隐藏左侧组织架构树
         return {
           // 顶部工具栏按钮显示控制
-          showPublish: false, // 隐藏发布公告
-          showFloating: false, // 隐藏设为漂浮公告
+          showPublish: false,       // 隐藏发布公告
+          showFloating: false,      // 隐藏设为漂浮公告
           showTrackFeedback: false, // 隐藏跟踪反馈
-          showOrgTree: false, // 隐藏组织结构树
-
+          showOrgTree: false,       // 隐藏组织结构树
+          
           // 搜索表单字段显示控制
           showNeedFeedbackFilter: false, // 隐藏是否需要反馈筛选
-          showStatusFilter: false, // 隐藏公告状态筛选
-          showViewRecord: false, // 隐藏浏览记录列
-          showRowSelection: false, // 隐藏表格行选择功能
-
+          showStatusFilter: false,       // 隐藏公告状态筛选
+          showViewRecord: false,         // 隐藏浏览记录列
+          showRowSelection: false,       // 隐藏表格行选择功能
+          
           // 表格行内按钮显示控制
-          showToggleTop: false, // 隐藏置顶/取消置顶
-          showPreview: true, // 仅显示预览
-          showEdit: false, // 隐藏编辑
-          showDelete: false, // 隐藏删除
-
+          showToggleTop: false,     // 隐藏置顶/取消置顶
+          showPreview: true,        // 仅显示预览
+          showEdit: false,          // 隐藏编辑
+          showDelete: false,        // 隐藏删除
+          
           // 按钮显示文字配置
           labels: {
             // 顶部工具栏按钮文字
@@ -449,36 +449,36 @@
             floating: '设为漂浮公告',
             trackFeedback: '跟踪反馈',
             orgTree: '组织结构',
-
+            
             // 表格行内按钮文字
             toggleTop: '置顶',
-            preview: '浏览', // 预览文字改为"浏览"
+            preview: '浏览',          // 预览文字改为"浏览"
             edit: t('common.editText'),
             delete: t('common.delText'),
-          },
+          }
         };
-
+      
       case '2':
         // anID=2: 仅显示预览按钮，隐藏左侧组织架构树
         return {
           // 顶部工具栏按钮显示控制
-          showPublish: false, // 隐藏发布公告
-          showFloating: false, // 隐藏设为漂浮公告
+          showPublish: false,       // 隐藏发布公告
+          showFloating: false,      // 隐藏设为漂浮公告
           showTrackFeedback: false, // 隐藏跟踪反馈
-          showOrgTree: true, // 显示组织结构树
-
+          showOrgTree: true,        // 显示组织结构树
+          
           // 搜索表单字段显示控制
           showNeedFeedbackFilter: false, // 隐藏是否需要反馈筛选
-          showStatusFilter: false, // 隐藏公告状态筛选
-          showViewRecord: false, // 隐藏浏览记录列
-          showRowSelection: false, // 隐藏表格行选择功能
-
+          showStatusFilter: false,       // 隐藏公告状态筛选
+          showViewRecord: false,         // 隐藏浏览记录列
+          showRowSelection: false,       // 隐藏表格行选择功能
+          
           // 表格行内按钮显示控制
-          showToggleTop: false, // 隐藏置顶/取消置顶
-          showPreview: true, // 仅显示预览
-          showEdit: false, // 隐藏编辑
-          showDelete: false, // 隐藏删除
-
+          showToggleTop: false,     // 隐藏置顶/取消置顶
+          showPreview: true,        // 仅显示预览
+          showEdit: false,          // 隐藏编辑
+          showDelete: false,        // 隐藏删除
+          
           // 按钮显示文字配置
           labels: {
             // 顶部工具栏按钮文字
@@ -486,57 +486,57 @@
             floating: '设为漂浮公告',
             trackFeedback: '跟踪反馈',
             orgTree: '组织结构',
-
+            
             // 表格行内按钮文字
             toggleTop: '置顶',
-            preview: '预览', // 保持"预览"文字
+            preview: '预览',          // 保持"预览"文字
             edit: t('common.editText'),
             delete: t('common.delText'),
-          },
+          }
         };
-
+      
       default:
         // 默认情况：显示全部功能
         return {
-          // 顶部工具栏按钮显示控制
-          showPublish: true, // 发布公告
-          showFloating: true, // 设为漂浮公告
-          showTrackFeedback: true, // 跟踪反馈
-          showOrgTree: true, // 显示组织结构树
-
+    // 顶部工具栏按钮显示控制
+    showPublish: true,        // 发布公告
+    showFloating: true,       // 设为漂浮公告
+    showTrackFeedback: true,  // 跟踪反馈
+          showOrgTree: true,        // 显示组织结构树
+          
           // 搜索表单字段显示控制
-          showNeedFeedbackFilter: true, // 是否需要反馈筛选
-          showStatusFilter: true, // 公告状态筛选
-          showViewRecord: true, // 浏览记录列
-          showRowSelection: true, // 表格行选择功能
-
-          // 表格行内按钮显示控制
-          showToggleTop: true, // 置顶/取消置顶
-          showPreview: true, // 预览
-          showEdit: true, // 编辑
-          showDelete: true, // 删除
-
-          // 按钮显示文字配置
-          labels: {
-            // 顶部工具栏按钮文字
-            publish: '发布公告',
-            floating: '设为漂浮公告',
-            trackFeedback: '跟踪反馈',
-            orgTree: '组织结构',
-
-            // 表格行内按钮文字
-            toggleTop: '置顶',
-            preview: '预览',
-            edit: t('common.editText'),
-            delete: t('common.delText'),
-          },
+          showNeedFeedbackFilter: true,  // 是否需要反馈筛选
+          showStatusFilter: true,        // 公告状态筛选
+          showViewRecord: true,          // 浏览记录列
+          showRowSelection: true,        // 表格行选择功能
+    
+    // 表格行内按钮显示控制
+    showToggleTop: true,      // 置顶/取消置顶
+    showPreview: true,        // 预览
+    showEdit: true,           // 编辑
+    showDelete: true,         // 删除
+    
+    // 按钮显示文字配置
+    labels: {
+      // 顶部工具栏按钮文字
+      publish: '发布公告',
+      floating: '设为漂浮公告',
+      trackFeedback: '跟踪反馈',
+      orgTree: '组织结构',
+      
+      // 表格行内按钮文字
+      toggleTop: '置顶',
+      preview: '预览',
+      edit: t('common.editText'),
+      delete: t('common.delText'),
+          }
         };
     }
   });
 
   function getTableActions(record): ActionItem[] {
     const actions: ActionItem[] = [];
-
+    
     // 根据配置添加行内按钮
     if (buttonConfig.value.showToggleTop) {
       actions.push({
@@ -545,21 +545,21 @@
         onClick: handleToggleTop.bind(null, record),
       });
     }
-
+    
     if (buttonConfig.value.showPreview) {
       actions.push({
         label: buttonConfig.value.labels.preview,
         onClick: handlePreview.bind(null, record.id),
       });
     }
-
+    
     if (buttonConfig.value.showEdit) {
       actions.push({
         label: buttonConfig.value.labels.edit,
         onClick: handleEdit.bind(null, record.id),
       });
     }
-
+    
     if (buttonConfig.value.showDelete) {
       actions.push({
         label: buttonConfig.value.labels.delete,
@@ -569,7 +569,7 @@
         },
       });
     }
-
+    
     return actions;
   }
 
@@ -598,7 +598,7 @@
     openTopManageModal(true, {
       id: record.id,
       title: record.subject, // 根据接口文档使用subject字段
-      isTop: record.isTop,
+      isTop: record.isTop
     });
   }
 
@@ -637,9 +637,9 @@
       console.log('打开跟踪反馈弹窗，选中的数据:', selectedRows[0]);
       console.log('传递的参数:', {
         id: selectedRowKey.value,
-        title: selectedRows[0].subject || '公告',
+        title: selectedRows[0].subject || '公告'
       });
-
+      
       // 打开跟踪反馈弹窗
       openTrackFeedbackModal(true, {
         id: selectedRowKey.value,
@@ -656,25 +656,84 @@
   // 处理组织选择
   function handleOrgSelect(selectedKeys, node) {
     console.log('选择的组织:', selectedKeys, node);
-    // 可以在这里添加根据组织筛选公告的逻辑
+    // 获取选中的部门ID
+    const deptId = selectedKeys.length > 0 ? selectedKeys[0] : '';
+    selectedDeptId.value = deptId;
+    console.log('选中的部门ID:', deptId);
+    
+    // 使用searchInfo包装参数
+    reload({ searchInfo: { deptId: deptId } });
   }
 </script>
 
 <style lang="less" scoped>
+  .zhpt-content-wrapper {
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .zhpt-content-wrapper-center {
+    flex: 1;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
   .announcement-layout {
     display: flex;
-    height: 100%;
+    flex: 1;
     gap: 10px;
+    min-height: 0;
 
     .announcement-sidebar {
       width: 200px;
-      height: 100%;
       flex-shrink: 0;
+      overflow-y: auto;
     }
 
     .zhpt-content-wrapper-content {
       flex: 1;
       min-width: 0;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
     }
+  }
+
+  // 确保表格容器有足够空间显示分页
+  :deep(.ant-table-wrapper) {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  :deep(.ant-table-container) {
+    flex: 1;
+    overflow: auto;
+    min-height: 0;
+  }
+
+  :deep(.ant-pagination) {
+    margin: 16px 0;
+    padding: 0 16px;
+    flex-shrink: 0;
+    height: auto;
+    min-height: 32px;
+  }
+
+  // 确保分页组件底部有足够空间
+  :deep(.ant-pagination-options) {
+    margin-bottom: 0;
+  }
+
+  :deep(.ant-pagination-item) {
+    margin-bottom: 0;
+  }
+
+  // 为表格底部添加额外的空间
+  :deep(.ant-table-pagination) {
+    margin-bottom: 20px;
   }
 </style>

@@ -74,7 +74,7 @@
 <script lang="ts" setup>
   import { reactive } from 'vue';
   import { BasicModal, useModalInner, useModal } from '/@/components/Modal';
-  import { getAnnouncementInfoApi, recordViewLogApi } from '/@/api/system/announcement';
+  import { getAnnouncementInfoApi, recordViewLogApi } from '../../../api/pub/announcement/announcement';
   import { getSelectedList } from '/@/api/permission/user';
   import { useMessage } from '/@/hooks/web/useMessage';
   import Feedback from './Feedback.vue';
@@ -363,7 +363,7 @@
             font-size: 24px;
             margin-bottom: 20px;
             padding-bottom: 10px;
-            border-bottom: 2px solid #1890ff;
+            border-bottom: 2px solid #3772FF;
           }
           .meta-info {
             display: flex;

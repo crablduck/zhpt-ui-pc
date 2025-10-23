@@ -180,27 +180,31 @@
 
     // 如果传入了预选数据，则进行回填
     if (data && data.preSelectedUsers && Array.isArray(data.preSelectedUsers)) {
+      console.log('AdvancedUsersSelectModal: 收到预选数据:', data.preSelectedUsers);
       // 将传入的用户数据转换为selectedData需要的格式
       selectedData.value = data.preSelectedUsers.map(user => {
-        // 如果用户对象已经有完整的信息，直接使用
-        // 注意：需要添加唯一标识符，格式为 id--type
         const originalId = user.id || user.userId;
         const userType = user.type || 'user';
+
+        // 构建符合组件要求的数据格式
         const userItem = {
-          ...user,
-          // 保存原始id，同时添加类型标识（如果还没有的话）
-          id: String(originalId).includes('--') ? String(originalId) : originalId + '--' + userType,
+          id: originalId + '--' + userType, // 必须的格式：originalId--type
           type: userType,
           fullName: user.fullName || user.userName || user.name || '',
           organize: user.organize || user.departmentName || user.deptName || '',
           headIcon: user.headIcon || '',
           userAccount: user.userAccount || user.account || '',
           account: user.account || user.userAccount || '',
+          // 保留原始数据
+          ...user,
         };
+        console.log('AdvancedUsersSelectModal: 转换后的用户数据:', userItem);
         return userItem;
       });
+      console.log('AdvancedUsersSelectModal: 最终selectedData:', selectedData.value);
     } else {
       selectedData.value = [];
+      console.log('AdvancedUsersSelectModal: 没有预选数据，清空selectedData');
     }
 
     initData();

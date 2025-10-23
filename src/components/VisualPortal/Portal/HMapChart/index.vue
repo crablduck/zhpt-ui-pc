@@ -342,7 +342,7 @@
         },
         coordinateSystem: 'geo',
         itemStyle: {
-          color: '#1890FF',
+          color: '#3772FF',
           opacity: option.seriesItemStyleOpacity,
         },
         pointSize: option.seriesPointSize,

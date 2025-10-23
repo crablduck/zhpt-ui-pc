@@ -114,7 +114,7 @@
   import { BasicModal, useModal } from '/@/components/Modal';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { getFolderDetail, updateFolder, type UpdateFolderParams } from '/@/api/extend/knowledge';
-  import { getUserList } from '/@/api/permission/user';
+  import { getImUserSelector, getSelectedList } from '/@/api/permission/user';
   import AdvancedUsersSelectModal from './AdvancedUsersSelectModal.vue';
 
   const emit = defineEmits(['success']);
@@ -164,16 +164,27 @@
     }
 
     try {
-      // 获取所有用户列表
-      const res = await getUserList({
-        pageSize: 1000,
-        currentPage: 1,
-      });
+      // 使用getSelectedList接口获取用户信息
+      const res = await getSelectedList(userIds);
 
-      const allUsers = res.data?.list || [];
+      if (res.data && res.data.list && Array.isArray(res.data.list)) {
+        return res.data.list.map(user => ({
+          id: user.id,
+          userId: user.id,
+          userName: user.fullName || user.realName || user.userName || user.name,
+          name: user.fullName || user.realName || user.userName || user.name,
+          fullName: user.fullName || user.realName || user.userName || user.name,
+          userAccount: user.userAccount || user.account,
+          account: user.account || user.userAccount,
+          departmentName: user.organize || user.organizeName || user.departmentName || user.deptName,
+          deptName: user.deptName || user.departmentName || user.organize || user.organizeName,
+          organize: user.organize || user.organizeName || user.departmentName || user.deptName,
+          headIcon: user.headIcon || '/api/file/Image/userAvatar/001.png',
+          type: user.type || 'user',
+        }));
+      }
 
-      // 根据ID筛选出对应的用户
-      return allUsers.filter(user => userIds.includes(user.id));
+      return [];
     } catch (error) {
       console.error('获取用户信息失败:', error);
       return [];
@@ -225,6 +236,7 @@
 
         // 根据ID数组获取完整的用户信息
         // 支持两种数据格式：1. 已有完整用户对象 2. 只有用户ID数组
+        console.log('FolderSettingsModal: 处理文件夹管理员数据:', detail.folderAdminUsers, detail.folderAdminUserIds);
         if (detail.folderAdminUsers && detail.folderAdminUsers.length > 0 && typeof detail.folderAdminUsers[0] === 'object') {
           // 如果返回的是完整的用户对象数组
           folderAdminUsers.value = detail.folderAdminUsers;
@@ -234,7 +246,9 @@
         } else {
           folderAdminUsers.value = [];
         }
+        console.log('FolderSettingsModal: 最终文件夹管理员数据:', folderAdminUsers.value);
 
+        console.log('FolderSettingsModal: 处理可编辑人员数据:', detail.docEditUsers, detail.docEditAuthIds);
         if (detail.docEditUsers && detail.docEditUsers.length > 0 && typeof detail.docEditUsers[0] === 'object') {
           docEditUsers.value = detail.docEditUsers;
         } else if (detail.docEditAuthIds && detail.docEditAuthIds.length > 0) {
@@ -242,7 +256,9 @@
         } else {
           docEditUsers.value = [];
         }
+        console.log('FolderSettingsModal: 最终可编辑人员数据:', docEditUsers.value);
 
+        console.log('FolderSettingsModal: 处理可查阅人员数据:', detail.docViewUsers, detail.docViewAuthIds);
         if (detail.docViewUsers && detail.docViewUsers.length > 0 && typeof detail.docViewUsers[0] === 'object') {
           docViewUsers.value = detail.docViewUsers;
         } else if (detail.docViewAuthIds && detail.docViewAuthIds.length > 0) {
@@ -250,6 +266,7 @@
         } else {
           docViewUsers.value = [];
         }
+        console.log('FolderSettingsModal: 最终可查阅人员数据:', docViewUsers.value);
       }
     } catch (error) {
       console.error('获取文件夹详情失败:', error);
@@ -274,6 +291,8 @@
         preSelectedUsers = docViewUsers.value;
         break;
     }
+
+    console.log('FolderSettingsModal: 打开用户选择弹窗，类型:', type, '预选数据:', preSelectedUsers);
 
     // 打开弹窗并传入预选数据
     openUsersSelectModal(true, { preSelectedUsers });

@@ -487,7 +487,7 @@
           background-color: #fafafa;
 
           .remove-all-btn {
-            color: #1890ff;
+            color: #3772FF;
             cursor: pointer;
             float: right;
 

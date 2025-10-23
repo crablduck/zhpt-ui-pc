@@ -486,7 +486,7 @@ export const chartData = {
   customAppEchartsData: {
     type: 'column',
     opts: {
-      color: ['#1890FF', '#91CB74', '#FAC858', '#EE6666', '#73C0DE', '#3CA272', '#FC8452', '#9A60B4', '#ea7ccc'],
+      color: ['#3772FF', '#91CB74', '#FAC858', '#EE6666', '#73C0DE', '#3CA272', '#FC8452', '#9A60B4', '#ea7ccc'],
       padding: [15, 15, 0, 5],
       enableScroll: false,
       legend: {},

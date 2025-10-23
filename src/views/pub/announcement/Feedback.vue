@@ -59,7 +59,7 @@
   import { ZhptUploadFile } from '/@/components/Zhpt';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useUserStore } from '/@/store/modules/user';
-  import { submitFeedbackApi, type BulletinFeedbackForm } from '/@/api/system/announcement';
+  import { submitFeedbackApi, type BulletinFeedbackForm } from '../../../api/pub/announcement/announcement';
 
   defineOptions({ name: 'AnnouncementFeedback' });
 
@@ -217,7 +217,7 @@
 
           .material-link {
             padding: 4px 8px;
-            color: #1890ff;
+            color: #3772FF;
             border: 1px solid #d9d9d9;
             border-radius: 4px;
             background-color: #fafafa;
@@ -225,7 +225,7 @@
 
             &:hover {
               background-color: #e6f7ff;
-              border-color: #1890ff;
+              border-color: #3772FF;
             }
 
             :deep(.anticon) {
@@ -247,7 +247,7 @@
           font-size: 14px;
 
           :deep(.anticon) {
-            color: #1890ff;
+            color: #3772FF;
           }
         }
       }

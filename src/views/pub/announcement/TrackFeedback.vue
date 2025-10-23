@@ -106,7 +106,7 @@
     batchRemindUsersApi,
     // type BulletinFeedbackQuery,
     // type BulletinUnFeedbackVo
-  } from '/@/api/system/announcement';
+  } from '../../../api/pub/announcement/announcement';
 
 
   defineOptions({ name: 'AnnouncementTrackFeedback' });
@@ -543,7 +543,7 @@
 
             &:hover {
               background-color: #e3f2fd;
-              border-color: #1890ff;
+              border-color: #3772FF;
               transform: translateY(-1px);
               box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
             }
@@ -559,7 +559,7 @@
 
             .attachment-name {
               flex: 1;
-              color: #1890ff;
+              color: #3772FF;
               font-weight: 500;
               word-break: break-all;
             }

@@ -41,7 +41,7 @@
   });
 
   function handleAdd() {
-    props.activeData.option.colorList.push({ color1: '#1890ff', color2: '#4696DD' });
+    props.activeData.option.colorList.push({ color1: '#3772FF', color2: '#4696DD' });
   }
   function handleDel(index) {
     createConfirm({

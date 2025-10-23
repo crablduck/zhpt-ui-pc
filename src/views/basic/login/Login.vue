@@ -1,19 +1,27 @@
 <template>
   <div :class="prefixCls">
-    <!-- <div class="flex items-center absolute right-4 top-4">
-      <AppDarkModeToggle class="enter-x mr-2" v-if="!sessionTimeout" />
-    </div> -->
-    <div class="login-content">
-      <div class="login-left hidden xl:block">
-        <!-- <LoginFormTitle class="-enter-x" /> -->
-        <img class="login-banner -enter-x" src="../../../assets/images/login-banner.png" alt="" />
+    <div class="login-container">
+      <!-- 左侧背景图片区域 -->
+      <div class="login-left">
+        <!-- 左侧完全由背景图片填充 -->
       </div>
-      <div :class="`${prefixCls}-form`" class="enter-x h-630px xl:h-full">
-        <LoginFormTitle class="-enter-x xl:hidden" />
-        <LoginForm />
+      
+      <!-- 右侧登录表单区域 -->
+      <div class="login-right">
+        <div class="login-form-container">
+          <!-- 亿同科技Logo和标题 -->
+          <div class="login-header">
+            <div class="company-logo">
+              <img src="../../../assets/images/zhpt-logo.png" alt="亿同科技" class="logo-img" />
+            </div>
+            <h2 class="login-title">账户登录</h2>
+          </div>
+          
+          <!-- 登录表单 -->
+          <LoginForm />
+        </div>
       </div>
     </div>
-    <div class="copyright">{{ getSysConfig.copyright }}</div>
   </div>
 </template>
 <script lang="ts" setup>

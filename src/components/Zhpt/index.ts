@@ -49,6 +49,7 @@ import { ZhptCalculate } from '/@/components/Zhpt/Calculate';
 import { ZhptInputTable } from '/@/components/Zhpt/InputTable';
 import { ZhptLocation } from '/@/components/Zhpt/Location';
 import { ZhptIframe } from '/@/components/Zhpt/Iframe';
+import { ZhptFlowSelector } from '/@/components/Zhpt/FlowSelector';
 
 const ZhptInputPassword = Input.Password;
 ZhptInputPassword.name = 'ZhptInputPassword';
@@ -125,4 +126,5 @@ export {
   ZhptInputTable,
   ZhptLocation,
   ZhptIframe,
+  ZhptFlowSelector,
 };

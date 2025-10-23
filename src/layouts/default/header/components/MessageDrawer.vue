@@ -302,7 +302,7 @@
         background-color: @hover-background;
       }
       .item-icon {
-        background-color: #1890ff;
+        background-color: #3772FF;
         width: 36px;
         height: 36px;
         display: inline-block;

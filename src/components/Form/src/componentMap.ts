@@ -67,6 +67,7 @@ import {
   ZhptInputTable,
   ZhptLocation,
   ZhptIframe,
+  ZhptFlowSelector,
 } from '/@/components/Zhpt';
 
 const componentMap = new Map<ComponentType, Component>();
@@ -140,6 +141,7 @@ componentMap.set('Calculate', ZhptCalculate);
 componentMap.set('InputTable', ZhptInputTable);
 componentMap.set('Location', ZhptLocation);
 componentMap.set('Iframe', ZhptIframe);
+componentMap.set('FlowSelector', ZhptFlowSelector);
 
 export function add(compName: ComponentType, component: Component) {
   componentMap.set(compName, component);
