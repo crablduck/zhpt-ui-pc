@@ -295,22 +295,24 @@
                 clearValidate(['pushUsers']);
               }
             }, 50);
-          }
+          },
         };
       },
       ifShow: ({ values }) => values.messagePush === '1' && values.pushScope === 'specific',
-      rules: [{
-        required: true, 
-        trigger: ['change', 'blur'], 
-        message: '请选择需推送人员',
-        // 添加自定义验证器，更宽松地验证值
-        validator: (_, value) => {
-          if (!value || (Array.isArray(value) && value.length === 0)) {
-            return Promise.reject('请选择需推送人员');
-          }
-          return Promise.resolve();
-        }
-      }],
+      rules: [
+        {
+          required: true,
+          trigger: ['change', 'blur'],
+          message: '请选择需推送人员',
+          // 添加自定义验证器，更宽松地验证值
+          validator: (_, value) => {
+            if (!value || (Array.isArray(value) && value.length === 0)) {
+              return Promise.reject('请选择需推送人员');
+            }
+            return Promise.resolve();
+          },
+        },
+      ],
       colProps: { span: 24 },
     },
     {

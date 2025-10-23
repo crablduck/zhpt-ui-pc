@@ -2,7 +2,7 @@
   <BasicModal
     @register="registerModal"
     title="新增文件夹"
-    :width="600"
+    :width="800"
     :showOkBtn="true"
     :showCancelBtn="true"
     okText="确认"
@@ -13,33 +13,33 @@
       <div class="form-section">
         <h4>基本信息设置</h4>
         <a-form-item label="文件夹名称" required>
-          <a-input v-model:value="formData.folderName" placeholder="请输入文件夹名称" />
+          <a-input v-model:value="formData.fileName" placeholder="请输入文件夹名称" />
         </a-form-item>
         <a-form-item label="描述">
           <a-input v-model:value="formData.description" placeholder="请输入描述" />
         </a-form-item>
         <a-form-item label="是否有效">
-          <a-radio-group v-model:value="formData.isActive">
-            <a-radio value="enable">启用</a-radio>
-            <a-radio value="disable">不启用</a-radio>
+          <a-radio-group v-model:value="formData.enabled">
+            <a-radio value="1">有效</a-radio>
+            <a-radio value="0">无效</a-radio>
           </a-radio-group>
         </a-form-item>
         <a-form-item label="文档浏览安全水印">
-          <a-radio-group v-model:value="formData.securityWatermark">
-            <a-radio value="yes">是</a-radio>
-            <a-radio value="no">否</a-radio>
+          <a-radio-group v-model:value="formData.wartermark">
+            <a-radio value="1">是</a-radio>
+            <a-radio value="0">否</a-radio>
           </a-radio-group>
         </a-form-item>
-        <a-form-item label="文档浏览设置">
-          <a-checkbox-group v-model:value="formData.browsingSettings">
-            <a-checkbox value="pc">支持PC端浏览</a-checkbox>
-            <a-checkbox value="mobile">支持移动端浏览</a-checkbox>
+        <a-form-item label="文档浏览设置" required>
+          <a-checkbox-group v-model:value="viewCfgArray">
+            <a-checkbox value="1">支持PC端</a-checkbox>
+            <a-checkbox value="2">支持移动端</a-checkbox>
           </a-checkbox-group>
         </a-form-item>
-        <a-form-item label="文档下载设置">
-          <a-checkbox-group v-model:value="formData.downloadSettings">
-            <a-checkbox value="pc">支持PC端下载</a-checkbox>
-            <a-checkbox value="mobile">支持移动端下载</a-checkbox>
+        <a-form-item label="文档下载设置" required>
+          <a-checkbox-group v-model:value="downloadCfgArray">
+            <a-checkbox value="1">支持PC端</a-checkbox>
+            <a-checkbox value="2">支持移动端</a-checkbox>
           </a-checkbox-group>
         </a-form-item>
       </div>
@@ -47,43 +47,43 @@
       <div class="form-section">
         <h4>管理权限设置</h4>
         <a-form-item label="文件夹管理员">
-          <a-select v-model:value="formData.administrator" placeholder="请选择管理员" mode="multiple">
-            <a-select-option value="admin1">管理员1</a-select-option>
-            <a-select-option value="admin2">管理员2</a-select-option>
-          </a-select>
+          <a-button @click="openUserSelectModal('folderAdmin')" class="user-select-btn">
+            {{ folderAdminUsers.length > 0 ? `已选择${folderAdminUsers.length}人` : '请选择文件夹管理员' }}
+          </a-button>
         </a-form-item>
         <a-form-item label="文档编辑权限">
-          <a-radio-group v-model:value="formData.editPermission">
-            <a-radio value="hospital">全院</a-radio>
-            <a-radio value="department">本科室</a-radio>
-            <a-radio value="specific">特定人群</a-radio>
-            <a-radio value="position">岗位群组</a-radio>
-            <a-radio value="private">私人群组</a-radio>
+          <a-radio-group v-model:value="formData.docEditAuthType">
+            <a-radio value="ALL">全院</a-radio>
+            <a-radio value="DEPT">本科室</a-radio>
+            <a-radio value="USERS">特定人群</a-radio>
+            <a-radio value="POSITION">岗位群组</a-radio>
+            <a-radio value="PRIVATE">私人群组</a-radio>
           </a-radio-group>
         </a-form-item>
-        <a-form-item label="可编辑人员" required>
-          <a-select v-model:value="formData.editablePersonnel" placeholder="请选择可编辑人员" mode="multiple">
-            <a-select-option value="user1">用户1</a-select-option>
-            <a-select-option value="user2">用户2</a-select-option>
-          </a-select>
+        <a-form-item label="可编辑人员" v-if="formData.docEditAuthType !== 'ALL'" required>
+          <a-button @click="openUserSelectModal('docEdit')" class="user-select-btn">
+            {{ docEditUsers.length > 0 ? `已选择${docEditUsers.length}人` : '请选择可编辑人员' }}
+          </a-button>
         </a-form-item>
         <a-form-item label="文档查阅权限">
-          <a-radio-group v-model:value="formData.viewPermission">
-            <a-radio value="hospital">全院</a-radio>
-            <a-radio value="department">本科室</a-radio>
-            <a-radio value="specific">特定人群</a-radio>
-            <a-radio value="position">岗位群组</a-radio>
-            <a-radio value="private">私人群组</a-radio>
+          <a-radio-group v-model:value="formData.docViewAuthType">
+            <a-radio value="ALL">全院</a-radio>
+            <a-radio value="DEPT">本科室</a-radio>
+            <a-radio value="USERS">特定人群</a-radio>
+            <a-radio value="POSITION">岗位群组</a-radio>
+            <a-radio value="PRIVATE">私人群组</a-radio>
           </a-radio-group>
         </a-form-item>
-        <a-form-item label="可查阅人员" required>
-          <a-select v-model:value="formData.viewablePersonnel" placeholder="请选择可查阅人员" mode="multiple">
-            <a-select-option value="user1">用户1</a-select-option>
-            <a-select-option value="user2">用户2</a-select-option>
-          </a-select>
+        <a-form-item label="可查阅人员" v-if="formData.docViewAuthType !== 'ALL'" required>
+          <a-button @click="openUserSelectModal('docView')" class="user-select-btn">
+            {{ docViewUsers.length > 0 ? `已选择${docViewUsers.length}人` : '请选择可查阅人员' }}
+          </a-button>
         </a-form-item>
       </div>
     </a-form>
+
+    <!-- 用户选择弹窗 -->
+    <AdvancedUsersSelectModal @register="registerUsersSelect" @select="handleUserSelect" />
   </BasicModal>
 </template>
 
@@ -91,26 +91,44 @@
   import { ref } from 'vue';
   import { BasicModal, useModal } from '/@/components/Modal';
   import { useMessage } from '/@/hooks/web/useMessage';
+  import { createFolder, type CreateFolderParams } from '/@/api/extend/knowledge';
+  import AdvancedUsersSelectModal from './AdvancedUsersSelectModal.vue';
 
+  interface Props {
+    deptId: string;
+    parentId: string;
+  }
+
+  const props = defineProps<Props>();
   const emit = defineEmits(['success']);
 
   const { createMessage } = useMessage();
   const [registerModal, { openModal, closeModal }] = useModal();
 
+  // 用户选择弹窗引用
+  const [registerUsersSelect, { openModal: openUsersSelectModal }] = useModal();
+  const currentSelectType = ref('');
+
   // 表单数据
   const formData = ref({
-    folderName: '',
+    fileName: '',
     description: '',
-    isActive: 'enable',
-    securityWatermark: 'yes',
-    browsingSettings: ['pc', 'mobile'],
-    downloadSettings: ['pc', 'mobile'],
-    administrator: [],
-    editPermission: '',
-    editablePersonnel: [],
-    viewPermission: '',
-    viewablePersonnel: [],
+    enabled: '1',
+    wartermark: '0',
+    viewCfg: '1',
+    downloadCfg: '1',
+    docEditAuthType: 'ALL',
+    docViewAuthType: 'ALL',
   });
+
+  // 多选数组（用于复选框绑定）
+  const viewCfgArray = ref<string[]>(['1']); // 默认选中PC端
+  const downloadCfgArray = ref<string[]>(['1']); // 默认选中PC端
+
+  // 用户选择数据
+  const folderAdminUsers = ref<any[]>([]);
+  const docEditUsers = ref<any[]>([]);
+  const docViewUsers = ref<any[]>([]);
 
   // 打开弹窗
   function open() {
@@ -118,52 +136,96 @@
     openModal(true);
   }
 
+  // 打开用户选择弹窗
+  function openUserSelectModal(type: string) {
+    currentSelectType.value = type;
+    openUsersSelectModal(true, {});
+  }
+
+  // 处理用户选择
+  function handleUserSelect(users: any[]) {
+    switch (currentSelectType.value) {
+      case 'folderAdmin':
+        folderAdminUsers.value = users;
+        break;
+      case 'docEdit':
+        docEditUsers.value = users;
+        break;
+      case 'docView':
+        docViewUsers.value = users;
+        break;
+    }
+  }
+
   // 创建文件夹
   async function handleCreateFolder() {
     // 验证必填字段
-    if (!formData.value.folderName.trim()) {
+    if (!formData.value.fileName.trim()) {
       createMessage.error('文件夹名称不能为空');
       return;
     }
-    if (!formData.value.editablePersonnel.length) {
-      createMessage.error('可编辑人员不能为空');
-      return;
-    }
-    if (!formData.value.viewablePersonnel.length) {
-      createMessage.error('可查阅人员不能为空');
+
+    if (viewCfgArray.value.length === 0) {
+      createMessage.error('文档浏览设置至少选择一项');
       return;
     }
 
-    // 生成新的ID
-    const newId = `new-${Date.now()}`;
+    if (downloadCfgArray.value.length === 0) {
+      createMessage.error('文档下载设置至少选择一项');
+      return;
+    }
 
-    // 创建新的文件夹数据
-    const newFolder = {
-      id: newId,
-      name: formData.value.folderName,
-      type: 'folder',
-      description: formData.value.description,
-      isActive: formData.value.isActive,
-      securityWatermark: formData.value.securityWatermark,
-      browsingSettings: formData.value.browsingSettings,
-      downloadSettings: formData.value.downloadSettings,
-      administrator: formData.value.administrator,
-      editPermission: formData.value.editPermission,
-      editablePersonnel: formData.value.editablePersonnel,
-      viewPermission: formData.value.viewPermission,
-      viewablePersonnel: formData.value.viewablePersonnel,
-    };
+    // 当文档编辑权限不为"全院"时，必须选择可编辑人员
+    if (formData.value.docEditAuthType !== 'ALL' && docEditUsers.value.length === 0) {
+      createMessage.error('请选择可编辑人员');
+      return;
+    }
 
-    // 模拟创建成功
-    console.log('创建新文件夹:', newFolder);
-    createMessage.success('文件夹创建成功！');
+    // 当文档查阅权限不为"全院"时，必须选择可查阅人员
+    if (formData.value.docViewAuthType !== 'ALL' && docViewUsers.value.length === 0) {
+      createMessage.error('请选择可查阅人员');
+      return;
+    }
 
-    // 关闭弹窗并重置表单
-    closeModal();
-    resetForm();
+    try {
+      // 准备API参数
+      const params: CreateFolderParams = {
+        fileName: formData.value.fileName.trim(),
+        description: formData.value.description || '',
+        enabled: formData.value.enabled,
+        wartermark: formData.value.wartermark,
+        // 将多选数组转换为逗号分隔的字符串
+        viewCfg: viewCfgArray.value.join(','),
+        downloadCfg: downloadCfgArray.value.join(','),
+        folderAdminUserIds: folderAdminUsers.value.map(user => user.id),
+        // 始终传递人员数组，不再根据权限类型判断
+        docEditAuthIds: docEditUsers.value.map(user => user.id),
+        docViewAuthIds: docViewUsers.value.map(user => user.id),
+        docEditAuthType: formData.value.docEditAuthType,
+        docViewAuthType: formData.value.docViewAuthType,
+        deptId: props.deptId,
+        parentId: props.parentId,
+        // 文档类型(DEPT-科室资料库,TOPIC-专题信息库)
+        docType: 'DEPT',
+        // 对象类型，文件夹固定为FOLDER
+        objType: 'FOLDER',
+      };
 
-    // 触发成功事件
-    emit('success', newFolder);
+      // 调用API创建文件夹
+      const res = await createFolder(params);
+
+      createMessage.success('文件夹创建成功！');
+
+      // 关闭弹窗并重置表单
+      closeModal();
+      resetForm();
+
+      // 触发成功事件，通知父组件刷新数据
+      emit('success', res.data);
+    } catch (error) {
+      console.error('创建文件夹失败:', error);
+      createMessage.error('创建文件夹失败，请重试');
+    }
   }
 
   // 取消创建文件夹
@@ -175,18 +237,23 @@
   // 重置表单
   function resetForm() {
     formData.value = {
-      folderName: '',
+      fileName: '',
       description: '',
-      isActive: 'enable',
-      securityWatermark: 'yes',
-      browsingSettings: ['pc', 'mobile'],
-      downloadSettings: ['pc', 'mobile'],
-      administrator: [],
-      editPermission: '',
-      editablePersonnel: [],
-      viewPermission: '',
-      viewablePersonnel: [],
+      enabled: '1',
+      wartermark: '0',
+      viewCfg: '1',
+      downloadCfg: '1',
+      docEditAuthType: 'ALL',
+      docViewAuthType: 'ALL',
     };
+
+    // 重置多选数组，默认选中PC端
+    viewCfgArray.value = ['1'];
+    downloadCfgArray.value = ['1'];
+
+    folderAdminUsers.value = [];
+    docEditUsers.value = [];
+    docViewUsers.value = [];
   }
 
   // 暴露方法给父组件
@@ -206,6 +273,20 @@
       font-weight: 500;
       border-bottom: 1px solid #f0f0f0;
       padding-bottom: 8px;
+    }
+  }
+
+  .user-select-btn {
+    width: 100%;
+    text-align: left;
+    height: 32px;
+    border: 1px solid #d9d9d9;
+    background: #fff;
+    color: #666;
+
+    &:hover {
+      border-color: #40a9ff;
+      color: #40a9ff;
     }
   }
 </style>
