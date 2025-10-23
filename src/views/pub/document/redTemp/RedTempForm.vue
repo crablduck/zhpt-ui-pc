@@ -13,22 +13,36 @@
     <div class="template-form-wrapper">
       <BasicForm @register="registerForm" />
       
-      <!-- 富文本编辑器 -->
-      <div class="editor-wrapper" v-if="!isView">
-        <div class="editor-label">模板内容：</div>
-        <div class="editor-container">
-          <ZhptEditor
-            v-model:value="redTempContent"
-            :height="400"
-            @change="handleContentChange"
-          />
+      <!-- 文件上传 -->
+      <div class="upload-wrapper" v-if="!isView">
+        <div class="upload-label">红头模板：<span class="required">*</span></div>
+        <div class="upload-container">
+          <Upload
+            v-model:file-list="fileList"
+            :before-upload="beforeUpload"
+            :remove="handleRemove"
+            :accept="'.doc,.docx,.pdf'"
+            :max-count="1"
+          >
+            <Button type="primary" preIcon="ant-design:upload-outlined">
+              文件上传
+            </Button>
+          </Upload>
+          <div class="upload-tip">支持格式：.doc、.docx、.pdf，文件大小不超过10MB</div>
         </div>
       </div>
 
       <!-- 预览模式 -->
       <div class="preview-wrapper" v-else>
-        <div class="preview-label">模板内容：</div>
-        <div class="preview-container" v-html="redTempContent"></div>
+        <div class="preview-label">红头模板：</div>
+        <div class="preview-container">
+          <div v-if="currentRecord?.templateFile" class="file-info">
+            <Icon icon="ant-design:file-outlined" />
+            <span>{{ currentRecord.templateFile.name }}</span>
+            <Button type="link" size="small" @click="handleDownload">下载</Button>
+          </div>
+          <div v-else class="no-file">暂无文件</div>
+        </div>
       </div>
     </div>
   </BasicModal>
@@ -36,9 +50,10 @@
 
 <script lang="ts" setup>
   import { ref, computed, unref, nextTick } from 'vue';
+  import { Upload, Button } from 'ant-design-vue';
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { BasicForm, useForm, FormSchema } from '/@/components/Form';
-  import { Tinymce as ZhptEditor } from '/@/components/Tinymce';
+  import { Icon } from '/@/components/Icon';
   import { useMessage } from '/@/hooks/web/useMessage';
   import type { RedTempRecord, RedTempFormData } from './types';
   import { createRedTempApi, updateRedTempApi } from '/@/api/pub/document/redTemp';
@@ -49,60 +64,49 @@
   
   const isEdit = ref(false);
   const isView = ref(false);
-  const redTempContent = ref('');
+  const fileList = ref([]);
   const currentRecord = ref<RedTempRecord | null>(null);
 
   // 表单配置
   const formSchema: FormSchema[] = [
     {
+      field: 'name',
+      label: '红头模板名称',
+      component: 'Input',
+      required: true,
+      colProps: { span: 24 },
+      componentProps: {
+        placeholder: '请输入红头模板名称',
+        disabled: computed(() => isView.value),
+      },
+    },
+    {
       field: 'scope',
       label: '应用范围',
       component: 'Select',
       required: true,
-      colProps: { span: 12 },
+      colProps: { span: 24 },
       componentProps: {
         placeholder: '请选择应用范围',
         options: [
-          { label: '行政公文', value: '行政公文' },
-          { label: '党委公文', value: '党委公文' },
+          { label: '行政发文', value: '行政发文' },
+          { label: '党委发文', value: '党委发文' },
           { label: '行政办公', value: '行政办公' },
         ],
         disabled: computed(() => isView.value),
       },
     },
     {
-      field: 'name',
-      label: '模板名称',
-      component: 'Input',
-      required: true,
-      colProps: { span: 12 },
-      componentProps: {
-        placeholder: '请输入模板名称',
-        disabled: computed(() => isView.value),
-      },
-    },
-    {
       field: 'status',
-      label: '状态',
+      label: '是否有效',
       component: 'RadioGroup',
       required: true,
-      colProps: { span: 12 },
+      colProps: { span: 24 },
       componentProps: {
         options: [
           { label: '启用', value: '启用' },
           { label: '禁用', value: '禁用' },
         ],
-        disabled: computed(() => isView.value),
-      },
-    },
-    {
-      field: 'description',
-      label: '描述',
-      component: 'InputTextArea',
-      colProps: { span: 24 },
-      componentProps: {
-        placeholder: '请输入模板描述',
-        rows: 3,
         disabled: computed(() => isView.value),
       },
     },
@@ -118,7 +122,7 @@
 
   const [registerModal, { setModalProps, closeModal }] = useModalInner(async (data) => {
     resetFields();
-    redTempContent.value = '';
+    fileList.value = [];
     
     isEdit.value = data?.isEdit || false;
     isView.value = data?.isView || false;
@@ -135,9 +139,17 @@
         scope: data.record.scope,
         name: data.record.name,
         status: data.record.status,
-        description: data.record.description,
       });
-      redTempContent.value = data.record.content || '';
+      
+      // 如果有文件信息，设置到文件列表
+      if (data.record.templateFile) {
+        fileList.value = [{
+          uid: '1',
+          name: data.record.templateFile.name,
+          status: 'done',
+          url: data.record.templateFile.url,
+        }];
+      }
     } else {
       // 新建时的默认值
       setFieldsValue({
@@ -151,9 +163,33 @@
     return isEdit.value ? '编辑红头模板' : '新建红头模板';
   });
 
-  // 内容变化处理
-  function handleContentChange(content: string) {
-    redTempContent.value = content;
+  // 文件上传前处理
+  function beforeUpload(file) {
+    const isValidType = ['application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/pdf'].includes(file.type);
+    if (!isValidType) {
+      createMessage.error('只能上传 DOC/DOCX/PDF 格式的文件！');
+      return false;
+    }
+    
+    const isLt10M = file.size / 1024 / 1024 < 10;
+    if (!isLt10M) {
+      createMessage.error('文件大小不能超过 10MB！');
+      return false;
+    }
+    
+    return false; // 阻止自动上传，手动处理
+  }
+
+  // 文件移除处理
+  function handleRemove() {
+    fileList.value = [];
+  }
+
+  // 文件下载
+  function handleDownload() {
+    if (currentRecord.value?.templateFile?.url) {
+      window.open(currentRecord.value.templateFile.url, '_blank');
+    }
   }
 
   // 提交表单
@@ -166,14 +202,14 @@
     try {
       const values = await validate();
       
-      if (!redTempContent.value.trim()) {
-        createMessage.warning('请输入模板内容');
+      if (!fileList.value.length) {
+        createMessage.warning('请上传红头模板文件');
         return;
       }
 
       const formData: RedTempFormData = {
         ...values,
-        content: redTempContent.value,
+        templateFile: fileList.value[0],
       };
 
       setModalProps({ confirmLoading: true });
@@ -207,61 +243,50 @@
     padding: 16px 0;
   }
 
-  .editor-wrapper,
+  .upload-wrapper,
   .preview-wrapper {
     margin-top: 16px;
   }
 
-  .editor-label,
+  .upload-label,
   .preview-label {
     margin-bottom: 8px;
     font-weight: 500;
     color: rgba(0, 0, 0, 0.85);
+    
+    .required {
+      color: #ff4d4f;
+      margin-left: 4px;
+    }
   }
 
-  .editor-container {
-    border: 1px solid #d9d9d9;
-    border-radius: 6px;
-    overflow: hidden;
+  .upload-container {
+    .upload-tip {
+      margin-top: 8px;
+      color: #666;
+      font-size: 12px;
+    }
   }
 
   .preview-container {
-    min-height: 400px;
     padding: 16px;
     border: 1px solid #d9d9d9;
     border-radius: 6px;
     background-color: #fafafa;
     
-    :deep(p) {
-      margin-bottom: 16px;
-      line-height: 1.6;
-    }
-    
-    :deep(h1, h2, h3, h4, h5, h6) {
-      margin-bottom: 12px;
-      font-weight: 600;
-    }
-    
-    :deep(ul, ol) {
-      margin-bottom: 16px;
-      padding-left: 24px;
-    }
-    
-    :deep(table) {
-      width: 100%;
-      border-collapse: collapse;
-      margin-bottom: 16px;
+    .file-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
       
-      th, td {
-        border: 1px solid #d9d9d9;
-        padding: 8px 12px;
-        text-align: left;
+      span {
+        color: #1890ff;
       }
-      
-      th {
-        background-color: #f5f5f5;
-        font-weight: 600;
-      }
+    }
+    
+    .no-file {
+      color: #999;
+      font-style: italic;
     }
   }
 </style>

@@ -8,39 +8,48 @@ const USE_MOCK = true;
 const mockRedTempList: RedTempRecord[] = [
   {
     id: '1',
-    scope: '行政公文',
+    scope: '行政发文',
     name: '教科头文件',
-    content: '<h2>教育科技局文件</h2><p>这是一个教科头文件模板...</p>',
+    templateFile: {
+      name: '教科头文件模板.docx',
+      url: '/mock/files/template1.docx',
+      size: 1024000,
+    },
     updater: 'XXX',
     updateTime: '2025-08-10 12:00:00',
     status: '启用',
     createTime: '2025-08-01 10:00:00',
     creator: 'XXX',
-    description: '教育科技局专用红头文件模板',
   },
   {
     id: '2',
-    scope: '党委公文',
+    scope: '党委发文',
     name: '医院红头文件',
-    content: '<h2>医院党委文件</h2><p>这是一个医院红头文件模板...</p>',
+    templateFile: {
+      name: '医院红头文件模板.docx',
+      url: '/mock/files/template2.docx',
+      size: 2048000,
+    },
     updater: 'XXX',
     updateTime: '2025-08-10 12:00:00',
     status: '启用',
     createTime: '2025-08-01 10:00:00',
     creator: 'XXX',
-    description: '医院党委专用红头文件模板',
   },
   {
     id: '3',
     scope: '行政办公',
     name: '行政办公文件',
-    content: '<h2>行政办公文件</h2><p>这是一个行政办公文件模板...</p>',
+    templateFile: {
+      name: '行政办公文件模板.pdf',
+      url: '/mock/files/template3.pdf',
+      size: 512000,
+    },
     updater: 'XXX',
     updateTime: '2025-08-10 12:00:00',
     status: '禁用',
     createTime: '2025-08-01 10:00:00',
     creator: 'XXX',
-    description: '行政办公专用文件模板',
   },
 ];
 
@@ -110,9 +119,19 @@ const mockApiImplementations = {
   async createRedTemp(data: RedTempFormData) {
     await mockDelay();
     
+    // 模拟文件上传处理
+    const templateFile = data.templateFile ? {
+      name: data.templateFile.name || '模板文件.docx',
+      url: `/mock/files/${Date.now()}_${data.templateFile.name}`,
+      size: data.templateFile.size || 1024000,
+    } : undefined;
+    
     const newRedTemp: RedTempRecord = {
       id: String(Date.now()),
-      ...data,
+      scope: data.scope,
+      name: data.name,
+      status: data.status,
+      templateFile,
       updater: 'XXX',
       updateTime: getCurrentTime(),
       createTime: getCurrentTime(),
@@ -140,9 +159,22 @@ const mockApiImplementations = {
       };
     }
     
+    // 处理文件更新
+    let templateFile = mockRedTempList[index].templateFile;
+    if (data.templateFile) {
+      templateFile = {
+        name: data.templateFile.name || '模板文件.docx',
+        url: `/mock/files/${Date.now()}_${data.templateFile.name}`,
+        size: data.templateFile.size || 1024000,
+      };
+    }
+    
     mockRedTempList[index] = {
       ...mockRedTempList[index],
-      ...data,
+      scope: data.scope,
+      name: data.name,
+      status: data.status,
+      templateFile,
       updater: 'XXX',
       updateTime: getCurrentTime(),
     };

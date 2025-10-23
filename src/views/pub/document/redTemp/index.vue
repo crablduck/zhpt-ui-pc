@@ -66,8 +66,8 @@
         placeholder: '请选择应用范围',
         allowClear: true,
         options: [
-          { label: '行政公文', value: '行政公文' },
-          { label: '党委公文', value: '党委公文' },
+          { label: '行政发文', value: '行政发文' },
+          { label: '党委发文', value: '党委发文' },
           { label: '行政办公', value: '行政办公' },
         ],
       },
