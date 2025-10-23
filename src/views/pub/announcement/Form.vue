@@ -781,6 +781,149 @@
     });
   }
 
+  // 处理后端返回的范围数据，转换为表单需要的格式
+  function processScopeDataForForm(data: any) {
+    const result = {
+      specificUsers: [] as string[],
+      pushUsers: [] as string[],
+      feedbackUsers: [] as string[]
+    };
+
+    // 处理可见范围（特定人员）
+    if (data.visibleScopes && Array.isArray(data.visibleScopes)) {
+      result.specificUsers = data.visibleScopes.map((item: any) => item.userId);
+      // 同时存储完整对象信息供选人组件使用
+      specificUsersObjects.value = data.visibleScopes.map((item: any) => ({
+        id: item.userId + '--user',
+        userId: item.userId,
+        fullName: item.userName,
+        userName: item.userName,
+        type: 'user'
+      }));
+    }
+
+    // 处理推送范围
+    if (data.notifyScopes && Array.isArray(data.notifyScopes)) {
+      result.pushUsers = data.notifyScopes.map((item: any) => item.userId);
+      // 同时存储完整对象信息供选人组件使用
+      pushUsersObjects.value = data.notifyScopes.map((item: any) => ({
+        id: item.userId + '--user',
+        userId: item.userId,
+        fullName: item.userName,
+        userName: item.userName,
+        type: 'user'
+      }));
+    }
+
+    // 处理反馈范围
+    if (data.feedbackScopes && Array.isArray(data.feedbackScopes)) {
+      result.feedbackUsers = data.feedbackScopes.map((item: any) => item.userId);
+      // 同时存储完整对象信息供选人组件使用
+      feedbackUsersObjects.value = data.feedbackScopes.map((item: any) => ({
+        id: item.userId + '--user',
+        userId: item.userId,
+        fullName: item.userName,
+        userName: item.userName,
+        type: 'user'
+      }));
+    }
+
+    console.log('处理后的范围数据:', result);
+    console.log('特定人员对象:', specificUsersObjects.value);
+    console.log('推送人员对象:', pushUsersObjects.value);
+    console.log('反馈人员对象:', feedbackUsersObjects.value);
+
+    return result;
+  }
+
+  // 确保选人组件能正确显示用户信息
+  async function ensureUserDataForComponents(data: any) {
+    try {
+      // 获取所有需要显示的用户ID
+      const allUserIds = new Set<string>();
+      
+      // 收集所有用户ID
+      if (data.visibleScopes && Array.isArray(data.visibleScopes)) {
+        data.visibleScopes.forEach((item: any) => allUserIds.add(item.userId));
+      }
+      if (data.notifyScopes && Array.isArray(data.notifyScopes)) {
+        data.notifyScopes.forEach((item: any) => allUserIds.add(item.userId));
+      }
+      if (data.feedbackScopes && Array.isArray(data.feedbackScopes)) {
+        data.feedbackScopes.forEach((item: any) => allUserIds.add(item.userId));
+      }
+
+      if (allUserIds.size === 0) return;
+
+      // 调用API获取用户详细信息
+      const { getSelectedList } = await import('/@/api/permission/user');
+      const userIds = Array.from(allUserIds);
+      const res = await getSelectedList(userIds);
+      
+      if (res && res.data && res.data.list) {
+        const userMap = new Map();
+        res.data.list.forEach((user: any) => {
+          userMap.set(user.id, {
+            id: user.id + '--user',
+            userId: user.id,
+            fullName: user.fullName || user.realName || user.userName,
+            userName: user.fullName || user.realName || user.userName,
+            headIcon: user.headIcon || '/api/file/Image/userAvatar/001.png',
+            organize: user.organize || user.organizeName || '未知组织',
+            type: 'user'
+          });
+        });
+
+        // 更新各个选人组件的用户对象
+        if (data.visibleScopes && Array.isArray(data.visibleScopes)) {
+          specificUsersObjects.value = data.visibleScopes.map((item: any) => 
+            userMap.get(item.userId) || {
+              id: item.userId + '--user',
+              userId: item.userId,
+              fullName: item.userName,
+              userName: item.userName,
+              type: 'user'
+            }
+          );
+        }
+
+        if (data.notifyScopes && Array.isArray(data.notifyScopes)) {
+          pushUsersObjects.value = data.notifyScopes.map((item: any) => 
+            userMap.get(item.userId) || {
+              id: item.userId + '--user',
+              userId: item.userId,
+              fullName: item.userName,
+              userName: item.userName,
+              type: 'user'
+            }
+          );
+        }
+
+        if (data.feedbackScopes && Array.isArray(data.feedbackScopes)) {
+          feedbackUsersObjects.value = data.feedbackScopes.map((item: any) => 
+            userMap.get(item.userId) || {
+              id: item.userId + '--user',
+              userId: item.userId,
+              fullName: item.userName,
+              userName: item.userName,
+              type: 'user'
+            }
+          );
+        }
+
+        console.log('用户信息获取成功:', userMap);
+        console.log('更新后的用户对象:', {
+          specificUsers: specificUsersObjects.value,
+          pushUsers: pushUsersObjects.value,
+          feedbackUsers: feedbackUsersObjects.value
+        });
+      }
+    } catch (error) {
+      console.error('获取用户信息失败:', error);
+      // 失败时保持原有逻辑
+    }
+  }
+
   // 获取可见范围配置（转换为后端格式）
   function getVisibleScopeConfig() {
     const currentValues = getFieldsValue();
@@ -1121,6 +1264,12 @@
       changeLoading(true);
       try {
         const res = await getAnnouncementInfoApi({ id: id.value });
+        // 处理范围数据回显
+        const processedScopeData = processScopeDataForForm(res.data);
+        
+        // 确保选人组件能正确显示用户信息
+        await ensureUserDataForComponents(res.data);
+        
         // 将接口返回的字段映射到表单字段
         const formData = {
           // 基础信息字段映射
@@ -1140,25 +1289,37 @@
           topSort: res.data.topSort, // 置顶排序号
           topDeadline: res.data.topDate ? new Date(res.data.topDate) : null, // 置顶日期
           isFloating: Number(res.data.isRoll), // 是否滚动（漂浮），转为数字
-          messagePush: Number(res.data.isSms), // 是否发送短信，转为数字
+          messagePush: Number(res.data.isMessagePush), // 是否消息推送
+          pushScope: res.data.messagePushScope === 0 ? 'all' : res.data.messagePushScope === 1 ? 'department' : 'specific', // 推送范围
 
           // 范围相关字段
           scope: res.data.range === 0 ? 'all' : res.data.range === 1 ? 'department' : 'specific', // 范围映射
+          specificUsers: processedScopeData.specificUsers, // 特定人员ID数组
+          pushUsers: processedScopeData.pushUsers, // 推送人员ID数组
 
           // 其他字段
           description: res.data.description, // 描述
           attachments: res.data.attachmentList || [], // 附件列表
 
-          // 反馈相关字段（如果有的话）
-          needFeedback: res.data.feedbackRequiredCount > 0 ? 1 : 0, // 默认值，因为接口数据中没有这个字段
-          feedbackScope: 'all', // 默认值
-          feedbackUsers: res.data.feedbackUsers, // 默认值
+          // 反馈相关字段
+          needFeedback: Number(res.data.isRequireFeedback), // 是否需要反馈
+          feedbackScope: res.data.feedbackScope === 0 ? 'all' : res.data.feedbackScope === 1 ? 'department' : 'specific', // 反馈范围
+          feedbackUsers: processedScopeData.feedbackUsers, // 反馈人员ID数组
 
-          // 水印和下载权限（默认值）
-          watermark: 0,
-          attachmentDownload: 1,
+          // 水印和下载权限
+          watermark: Number(res.data.isWatermark), // 是否水印
+          attachmentDownload: Number(res.data.isAttachmentDownload), // 是否允许附件下载
         };
         setFieldsValue(formData);
+        
+        // 调试日志：显示处理后的表单数据
+        console.log('=== 公告详情回显调试信息 ===');
+        console.log('原始后端数据:', res.data);
+        console.log('处理后的表单数据:', formData);
+        console.log('特定人员回显:', formData.specificUsers);
+        console.log('推送人员回显:', formData.pushUsers);
+        console.log('反馈人员回显:', formData.feedbackUsers);
+        console.log('=== 调试信息结束 ===');
       } catch (error) {
         createMessage.error('获取公告信息失败');
       } finally {
@@ -1487,7 +1648,24 @@
 
   async function handleSubmit() {
     try {
-      const values = await validate();
+      // 先验证表单，但使用getFieldsValue获取完整数据
+      try {
+        await validate();
+      } catch (error) {
+        console.error('表单验证失败:', error);
+        return;
+      }
+      
+      // 使用getFieldsValue获取完整的表单数据
+      const values = getFieldsValue();
+      
+      // 调试日志：显示获取到的表单值
+      console.log('=== handleSubmit 调试信息 ===');
+      console.log('getFieldsValue() 返回的值:', values);
+      console.log('基础表单值:', getBasicFieldsValue());
+      console.log('高级表单值:', getAdvancedFieldsValue());
+      console.log('=== 调试信息结束 ===');
+      
       if (!values) return;
 
       changeOkLoading(true);
