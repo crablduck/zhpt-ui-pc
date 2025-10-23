@@ -69,7 +69,7 @@ export function createFolder(params: CreateFolderParams) {
 export function uploadFile(file: File) {
   return defHttp.uploadFile(
     {
-      url: '/dev/api/common/upload',
+      url: '/dev/api/common/upload/',
       headers: {
         Authorization: getToken() as string,
       },
@@ -103,6 +103,28 @@ export function getFolderDetail(id: string) {
   return defHttp.get({ url: `${Api.Prefix}/${id}` });
 }
 
+// 获取文件详情
+export function getFileDetail(id: string) {
+  return defHttp.get({ url: `${Api.Prefix}/${id}` });
+}
+
+// 更新文件参数类型定义
+export interface UpdateFileParams {
+  fileName: string;
+  description?: string;
+  enabled: string;
+  collaborative: string;
+  collaborativeAuthType: string;
+  collaborativeAuthIds: string[];
+  docType: string; // 文档类型(DEPT-科室资料库,TOPIC-专题信息库)
+  objType: string; // 对象类型
+}
+
+// 更新文件
+export function updateFile(id: string, params: UpdateFileParams) {
+  return defHttp.put({ url: `${Api.Prefix}/${id}`, data: params });
+}
+
 // 更新文件夹参数类型定义
 export interface UpdateFolderParams {
   id: string;
@@ -133,4 +155,77 @@ export interface UpdateFolderParams {
 // 更新文件夹
 export function updateFolder(params: UpdateFolderParams) {
   return defHttp.put({ url: `${Api.Prefix}/${params.id}`, data: params });
+}
+
+// 删除知识库项目（文件夹或文件）
+export function deleteKnowledgeItem(id: string) {
+  return defHttp.delete({ url: `${Api.Prefix}/${id}` });
+}
+
+// 删除文档
+export function deleteDocument(relationId: string) {
+  return defHttp.delete({ url: '/api/pub/knowledgeDoc/' + relationId });
+}
+
+// 迁移/复制知识库项目（文件夹或文件）
+export function moveKnowledgeItem(sourceId: string, targetId: string, opt: 'MOVE' | 'COPY') {
+  return defHttp.post({ url: `${Api.Prefix}/move/${sourceId}/${targetId}`, params: { opt } });
+}
+
+// 创建文档参数类型定义
+export interface CreateDocumentParams {
+  title: string;
+  isTop: string;
+  attachFileId: string;
+  attachDownload: string;
+  content: string;
+  deptId: string;
+  parentId: string;
+  docType: string;
+  objType: string;
+  publishUser: string;
+  publishUserId: string;
+  publishDept: string;
+  publishDeptId: string;
+  // 上传附件的完整信息
+  originalName?: string;
+  fileName?: string;
+  fileSize?: number;
+  filePath?: string;
+  filetype?: string;
+}
+
+// 创建文档
+export function createDocument(params: CreateDocumentParams) {
+  return defHttp.post({ url: '/api/pub/knowledgeDoc', data: params });
+}
+
+// 更新文档参数类型定义
+export interface UpdateDocumentParams {
+  title: string;
+  isTop: string;
+  attachFileId: string;
+  attachFileName?: string;
+  attachDownload: string;
+  content: string;
+  publishUser?: string;
+  publishUserId?: string;
+  publishDept?: string;
+  publishDeptId?: string;
+  // 上传附件的完整信息（如果有新上传）
+  originalName?: string;
+  fileName?: string;
+  fileSize?: number;
+  filePath?: string;
+  filetype?: string;
+}
+
+// 获取文档详情
+export function getDocumentDetail(relationId: string) {
+  return defHttp.get({ url: '/api/pub/knowledgeDoc/' + relationId });
+}
+
+// 更新文档
+export function updateDocument(relationId: string, params: UpdateDocumentParams) {
+  return defHttp.put({ url: '/api/pub/knowledgeDoc/' + relationId, data: params });
 }

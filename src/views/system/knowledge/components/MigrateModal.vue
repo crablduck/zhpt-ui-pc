@@ -29,7 +29,7 @@
     </template>
 
     <!-- 文件夹选择弹窗 -->
-    <FolderSelectModal ref="folderSelectModalRef" @select="handleFolderSelect" />
+    <FolderSelectModal ref="folderSelectModalRef" :deptId="deptId" :deptName="deptName" @select="handleFolderSelect" />
   </BasicModal>
 </template>
 
@@ -37,13 +37,19 @@
   import { ref, reactive } from 'vue';
   import { BasicModal, useModal } from '/@/components/Modal';
   import { useMessage } from '/@/hooks/web/useMessage';
+  import { moveKnowledgeItem } from '/@/api/extend/knowledge';
   import FolderSelectModal from './FolderSelectModal.vue';
 
+  const emit = defineEmits(['success']);
   const { createMessage } = useMessage();
   const [registerModal, { openModal, closeModal }] = useModal();
 
   // 表单数据
-  const formData = reactive({
+  const formData = reactive<{
+    migrateAction: string;
+    selectedDirectory: any;
+    selectedDirectoryPath: string;
+  }>({
     migrateAction: 'copy',
     selectedDirectory: null,
     selectedDirectoryPath: '',
@@ -52,14 +58,18 @@
   // 当前选中的项目信息
   const currentItem = ref<any>(null);
   const folderSelectModalRef = ref();
+  const deptId = ref('');
+  const deptName = ref('');
 
   // 迁移动作
   const migrateAction = ref('copy');
   const selectedDirectoryPath = ref('');
 
   // 打开弹窗
-  function open(item: any) {
+  function open(item: any, currentDeptId?: string, currentDeptName?: string) {
     currentItem.value = item;
+    deptId.value = currentDeptId || '';
+    deptName.value = currentDeptName || '';
     resetForm();
     openModal(true);
   }
@@ -73,7 +83,11 @@
 
   // 打开文件夹选择弹窗
   function openFolderSelect() {
-    folderSelectModalRef.value?.open();
+    if (!deptId.value) {
+      createMessage.warning('请先选择科室');
+      return;
+    }
+    folderSelectModalRef.value?.open(deptId.value, deptName.value);
   }
 
   // 处理文件夹选择
@@ -83,23 +97,41 @@
   }
 
   // 确认迁移
-  function handleConfirm() {
+  async function handleConfirm() {
     if (!formData.selectedDirectory) {
       createMessage.warning('请选择迁移目录');
       return;
     }
 
-    // TODO: 实现迁移功能
-    console.log('迁移项目:', {
-      item: currentItem.value,
-      targetDirectory: formData.selectedDirectory,
-      action: migrateAction.value,
-      path: selectedDirectoryPath.value,
-    });
+    if (!currentItem.value || !currentItem.value.key) {
+      createMessage.error('未找到要迁移的项目');
+      return;
+    }
 
-    const actionText = migrateAction.value === 'copy' ? '复制' : '迁移';
-    createMessage.success(`${actionText}操作已开始`);
-    closeModal();
+    try {
+      // sourceId: 选中的项目的id
+      const sourceId = currentItem.value.key;
+      // targetId: 目标文件夹的id（迁移后该项的parentId将变为此id）
+      const targetId = formData.selectedDirectory.id;
+      // opt: 操作类型，MOVE=迁移，COPY=复制
+      const opt = migrateAction.value === 'copy' ? 'COPY' : 'MOVE';
+
+      // 调用迁移/复制API
+      await moveKnowledgeItem(sourceId, targetId, opt);
+
+      const itemType = currentItem.value.type === 'folder' ? '文件夹' : '文件';
+      const actionText = opt === 'COPY' ? '复制' : '迁移';
+      createMessage.success(`${itemType}${actionText}成功！`);
+
+      closeModal();
+
+      // 触发成功事件，通知父组件刷新数据
+      emit('success');
+    } catch (error) {
+      console.error('操作失败:', error);
+      const actionText = migrateAction.value === 'copy' ? '复制' : '迁移';
+      createMessage.error(`${actionText}失败，请重试`);
+    }
   }
 
   // 取消

@@ -19,21 +19,16 @@
             <a-input v-model:value="formData.title" placeholder="请输入文档标题" />
           </a-form-item>
           <a-form-item label="发布科室">
-            <a-select v-model:value="formData.department" disabled>
-              <a-select-option value="info">信息部</a-select-option>
-            </a-select>
+            <a-input v-model:value="deptName" disabled />
           </a-form-item>
           <a-form-item label="发布人">
-            <a-input v-model:value="formData.publisher" disabled />
+            <a-input v-model:value="publishUser" disabled />
           </a-form-item>
           <a-form-item label="是否置顶">
             <a-radio-group v-model:value="formData.isTop">
               <a-radio value="1">是</a-radio>
               <a-radio value="0">否</a-radio>
             </a-radio-group>
-          </a-form-item>
-          <a-form-item label="文档排序">
-            <a-input v-model:value="formData.documentOrder" placeholder="请输入排序号" />
           </a-form-item>
           <a-form-item label="附件" required>
             <a-upload v-model:file-list="formData.attachments" :before-upload="() => false" multiple :max-count="10">
@@ -47,7 +42,7 @@
             <div class="upload-tip">格式要求:支持所有类型文件</div>
           </a-form-item>
           <a-form-item label="附件是否可以下载" required>
-            <a-radio-group v-model:value="formData.attachmentDownload">
+            <a-radio-group v-model:value="formData.attachDownload">
               <a-radio value="1">是</a-radio>
               <a-radio value="0">否</a-radio>
             </a-radio-group>
@@ -74,20 +69,44 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref } from 'vue';
+  import { ref, computed } from 'vue';
   import { BasicModal, useModal } from '/@/components/Modal';
   import { Icon } from '/@/components/Icon';
   import { useMessage } from '/@/hooks/web/useMessage';
+  import { useUserStore } from '/@/store/modules/user';
   import mammoth from 'mammoth';
   import Editor from '/@/components/Tinymce/src/Editor.vue';
+  import { uploadFile, createDocument, type CreateDocumentParams } from '/@/api/extend/knowledge';
 
+  interface Props {
+    deptId?: string;
+    deptName?: string;
+    parentId?: string;
+    currentPath?: string;
+  }
+
+  const props = defineProps<Props>();
   const emit = defineEmits(['success']);
 
   const { createMessage } = useMessage();
   const [registerModal, { openModal, closeModal }] = useModal();
+  const userStore = useUserStore();
+
+  // 获取当前用户信息
+  const userInfo = computed(() => userStore.getUserInfo);
 
   // 当前目录路径
-  const currentDirectoryPath = ref('医务部知识库 > 课题批文 > 10月份批文');
+  const currentDirectoryPath = ref('');
+  const deptName = ref('');
+  const parentId = ref('');
+  const deptId = ref('');
+  const publishUser = ref('');
+  const publishUserId = ref('');
+  const publishDept = ref('');
+  const publishDeptId = ref('');
+
+  // 上传文件的完整信息
+  const uploadedFileInfo = ref<any>(null);
 
   // Word导入相关
   const wordFileInput = ref<HTMLInputElement>();
@@ -96,17 +115,29 @@
   // 表单数据
   const formData = ref({
     title: '',
-    department: 'info',
-    publisher: '系统管理员',
     isTop: '0',
-    documentOrder: '',
-    attachments: [],
-    attachmentDownload: '0',
+    attachments: [] as any[],
+    attachDownload: '0',
     content: '',
   });
 
   // 打开弹窗
-  function open() {
+  function open(params?: { deptId?: string; deptName?: string; parentId?: string; currentPath?: string }) {
+    // 设置当前参数
+    deptId.value = params?.deptId || props.deptId || '';
+    deptName.value = params?.deptName || props.deptName || '';
+    parentId.value = params?.parentId || props.parentId || '0';
+    currentDirectoryPath.value = params?.currentPath || props.currentPath || (deptName.value ? deptName.value + '知识库' : '知识库');
+
+    // 获取当前登录用户信息
+    const currentUser = userInfo.value;
+    publishUser.value = currentUser.userName || '';
+    publishUserId.value = currentUser.userId || '';
+
+    // 设置科室信息（发布科室）
+    publishDept.value = deptName.value;
+    publishDeptId.value = deptId.value;
+
     resetForm();
     openModal(true);
   }
@@ -129,42 +160,82 @@
       createMessage.error('请上传附件');
       return;
     }
-
-    // 获取富文本编辑器内容
-    let content = formData.value.content;
-    if (documentEditorInstance.value) {
-      try {
-        content = documentEditorInstance.value.getContent();
-        console.log('从编辑器获取的内容:', content);
-      } catch (error) {
-        console.error('获取编辑器内容失败:', error);
-        createMessage.warning('获取编辑器内容失败，使用表单中的内容');
-      }
+    if (!deptId.value) {
+      createMessage.error('科室信息缺失，请重新打开弹窗');
+      return;
     }
 
-    // 创建新的文档数据
-    const newDocument = {
-      id: `doc-${Date.now()}`,
-      title: formData.value.title,
-      department: formData.value.department,
-      publisher: formData.value.publisher,
-      isTop: formData.value.isTop,
-      documentOrder: formData.value.documentOrder,
-      attachments: formData.value.attachments,
-      attachmentDownload: formData.value.attachmentDownload,
-      content: content,
-      createTime: new Date().toISOString(),
-    };
+    const hide = createMessage.loading('文档创建中...', 0);
 
-    console.log('创建新文档:', newDocument);
-    createMessage.success('文档创建成功！');
+    try {
+      // 1. 上传附件获取完整信息
+      if (formData.value.attachments.length > 0) {
+        // 只上传第一个附件
+        const file = formData.value.attachments[0].originFileObj;
+        const uploadRes = await uploadFile(file);
 
-    // 关闭弹窗并重置表单
-    closeModal();
-    resetForm();
+        if (!uploadRes.data || !uploadRes.data.data) {
+          hide();
+          createMessage.error('附件上传失败');
+          return;
+        }
 
-    // 触发成功事件
-    emit('success', newDocument);
+        // 保存上传返回的完整信息
+        uploadedFileInfo.value = uploadRes.data.data;
+        console.log('附件上传成功，完整信息:', uploadedFileInfo.value);
+      }
+
+      // 2. 获取富文本编辑器内容
+      let content = formData.value.content;
+      if (documentEditorInstance.value) {
+        try {
+          content = documentEditorInstance.value.getContent();
+          console.log('从编辑器获取的内容:', content);
+        } catch (error) {
+          console.error('获取编辑器内容失败:', error);
+        }
+      }
+
+      // 3. 准备API参数
+      const params: CreateDocumentParams = {
+        title: formData.value.title.trim(),
+        isTop: formData.value.isTop,
+        attachFileId: uploadedFileInfo.value?.fileId || '',
+        attachDownload: formData.value.attachDownload,
+        content: content || '',
+        deptId: deptId.value,
+        parentId: parentId.value,
+        docType: 'DEPT', // 科室资料库
+        objType: 'DOC', // 文档类型
+        publishUser: publishUser.value,
+        publishUserId: publishUserId.value,
+        publishDept: publishDept.value,
+        publishDeptId: publishDeptId.value,
+        // 附件的完整信息
+        originalName: uploadedFileInfo.value?.originalName,
+        fileName: uploadedFileInfo.value?.fileName,
+        fileSize: uploadedFileInfo.value?.fileSize,
+        filePath: uploadedFileInfo.value?.filePath,
+        filetype: uploadedFileInfo.value?.filetype,
+      };
+
+      // 4. 调用API创建文档
+      await createDocument(params);
+
+      hide();
+      createMessage.success('文档创建成功！');
+
+      // 关闭弹窗并重置表单
+      closeModal();
+      resetForm();
+
+      // 触发成功事件，通知父组件刷新数据
+      emit('success');
+    } catch (error) {
+      hide();
+      console.error('创建文档失败:', error);
+      createMessage.error('创建文档失败，请重试');
+    }
   }
 
   // 取消创建文档
@@ -177,14 +248,14 @@
   function resetForm() {
     formData.value = {
       title: '',
-      department: 'info',
-      publisher: '系统管理员',
       isTop: '0',
-      documentOrder: '',
       attachments: [],
-      attachmentDownload: '0',
+      attachDownload: '0',
       content: '',
     };
+
+    // 清空上传文件信息
+    uploadedFileInfo.value = null;
 
     // 清空编辑器内容
     if (documentEditorInstance.value) {

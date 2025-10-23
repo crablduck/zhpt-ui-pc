@@ -122,8 +122,8 @@
   });
 
   // 多选数组（用于复选框绑定）
-  const viewCfgArray = ref<string[]>(['1']); // 默认选中PC端
-  const downloadCfgArray = ref<string[]>(['1']); // 默认选中PC端
+  const viewCfgArray = ref<string[]>(['1', '2']); // 默认选中PC端和移动端
+  const downloadCfgArray = ref<string[]>(['1', '2']); // 默认选中PC端和移动端
 
   // 用户选择数据
   const folderAdminUsers = ref<any[]>([]);
@@ -247,9 +247,9 @@
       docViewAuthType: 'ALL',
     };
 
-    // 重置多选数组，默认选中PC端
-    viewCfgArray.value = ['1'];
-    downloadCfgArray.value = ['1'];
+    // 重置多选数组，默认选中PC端和移动端
+    viewCfgArray.value = ['1', '2'];
+    downloadCfgArray.value = ['1', '2'];
 
     folderAdminUsers.value = [];
     docEditUsers.value = [];

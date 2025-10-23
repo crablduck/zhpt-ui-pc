@@ -16,7 +16,7 @@
   import { useOrganizeStore } from '/@/store/modules/organize';
   import formValidate from '/@/utils/formValidate';
   import { useI18n } from '/@/hooks/web/useI18n';
-  import {useBaseStore} from "/@/store/modules/base";
+  import { useBaseStore } from '/@/store/modules/base';
 
   const baseStore = useBaseStore();
 
@@ -44,7 +44,7 @@
         field: 'deptPym',
         label: '拼音码',
         component: 'Input',
-        componentProps: { placeholder: '请输入', maxlength: 50 }
+        componentProps: { placeholder: '请输入', maxlength: 50 },
       },
       {
         field: 'enCode',
@@ -60,7 +60,7 @@
         field: 'hisCode',
         label: 'his编码',
         component: 'Input',
-        componentProps: { placeholder: '请输入', maxlength: 50 }
+        componentProps: { placeholder: '请输入', maxlength: 50 },
       },
       {
         field: 'managerId',

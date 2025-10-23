@@ -61,7 +61,7 @@
           <Icon icon="ant-design:plus-square-outlined" :class="['kb-icon', { disabled: !currentDeptId }]" :title="currentDeptId ? '新建' : '请先选择科室'" />
         </a-popover>
         <Icon icon="ant-design:setting-outlined" :class="['kb-icon', { disabled: !canShowSettings }]" @click="handleSettings" title="设置" />
-        <Icon icon="ant-design:delete-outlined" class="kb-icon" />
+        <Icon icon="ant-design:delete-outlined" :class="['kb-icon', { disabled: !canShowSettings }]" @click="handleDelete" title="删除" />
         <Icon icon="ant-design:swap-outlined" :class="['kb-icon', { disabled: !canShowSettings }]" @click="handleMigrate" title="迁移" />
 
         <Icon icon="ant-design:download-outlined" class="kb-icon" />
@@ -72,7 +72,7 @@
         <!-- 文件结构树形导航 -->
         <div v-if="showBreadcrumb" class="file-tree-navigator">
           <div class="tree-header">
-            <span class="tree-title">医务部知识库</span>
+            <span class="tree-title">{{ knowledgeLibraryName }}</span>
           </div>
           <div class="tree-content">
             <div v-for="item in fileTreeData" :key="item.id">
@@ -115,9 +115,7 @@
                   :checked="selectedRowKeys.includes(item.key)"
                   @change="e => onItemSelectChange(item.key, e.target.checked)"
                   @click.stop />
-                <Icon
-                  :icon="item.type === 'folder' ? 'ant-design:folder-filled' : 'ant-design:file-text-filled'"
-                  :class="['kb-item-icon', item.type === 'folder' ? 'folder-icon' : 'file-icon']" />
+                <Icon :icon="getItemIcon(item)" :class="['kb-item-icon', getItemIconClass(item)]" />
                 <div class="kb-item-title">{{ item.name }}</div>
               </div>
             </div>
@@ -135,9 +133,7 @@
               <template #bodyCell="{ column, record }">
                 <template v-if="column.key === 'name'">
                   <div class="table-name-cell">
-                    <Icon
-                      :icon="record.type === 'folder' ? 'ant-design:folder-filled' : 'ant-design:file-text-filled'"
-                      :class="['table-icon', record.type === 'folder' ? 'folder-icon' : 'file-icon']" />
+                    <Icon :icon="getItemIcon(record)" :class="['table-icon', getItemIconClass(record)]" />
                     <span>{{ record.name }}</span>
                   </div>
                 </template>
@@ -159,10 +155,13 @@
   <FolderSettingsModal ref="folderSettingsModalRef" @success="handleFolderUpdated" />
 
   <!-- 文件设置弹窗 -->
-  <FileSettingsModal ref="fileSettingsModalRef" />
+  <FileSettingsModal ref="fileSettingsModalRef" @success="handleFileUpdated" />
+
+  <!-- 文档设置弹窗 -->
+  <DocumentSettingsModal ref="documentSettingsModalRef" @success="handleDocumentUpdated" />
 
   <!-- 迁移弹窗 -->
-  <MigrateModal ref="migrateModalRef" />
+  <MigrateModal ref="migrateModalRef" @success="handleMigrateSuccess" />
 
   <!-- 全屏加载遮罩 -->
   <div v-if="loading" class="loading-overlay">
@@ -176,10 +175,29 @@
 <script lang="ts" setup>
   import { ref, onMounted, nextTick, computed } from 'vue';
   import { Icon } from '/@/components/Icon';
+  import { Modal } from 'ant-design-vue';
   import KnowledgeOrgTree from '/@/components/Zhpt/Organize/src/KnowledgeOrgTree.vue';
   import { useMessage } from '/@/hooks/web/useMessage';
-  import { NewFolderModal, NewDocumentModal, FolderSettingsModal, FileSettingsModal, MigrateModal, FolderSelectModal, KnowledgeSearch } from './components';
-  import { getKnowledgeList, getKnowledgeTree, uploadFile, createFile, type KnowledgeListParams, type CreateFileParams } from '/@/api/extend/knowledge';
+  import {
+    NewFolderModal,
+    NewDocumentModal,
+    FolderSettingsModal,
+    FileSettingsModal,
+    DocumentSettingsModal,
+    MigrateModal,
+    FolderSelectModal,
+    KnowledgeSearch,
+  } from './components';
+  import {
+    getKnowledgeList,
+    getKnowledgeTree,
+    uploadFile,
+    createFile,
+    deleteKnowledgeItem,
+    deleteDocument,
+    type KnowledgeListParams,
+    type CreateFileParams,
+  } from '/@/api/extend/knowledge';
 
   // 视图模式状态
   const viewMode = ref<'grid' | 'list'>('grid');
@@ -190,8 +208,9 @@
   // 选中的文件夹ID
   const selectedFolderId = ref('1');
 
-  // 当前选中的部门ID
+  // 当前选中的部门ID和名称
   const currentDeptId = ref<string>('');
+  const currentDeptName = ref<string>('');
 
   // 加载状态
   const loading = ref(false);
@@ -223,6 +242,32 @@
     return `${(size / (1024 * 1024 * 1024)).toFixed(1)} GB`;
   }
 
+  // 根据项目类型获取图标
+  function getItemIcon(item: any): string {
+    const objType = item.originalData?.objType || '';
+    if (objType === 'FOLDER') {
+      return 'ant-design:folder-filled';
+    } else if (objType === 'FILE') {
+      return 'ant-design:file-filled';
+    } else if (objType === 'DOC') {
+      return 'ant-design:file-text-filled';
+    }
+    return 'ant-design:file-filled';
+  }
+
+  // 根据项目类型获取图标样式类
+  function getItemIconClass(item: any): string {
+    const objType = item.originalData?.objType || '';
+    if (objType === 'FOLDER') {
+      return 'folder-icon';
+    } else if (objType === 'FILE') {
+      return 'file-icon';
+    } else if (objType === 'DOC') {
+      return 'doc-icon';
+    }
+    return 'file-icon';
+  }
+
   // 处理搜索结果选择
   async function handleSearchResultSelect(result: any) {
     // 根据parentId导航到对应位置
@@ -239,6 +284,7 @@
   const newDocumentModalRef = ref();
   const folderSettingsModalRef = ref();
   const fileSettingsModalRef = ref();
+  const documentSettingsModalRef = ref();
   const migrateModalRef = ref();
   const folderSelectModalRef = ref();
 
@@ -259,6 +305,11 @@
       return tableData.value.find(item => item.key === selectedRowKeys.value[0]);
     }
     return null;
+  });
+
+  // 计算属性：知识库名称
+  const knowledgeLibraryName = computed(() => {
+    return currentDeptName.value ? currentDeptName.value + '知识库' : '知识库';
   });
 
   // 表格列配置
@@ -600,7 +651,16 @@
       return;
     }
     showNewOptionsPopover.value = false;
-    newDocumentModalRef.value?.open();
+
+    // 获取当前路径（从面包屑）
+    const currentPath = breadcrumbItems.value.map(item => item.name).join(' > ');
+
+    newDocumentModalRef.value?.open({
+      deptId: currentDeptId.value,
+      deptName: currentDeptName.value,
+      parentId: selectedFolderId.value || '0',
+      currentPath: currentPath,
+    });
   }
 
   // 处理文件夹创建成功
@@ -615,8 +675,14 @@
   }
 
   // 处理文档创建成功
-  function handleDocumentCreated(documentData: any) {
-    // 这里可以添加刷新数据等逻辑
+  async function handleDocumentCreated() {
+    // 刷新文件结构树形导航
+    await loadKnowledgeTreeData(false);
+
+    // 刷新当前文件夹内容
+    await loadKnowledgeData(selectedFolderId.value, false);
+
+    createMessage.success('文档创建成功！');
   }
 
   // 处理上传文件选项
@@ -656,8 +722,8 @@
         hide();
         throw new Error('文件上传失败');
       }
-
-      const { originalName, fileName, fileSize, filePath, uploadTime, filetype, fileId } = uploadRes.data;
+      console.log(uploadRes.data, 'uploadRes.data');
+      const { originalName, fileName, fileSize, filePath, uploadTime, filetype, fileId } = uploadRes.data.data;
 
       // 第二步：创建文件记录
       const fileParams: CreateFileParams = {
@@ -696,17 +762,27 @@
     }
 
     const item = selectedItem.value;
-    console.log('handleSettings called with item:', item);
+    const objType = item.originalData?.objType || '';
+    console.log('handleSettings called with item:', item, 'objType:', objType);
 
-    if (item.type === 'folder') {
-      // 打开文件夹设置弹窗
-      // 注意：这里使用 item.key 而不是 item.id，因为数据结构中使用的是 key 字段
+    // 根据 objType 判断打开哪个设置弹窗
+    if (objType === 'FOLDER') {
+      // 文件夹：打开文件夹设置弹窗
       const modalData = { id: item.key, deptId: currentDeptId.value, parentId: selectedFolderId.value || '0' };
       console.log('Opening folder settings modal with data:', modalData);
       folderSettingsModalRef.value?.open(modalData);
+    } else if (objType === 'FILE') {
+      // 文件：打开文件设置弹窗
+      console.log('Opening file settings modal with id:', item.key);
+      fileSettingsModalRef.value?.open(item.key);
+    } else if (objType === 'DOC') {
+      // 文档：打开文档设置弹窗，使用 relationId
+      const relationId = item.originalData?.relationId || item.key;
+      console.log('Opening document settings modal with relationId:', relationId);
+      documentSettingsModalRef.value?.open(relationId);
     } else {
-      // 打开文件设置弹窗
-      fileSettingsModalRef.value?.open(item);
+      // 其他类型
+      createMessage.warning('该项目不支持设置');
     }
   }
 
@@ -721,6 +797,28 @@
     createMessage.success('文件夹更新成功！');
   }
 
+  // 处理文件更新成功
+  async function handleFileUpdated() {
+    // 刷新文件结构树形导航
+    await loadKnowledgeTreeData(false);
+
+    // 刷新当前文件夹内容
+    await loadKnowledgeData(selectedFolderId.value, false);
+
+    createMessage.success('文件更新成功！');
+  }
+
+  // 处理文档更新成功
+  async function handleDocumentUpdated() {
+    // 刷新文件结构树形导航
+    await loadKnowledgeTreeData(false);
+
+    // 刷新当前文件夹内容
+    await loadKnowledgeData(selectedFolderId.value, false);
+
+    createMessage.success('文档更新成功！');
+  }
+
   // 处理迁移按钮点击
   function handleMigrate() {
     if (!canShowSettings.value || !selectedItem.value) {
@@ -728,9 +826,91 @@
       return;
     }
 
+    if (!currentDeptId.value) {
+      createMessage.warning('请先选择科室');
+      return;
+    }
+
     const item = selectedItem.value;
-    // 打开迁移弹窗
-    migrateModalRef.value?.open(item);
+    // 打开迁移弹窗，传递当前部门ID和名称
+    migrateModalRef.value?.open(item, currentDeptId.value, currentDeptName.value);
+  }
+
+  // 处理迁移成功
+  async function handleMigrateSuccess() {
+    // 清空选中状态
+    clearSelection();
+
+    // 刷新文件结构树形导航
+    await loadKnowledgeTreeData(false);
+
+    // 刷新当前文件夹内容
+    await loadKnowledgeData(selectedFolderId.value, false);
+
+    createMessage.success('数据已刷新！');
+  }
+
+  // 处理删除按钮点击
+  function handleDelete() {
+    if (!canShowSettings.value || !selectedItem.value) {
+      createMessage.warning('请先选择一个文件或文件夹');
+      return;
+    }
+
+    const item = selectedItem.value;
+    const objType = item.originalData?.objType || '';
+
+    // 根据 objType 确定项目类型名称
+    let itemType = '';
+    if (objType === 'FOLDER') {
+      itemType = '文件夹';
+    } else if (objType === 'FILE') {
+      itemType = '文件';
+    } else if (objType === 'DOC') {
+      itemType = '文档';
+    } else {
+      itemType = '项目';
+    }
+
+    // 显示确认对话框
+    Modal.confirm({
+      title: '确认删除',
+      content: `确定要删除${itemType}"${item.name}"吗？此操作不可恢复。`,
+      okText: '确认',
+      cancelText: '取消',
+      okType: 'danger',
+      onOk: async () => {
+        try {
+          loading.value = true;
+
+          // 根据 objType 调用不同的删除接口
+          if (objType === 'FOLDER' || objType === 'FILE') {
+            // 文件夹或文件：使用原接口
+            await deleteKnowledgeItem(item.key);
+          } else {
+            // 文档：使用新接口，传递 relationId
+            const relationId = item.originalData?.relationId || item.key;
+            await deleteDocument(relationId);
+          }
+
+          createMessage.success(`${itemType}删除成功！`);
+
+          // 清空选中状态
+          clearSelection();
+
+          // 刷新文件结构树形导航
+          await loadKnowledgeTreeData(false);
+
+          // 刷新当前文件夹内容
+          await loadKnowledgeData(selectedFolderId.value, false);
+        } catch (error) {
+          console.error('删除失败:', error);
+          createMessage.error(`${itemType}删除失败，请重试`);
+        } finally {
+          loading.value = false;
+        }
+      },
+    });
   }
 
   // 处理项目单击事件（选中）
@@ -795,7 +975,7 @@
   function updateBreadcrumb(folderId: string) {
     if (folderId === 'root' || folderId === '0' || !folderId) {
       // 根目录
-      breadcrumbItems.value = [{ id: '0', name: '医务部知识库', path: '0' }];
+      breadcrumbItems.value = [{ id: '0', name: knowledgeLibraryName.value, path: '0' }];
       return;
     }
 
@@ -807,7 +987,7 @@
         const newPath = [...currentPath, item.id];
         if (item.id === targetId) {
           // 找到目标，构建完整路径
-          path.push({ id: '0', name: '医务部知识库', path: '0' });
+          path.push({ id: '0', name: knowledgeLibraryName.value, path: '0' });
           for (const pathId of newPath) {
             const pathItem = findItemById(fileTreeData.value, pathId);
             if (pathItem) {
@@ -848,8 +1028,9 @@
     if (selectedKeys.length > 0 && node) {
       try {
         loading.value = true;
-        // 设置当前选中的部门ID
+        // 设置当前选中的部门ID和名称
         currentDeptId.value = node.id;
+        currentDeptName.value = node.fullName || '';
 
         // 同时加载树形数据和文件列表数据
         await Promise.all([loadKnowledgeTreeData(false), loadKnowledgeData('0', false)]);
@@ -1192,7 +1373,11 @@
           }
 
           &.file-icon {
-            color: #1890ff; // 文件图标为蓝色
+            color: #52c41a; // 文件图标为绿色
+          }
+
+          &.doc-icon {
+            color: #1890ff; // 文档图标为蓝色
           }
         }
 
@@ -1308,6 +1493,12 @@
     border-color: #93c5fd;
   }
 
+  // 表格名称单元格样式
+  .table-name-cell {
+    display: flex;
+    align-items: center;
+  }
+
   // 表格图标样式
   .table-icon {
     font-size: 16px;
@@ -1318,7 +1509,11 @@
     }
 
     &.file-icon {
-      color: #1890ff; // 文件图标为蓝色
+      color: #52c41a; // 文件图标为绿色
+    }
+
+    &.doc-icon {
+      color: #1890ff; // 文档图标为蓝色
     }
   }
 

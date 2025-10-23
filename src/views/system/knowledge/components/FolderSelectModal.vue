@@ -3,7 +3,7 @@
     <div class="modal-content">
       <div class="folder-tree">
         <div class="tree-header">
-          <span class="tree-title">医务部知识库</span>
+          <span class="tree-title">{{ currentDeptName ? currentDeptName + '知识库' : '知识库' }}</span>
         </div>
         <div class="tree-content">
           <div v-for="item in fileTreeData" :key="item.id">
@@ -43,11 +43,18 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, onMounted } from 'vue';
+  import { ref } from 'vue';
   import { BasicModal, useModal } from '/@/components/Modal';
   import { Icon } from '/@/components/Icon';
   import { useMessage } from '/@/hooks/web/useMessage';
+  import { getKnowledgeTree } from '/@/api/extend/knowledge';
 
+  interface Props {
+    deptId?: string;
+    deptName?: string;
+  }
+
+  const props = defineProps<Props>();
   const { createMessage } = useMessage();
   const [registerModal, { openModal, closeModal }] = useModal();
 
@@ -55,15 +62,21 @@
   const fileTreeData = ref<any[]>([]);
   const selectedFolderId = ref('');
   const selectedFolder = ref<any>(null);
+  const loading = ref(false);
+  const currentDeptName = ref('');
 
   // 定义事件
   const emit = defineEmits(['select']);
 
   // 打开弹窗
-  function open() {
+  async function open(deptId?: string, deptName?: string) {
     selectedFolderId.value = '';
     selectedFolder.value = null;
+    currentDeptName.value = deptName || props.deptName || '';
     openModal(true);
+
+    // 加载树形数据
+    await loadKnowledgeTreeData(deptId || props.deptId || '');
   }
 
   // 选择文件夹
@@ -118,31 +131,42 @@
     closeModal();
   }
 
-  // 从测试数据加载文件树
-  async function loadTreeFromTestData() {
+  // 从API加载知识库树形结构
+  async function loadKnowledgeTreeData(deptId: string) {
+    if (!deptId) {
+      // 如果没有部门ID，清空树形数据
+      fileTreeData.value = [];
+      createMessage.warning('请先选择科室');
+      return;
+    }
+
     try {
-      const res = await fetch('/src/views/system/knowledge/testData.JSON');
-      const json = await res.json();
-      // 构建树：将扁平的tree按parentId组织
-      const byId: Record<string, any> = {};
-      json.tree.forEach((n: any) => {
-        byId[n.id] = { ...n, children: [], expanded: n.parentId == null };
-      });
-      const roots: any[] = [];
-      json.tree.forEach((n: any) => {
-        if (n.parentId == null) roots.push(byId[n.id]);
-        else byId[n.parentId]?.children.push(byId[n.id]);
-      });
-      fileTreeData.value = roots;
+      loading.value = true;
+      const res = await getKnowledgeTree('0', deptId);
+      // 处理API返回的树形数据，直接使用返回的树形结构
+      const treeData = res.data || [];
+      // 转换数据格式，适配页面显示
+      fileTreeData.value = treeData.map((item: any) => ({
+        id: item.id,
+        name: item.text, // 使用text作为显示名称
+        expanded: item.isexpand || false,
+        children: item.childNodes
+          ? item.childNodes.map((child: any) => ({
+              id: child.id,
+              name: child.text,
+              expanded: child.isexpand || false,
+              children: child.childNodes || [],
+            }))
+          : [],
+      }));
     } catch (error) {
-      console.error('加载文件树失败:', error);
+      console.error('加载知识库树形数据失败:', error);
+      createMessage.error('加载树形数据失败');
+      fileTreeData.value = [];
+    } finally {
+      loading.value = false;
     }
   }
-
-  // 初始化
-  onMounted(() => {
-    loadTreeFromTestData();
-  });
 
   // 暴露方法
   defineExpose({

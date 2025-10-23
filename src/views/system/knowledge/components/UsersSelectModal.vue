@@ -85,9 +85,8 @@
   });
 
   // 打开弹窗
-  function open(preSelectedUsers: any[] = []) {
-    // 如果传入了预选用户，则使用传入的，否则清空
-    selectedUsers.value = preSelectedUsers ? [...preSelectedUsers] : [];
+  function open() {
+    selectedUsers.value = [];
     searchKeyword.value = '';
     loadUsers();
     openModal(true);

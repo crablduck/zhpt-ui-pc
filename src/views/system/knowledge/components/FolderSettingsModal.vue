@@ -48,9 +48,14 @@
         <div class="form-section">
           <h4>管理权限设置</h4>
           <a-form-item label="文件夹管理员">
-            <a-button @click="openUserSelectModal('folderAdmin')" class="user-select-btn">
-              {{ folderAdminUsers.length > 0 ? `已选择${folderAdminUsers.length}人` : '请选择文件夹管理员' }}
-            </a-button>
+            <div class="user-select-wrapper">
+              <a-button @click="openUserSelectModal('folderAdmin')" class="user-select-btn"> 选择文件夹管理员 </a-button>
+              <div class="user-tags" v-if="folderAdminUsers.length > 0">
+                <a-tag v-for="user in folderAdminUsers" :key="user.id" closable @close="removeUser('folderAdmin', user.id)">
+                  {{ user.fullName }}
+                </a-tag>
+              </div>
+            </div>
           </a-form-item>
           <a-form-item label="文档编辑权限">
             <a-radio-group v-model:value="formData.docEditAuthType">
@@ -62,9 +67,14 @@
             </a-radio-group>
           </a-form-item>
           <a-form-item label="可编辑人员" v-if="formData.docEditAuthType !== 'ALL'" required>
-            <a-button @click="openUserSelectModal('docEdit')" class="user-select-btn">
-              {{ docEditUsers.length > 0 ? `已选择${docEditUsers.length}人` : '请选择可编辑人员' }}
-            </a-button>
+            <div class="user-select-wrapper">
+              <a-button @click="openUserSelectModal('docEdit')" class="user-select-btn"> 选择可编辑人员 </a-button>
+              <div class="user-tags" v-if="docEditUsers.length > 0">
+                <a-tag v-for="user in docEditUsers" :key="user.id" closable @close="removeUser('docEdit', user.id)">
+                  {{ user.fullName }}
+                </a-tag>
+              </div>
+            </div>
           </a-form-item>
           <a-form-item label="文档查阅权限">
             <a-radio-group v-model:value="formData.docViewAuthType">
@@ -76,9 +86,14 @@
             </a-radio-group>
           </a-form-item>
           <a-form-item label="可查阅人员" v-if="formData.docViewAuthType !== 'ALL'" required>
-            <a-button @click="openUserSelectModal('docView')" class="user-select-btn">
-              {{ docViewUsers.length > 0 ? `已选择${docViewUsers.length}人` : '请选择可查阅人员' }}
-            </a-button>
+            <div class="user-select-wrapper">
+              <a-button @click="openUserSelectModal('docView')" class="user-select-btn"> 选择可查阅人员 </a-button>
+              <div class="user-tags" v-if="docViewUsers.length > 0">
+                <a-tag v-for="user in docViewUsers" :key="user.id" closable @close="removeUser('docView', user.id)">
+                  {{ user.fullName }}
+                </a-tag>
+              </div>
+            </div>
           </a-form-item>
         </div>
 
@@ -114,7 +129,7 @@
   import { BasicModal, useModal } from '/@/components/Modal';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { getFolderDetail, updateFolder, type UpdateFolderParams } from '/@/api/extend/knowledge';
-  import { getImUserSelector, getSelectedList } from '/@/api/permission/user';
+  import { getUserInfoList } from '/@/api/permission/user';
   import AdvancedUsersSelectModal from './AdvancedUsersSelectModal.vue';
 
   const emit = defineEmits(['success']);
@@ -156,40 +171,6 @@
   // 用户选择弹窗
   const [registerUsersSelect, { openModal: openUsersSelectModal }] = useModal();
   const currentSelectType = ref('');
-
-  // 根据用户ID数组获取完整的用户信息
-  async function getUsersByIds(userIds: string[]) {
-    if (!userIds || userIds.length === 0) {
-      return [];
-    }
-
-    try {
-      // 使用getSelectedList接口获取用户信息
-      const res = await getSelectedList(userIds);
-
-      if (res.data && res.data.list && Array.isArray(res.data.list)) {
-        return res.data.list.map(user => ({
-          id: user.id,
-          userId: user.id,
-          userName: user.fullName || user.realName || user.userName || user.name,
-          name: user.fullName || user.realName || user.userName || user.name,
-          fullName: user.fullName || user.realName || user.userName || user.name,
-          userAccount: user.userAccount || user.account,
-          account: user.account || user.userAccount,
-          departmentName: user.organize || user.organizeName || user.departmentName || user.deptName,
-          deptName: user.deptName || user.departmentName || user.organize || user.organizeName,
-          organize: user.organize || user.organizeName || user.departmentName || user.deptName,
-          headIcon: user.headIcon || '/api/file/Image/userAvatar/001.png',
-          type: user.type || 'user',
-        }));
-      }
-
-      return [];
-    } catch (error) {
-      console.error('获取用户信息失败:', error);
-      return [];
-    }
-  }
 
   // 打开弹窗并加载详情
   async function open(data) {
@@ -234,39 +215,8 @@
         viewCfgArray.value = detail.viewCfg ? detail.viewCfg.split(',') : ['1'];
         downloadCfgArray.value = detail.downloadCfg ? detail.downloadCfg.split(',') : ['1'];
 
-        // 根据ID数组获取完整的用户信息
-        // 支持两种数据格式：1. 已有完整用户对象 2. 只有用户ID数组
-        console.log('FolderSettingsModal: 处理文件夹管理员数据:', detail.folderAdminUsers, detail.folderAdminUserIds);
-        if (detail.folderAdminUsers && detail.folderAdminUsers.length > 0 && typeof detail.folderAdminUsers[0] === 'object') {
-          // 如果返回的是完整的用户对象数组
-          folderAdminUsers.value = detail.folderAdminUsers;
-        } else if (detail.folderAdminUserIds && detail.folderAdminUserIds.length > 0) {
-          // 如果返回的是用户ID数组
-          folderAdminUsers.value = await getUsersByIds(detail.folderAdminUserIds);
-        } else {
-          folderAdminUsers.value = [];
-        }
-        console.log('FolderSettingsModal: 最终文件夹管理员数据:', folderAdminUsers.value);
-
-        console.log('FolderSettingsModal: 处理可编辑人员数据:', detail.docEditUsers, detail.docEditAuthIds);
-        if (detail.docEditUsers && detail.docEditUsers.length > 0 && typeof detail.docEditUsers[0] === 'object') {
-          docEditUsers.value = detail.docEditUsers;
-        } else if (detail.docEditAuthIds && detail.docEditAuthIds.length > 0) {
-          docEditUsers.value = await getUsersByIds(detail.docEditAuthIds);
-        } else {
-          docEditUsers.value = [];
-        }
-        console.log('FolderSettingsModal: 最终可编辑人员数据:', docEditUsers.value);
-
-        console.log('FolderSettingsModal: 处理可查阅人员数据:', detail.docViewUsers, detail.docViewAuthIds);
-        if (detail.docViewUsers && detail.docViewUsers.length > 0 && typeof detail.docViewUsers[0] === 'object') {
-          docViewUsers.value = detail.docViewUsers;
-        } else if (detail.docViewAuthIds && detail.docViewAuthIds.length > 0) {
-          docViewUsers.value = await getUsersByIds(detail.docViewAuthIds);
-        } else {
-          docViewUsers.value = [];
-        }
-        console.log('FolderSettingsModal: 最终可查阅人员数据:', docViewUsers.value);
+        // 加载用户详细信息
+        await loadUserDetails(detail);
       }
     } catch (error) {
       console.error('获取文件夹详情失败:', error);
@@ -274,28 +224,65 @@
     }
   }
 
+  // 加载用户详细信息
+  async function loadUserDetails(detail: any) {
+    try {
+      // 如果返回的是用户对象数组（有 fullName 字段），直接使用
+      if (detail.folderAdminUsers && detail.folderAdminUsers.length > 0 && detail.folderAdminUsers[0].fullName) {
+        folderAdminUsers.value = detail.folderAdminUsers;
+      } else if (detail.folderAdminUserIds && detail.folderAdminUserIds.length > 0) {
+        // 如果返回的是 ID 数组，调用 API 获取用户信息
+        const res = await getUserInfoList(detail.folderAdminUserIds);
+        folderAdminUsers.value = res.data?.list || [];
+      } else {
+        folderAdminUsers.value = [];
+      }
+
+      if (detail.docEditUsers && detail.docEditUsers.length > 0 && detail.docEditUsers[0].fullName) {
+        docEditUsers.value = detail.docEditUsers;
+      } else if (detail.docEditAuthIds && detail.docEditAuthIds.length > 0) {
+        const res = await getUserInfoList(detail.docEditAuthIds);
+        docEditUsers.value = res.data?.list || [];
+      } else {
+        docEditUsers.value = [];
+      }
+
+      if (detail.docViewUsers && detail.docViewUsers.length > 0 && detail.docViewUsers[0].fullName) {
+        docViewUsers.value = detail.docViewUsers;
+      } else if (detail.docViewAuthIds && detail.docViewAuthIds.length > 0) {
+        const res = await getUserInfoList(detail.docViewAuthIds);
+        docViewUsers.value = res.data?.list || [];
+      } else {
+        docViewUsers.value = [];
+      }
+    } catch (error) {
+      console.error('加载用户详细信息失败:', error);
+      // 失败时使用空数组
+      folderAdminUsers.value = [];
+      docEditUsers.value = [];
+      docViewUsers.value = [];
+    }
+  }
+
   // 打开用户选择弹窗
   function openUserSelectModal(type: string) {
     currentSelectType.value = type;
 
-    // 根据类型获取当前已选择的用户
-    let preSelectedUsers: any[] = [];
+    // 根据类型获取预填充的用户ID
+    let preSelectedIds: string[] = [];
     switch (type) {
       case 'folderAdmin':
-        preSelectedUsers = folderAdminUsers.value;
+        preSelectedIds = folderAdminUsers.value.map(user => user.id);
         break;
       case 'docEdit':
-        preSelectedUsers = docEditUsers.value;
+        preSelectedIds = docEditUsers.value.map(user => user.id);
         break;
       case 'docView':
-        preSelectedUsers = docViewUsers.value;
+        preSelectedIds = docViewUsers.value.map(user => user.id);
         break;
     }
 
-    console.log('FolderSettingsModal: 打开用户选择弹窗，类型:', type, '预选数据:', preSelectedUsers);
-
-    // 打开弹窗并传入预选数据
-    openUsersSelectModal(true, { preSelectedUsers });
+    openUsersSelectModal(true, { preSelectedIds });
   }
 
   // 处理用户选择
@@ -309,6 +296,21 @@
         break;
       case 'docView':
         docViewUsers.value = users;
+        break;
+    }
+  }
+
+  // 移除单个用户
+  function removeUser(type: string, userId: string) {
+    switch (type) {
+      case 'folderAdmin':
+        folderAdminUsers.value = folderAdminUsers.value.filter(user => user.id !== userId);
+        break;
+      case 'docEdit':
+        docEditUsers.value = docEditUsers.value.filter(user => user.id !== userId);
+        break;
+      case 'docView':
+        docViewUsers.value = docViewUsers.value.filter(user => user.id !== userId);
         break;
     }
   }
@@ -443,8 +445,19 @@
     }
   }
 
+  .user-select-wrapper {
+    width: 100%;
+  }
+
   .user-select-btn {
     width: 100%;
     text-align: left;
+  }
+
+  .user-tags {
+    margin-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
   }
 </style>
