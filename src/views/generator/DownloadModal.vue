@@ -63,6 +63,14 @@
   });
   const { dataForm, type, moduleOptions, hasPackage } = toRefs(state);
 
+  const toPascalCase = (str) => {
+    return str
+      .toLowerCase()
+      .split('_')
+      .map(word => word.charAt(0).toUpperCase() + word.substr(1))
+      .join('');
+  };
+
   function init(data) {
     state.tables = JSON.parse(data.tables);
     state.id = data.id;
@@ -72,8 +80,9 @@
     nextTick(() => {
       formElRef.value?.clearValidate();
       const mainTable = state.tables.filter(o => o.typeId == '1')[0].table;
-      state.dataForm.className = mainTable;
-      state.dataForm.description = mainTable;
+      const mainTableName = state.tables.filter(o => o.typeId == '1')[0].tableName;
+      state.dataForm.className = toPascalCase(mainTable);
+      state.dataForm.description = mainTableName;
       const subClassName = state.tables.filter(o => o.typeId != '1');
       state.dataForm.subClassName = subClassName.map(o => ({
         fullName: o.table,
