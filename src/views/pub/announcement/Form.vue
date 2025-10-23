@@ -259,9 +259,25 @@
           hasSys: true,
           selectType,
           onChange: (ids: string[], selectedObjects: any[]) => {
-            // 存储选中用户的完整对象信息
-            specificUsersObjects.value = selectedObjects || [];
-            console.log('选中的用户完整对象:', selectedObjects);
+            // 过滤掉非用户类型的选择，只保留用户
+            const userObjects = (selectedObjects || []).filter(obj => obj.type === 'user');
+            const userIds = userObjects.map(obj => obj.id);
+            
+            // 如果有非用户类型被选择，给出提示并重新设置值
+            if (userObjects.length !== (selectedObjects || []).length) {
+              console.warn('只能选择用户类型，已自动过滤其他类型');
+              // 这里可以添加消息提示
+              // createMessage.warning('只能选择用户，其他类型已被过滤');
+              
+              // 重新设置表单值，只保留用户类型
+              setTimeout(() => {
+                setFieldsValue({ specificUsers: userIds });
+              }, 50);
+            }
+            
+            // 存储过滤后的用户完整对象信息
+            specificUsersObjects.value = userObjects;
+            console.log('选中的用户完整对象:', userObjects);
 
             // 延迟执行，确保表单值已更新
             setTimeout(() => {
