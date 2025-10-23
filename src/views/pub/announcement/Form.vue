@@ -33,7 +33,7 @@
           </template>
         </BasicForm>
       </div>
-      
+
       <!-- 右侧：高级配置 -->
       <div class="w-96 flex-shrink-0">
         <div class="bg-gray-50 p-4 rounded-lg h-fit sticky top-4">
@@ -62,6 +62,9 @@
   const id = ref('');
   const wordFileInput = ref<HTMLInputElement>();
   const editorInstance = ref<any>(null);
+  const specificUsersObjects = ref<any[]>([]); // 存储特定人员的完整对象信息
+  const pushUsersObjects = ref<any[]>([]); // 存储推送人员的完整对象信息
+  const feedbackUsersObjects = ref<any[]>([]); // 存储反馈人员的完整对象信息
   const { createMessage } = useMessage();
   const organizeStore = useOrganizeStore();
   const userStore = useUserStore();
@@ -205,7 +208,7 @@
     },
   ];
 
-  // 高级配置表单配置  
+  // 高级配置表单配置
   const advancedSchemas: FormSchema[] = [
     // 公告范围配置
     {
@@ -255,7 +258,11 @@
           modalTitle,
           hasSys: true,
           selectType,
-          onChange: () => {
+          onChange: (ids: string[], selectedObjects: any[]) => {
+            // 存储选中用户的完整对象信息
+            specificUsersObjects.value = selectedObjects || [];
+            console.log('选中的用户完整对象:', selectedObjects);
+
             // 延迟执行，确保表单值已更新
             setTimeout(() => {
               handleSpecificUsersChange();
@@ -360,8 +367,12 @@
           isDepartmentScope,
           isAllUsersScope,
           // 添加onChange回调，确保值被正确设置
-          onChange: (value: any) => {
-            console.log('pushUsers onChange:', value);
+          onChange: (ids: string[], selectedObjects: any[]) => {
+            // 存储推送人员的完整对象信息
+            pushUsersObjects.value = selectedObjects || [];
+            console.log('pushUsers onChange - IDs:', ids);
+            console.log('pushUsers onChange - Objects:', selectedObjects);
+
             // 手动更新表单值，确保验证能正确识别
             setTimeout(() => {
               const currentValues = getFieldsValue();
@@ -370,22 +381,24 @@
                 clearValidate(['pushUsers']);
               }
             }, 50);
-          }
+          },
         };
       },
       ifShow: ({ values }) => values.messagePush === 1 && values.pushScope === 'specific',
-      rules: [{
-        required: true, 
-        trigger: ['change', 'blur'], 
-        message: '请选择需推送人员',
-        // 添加自定义验证器，更宽松地验证值
-        validator: (_, value) => {
-          if (!value || (Array.isArray(value) && value.length === 0)) {
-            return Promise.reject('请选择需推送人员');
-          }
-          return Promise.resolve();
-        }
-      }],
+      rules: [
+        {
+          required: true,
+          trigger: ['change', 'blur'],
+          message: '请选择需推送人员',
+          // 添加自定义验证器，更宽松地验证值
+          validator: (_, value) => {
+            if (!value || (Array.isArray(value) && value.length === 0)) {
+              return Promise.reject('请选择需推送人员');
+            }
+            return Promise.resolve();
+          },
+        },
+      ],
       colProps: { span: 24 },
     },
     {
@@ -507,6 +520,13 @@
           placeholder: '请选择需反馈人员',
           isDepartmentScope,
           isAllUsersScope,
+          // 添加onChange回调，获取完整对象信息
+          onChange: (ids: string[], selectedObjects: any[]) => {
+            // 存储反馈人员的完整对象信息
+            feedbackUsersObjects.value = selectedObjects || [];
+            console.log('feedbackUsers onChange - IDs:', ids);
+            console.log('feedbackUsers onChange - Objects:', selectedObjects);
+          },
         };
       },
       ifShow: ({ values }) => values.needFeedback === 1 && values.feedbackScope === 'specific',
@@ -533,26 +553,32 @@
   const emit = defineEmits(['register', 'reload']);
 
   // 基本信息表单
-  const [registerBasicForm, { 
-    setFieldsValue: setBasicFieldsValue, 
-    validate: validateBasic, 
-    resetFields: resetBasicFields, 
-    clearValidate: clearBasicValidate, 
-    getFieldsValue: getBasicFieldsValue 
-  }] = useForm({
+  const [
+    registerBasicForm,
+    {
+      setFieldsValue: setBasicFieldsValue,
+      validate: validateBasic,
+      resetFields: resetBasicFields,
+      clearValidate: clearBasicValidate,
+      getFieldsValue: getBasicFieldsValue,
+    },
+  ] = useForm({
     labelWidth: 100,
     schemas: basicSchemas,
     baseColProps: { span: 24 },
   });
 
   // 高级配置表单
-  const [registerAdvancedForm, { 
-    setFieldsValue: setAdvancedFieldsValue, 
-    validate: validateAdvanced, 
-    resetFields: resetAdvancedFields, 
-    clearValidate: clearAdvancedValidate, 
-    getFieldsValue: getAdvancedFieldsValue 
-  }] = useForm({
+  const [
+    registerAdvancedForm,
+    {
+      setFieldsValue: setAdvancedFieldsValue,
+      validate: validateAdvanced,
+      resetFields: resetAdvancedFields,
+      clearValidate: clearAdvancedValidate,
+      getFieldsValue: getAdvancedFieldsValue,
+    },
+  ] = useForm({
     labelWidth: 100,
     schemas: advancedSchemas,
     baseColProps: { span: 24 },
@@ -560,10 +586,21 @@
 
   // 统一的表单操作方法
   const setFieldsValue = (values: any) => {
-    const basicFields = ['title', 'type', 'department', 'publisher', 'publishTime', 'deadline', 'attachments', 'attachmentDownload', 'wordImportBtn', 'content'];
+    const basicFields = [
+      'title',
+      'type',
+      'department',
+      'publisher',
+      'publishTime',
+      'deadline',
+      'attachments',
+      'attachmentDownload',
+      'wordImportBtn',
+      'content',
+    ];
     const basicValues: any = {};
     const advancedValues: any = {};
-    
+
     Object.keys(values).forEach(key => {
       if (basicFields.includes(key)) {
         basicValues[key] = values[key];
@@ -571,7 +608,7 @@
         advancedValues[key] = values[key];
       }
     });
-    
+
     if (Object.keys(basicValues).length > 0) {
       setBasicFieldsValue(basicValues);
     }
@@ -581,10 +618,7 @@
   };
 
   const validate = async () => {
-    const [basicValues, advancedValues] = await Promise.all([
-      validateBasic(),
-      validateAdvanced()
-    ]);
+    const [basicValues, advancedValues] = await Promise.all([validateBasic(), validateAdvanced()]);
     return { ...basicValues, ...advancedValues };
   };
 
@@ -598,10 +632,21 @@
       clearBasicValidate();
       clearAdvancedValidate();
     } else {
-      const basicFields = ['title', 'type', 'department', 'publisher', 'publishTime', 'deadline', 'attachments', 'attachmentDownload', 'wordImportBtn', 'content'];
+      const basicFields = [
+        'title',
+        'type',
+        'department',
+        'publisher',
+        'publishTime',
+        'deadline',
+        'attachments',
+        'attachmentDownload',
+        'wordImportBtn',
+        'content',
+      ];
       const basicFieldsToValidate = fields.filter(f => basicFields.includes(f));
       const advancedFieldsToValidate = fields.filter(f => !basicFields.includes(f));
-      
+
       if (basicFieldsToValidate.length > 0) {
         clearBasicValidate(basicFieldsToValidate);
       }
@@ -682,10 +727,183 @@
     }
   }
 
+  // 转换选人组件对象为后端期望格式
+  function transformUserObjectToScopeConfig(userObjects: any[], scopeType: number) {
+    return userObjects.map(user => {
+      // 解析用户ID，移除类型后缀
+      const actualUserId = user.id.replace('--user', '').replace('--department', '').replace('--role', '').replace('--position', '').replace('--group', '');
+      
+      // 根据用户类型确定配置
+      if (user.type === 'user') {
+        return {
+          scopeType: scopeType, // 0-全院, 1-部门, 2-特定人员
+          userId: actualUserId,
+          userName: user.fullName,
+          orgType: 'user'
+        };
+      } else if (user.type === 'department') {
+        return {
+          scopeType: scopeType,
+          groupId: actualUserId,
+          groupName: user.fullName,
+          orgType: 'dept'
+        };
+      } else if (user.type === 'role') {
+        return {
+          scopeType: scopeType,
+          groupId: actualUserId,
+          groupName: user.fullName,
+          orgType: 'role'
+        };
+      } else if (user.type === 'position') {
+        return {
+          scopeType: scopeType,
+          groupId: actualUserId,
+          groupName: user.fullName,
+          orgType: 'position'
+        };
+      } else if (user.type === 'group') {
+        return {
+          scopeType: scopeType,
+          groupId: actualUserId,
+          groupName: user.fullName,
+          orgType: 'group'
+        };
+      }
+      
+      // 默认按用户处理
+      return {
+        scopeType: scopeType,
+        userId: actualUserId,
+        userName: user.fullName,
+        orgType: 'user'
+      };
+    });
+  }
+
+  // 获取可见范围配置（转换为后端格式）
+  function getVisibleScopeConfig() {
+    const currentValues = getFieldsValue();
+    const scope = currentValues?.scope || 'all';
+    
+    if (scope === 'all') {
+      return [{
+        scopeType: 0,
+        groupId: null,
+        groupName: null,
+        orgType: null
+      }];
+    } else if (scope === 'department') {
+      const currentUser = userStore.getUserInfo;
+      return [{
+        scopeType: 1,
+        groupId: currentUser?.departmentId || currentUser?.organizeId,
+        groupName: currentUser?.departmentName || currentUser?.organizeName,
+        orgType: 'dept'
+      }];
+    } else if (scope === 'specific') {
+      return transformUserObjectToScopeConfig(specificUsersObjects.value, 2);
+    }
+    
+    return [];
+  }
+
+  // 获取推送范围配置（转换为后端格式）
+  function getNotifyScopeConfig() {
+    const currentValues = getFieldsValue();
+    const pushScope = currentValues?.pushScope || 'all';
+    
+    if (pushScope === 'all') {
+      return [{
+        scopeType: 0,
+        groupId: null,
+        groupName: null,
+        orgType: null
+      }];
+    } else if (pushScope === 'department') {
+      const currentUser = userStore.getUserInfo;
+      return [{
+        scopeType: 1,
+        groupId: currentUser?.departmentId || currentUser?.organizeId,
+        groupName: currentUser?.departmentName || currentUser?.organizeName,
+        orgType: 'dept'
+      }];
+    } else if (pushScope === 'specific') {
+      return transformUserObjectToScopeConfig(pushUsersObjects.value, 2);
+    }
+    
+    return [];
+  }
+
+  // 获取反馈范围配置（转换为后端格式）
+  function getFeedbackScopeConfig() {
+    const currentValues = getFieldsValue();
+    const feedbackScope = currentValues?.feedbackScope || 'all';
+    
+    if (feedbackScope === 'all') {
+      return [{
+        scopeType: 0,
+        groupId: null,
+        groupName: null,
+        orgType: null
+      }];
+    } else if (feedbackScope === 'department') {
+      const currentUser = userStore.getUserInfo;
+      return [{
+        scopeType: 1,
+        groupId: currentUser?.departmentId || currentUser?.organizeId,
+        groupName: currentUser?.departmentName || currentUser?.organizeName,
+        orgType: 'dept'
+      }];
+    } else if (feedbackScope === 'specific') {
+      return transformUserObjectToScopeConfig(feedbackUsersObjects.value, 2);
+    }
+    
+    return [];
+  }
+
+  // 获取特定人员的完整对象信息（原始格式）
+  function getSpecificUsersObjects() {
+    return specificUsersObjects.value;
+  }
+
+  // 根据ID获取特定人员的完整对象
+  function getSpecificUserById(userId: string) {
+    return specificUsersObjects.value.find(user => user.id === userId);
+  }
+
+  // 获取推送人员的完整对象信息（原始格式）
+  function getPushUsersObjects() {
+    return pushUsersObjects.value;
+  }
+
+  // 根据ID获取推送人员的完整对象
+  function getPushUserById(userId: string) {
+    return pushUsersObjects.value.find(user => user.id === userId);
+  }
+
+  // 获取反馈人员的完整对象信息（原始格式）
+  function getFeedbackUsersObjects() {
+    return feedbackUsersObjects.value;
+  }
+
+  // 根据ID获取反馈人员的完整对象
+  function getFeedbackUserById(userId: string) {
+    return feedbackUsersObjects.value.find(user => user.id === userId);
+  }
+
   // 监听特定人员变化，清空相关的推送和反馈人员选择
   function handleSpecificUsersChange() {
     const currentValues = getFieldsValue();
     const updateFields: any = {};
+    console.log('特定人员变化 - 表单值:', currentValues);
+    console.log('特定人员变化 - 完整对象:', specificUsersObjects.value);
+
+    // 示例：使用完整对象信息
+    if (specificUsersObjects.value.length > 0) {
+      const userNames = specificUsersObjects.value.map(user => user.fullName || user.userName).join(', ');
+      console.log('选中的用户姓名:', userNames);
+    }
 
     // 如果推送范围是特定人群，清空推送人员选择（因为可选范围改变了）
     if (currentValues.messagePush === 1 && currentValues.pushScope === 'specific') {
@@ -818,7 +1036,7 @@
                   try {
                     const updatedContent = editorInstance.value.getContent();
                     const updateFields: any = { content: updatedContent };
-                    
+
                     // 如果标题为空，则使用文件名作为标题
                     const currentValues = getFieldsValue();
                     if (!currentValues.title || currentValues.title.trim() === '') {
@@ -827,7 +1045,7 @@
                       updateFields.title = fileName;
                       console.log('自动填充标题:', fileName);
                     }
-                    
+
                     setFieldsValue(updateFields);
                     console.log('表单字段已更新:', updateFields);
                   } catch (error) {
@@ -1205,7 +1423,7 @@
             enabledMark: 1, // 启用标记
             attachmentList: values.attachments || [], // 附件列表
             feedbackUsers: values.needFeedback ? values.feedbackUsers || [] : [], // 需要反馈的人员列表
-          }
+          },
         },
       };
 
@@ -1316,7 +1534,15 @@
       const submitData = {
         subject: values.title, // 标题
         content: values.content, // 内容
-        bulletinType: parseInt(values.type) || 2, // 公告类型，数字
+        bulletinType: parseInt(values.type) || 1, // 公告类型，数字
+        range: values.scope === 'all' ? 0 : values.scope === 'department' ? 1 : 2, // 可见范围
+        messagePushScope: values.messagePush ? (values.pushScope === 'all' ? 0 : values.pushScope === 'department' ? 1 : 2) : 0, // 消息推送范围
+        feedbackScope: values.needFeedback ? (values.feedbackScope === 'all' ? 0 : values.feedbackScope === 'department' ? 1 : 2) : 0, // 反馈范围
+        flowStatus: 0, // 流程状态：0-草稿，1-待审核，2-审核中，3-已发布
+        visibleScopeConfig: getVisibleScopeConfig(),
+        notifyScopeConfig: getNotifyScopeConfig(),
+        feedbackScopeConfig: getFeedbackScopeConfig(),
+        // 保留原有字段以兼容
         draftDept: draftDeptName, // 发布科室名称
         draftUser: draftUserName || '系统管理员', // 发布人姓名
         userId: values.publisher || currentUser?.userId || '', // 发布人ID
@@ -1329,13 +1555,16 @@
         topSort: values.topSort || 0, // 置顶排序号
         isRoll: values.isFloating ? 1 : 0, // 是否滚动（漂浮）
         isSms: values.messagePush ? 1 : 0, // 是否发送短信
-        range: values.scope === 'all' ? 0 : values.scope === 'department' ? 1 : 2, // 可见范围
-        flowStatus: 3, // 流程状态：4-审核通过（已发布）
         enabledMark: 1, // 启用标记
         description: values.description || '', // 描述
         attachmentList: values.attachments || [], // 附件列表
         feedbackUsers: values.needFeedback ? values.feedbackUsers || [] : [], // 需要反馈的人员列表
       };
+
+      console.log('提交数据 - 完整格式:', submitData);
+      console.log('可见范围配置:', submitData.visibleScopeConfig);
+      console.log('推送范围配置:', submitData.notifyScopeConfig);
+      console.log('反馈范围配置:', submitData.feedbackScopeConfig);
 
       // 根据是否有ID决定是新增还是编辑
       let res;
