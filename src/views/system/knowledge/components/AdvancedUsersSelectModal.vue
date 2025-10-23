@@ -177,7 +177,32 @@
     treeData.value = [];
     ableList.value = [];
     finish.value = false;
-    selectedData.value = [];
+
+    // 如果传入了预选数据，则进行回填
+    if (data && data.preSelectedUsers && Array.isArray(data.preSelectedUsers)) {
+      // 将传入的用户数据转换为selectedData需要的格式
+      selectedData.value = data.preSelectedUsers.map(user => {
+        // 如果用户对象已经有完整的信息，直接使用
+        // 注意：需要添加唯一标识符，格式为 id--type
+        const originalId = user.id || user.userId;
+        const userType = user.type || 'user';
+        const userItem = {
+          ...user,
+          // 保存原始id，同时添加类型标识（如果还没有的话）
+          id: String(originalId).includes('--') ? String(originalId) : originalId + '--' + userType,
+          type: userType,
+          fullName: user.fullName || user.userName || user.name || '',
+          organize: user.organize || user.departmentName || user.deptName || '',
+          headIcon: user.headIcon || '',
+          userAccount: user.userAccount || user.account || '',
+          account: user.account || user.userAccount || '',
+        };
+        return userItem;
+      });
+    } else {
+      selectedData.value = [];
+    }
+
     initData();
   }
 
@@ -228,7 +253,15 @@
     const boo = selectedData.value.some(o => o.id === data.id + '--' + data.type);
     if (boo) return;
     const item = cloneDeep(data);
-    item.id += '--' + item.type;
+    const originalId = item.id;
+    item.id = originalId + '--' + item.type;
+    // 确保保存账号信息
+    if (!item.userAccount && item.account) {
+      item.userAccount = item.account;
+    }
+    if (!item.account && item.userAccount) {
+      item.account = item.userAccount;
+    }
     selectedData.value.push(item);
   }
 
@@ -250,13 +283,24 @@
   }
 
   function handleSubmit() {
-    const users = unref(selectedData).map(o => ({
-      id: o.id.split('--')[0],
-      type: o.type,
-      fullName: o.fullName,
-      organize: o.organize,
-      headIcon: o.headIcon,
-    }));
+    const users = unref(selectedData).map(o => {
+      // 提取原始ID（去掉--type后缀）
+      const originalId = o.id.includes('--') ? o.id.split('--')[0] : o.id;
+
+      return {
+        id: originalId,
+        type: o.type,
+        fullName: o.fullName,
+        userName: o.fullName, // 同时保存为userName，保持兼容性
+        name: o.fullName, // 同时保存为name，保持兼容性
+        organize: o.organize,
+        departmentName: o.organize, // 同时保存为departmentName，保持兼容性
+        deptName: o.organize, // 同时保存为deptName，保持兼容性
+        headIcon: o.headIcon,
+        userAccount: o.userAccount || o.account || '', // 保存账号信息
+        account: o.userAccount || o.account || '',
+      };
+    });
     emit('select', users);
     closeModal();
   }

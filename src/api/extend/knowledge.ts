@@ -69,7 +69,7 @@ export function createFolder(params: CreateFolderParams) {
 export function uploadFile(file: File) {
   return defHttp.uploadFile(
     {
-      url: '/api/common/upload',
+      url: '/dev/api/common/upload',
       headers: {
         Authorization: getToken() as string,
       },

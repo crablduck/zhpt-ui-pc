@@ -114,6 +114,7 @@
   import { BasicModal, useModal } from '/@/components/Modal';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { getFolderDetail, updateFolder, type UpdateFolderParams } from '/@/api/extend/knowledge';
+  import { getUserList } from '/@/api/permission/user';
   import AdvancedUsersSelectModal from './AdvancedUsersSelectModal.vue';
 
   const emit = defineEmits(['success']);
@@ -155,6 +156,29 @@
   // 用户选择弹窗
   const [registerUsersSelect, { openModal: openUsersSelectModal }] = useModal();
   const currentSelectType = ref('');
+
+  // 根据用户ID数组获取完整的用户信息
+  async function getUsersByIds(userIds: string[]) {
+    if (!userIds || userIds.length === 0) {
+      return [];
+    }
+
+    try {
+      // 获取所有用户列表
+      const res = await getUserList({
+        pageSize: 1000,
+        currentPage: 1,
+      });
+
+      const allUsers = res.data?.list || [];
+
+      // 根据ID筛选出对应的用户
+      return allUsers.filter(user => userIds.includes(user.id));
+    } catch (error) {
+      console.error('获取用户信息失败:', error);
+      return [];
+    }
+  }
 
   // 打开弹窗并加载详情
   async function open(data) {
@@ -199,10 +223,33 @@
         viewCfgArray.value = detail.viewCfg ? detail.viewCfg.split(',') : ['1'];
         downloadCfgArray.value = detail.downloadCfg ? detail.downloadCfg.split(',') : ['1'];
 
-        // 填充用户数据
-        folderAdminUsers.value = detail.folderAdminUsers || [];
-        docEditUsers.value = detail.docEditUsers || [];
-        docViewUsers.value = detail.docViewUsers || [];
+        // 根据ID数组获取完整的用户信息
+        // 支持两种数据格式：1. 已有完整用户对象 2. 只有用户ID数组
+        if (detail.folderAdminUsers && detail.folderAdminUsers.length > 0 && typeof detail.folderAdminUsers[0] === 'object') {
+          // 如果返回的是完整的用户对象数组
+          folderAdminUsers.value = detail.folderAdminUsers;
+        } else if (detail.folderAdminUserIds && detail.folderAdminUserIds.length > 0) {
+          // 如果返回的是用户ID数组
+          folderAdminUsers.value = await getUsersByIds(detail.folderAdminUserIds);
+        } else {
+          folderAdminUsers.value = [];
+        }
+
+        if (detail.docEditUsers && detail.docEditUsers.length > 0 && typeof detail.docEditUsers[0] === 'object') {
+          docEditUsers.value = detail.docEditUsers;
+        } else if (detail.docEditAuthIds && detail.docEditAuthIds.length > 0) {
+          docEditUsers.value = await getUsersByIds(detail.docEditAuthIds);
+        } else {
+          docEditUsers.value = [];
+        }
+
+        if (detail.docViewUsers && detail.docViewUsers.length > 0 && typeof detail.docViewUsers[0] === 'object') {
+          docViewUsers.value = detail.docViewUsers;
+        } else if (detail.docViewAuthIds && detail.docViewAuthIds.length > 0) {
+          docViewUsers.value = await getUsersByIds(detail.docViewAuthIds);
+        } else {
+          docViewUsers.value = [];
+        }
       }
     } catch (error) {
       console.error('获取文件夹详情失败:', error);
@@ -213,7 +260,23 @@
   // 打开用户选择弹窗
   function openUserSelectModal(type: string) {
     currentSelectType.value = type;
-    openUsersSelectModal(true, {});
+
+    // 根据类型获取当前已选择的用户
+    let preSelectedUsers: any[] = [];
+    switch (type) {
+      case 'folderAdmin':
+        preSelectedUsers = folderAdminUsers.value;
+        break;
+      case 'docEdit':
+        preSelectedUsers = docEditUsers.value;
+        break;
+      case 'docView':
+        preSelectedUsers = docViewUsers.value;
+        break;
+    }
+
+    // 打开弹窗并传入预选数据
+    openUsersSelectModal(true, { preSelectedUsers });
   }
 
   // 处理用户选择
