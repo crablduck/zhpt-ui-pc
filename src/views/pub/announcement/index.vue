@@ -40,7 +40,7 @@
     </div>
     <Form @register="registerForm" @reload="reload" />
     <ViewRecord @register="registerViewRecord" />
-    <Preview @register="registerPreview" />
+    <Preview @register="registerPreview" @prev="handlePreviewPrev" @next="handlePreviewNext" />
     <TopManage @register="registerTopManage" @success="reload" />
     <FloatingModal @register="registerFloating" @success="reload" />
     <TrackFeedback @register="registerTrackFeedback" />
@@ -175,7 +175,7 @@
     return baseColumns;
   });
 
-  const [registerTable, { reload, getSelectRows, setSelectedRowKeys, getForm }] = useTable({
+  const [registerTable, { reload, getSelectRows, setSelectedRowKeys, getForm, getDataSource }] = useTable({
     api: getAnnouncementListApi,
     columns,
     useSearchForm: true,
@@ -604,7 +604,32 @@
 
   // 预览
   function handlePreview(id: string) {
-    openPreviewModal(true, { id });
+    // 获取当前表格数据
+    const tableData = getDataSource();
+    const currentIndex = tableData.findIndex(item => item.id === id);
+    
+    console.log('预览数据准备:', {
+      id,
+      tableDataLength: tableData.length,
+      currentIndex,
+      tableData: tableData.map(item => ({ id: item.id, subject: item.subject }))
+    });
+    
+    openPreviewModal(true, { 
+      id,
+      listData: tableData,
+      currentIndex: currentIndex >= 0 ? currentIndex : 0
+    });
+  }
+
+  // 预览上一篇
+  function handlePreviewPrev(prevId: string) {
+    handlePreview(prevId);
+  }
+
+  // 预览下一篇
+  function handlePreviewNext(nextId: string) {
+    handlePreview(nextId);
   }
 
   // 设为漂浮公告

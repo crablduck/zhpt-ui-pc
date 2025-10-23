@@ -44,22 +44,26 @@
       <!-- 底部操作栏 -->
       <div class="footer-actions">
         <div class="left-actions">
-          <a-button 
-            v-if="state.hasPrev" 
-            type="link" 
-            style="color: #ff0000; padding: 0; margin-right: 20px;"
-            @click="handlePrev"
-          >
-            上一篇：{{ state.prevTitle || '加载中...' }}
-          </a-button>
-          <a-button 
-            v-if="state.hasNext" 
-            type="link" 
-            style="color: #ff0000; padding: 0;"
-            @click="handleNext"
-          >
-            下一篇：{{ state.nextTitle || '加载中...' }}
-          </a-button>
+          <div v-if="state.hasPrev" class="nav-item">
+            <a-button 
+              type="link" 
+              style="padding: 0;"
+              @click="handlePrev"
+            >
+              <span style="color: #ff0000;">上一篇：</span>
+              <span style="color: #1890ff;">{{ state.prevTitle || '加载中...' }}</span>
+            </a-button>
+          </div>
+          <div v-if="state.hasNext" class="nav-item">
+            <a-button 
+              type="link" 
+              style="padding: 0;"
+              @click="handleNext"
+            >
+              <span style="color: #ff0000;">下一篇：</span>
+              <span style="color: #1890ff;">{{ state.nextTitle || '加载中...' }}</span>
+            </a-button>
+          </div>
         </div>
         <div class="right-actions">
           <a-button @click="handleFeedback" type="primary" style="margin-right: 10px;">反馈</a-button>
@@ -80,7 +84,7 @@
   import Feedback from './Feedback.vue';
 
   defineOptions({ name: 'AnnouncementPreview' });
-  defineEmits(['register']);
+  const emit = defineEmits(['register', 'prev', 'next']);
 
   const { createMessage } = useMessage();
   const [registerFeedback, { openModal: openFeedbackModal }] = useModal();
@@ -134,6 +138,52 @@
     
     try {
       console.log('Preview组件接收到的数据:', data);
+      
+      // 保存上下篇导航信息
+      let navigationInfo = {
+        hasPrev: false,
+        hasNext: false,
+        prevId: '',
+        prevTitle: '',
+        nextId: '',
+        nextTitle: ''
+      };
+      
+      // 如果传入了列表数据，设置上一篇下一篇信息
+      if (data.listData && data.currentIndex !== undefined) {
+        const { listData, currentIndex } = data;
+        console.log('处理列表数据:', { 
+          listDataLength: listData.length, 
+          currentIndex,
+          listData: listData.map(item => ({ id: item.id, subject: item.subject }))
+        });
+        
+        const currentItem = listData[currentIndex];
+        
+        // 设置上一篇下一篇信息
+        const hasPrev = currentIndex > 0;
+        const hasNext = currentIndex < listData.length - 1;
+        
+        navigationInfo = {
+          hasPrev,
+          hasNext,
+          prevId: hasPrev ? listData[currentIndex - 1].id : '',
+          prevTitle: hasPrev ? listData[currentIndex - 1].subject : '',
+          nextId: hasNext ? listData[currentIndex + 1].id : '',
+          nextTitle: hasNext ? listData[currentIndex + 1].subject : ''
+        };
+        
+        console.log('计算导航信息:', {
+          currentIndex,
+          listLength: listData.length,
+          navigationInfo
+        });
+      } else {
+        console.log('没有传入列表数据或索引:', { 
+          hasListData: !!data.listData, 
+          currentIndex: data.currentIndex 
+        });
+      }
       
       // 如果传入了完整的预览数据，直接使用
       if (data.previewData) {
@@ -202,17 +252,25 @@
                         (resData.creatorTime ? formatDateTime(resData.creatorTime) : ''), // 优先使用draftTime，其次creatorTime
             deadline: resData.deadTime ? formatDateTime(resData.deadTime) : '无', // 接口文档中是deadTime
             content: resData.content || '<p style="color: #999;">暂无内容</p>',
-            hasPrev: resData.hasPrev || false,
-            prevTitle: resData.prevTitle || '',
-            prevId: resData.prevId || '',
-            hasNext: resData.hasNext || false,
-            nextTitle: resData.nextTitle || '',
-            nextId: resData.nextId || '',
+            // 使用计算出的导航信息，如果没有则使用API返回的信息
+            hasPrev: navigationInfo.hasPrev || resData.hasPrev || false,
+            prevTitle: navigationInfo.prevTitle || resData.prevTitle || '',
+            prevId: navigationInfo.prevId || resData.prevId || '',
+            hasNext: navigationInfo.hasNext || resData.hasNext || false,
+            nextTitle: navigationInfo.nextTitle || resData.nextTitle || '',
+            nextId: navigationInfo.nextId || resData.nextId || '',
             hasFeedback: resData.hasFeedback || false,
             needFeedback: resData.feedbackRequiredCount > 0, // 根据feedbackRequiredCount判断是否需要反馈
             type: resData.bulletinTypeName || '', // 公告类型名称
             scope: getRangeScope(resData.range), // 将数字range转换为scope
             isTop: resData.isTop === 1, // 是否置顶
+          });
+          
+          console.log('最终设置的导航状态:', {
+            hasPrev: state.hasPrev,
+            hasNext: state.hasNext,
+            prevTitle: state.prevTitle,
+            nextTitle: state.nextTitle
           });
           
           // 记录用户浏览行为
@@ -286,10 +344,8 @@
       createMessage.warning('没有上一篇公告了');
       return;
     }
-    // 重新加载上一篇内容
-    closeModal();
-    // 触发父组件重新打开预览，传入上一篇ID
-    // 这里需要emit一个事件让父组件处理
+    // 触发父组件处理上一篇逻辑
+    emit('prev', state.prevId);
   }
 
   // 查看下一篇
@@ -298,10 +354,8 @@
       createMessage.warning('没有下一篇公告了');
       return;
     }
-    // 重新加载下一篇内容
-    closeModal();
-    // 触发父组件重新打开预览，传入下一篇ID
-    // 这里需要emit一个事件让父组件处理
+    // 触发父组件处理下一篇逻辑
+    emit('next', state.nextId);
   }
 
   // 反馈
@@ -555,13 +609,20 @@
     .footer-actions {
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      align-items: flex-start;
       margin-top: 30px;
       padding-top: 20px;
       border-top: 1px solid #e8e8e8;
 
       .left-actions {
         flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+
+        .nav-item {
+          line-height: 1.5;
+        }
       }
 
       .right-actions {

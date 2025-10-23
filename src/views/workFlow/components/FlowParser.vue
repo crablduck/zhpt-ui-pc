@@ -92,6 +92,13 @@
           <a-tab-pane key="4" tab="审批汇总" forceRender v-if="config.opType != '-1' && state.isSummary">
             <RecordSummary :id="config.id" :summaryType="state.summaryType" ref="recordSummaryRef" />
           </a-tab-pane>
+          <a-tab-pane key="5" tab="办理单" v-if="config.opType != '-1' || (config.opType == '-1' && config.status == 7)">
+            <ProcessingForm 
+              :config="config" 
+              :flowTaskInfo="state.flowTaskInfo" 
+              :flowFormInfo="state.flowFormInfo"
+              v-if="state.activeKey == '5'" />
+          </a-tab-pane>
         </a-tabs>
       </div>
       <FormExtraPanel :taskId="config.id" v-if="config.opType != '-1' && state.isComment" />
@@ -148,6 +155,7 @@
   import NodeFormParser from './NodeFormParser.vue';
   import LogList from './LogList.vue';
   import SubFlowParser from './SubFlowParser.vue';
+  import ProcessingForm from './ProcessingForm.vue';
   import PrintSelect from '/@/components/PrintDesign/printSelect/index.vue';
   import PrintBrowse from '/@/components/PrintDesign/printBrowse/index.vue';
   import FormExtraPanel from '/@/components/FormExtraPanel/index.vue';

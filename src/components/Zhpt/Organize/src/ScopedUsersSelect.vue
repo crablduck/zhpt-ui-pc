@@ -134,7 +134,6 @@
   });
 
   // 调试信息
-  console.log('ScopedUsersSelect setup - props:', props);
 
   // 合并所有可用用户（直接传入的 + 通过ID获取的）
   const allAvailableUsers = computed(() => {
@@ -179,14 +178,11 @@
   watch(
     () => props.availableUserIds,
     async (newUserIds) => {
-      console.log('ScopedUsersSelect availableUserIds watch triggered:', newUserIds);
       if (!newUserIds || !newUserIds.length) {
-        console.log('ScopedUsersSelect: No userIds provided, clearing fetchedUsers');
         fetchedUsers.value = [];
         return;
       }
       
-      console.log('ScopedUsersSelect availableUserIds changed:', newUserIds);
       loading.value = true;
       
       try {
@@ -203,7 +199,6 @@
             headIcon: user.headIcon || '/api/file/Image/userAvatar/001.png',
             organize: user.organize || user.organizeName || '未知组织'
           }));
-          console.log('ScopedUsersSelect fetchedUsers:', fetchedUsers.value);
         }
       } catch (error) {
         console.error('获取用户信息失败:', error);
@@ -221,24 +216,13 @@
     { deep: true, immediate: true }
   );
 
-  // 监听availableUsers变化，更新selectedUsers
-  watch(
-    () => props.availableUsers,
-    (newUsers) => {
-      console.log('ScopedUsersSelect availableUsers changed:', newUsers);
-    },
-    { deep: true, immediate: true }
-  );
-
   // 监听 isDepartmentScope 变化，获取部门用户
   watch(
     () => props.isDepartmentScope,
     async (isDept) => {
-      console.log('ScopedUsersSelect isDepartmentScope watch triggered:', isDept);
       if (isDept) {
         try {
           loading.value = true;
-          console.log('开始获取部门用户信息');
           
           const userInfo = userStore.getUserInfo;
           const currentDeptId = userInfo?.departmentId || userInfo?.organizeId;
@@ -249,13 +233,10 @@
             return;
           }
           
-          console.log('当前用户部门ID:', currentDeptId);
           
           const res = await getImUserSelector(currentDeptId, {});
-          console.log('部门用户API响应:', res);
           
           if (res && res.code === 200 && res.data) {
-            console.log('部门用户API返回的原始数据:', res.data);
             
             // 处理不同的数据结构
             let userData: any[] = [];
@@ -272,7 +253,6 @@
             }
             
             if (userData.length > 0) {
-              console.log('提取的用户数据:', userData);
               
               const users = userData.map((user: any) => ({
                 id: user.id,
@@ -281,7 +261,6 @@
                 organize: user.organize || user.organizeName || user.departmentName || '未知组织'
               }));
               
-              console.log('格式化后的部门用户数据:', users);
               fetchedUsers.value = users;
             } else {
               console.warn('未找到有效的用户数据');
@@ -303,25 +282,18 @@
   watch(
     () => props.isAllUsersScope,
     async (isAllUsers) => {
-      console.log('ScopedUsersSelect isAllUsersScope watch triggered:', isAllUsers);
       if (isAllUsers) {
         try {
           loading.value = true;
-          console.log('开始获取全院用户信息');
           
           const res = await getUserSelector();
-          console.log('全院用户API响应:', res);
           
           if (res && res.code === 200 && res.data) {
-            console.log('全院用户API返回的原始数据:', res.data);
             
             // 从树形结构中提取所有用户
-            console.log('开始解析树形数据结构...');
             const userData = extractAllUsersFromTree(res.data);
             
             if (userData.length > 0) {
-              console.log('提取的全院用户数据:', userData);
-              console.log('用户数量:', userData.length);
               
               const users = userData.map((user: any) => ({
                 id: user.id,
@@ -330,7 +302,6 @@
                 organize: user.organize
               }));
               
-              console.log('格式化后的全院用户数据:', users);
               fetchedUsers.value = users;
             } else {
               console.warn('未找到有效的全院用户数据');
@@ -356,7 +327,6 @@
       if (!Array.isArray(nodes)) return;
       
       nodes.forEach(node => {
-        console.log('处理节点:', { type: node.type, fullName: node.fullName, id: node.id, parentPath });
         
         // 如果是用户节点，添加到结果中
         if (node.type === 'user' && node.id) {
@@ -419,7 +389,7 @@
   function handleSubmit() {
     const selectedIds = selectedUsers.value.map(user => user.id);
     emit('update:value', selectedIds);
-    emit('change', selectedIds);
+    emit('change', selectedIds, selectedUsers.value);
     closeModal();
   }
 
@@ -448,7 +418,7 @@
     // 立即更新值
     const selectedIds = selectedUsers.value.map(user => user.id);
     emit('update:value', selectedIds);
-    emit('change', selectedIds);
+    emit('change', selectedIds, selectedUsers.value);
   }
 </script>
 
