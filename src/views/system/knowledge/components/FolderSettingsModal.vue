@@ -167,6 +167,7 @@
   // 当前选中的文件夹信息
   const currentFolder = ref<any>(null);
   const currentFolderId = ref<string>('');
+  const currentDocType = ref<string>('DEPT');
 
   // 用户选择弹窗
   const [registerUsersSelect, { openModal: openUsersSelectModal }] = useModal();
@@ -183,6 +184,7 @@
 
     currentFolderId.value = data.id;
     currentFolder.value = data;
+    currentDocType.value = data.docType || 'DEPT';
 
     // 先打开弹窗
     openModal(true);
@@ -365,7 +367,7 @@
         deptId: currentFolder.value.deptId,
         parentId: currentFolder.value.parentId,
         // 文档类型(DEPT-科室资料库,TOPIC-专题信息库)
-        docType: 'DEPT',
+        docType: currentDocType.value,
         // 对象类型，文件夹固定为FOLDER
         objType: 'FOLDER',
         // 知识库限制设置
@@ -378,7 +380,7 @@
       // 调用API更新文件夹
       await updateFolder(params);
 
-      createMessage.success('文件夹更新成功！');
+      // createMessage.success('文件夹更新成功！');
 
       // 关闭弹窗
       closeModal();

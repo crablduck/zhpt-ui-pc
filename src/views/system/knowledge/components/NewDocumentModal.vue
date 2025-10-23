@@ -83,6 +83,7 @@
     deptName?: string;
     parentId?: string;
     currentPath?: string;
+    docType?: string;
   }
 
   const props = defineProps<Props>();
@@ -205,8 +206,8 @@
         content: content || '',
         deptId: deptId.value,
         parentId: parentId.value,
-        docType: 'DEPT', // 科室资料库
-        objType: 'DOC', // 文档类型
+        docType: props.docType || 'DEPT', // 文档类型(DEPT-科室资料库,TOPIC-专题信息库)
+        objType: 'DOC', // 对象类型
         publishUser: publishUser.value,
         publishUserId: publishUserId.value,
         publishDept: publishDept.value,
@@ -223,7 +224,7 @@
       await createDocument(params);
 
       hide();
-      createMessage.success('文档创建成功！');
+      // createMessage.success('文档创建成功！');
 
       // 关闭弹窗并重置表单
       closeModal();

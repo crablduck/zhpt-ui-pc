@@ -50,7 +50,7 @@
     </div>
 
     <!-- 筛选条件弹窗 -->
-    <KnowledgeFilterModal ref="filterModalRef" @filterChange="handleFilterChange" />
+    <KnowledgeFilterModal ref="filterModalRef" :isDept="props.isDept" @filterChange="handleFilterChange" />
   </div>
 </template>
 
@@ -62,6 +62,8 @@
 
   interface Props {
     deptId: string;
+    docType?: string;
+    isDept?: string;
   }
 
   interface SearchResult {
@@ -124,7 +126,7 @@
         pageSize: 100,
         currentPage: 1,
         // 搜索时不传parentId，让后端进行全局搜索
-        docType: 'DEPT',
+        docType: props.docType || 'DEPT', // 文档类型(DEPT-科室资料库,TOPIC-专题信息库)
         deptId: props.deptId,
         ...filterParams.value, // 合并筛选参数
       };

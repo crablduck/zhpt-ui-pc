@@ -5,6 +5,7 @@ export { default as FileSettingsModal } from './FileSettingsModal.vue';
 export { default as DocumentSettingsModal } from './DocumentSettingsModal.vue';
 export { default as MigrateModal } from './MigrateModal.vue';
 export { default as FolderSelectModal } from './FolderSelectModal.vue';
+export { default as DeptFolderSelectModal } from './DeptFolderSelectModal.vue';
 export { default as KnowledgeSearch } from './KnowledgeSearch.vue';
 export { default as KnowledgeFilterModal } from './KnowledgeFilterModal.vue';
 export { default as DeptSelectModal } from './DeptSelectModal.vue';

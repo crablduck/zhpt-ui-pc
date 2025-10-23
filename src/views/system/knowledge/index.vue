@@ -1,9 +1,9 @@
 <template>
   <div class="knowledge-layout">
-    <div class="knowledge-sidebar">
+    <div class="knowledge-sidebar" v-if="showOrgTree">
       <KnowledgeOrgTree title="组织机构" @select="handleOrgSelect" />
     </div>
-    <div class="knowledge-content">
+    <div class="knowledge-content" :class="{ 'full-width': !showOrgTree }">
       <!-- 面包屑导航 -->
       <div class="breadcrumb-navigation">
         <div class="breadcrumb-container">
@@ -20,52 +20,61 @@
       </div>
 
       <div class="knowledge-toolbar">
-        <div class="view-toggle">
+        <div class="toolbar-left">
+          <div class="view-toggle">
+            <Icon
+              :icon="viewMode === 'grid' ? 'ant-design:appstore-filled' : 'ant-design:appstore-outlined'"
+              :class="['view-icon', { active: viewMode === 'grid' }]"
+              @click="setViewMode('grid')" />
+            <Icon
+              :icon="viewMode === 'list' ? 'ant-design:menu-outlined' : 'ant-design:menu-outlined'"
+              :class="['view-icon', { active: viewMode === 'list' }]"
+              @click="setViewMode('list')" />
+            <Icon
+              :icon="showBreadcrumb ? 'ant-design:folder-filled' : 'ant-design:folder-outlined'"
+              :class="['view-icon', { active: showBreadcrumb }]"
+              @click="toggleBreadcrumb" />
+          </div>
+
+          <!-- 导航控制 -->
+          <div class="navigation-controls">
+            <Icon icon="ant-design:left-outlined" :class="['nav-icon', { disabled: !canGoBack }]" @click="goBack" title="后退" />
+            <Icon icon="ant-design:home-outlined" class="nav-icon" @click="goHome" title="首页" />
+            <Icon icon="ant-design:right-outlined" :class="['nav-icon', { disabled: !canGoForward }]" @click="goForward" title="前进" />
+          </div>
+          <a-popover v-model:visible="showNewOptionsPopover" trigger="click" placement="bottom" :disabled="!canCreate">
+            <template #content>
+              <div class="new-options-menu">
+                <div class="new-option-item" @click="handleNewFolder">
+                  <Icon icon="ant-design:folder-filled" class="option-icon folder-icon" />
+                  <span>新建文件夹</span>
+                </div>
+                <div class="new-option-item" @click="handleNewDocument">
+                  <Icon icon="ant-design:file-text-filled" class="option-icon document-icon" />
+                  <span>新建文档</span>
+                </div>
+                <div class="new-option-item" @click="handleUploadFile">
+                  <Icon icon="ant-design:upload-outlined" class="option-icon upload-icon" />
+                  <span>上传文件</span>
+                </div>
+              </div>
+            </template>
+            <Icon icon="ant-design:plus-square-outlined" :class="['kb-icon', { disabled: !canCreate }]" :title="canCreate ? '新建' : '请先选择科室'" />
+          </a-popover>
+          <Icon icon="ant-design:setting-outlined" :class="['kb-icon', { disabled: !canShowSettings }]" @click="handleSettings" title="设置" />
+          <Icon icon="ant-design:delete-outlined" :class="['kb-icon', { disabled: !canShowSettings }]" @click="handleDelete" title="删除" />
+          <Icon icon="ant-design:swap-outlined" :class="['kb-icon', { disabled: !canShowSettings }]" @click="handleMigrate" title="迁移" />
+
           <Icon
-            :icon="viewMode === 'grid' ? 'ant-design:appstore-filled' : 'ant-design:appstore-outlined'"
-            :class="['view-icon', { active: viewMode === 'grid' }]"
-            @click="setViewMode('grid')" />
-          <Icon
-            :icon="viewMode === 'list' ? 'ant-design:menu-outlined' : 'ant-design:menu-outlined'"
-            :class="['view-icon', { active: viewMode === 'list' }]"
-            @click="setViewMode('list')" />
-          <Icon
-            :icon="showBreadcrumb ? 'ant-design:folder-filled' : 'ant-design:folder-outlined'"
-            :class="['view-icon', { active: showBreadcrumb }]"
-            @click="toggleBreadcrumb" />
+            icon="ant-design:download-outlined"
+            :class="['kb-icon', { disabled: !canDownload }]"
+            @click="handleDownload"
+            :title="canDownload ? '下载文件' : '请选择文件进行下载'" />
         </div>
 
-        <!-- 导航控制 -->
-        <div class="navigation-controls">
-          <Icon icon="ant-design:left-outlined" :class="['nav-icon', { disabled: !canGoBack }]" @click="goBack" title="后退" />
-          <Icon icon="ant-design:home-outlined" class="nav-icon" @click="goHome" title="首页" />
-          <Icon icon="ant-design:right-outlined" :class="['nav-icon', { disabled: !canGoForward }]" @click="goForward" title="前进" />
+        <div class="toolbar-right">
+          <KnowledgeSearch :dept-id="currentDeptId" :doc-type="docType" :isDept="isDept" @search-result-select="handleSearchResultSelect" />
         </div>
-        <a-popover v-model:visible="showNewOptionsPopover" trigger="click" placement="bottom" :disabled="!currentDeptId">
-          <template #content>
-            <div class="new-options-menu">
-              <div class="new-option-item" @click="handleNewFolder">
-                <Icon icon="ant-design:folder-filled" class="option-icon folder-icon" />
-                <span>新建文件夹</span>
-              </div>
-              <div class="new-option-item" @click="handleNewDocument">
-                <Icon icon="ant-design:file-text-filled" class="option-icon document-icon" />
-                <span>新建文档</span>
-              </div>
-              <div class="new-option-item" @click="handleUploadFile">
-                <Icon icon="ant-design:upload-outlined" class="option-icon upload-icon" />
-                <span>上传文件</span>
-              </div>
-            </div>
-          </template>
-          <Icon icon="ant-design:plus-square-outlined" :class="['kb-icon', { disabled: !currentDeptId }]" :title="currentDeptId ? '新建' : '请先选择科室'" />
-        </a-popover>
-        <Icon icon="ant-design:setting-outlined" :class="['kb-icon', { disabled: !canShowSettings }]" @click="handleSettings" title="设置" />
-        <Icon icon="ant-design:delete-outlined" :class="['kb-icon', { disabled: !canShowSettings }]" @click="handleDelete" title="删除" />
-        <Icon icon="ant-design:swap-outlined" :class="['kb-icon', { disabled: !canShowSettings }]" @click="handleMigrate" title="迁移" />
-
-        <Icon icon="ant-design:download-outlined" class="kb-icon" />
-        <KnowledgeSearch :dept-id="currentDeptId" @search-result-select="handleSearchResultSelect" />
       </div>
 
       <div class="knowledge-main-layout">
@@ -106,7 +115,7 @@
           <div v-if="viewMode === 'grid'" class="kb-grid-container">
             <div class="kb-grid-header">
               <a-checkbox :indeterminate="indeterminate" :checked="checkAll" @change="onCheckAllChange" />
-              <span class="selection-count">共{{ tableData.length }}项</span>
+              <span class="selection-count">共{{ tableData.length }}项，已选{{ selectedRowKeys.length }}项</span>
             </div>
             <div class="kb-grid">
               <div class="kb-item" v-for="item in tableData" :key="item.key" @click="handleItemClick(item)" @dblclick="handleItemDoubleClick(item)">
@@ -146,7 +155,7 @@
   </div>
 
   <!-- 新建文件夹弹窗 -->
-  <NewFolderModal ref="newFolderModalRef" :deptId="currentDeptId" :parentId="selectedFolderId || '0'" @success="handleFolderCreated" />
+  <NewFolderModal ref="newFolderModalRef" :deptId="currentDeptId" :parentId="selectedFolderId || '0'" :docType="docType" @success="handleFolderCreated" />
 
   <!-- 新建文档弹窗 -->
   <NewDocumentModal ref="newDocumentModalRef" @success="handleDocumentCreated" />
@@ -176,8 +185,13 @@
   import { ref, onMounted, nextTick, computed } from 'vue';
   import { Icon } from '/@/components/Icon';
   import { Modal } from 'ant-design-vue';
+  import { useRoute } from 'vue-router';
   import KnowledgeOrgTree from '/@/components/Zhpt/Organize/src/KnowledgeOrgTree.vue';
   import { useMessage } from '/@/hooks/web/useMessage';
+  import { useTabs } from '/@/hooks/web/useTabs';
+  import { defHttp } from '/@/utils/http/axios';
+  import { downloadByUrl } from '/@/utils/file/download';
+  import { getDownloadUrl } from '/@/api/basic/common';
   import {
     NewFolderModal,
     NewDocumentModal,
@@ -199,6 +213,11 @@
     type CreateFileParams,
   } from '/@/api/extend/knowledge';
 
+  // 获取路由参数
+  const route = useRoute();
+  const { setTitle } = useTabs();
+  const isDept = ref<string>('1'); // 1-科室资料库, 2-专题信息库
+
   // 视图模式状态
   const viewMode = ref<'grid' | 'list'>('grid');
 
@@ -206,7 +225,7 @@
   const showBreadcrumb = ref(false);
 
   // 选中的文件夹ID
-  const selectedFolderId = ref('1');
+  const selectedFolderId = ref('0');
 
   // 当前选中的部门ID和名称
   const currentDeptId = ref<string>('');
@@ -248,11 +267,11 @@
     if (objType === 'FOLDER') {
       return 'ant-design:folder-filled';
     } else if (objType === 'FILE') {
-      return 'ant-design:file-filled';
+      return 'ant-design:file-text-filled'; // 文件使用文档的蓝色图标
     } else if (objType === 'DOC') {
-      return 'ant-design:file-text-filled';
+      return 'ant-design:container-outlined'; // 文档使用新的容器图标
     }
-    return 'ant-design:file-filled';
+    return 'ant-design:file-text-filled';
   }
 
   // 根据项目类型获取图标样式类
@@ -261,11 +280,11 @@
     if (objType === 'FOLDER') {
       return 'folder-icon';
     } else if (objType === 'FILE') {
-      return 'file-icon';
+      return 'doc-icon'; // 文件使用文档的蓝色样式
     } else if (objType === 'DOC') {
-      return 'doc-icon';
+      return 'container-icon'; // 文档使用新的容器样式
     }
-    return 'file-icon';
+    return 'doc-icon';
   }
 
   // 处理搜索结果选择
@@ -299,6 +318,22 @@
     return selectedRowKeys.value.length === 1;
   });
 
+  // 计算属性：是否可以下载（选中了文件类型的项目）
+  const canDownload = computed(() => {
+    if (selectedRowKeys.value.length === 0) return false;
+
+    const selectedItems = tableData.value.filter(item => selectedRowKeys.value.includes(item.key));
+    return selectedItems.every(item => item.originalData?.objType === 'FILE');
+  });
+
+  // 计算属性：是否可以新建（科室资料库需要选择科室，专题信息库直接可用）
+  const canCreate = computed(() => {
+    if (isDept.value === '2') {
+      return true; // 专题信息库直接可用
+    }
+    return !!currentDeptId.value; // 科室资料库需要选择科室
+  });
+
   // 计算属性：获取选中的项目
   const selectedItem = computed(() => {
     if (selectedRowKeys.value.length === 1) {
@@ -307,9 +342,24 @@
     return null;
   });
 
+  // 计算属性：获取选中的文件项目
+  const selectedFileItems = computed(() => {
+    return tableData.value.filter(item => selectedRowKeys.value.includes(item.key) && item.originalData?.objType === 'FILE');
+  });
+
   // 计算属性：知识库名称
   const knowledgeLibraryName = computed(() => {
     return currentDeptName.value ? currentDeptName.value + '知识库' : '知识库';
+  });
+
+  // 计算属性：文档类型(DEPT-科室资料库,TOPIC-专题信息库)
+  const docType = computed(() => {
+    return isDept.value === '2' ? 'TOPIC' : 'DEPT';
+  });
+
+  // 计算属性：是否显示组织树
+  const showOrgTree = computed(() => {
+    return isDept.value === '1';
   });
 
   // 表格列配置
@@ -380,8 +430,9 @@
 
   // 从API加载知识库树形结构
   async function loadKnowledgeTreeData(showLoading: boolean = true) {
-    if (!currentDeptId.value) {
-      // 如果没有选中部门，清空树形数据
+    // 专题信息库不需要部门ID，科室资料库需要部门ID
+    if (isDept.value === '1' && !currentDeptId.value) {
+      // 科室资料库如果没有选中部门，清空树形数据
       fileTreeData.value = [];
       return;
     }
@@ -390,7 +441,9 @@
       if (showLoading) {
         loading.value = true;
       }
-      const res = await getKnowledgeTree('0', currentDeptId.value);
+      // 专题信息库使用空字符串作为deptId，科室资料库使用选中的部门ID
+      const deptId = isDept.value === '2' ? '' : currentDeptId.value;
+      const res = await getKnowledgeTree('0', deptId, docType.value);
       // 处理API返回的树形数据，直接使用返回的树形结构
       const treeData = res.data || [];
       // 转换数据格式，适配页面显示
@@ -438,8 +491,9 @@
 
   // 从API加载知识库数据
   async function loadKnowledgeData(folderId?: string, showLoading: boolean = true) {
-    if (!currentDeptId.value) {
-      // 如果没有选中部门，清空数据
+    // 专题信息库不需要部门ID，科室资料库需要部门ID
+    if (isDept.value === '1' && !currentDeptId.value) {
+      // 科室资料库如果没有选中部门，清空数据
       tableData.value = [];
       return;
     }
@@ -448,13 +502,16 @@
       if (showLoading) {
         loading.value = true;
       }
+      // 专题信息库使用空字符串作为deptId，科室资料库使用选中的部门ID
+      const deptId = isDept.value === '2' ? '' : currentDeptId.value;
+
       const params: KnowledgeListParams = {
         keyword: '', // 空值
         pageSize: 100, // 固定100
         currentPage: 1, // 固定1
         parentId: folderId || '0', // 文件夹ID，默认为'0'
-        docType: 'DEPT', // 固定字符串DEPT
-        deptId: currentDeptId.value, // 当前选中的部门ID
+        docType: docType.value, // 文档类型(DEPT-科室资料库,TOPIC-专题信息库)
+        deptId: deptId, // 当前选中的部门ID
         // objType 先不传
       };
 
@@ -503,8 +560,25 @@
     canGoForward.value = currentHistoryIndex.value < navigationHistory.value.length - 1;
   }
 
+  // 更新页面标题
+  function updatePageTitle() {
+    let title = '知识库';
+    if (isDept.value === '1') {
+      title = '科室资料库';
+    } else if (isDept.value === '2') {
+      title = '专题信息库';
+    }
+    setTitle(title);
+  }
+
   // 初始化：只加载树结构，不加载数据
   onMounted(async () => {
+    // 获取 URL 参数 isDept
+    isDept.value = (route.query.isDept as string) || '1';
+
+    // 更新页面标题
+    updatePageTitle();
+
     // 初始化为空数据，等待用户选择部门
     tableData.value = [];
     fileTreeData.value = [];
@@ -512,6 +586,28 @@
     addToHistory('0');
     // 初始化面包屑导航
     updateBreadcrumb('0');
+
+    // 如果是专题信息库（isDept=2），直接加载数据，不需要选择科室
+    if (isDept.value === '2') {
+      try {
+        loading.value = true;
+        // 设置默认值，专题信息库使用空字符串作为 deptId
+        currentDeptId.value = '';
+        currentDeptName.value = '专题信息库';
+        // 设置根目录的 selectedFolderId 为 '0'
+        selectedFolderId.value = '0';
+
+        // 加载数据 - 专题信息库初始化时就调用接口
+        await Promise.all([loadKnowledgeTreeData(false), loadKnowledgeData('0', false)]);
+
+        createMessage.success('已进入专题信息库');
+      } catch (error) {
+        console.error('加载专题信息库失败:', error);
+        createMessage.error('加载专题信息库失败');
+      } finally {
+        loading.value = false;
+      }
+    }
   });
 
   // 设置视图模式
@@ -570,8 +666,8 @@
 
   // 统一的导航方法 - 同步所有导航方式
   async function navigateToFolder(folderId: string, addToHistoryFlag: boolean = true) {
-    if (folderId === 'root' || folderId === '0') {
-      selectedFolderId.value = '';
+    if (folderId === 'root') {
+      selectedFolderId.value = '0'; // 根目录统一使用 '0'
     } else {
       selectedFolderId.value = folderId;
     }
@@ -636,7 +732,7 @@
 
   // 处理新建文件夹选项
   function handleNewFolder() {
-    if (!currentDeptId.value) {
+    if (!canCreate.value) {
       createMessage.warning('请先选择科室');
       return;
     }
@@ -646,7 +742,7 @@
 
   // 处理新建文档选项
   function handleNewDocument() {
-    if (!currentDeptId.value) {
+    if (!canCreate.value) {
       createMessage.warning('请先选择科室');
       return;
     }
@@ -660,6 +756,7 @@
       deptName: currentDeptName.value,
       parentId: selectedFolderId.value || '0',
       currentPath: currentPath,
+      docType: docType.value,
     });
   }
 
@@ -687,7 +784,7 @@
 
   // 处理上传文件选项
   function handleUploadFile() {
-    if (!currentDeptId.value) {
+    if (!canCreate.value) {
       createMessage.warning('请先选择科室');
       return;
     }
@@ -729,7 +826,7 @@
       const fileParams: CreateFileParams = {
         fileName: fileName,
         // 文档类型(DEPT-科室资料库,TOPIC-专题信息库)
-        docType: 'DEPT',
+        docType: docType.value,
         // 对象类型，文件固定为FILE
         objType: 'FILE',
         relationId: fileId,
@@ -768,13 +865,13 @@
     // 根据 objType 判断打开哪个设置弹窗
     if (objType === 'FOLDER') {
       // 文件夹：打开文件夹设置弹窗
-      const modalData = { id: item.key, deptId: currentDeptId.value, parentId: selectedFolderId.value || '0' };
+      const modalData = { id: item.key, deptId: currentDeptId.value, parentId: selectedFolderId.value || '0', docType: docType.value };
       console.log('Opening folder settings modal with data:', modalData);
       folderSettingsModalRef.value?.open(modalData);
     } else if (objType === 'FILE') {
       // 文件：打开文件设置弹窗
       console.log('Opening file settings modal with id:', item.key);
-      fileSettingsModalRef.value?.open(item.key);
+      fileSettingsModalRef.value?.open(item.key, docType.value);
     } else if (objType === 'DOC') {
       // 文档：打开文档设置弹窗，使用 relationId
       const relationId = item.originalData?.relationId || item.key;
@@ -832,8 +929,8 @@
     }
 
     const item = selectedItem.value;
-    // 打开迁移弹窗，传递当前部门ID和名称
-    migrateModalRef.value?.open(item, currentDeptId.value, currentDeptName.value);
+    // 打开迁移弹窗
+    migrateModalRef.value?.open(item);
   }
 
   // 处理迁移成功
@@ -848,6 +945,63 @@
     await loadKnowledgeData(selectedFolderId.value, false);
 
     createMessage.success('数据已刷新！');
+  }
+
+  // 处理下载按钮点击
+  async function handleDownload() {
+    if (!canDownload.value || selectedFileItems.value.length === 0) {
+      createMessage.warning('请选择文件进行下载');
+      return;
+    }
+
+    const fileItems = selectedFileItems.value;
+
+    // 检查是否包含非文件类型
+    const nonFileItems = selectedRowKeys.value.filter(key => {
+      const item = tableData.value.find(item => item.key === key);
+      return item && item.originalData?.objType !== 'FILE';
+    });
+
+    if (nonFileItems.length > 0) {
+      createMessage.warning('只支持文件下载，请取消选择文件夹或文档');
+      return;
+    }
+
+    try {
+      loading.value = true;
+
+      // 如果只选中一个文件，直接下载
+      if (fileItems.length === 1) {
+        await downloadFile(fileItems[0]);
+      } else {
+        // 如果选中多个文件，依次下载
+        for (const fileItem of fileItems) {
+          await downloadFile(fileItem);
+        }
+      }
+
+      createMessage.success('文件下载完成！');
+    } catch (error) {
+      console.error('下载失败:', error);
+      createMessage.error('文件下载失败，请重试');
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  // 下载单个文件
+  async function downloadFile(fileItem: any) {
+    const fileId = fileItem.originalData?.relationId || fileItem.key;
+
+    try {
+      // 使用标准的下载方式
+      const res = await getDownloadUrl('', fileId);
+      const fileName = fileItem.name || `file_${fileId}`;
+      downloadByUrl({ url: res.data.url, fileName: fileName });
+    } catch (error) {
+      console.error(`下载文件 ${fileItem.name} 失败:`, error);
+      throw error;
+    }
   }
 
   // 处理删除按钮点击
@@ -1080,6 +1234,10 @@
       flex: 1;
       overflow: auto;
 
+      &.full-width {
+        width: 100%;
+      }
+
       // 面包屑导航样式
       .breadcrumb-navigation {
         padding: 12px 16px;
@@ -1123,16 +1281,26 @@
       .knowledge-toolbar {
         display: flex;
         align-items: center;
-        gap: 12px;
+        justify-content: space-between;
         background: #fff;
         padding: 12px 16px;
         border-radius: 6px;
         box-shadow: 0 1px 2px rgb(0 0 0 / 3%);
 
+        .toolbar-left {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+        }
+
+        .toolbar-right {
+          display: flex;
+          align-items: center;
+        }
+
         .view-toggle {
           display: flex;
           gap: 8px;
-          margin-right: 8px;
 
           .view-icon {
             font-size: 36px !important;
@@ -1372,12 +1540,12 @@
             color: #faad14; // 文件夹图标为黄色
           }
 
-          &.file-icon {
-            color: #52c41a; // 文件图标为绿色
+          &.doc-icon {
+            color: #1890ff; // 文件图标为蓝色（使用文档的蓝色）
           }
 
-          &.doc-icon {
-            color: #1890ff; // 文档图标为蓝色
+          &.container-icon {
+            color: #52c41a; // 文档图标为紫色（新的容器图标）
           }
         }
 
@@ -1508,12 +1676,12 @@
       color: #faad14; // 文件夹图标为黄色
     }
 
-    &.file-icon {
-      color: #52c41a; // 文件图标为绿色
+    &.doc-icon {
+      color: #1890ff; // 文件图标为蓝色（使用文档的蓝色）
     }
 
-    &.doc-icon {
-      color: #1890ff; // 文档图标为蓝色
+    &.container-icon {
+      color: #52c41a; // 文档图标为紫色（新的容器图标）
     }
   }
 

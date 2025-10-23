@@ -49,13 +49,14 @@ export function getKnowledgeList(params: KnowledgeListParams) {
 }
 
 // 获取知识库文件树形结构
-export function getKnowledgeTree(parentId: string, deptId: string) {
+export function getKnowledgeTree(parentId: string, deptId: string, docType?: string) {
   return defHttp.get({
     url: `${Api.Prefix}/tree/${parentId}`,
     data: {
       pageSize: 100,
       currentPage: 1,
       deptId: deptId,
+      docType: docType, // 文档类型(DEPT-科室资料库,TOPIC-专题信息库)
     },
   });
 }

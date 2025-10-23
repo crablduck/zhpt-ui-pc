@@ -1,5 +1,5 @@
 <template>
-  <BasicModal @register="registerModal" title="选择文件夹" :width="500" :showOkBtn="false" :showCancelBtn="false">
+  <BasicModal @register="registerModal" title="选择文件夹" :width="600" :height="600" :showOkBtn="false" :showCancelBtn="false">
     <div class="modal-content">
       <div class="folder-tree">
         <div class="tree-header">
@@ -177,16 +177,23 @@
 <style lang="less" scoped>
   .modal-content {
     padding: 20px;
-    max-height: 400px;
+    height: 480px; /* 固定高度，减去标题栏和底部按钮的高度 */
     overflow-y: auto;
+    display: flex;
+    flex-direction: column;
   }
 
   .folder-tree {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+
     .tree-header {
       padding: 8px 12px;
       background: #f5f5f5;
       border-radius: 4px;
       margin-bottom: 12px;
+      flex-shrink: 0;
 
       .tree-title {
         font-weight: 600;
@@ -195,6 +202,9 @@
     }
 
     .tree-content {
+      flex: 1;
+      overflow-y: auto;
+
       .tree-item {
         display: flex;
         align-items: center;

@@ -28,8 +28,8 @@
       </div>
     </template>
 
-    <!-- 文件夹选择弹窗 -->
-    <FolderSelectModal ref="folderSelectModalRef" :deptId="deptId" :deptName="deptName" @select="handleFolderSelect" />
+    <!-- 科室和文件夹选择弹窗 -->
+    <DeptFolderSelectModal ref="deptFolderSelectModalRef" @select="handleDeptFolderSelect" />
   </BasicModal>
 </template>
 
@@ -38,7 +38,7 @@
   import { BasicModal, useModal } from '/@/components/Modal';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { moveKnowledgeItem } from '/@/api/extend/knowledge';
-  import FolderSelectModal from './FolderSelectModal.vue';
+  import DeptFolderSelectModal from './DeptFolderSelectModal.vue';
 
   const emit = defineEmits(['success']);
   const { createMessage } = useMessage();
@@ -57,19 +57,15 @@
 
   // 当前选中的项目信息
   const currentItem = ref<any>(null);
-  const folderSelectModalRef = ref();
-  const deptId = ref('');
-  const deptName = ref('');
+  const deptFolderSelectModalRef = ref();
 
   // 迁移动作
   const migrateAction = ref('copy');
   const selectedDirectoryPath = ref('');
 
   // 打开弹窗
-  function open(item: any, currentDeptId?: string, currentDeptName?: string) {
+  function open(item: any) {
     currentItem.value = item;
-    deptId.value = currentDeptId || '';
-    deptName.value = currentDeptName || '';
     resetForm();
     openModal(true);
   }
@@ -81,19 +77,15 @@
     formData.selectedDirectory = null;
   }
 
-  // 打开文件夹选择弹窗
+  // 打开科室和文件夹选择弹窗
   function openFolderSelect() {
-    if (!deptId.value) {
-      createMessage.warning('请先选择科室');
-      return;
-    }
-    folderSelectModalRef.value?.open(deptId.value, deptName.value);
+    deptFolderSelectModalRef.value?.open();
   }
 
-  // 处理文件夹选择
-  function handleFolderSelect(folder: any, path: string) {
-    formData.selectedDirectory = folder;
-    selectedDirectoryPath.value = path;
+  // 处理科室和文件夹选择
+  function handleDeptFolderSelect(data: any) {
+    formData.selectedDirectory = data.folder;
+    selectedDirectoryPath.value = data.path;
   }
 
   // 确认迁移

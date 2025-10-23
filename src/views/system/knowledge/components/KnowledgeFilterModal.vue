@@ -7,7 +7,7 @@
           <a-input v-model:value="formData.keyword" placeholder="请输入文档标题" />
         </div>
 
-        <div class="form-row">
+        <div class="form-row" v-if="isDept === '2'">
           <div class="form-item">
             <label class="form-label">发布科室:</label>
             <a-input v-model:value="selectedDeptName" placeholder="请选择发布科室" readonly class="dept-input" @click="openDeptSelect" />
@@ -16,6 +16,11 @@
             <label class="form-label">发布人:</label>
             <a-input v-model:value="formData.publishUser" placeholder="请输入发布人" />
           </div>
+        </div>
+
+        <div class="form-item" v-else>
+          <label class="form-label">发布人:</label>
+          <a-input v-model:value="formData.publishUser" placeholder="请输入发布人" />
         </div>
 
         <div class="form-item">
@@ -59,6 +64,15 @@
   import type { KnowledgeListParams } from '/@/api/extend/knowledge';
   import { ZhptDateRange } from '/@/components/Zhpt/DatePicker';
   const [registerModal, { openModal, closeModal }] = useModal();
+
+  // Props
+  interface Props {
+    isDept?: string;
+  }
+
+  const props = withDefaults(defineProps<Props>(), {
+    isDept: '1',
+  });
 
   const emit = defineEmits<{
     filterChange: [filters: Partial<KnowledgeListParams>];

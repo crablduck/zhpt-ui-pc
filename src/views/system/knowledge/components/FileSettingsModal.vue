@@ -93,17 +93,19 @@
 
   // 当前文件ID
   const currentFileId = ref('');
+  const currentDocType = ref('DEPT');
 
   // 用户选择弹窗
   const [registerUsersSelect, { openModal: openUsersSelectModal }] = useModal();
 
   // 打开弹窗并加载详情
-  async function open(fileId: string) {
+  async function open(fileId: string, docType?: string) {
     if (!fileId) {
       return;
     }
 
     currentFileId.value = fileId;
+    currentDocType.value = docType || 'DEPT';
 
     // 先打开弹窗
     openModal(true);
@@ -193,7 +195,7 @@
         collaborativeAuthType: formData.collaborativeAuthType,
         collaborativeAuthIds: collaborativeUsers.value.map(user => user.id),
         // 文档类型(DEPT-科室资料库,TOPIC-专题信息库)
-        docType: 'DEPT',
+        docType: currentDocType.value,
         // 对象类型，文件固定为FILE
         objType: 'FILE',
       };

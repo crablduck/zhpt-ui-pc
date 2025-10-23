@@ -97,6 +97,7 @@
   interface Props {
     deptId: string;
     parentId: string;
+    docType?: string;
   }
 
   const props = defineProps<Props>();
@@ -206,7 +207,7 @@
         deptId: props.deptId,
         parentId: props.parentId,
         // 文档类型(DEPT-科室资料库,TOPIC-专题信息库)
-        docType: 'DEPT',
+        docType: props.docType || 'DEPT',
         // 对象类型，文件夹固定为FOLDER
         objType: 'FOLDER',
       };
@@ -214,7 +215,7 @@
       // 调用API创建文件夹
       const res = await createFolder(params);
 
-      createMessage.success('文件夹创建成功！');
+      // createMessage.success('文件夹创建成功！');
 
       // 关闭弹窗并重置表单
       closeModal();
