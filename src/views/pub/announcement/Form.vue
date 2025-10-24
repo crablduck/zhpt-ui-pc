@@ -405,19 +405,28 @@
         } else if (pushScope === 'specific' && scope === 'specific' && specificUsers.length > 0) {
           modalTitle = '从公告人员中选择推送人员';
           scopeTitle = '公告范围人员';
-          // 传递用户ID列表，让组件异步获取用户信息
-          availableUsers = [];
-          availableUserIds = specificUsers;
+          // 直接传递用户对象信息，而不是让组件异步获取
+          availableUsers = specificUsersObjects.value || [];
+          availableUserIds = [];
         } else {
-          // 全院范围时，获取所有用户
+          // 全院范围时，如果有已选用户，传递给组件用于显示
           modalTitle = '选择需推送人员';
           scopeTitle = '全院人员';
-          availableUsers = [];
+          // 如果 pushUsersObjects 有数据，说明是编辑回显，需要传递这些对象
+          availableUsers = pushUsersObjects.value.length > 0 ? pushUsersObjects.value : [];
           availableUserIds = []; // 让组件异步获取全院用户
         }
 
         const isDepartmentScope = pushScope === 'department' || (pushScope === 'specific' && scope === 'department');
         const isAllUsersScope = pushScope === 'all' || (pushScope === 'specific' && scope === 'all');
+        
+        console.log('pushUsers componentProps 配置:', {
+          pushScope,
+          modalTitle,
+          scopeTitle,
+          availableUsers: availableUsers.length,
+          pushUsersObjects: pushUsersObjects.value.length
+        });
 
         return {
           modalTitle,
@@ -433,6 +442,12 @@
             pushUsersObjects.value = selectedObjects || [];
             console.log('pushUsers onChange - IDs:', ids);
             console.log('pushUsers onChange - Objects:', selectedObjects);
+            console.log('pushUsers onChange - Objects structure:', selectedObjects?.map(obj => ({
+              id: obj.id,
+              fullName: obj.fullName,
+              userName: obj.userName,
+              type: obj.type
+            })));
 
             // 手动更新表单值，确保验证能正确识别
             setTimeout(() => {
@@ -559,19 +574,29 @@
           modalTitle = '从公告人员中选择反馈人员';
           scopeTitle = '公告范围人员';
           console.log('Form.vue feedback specificUsers:', specificUsers);
-          // 传递用户ID列表，让组件异步获取用户信息
-          availableUsers = [];
-          availableUserIds = specificUsers;
+          console.log('Form.vue feedback specificUsersObjects:', specificUsersObjects.value);
+          // 直接传递用户对象信息，而不是让组件异步获取
+          availableUsers = specificUsersObjects.value || [];
+          availableUserIds = [];
         } else {
-          // 全院范围时，获取所有用户
+          // 全院范围时，如果有已选用户，传递给组件用于显示
           modalTitle = '选择需反馈人员';
           scopeTitle = '全院人员';
-          availableUsers = [];
+          // 如果 feedbackUsersObjects 有数据，说明是编辑回显，需要传递这些对象
+          availableUsers = feedbackUsersObjects.value.length > 0 ? feedbackUsersObjects.value : [];
           availableUserIds = []; // 让组件异步获取全院用户
         }
 
         const isDepartmentScope = feedbackScope === 'department' || (feedbackScope === 'specific' && scope === 'department');
         const isAllUsersScope = feedbackScope === 'all' || (feedbackScope === 'specific' && scope === 'all');
+        
+        console.log('feedbackUsers componentProps 配置:', {
+          feedbackScope,
+          modalTitle,
+          scopeTitle,
+          availableUsers: availableUsers.length,
+          feedbackUsersObjects: feedbackUsersObjects.value.length
+        });
 
         return {
           modalTitle,
@@ -587,6 +612,12 @@
             feedbackUsersObjects.value = selectedObjects || [];
             console.log('feedbackUsers onChange - IDs:', ids);
             console.log('feedbackUsers onChange - Objects:', selectedObjects);
+            console.log('feedbackUsers onChange - Objects structure:', selectedObjects?.map(obj => ({
+              id: obj.id,
+              fullName: obj.fullName,
+              userName: obj.userName,
+              type: obj.type
+            })));
           },
         };
       },
@@ -851,42 +882,62 @@
     };
 
     // 处理可见范围（特定人员）
-    if (data.visibleScopes && Array.isArray(data.visibleScopes)) {
-      result.specificUsers = data.visibleScopes.map((item: any) => item.userId);
+    if (data.visibleScopes && Array.isArray(data.visibleScopes) && data.visibleScopes.length > 0) {
+      result.specificUsers = data.visibleScopes.map((item: any) => item.userId).filter(Boolean);
       // 同时存储完整对象信息供选人组件使用
+      // 注意：id 不加 --user 后缀，要与 value 中的 ID 格式一致
       specificUsersObjects.value = data.visibleScopes.map((item: any) => ({
-        id: item.userId + '--user',
+        id: item.userId,
         userId: item.userId,
-        fullName: item.userName,
-        userName: item.userName,
+        fullName: item.userName || item.userId,
+        userName: item.userName || item.userId,
+        headIcon: '/api/file/Image/userAvatar/001.png',
+        organize: '未知组织',
         type: 'user',
-      }));
+      })).filter(item => item.userId);
+    } else {
+      // 如果没有 visibleScopes 数据，根据 range 判断
+      console.log('No visibleScopes data, range:', data.range);
+      result.specificUsers = [];
+      specificUsersObjects.value = [];
     }
 
     // 处理推送范围
-    if (data.notifyScopes && Array.isArray(data.notifyScopes)) {
-      result.pushUsers = data.notifyScopes.map((item: any) => item.userId);
+    if (data.notifyScopes && Array.isArray(data.notifyScopes) && data.notifyScopes.length > 0) {
+      result.pushUsers = data.notifyScopes.map((item: any) => item.userId).filter(Boolean);
       // 同时存储完整对象信息供选人组件使用
+      // 注意：id 不加 --user 后缀，要与 value 中的 ID 格式一致
       pushUsersObjects.value = data.notifyScopes.map((item: any) => ({
-        id: item.userId + '--user',
+        id: item.userId,
         userId: item.userId,
-        fullName: item.userName,
-        userName: item.userName,
+        fullName: item.userName || item.userId,
+        userName: item.userName || item.userId,
+        headIcon: '/api/file/Image/userAvatar/001.png',
+        organize: '未知组织',
         type: 'user',
-      }));
+      })).filter(item => item.userId);
+    } else {
+      result.pushUsers = [];
+      pushUsersObjects.value = [];
     }
 
     // 处理反馈范围
-    if (data.feedbackScopes && Array.isArray(data.feedbackScopes)) {
-      result.feedbackUsers = data.feedbackScopes.map((item: any) => item.userId);
+    if (data.feedbackScopes && Array.isArray(data.feedbackScopes) && data.feedbackScopes.length > 0) {
+      result.feedbackUsers = data.feedbackScopes.map((item: any) => item.userId).filter(Boolean);
       // 同时存储完整对象信息供选人组件使用
+      // 注意：id 不加 --user 后缀，要与 value 中的 ID 格式一致
       feedbackUsersObjects.value = data.feedbackScopes.map((item: any) => ({
-        id: item.userId + '--user',
+        id: item.userId,
         userId: item.userId,
-        fullName: item.userName,
-        userName: item.userName,
+        fullName: item.userName || item.userId,
+        userName: item.userName || item.userId,
+        headIcon: '/api/file/Image/userAvatar/001.png',
+        organize: '未知组织',
         type: 'user',
-      }));
+      })).filter(item => item.userId);
+    } else {
+      result.feedbackUsers = [];
+      feedbackUsersObjects.value = [];
     }
 
     console.log('处理后的范围数据:', result);
@@ -897,96 +948,7 @@
     return result;
   }
 
-  // 确保选人组件能正确显示用户信息
-  async function ensureUserDataForComponents(data: any) {
-    try {
-      // 获取所有需要显示的用户ID
-      const allUserIds = new Set<string>();
-
-      // 收集所有用户ID
-      if (data.visibleScopes && Array.isArray(data.visibleScopes)) {
-        data.visibleScopes.forEach((item: any) => allUserIds.add(item.userId));
-      }
-      if (data.notifyScopes && Array.isArray(data.notifyScopes)) {
-        data.notifyScopes.forEach((item: any) => allUserIds.add(item.userId));
-      }
-      if (data.feedbackScopes && Array.isArray(data.feedbackScopes)) {
-        data.feedbackScopes.forEach((item: any) => allUserIds.add(item.userId));
-      }
-
-      if (allUserIds.size === 0) return;
-
-      // 调用API获取用户详细信息
-      const { getSelectedList } = await import('/@/api/permission/user');
-      const userIds = Array.from(allUserIds);
-      const res = await getSelectedList(userIds);
-
-      if (res && res.data && res.data.list) {
-        const userMap = new Map();
-        res.data.list.forEach((user: any) => {
-          userMap.set(user.id, {
-            id: user.id + '--user',
-            userId: user.id,
-            fullName: user.fullName || user.realName || user.userName,
-            userName: user.fullName || user.realName || user.userName,
-            headIcon: user.headIcon || '/api/file/Image/userAvatar/001.png',
-            organize: user.organize || user.organizeName || '未知组织',
-            type: 'user',
-          });
-        });
-
-        // 更新各个选人组件的用户对象
-        if (data.visibleScopes && Array.isArray(data.visibleScopes)) {
-          specificUsersObjects.value = data.visibleScopes.map(
-            (item: any) =>
-              userMap.get(item.userId) || {
-                id: item.userId + '--user',
-                userId: item.userId,
-                fullName: item.userName,
-                userName: item.userName,
-                type: 'user',
-              },
-          );
-        }
-
-        if (data.notifyScopes && Array.isArray(data.notifyScopes)) {
-          pushUsersObjects.value = data.notifyScopes.map(
-            (item: any) =>
-              userMap.get(item.userId) || {
-                id: item.userId + '--user',
-                userId: item.userId,
-                fullName: item.userName,
-                userName: item.userName,
-                type: 'user',
-              },
-          );
-        }
-
-        if (data.feedbackScopes && Array.isArray(data.feedbackScopes)) {
-          feedbackUsersObjects.value = data.feedbackScopes.map(
-            (item: any) =>
-              userMap.get(item.userId) || {
-                id: item.userId + '--user',
-                userId: item.userId,
-                fullName: item.userName,
-                userName: item.userName,
-                type: 'user',
-              },
-          );
-        }
-
-        console.log('用户信息获取成功:', userMap);
-        console.log('更新后的用户对象:', {
-          specificUsers: specificUsersObjects.value,
-          pushUsers: pushUsersObjects.value,
-          feedbackUsers: feedbackUsersObjects.value,
-        });
-      }
-    } catch (error) {
-      console.error('获取用户信息失败:', error);
-      // 失败时保持原有逻辑
-    }
-  }
+  // 这个函数已经被 processScopeDataForForm 取代，不再需要
 
   // 获取可见范围配置（转换为后端格式）
   function getVisibleScopeConfig() {
@@ -1345,11 +1307,8 @@
       changeLoading(true);
       try {
         const res = await getAnnouncementInfoApi({ id: id.value });
-        // 处理范围数据回显
+        // 处理范围数据回显（同时会构建用户对象）
         const processedScopeData = processScopeDataForForm(res.data);
-
-        // 确保选人组件能正确显示用户信息
-        await ensureUserDataForComponents(res.data);
 
         // 将接口返回的字段映射到表单字段
         const formData = {
