@@ -35,7 +35,22 @@
       </div>
 
       <!-- 右侧：高级配置 -->
-      <div class="right-section">
+      <div class="right-section" :class="{ 'collapsed': isAdvancedCollapsed }">
+        <!-- 折叠按钮 -->
+        <div 
+          class="collapse-button" 
+          @click="toggleAdvancedCollapse"
+          :title="isAdvancedCollapsed ? '展开高级配置' : '收起高级配置'"
+        >
+          <Icon 
+            :icon="isAdvancedCollapsed ? 'ant-design:double-left-outlined' : 'ant-design:double-right-outlined'" 
+            class="collapse-icon"
+          />
+          <div class="collapse-tooltip">
+            {{ isAdvancedCollapsed ? '展开' : '收起' }}
+          </div>
+        </div>
+        
         <div class="advanced-config-panel">
           <h3 class="config-title">高级配置</h3>
           <BasicForm @register="registerAdvancedForm" class="advanced-form" />
@@ -65,6 +80,7 @@
   const specificUsersObjects = ref<any[]>([]); // 存储特定人员的完整对象信息
   const pushUsersObjects = ref<any[]>([]); // 存储推送人员的完整对象信息
   const feedbackUsersObjects = ref<any[]>([]); // 存储反馈人员的完整对象信息
+  const isAdvancedCollapsed = ref(false); // 高级配置面板折叠状态
   const { createMessage } = useMessage();
   const organizeStore = useOrganizeStore();
   const userStore = useUserStore();
@@ -1126,6 +1142,11 @@
 
   const [registerPopup, { closePopup, changeLoading, changeOkLoading }] = usePopupInner(init);
 
+  // 切换高级配置面板折叠状态
+  const toggleAdvancedCollapse = () => {
+    isAdvancedCollapsed.value = !isAdvancedCollapsed.value;
+  };
+
   // 导入Word文档
   function handleWordImport() {
     wordFileInput.value?.click();
@@ -1792,10 +1813,13 @@
         isTop: values.isTop ? 1 : 0, // 是否置顶
         topSort: values.topSort || 0, // 置顶排序号
         isRoll: values.isFloating ? 1 : 0, // 是否滚动（漂浮）
-        isSms: values.messagePush ? 1 : 0, // 是否发送短信
+        isMessagePush: values.messagePush ? 1 : 0, // 是否发送短信
         enabledMark: 1, // 启用标记
         description: values.description || '', // 描述
         attachmentList: values.attachments || [], // 附件列表
+        isRequireFeedback: values.needFeedback ? 1 : 0, // 是否需要反馈
+        isWatermark: values.watermark ? 1 : 0, // 是否水印
+        isAttachmentDownload: values.attachmentDownload ? 1 : 0, // 是否允许附件下载
         feedbackUsers: values.needFeedback ? values.feedbackUsers || [] : [], // 需要反馈的人员列表
       };
 
@@ -1848,6 +1872,7 @@
     height: calc(100vh - 200px);
     width: 100%;
     min-height: 600px;
+    position: relative;
 
     .left-section {
       width: 100%;
@@ -1874,6 +1899,94 @@
       height: 100%;
       display: flex;
       flex-direction: column;
+      position: relative;
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      overflow: hidden;
+
+      &.collapsed {
+        width: 40px;
+        min-width: 40px;
+        
+        .advanced-config-panel {
+          opacity: 0;
+          transform: translateX(100%);
+          pointer-events: none;
+        }
+
+        .collapse-button {
+          right: 2px;
+        }
+      }
+
+      .collapse-button {
+        position: absolute;
+        right: 2px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 36px;
+        height: 36px;
+        background: #ffffff;
+        border: 1px solid #d9d9d9;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        z-index: 10;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        transition: all 0.2s ease;
+
+        &:hover {
+          background: #f5f5f5;
+          border-color: #1890ff;
+          box-shadow: 0 4px 12px rgba(24, 144, 255, 0.15);
+        }
+
+        &:active {
+          transform: translateY(-50%) scale(0.95);
+        }
+
+        .collapse-icon {
+          font-size: 16px;
+          color: #666;
+          transition: color 0.2s ease;
+        }
+
+        &:hover .collapse-icon {
+          color: #1890ff;
+        }
+
+        .collapse-tooltip {
+          position: absolute;
+          left: -90px;
+          top: 50%;
+          transform: translateY(-50%);
+          padding: 6px 10px;
+          background: rgba(0, 0, 0, 0.75);
+          color: white;
+          font-size: 12px;
+          border-radius: 6px;
+          white-space: nowrap;
+          opacity: 0;
+          pointer-events: none;
+          transition: all 0.2s ease;
+          z-index: 1000;
+
+          &::after {
+            content: '';
+            position: absolute;
+            left: 100%;
+            top: 50%;
+            transform: translateY(-50%);
+            border: 5px solid transparent;
+            border-left-color: rgba(0, 0, 0, 0.75);
+          }
+        }
+
+        &:hover .collapse-tooltip {
+          opacity: 1;
+        }
+      }
 
       .advanced-config-panel {
         background: #ffffff;
@@ -1884,6 +1997,9 @@
         overflow-y: auto;
         display: flex;
         flex-direction: column;
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        transform: translateX(0);
+        opacity: 1;
 
         .config-title {
           font-size: 18px;

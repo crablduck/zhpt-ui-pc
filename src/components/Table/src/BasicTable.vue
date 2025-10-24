@@ -1,20 +1,30 @@
 <template>
   <div ref="wrapRef" :class="getWrapperClass">
-    <BasicForm
-      ref="formRef"
-      submitOnReset
-      v-bind="getFormProps"
-      v-if="getBindValues.useSearchForm"
-      :tableAction="tableAction"
-      @register="registerForm"
-      @submit="handleSearchInfoChange"
-      @advanced-change="redoHeight"
-      @field-value-change="useDebounceFn(redoHeight, 300)()"
-      class="search-form">
-      <template #[replaceFormSlotKey(item)]="data" v-for="item in getFormSlotKeys">
-        <slot :name="item" v-bind="data || {}"></slot>
+    <Suspense v-if="getBindValues.useSearchForm">
+      <template #default>
+        <BasicForm
+          ref="formRef"
+          submitOnReset
+          v-bind="getFormProps"
+          :tableAction="tableAction"
+          @register="registerForm"
+          @submit="handleSearchInfoChange"
+          @advanced-change="redoHeight"
+          @field-value-change="useDebounceFn(redoHeight, 300)()"
+          class="search-form">
+          <template #[replaceFormSlotKey(item)]="data" v-for="item in getFormSlotKeys">
+            <slot :name="item" v-bind="data || {}"></slot>
+          </template>
+        </BasicForm>
       </template>
-    </BasicForm>
+      <template #fallback>
+        <div class="search-form-loading">
+          <div style="padding: 16px; text-align: center; color: #999;">
+            <span>Loading search form...</span>
+          </div>
+        </div>
+      </template>
+    </Suspense>
 
     <Table ref="tableElRef" v-bind="getBindValues" :rowClassName="getRowClassName" v-show="getEmptyDataIsShowTable" @change="handleTableChange">
       <template #[item]="data" v-for="item in Object.keys($slots)" :key="item">
@@ -36,9 +46,9 @@
 <script lang="ts">
   import type { BasicTableProps, TableActionType, SizeType, ColumnChangeParam } from './types/table';
 
-  import { defineComponent, ref, computed, unref, toRaw, inject, watchEffect } from 'vue';
+  import { defineComponent, defineAsyncComponent, ref, computed, unref, toRaw, inject, watchEffect } from 'vue';
   import { Table } from 'ant-design-vue';
-  import { BasicForm, useForm } from '/@/components/Form';
+  import { useForm } from '/@/components/Form';
   import { PageWrapperFixedHeightKey } from '/@/enums/pageEnum';
   import HeaderCell from './components/HeaderCell.vue';
   import { InnerHandlers } from './types/table';
@@ -69,7 +79,13 @@
     name: 'BasicTable',
     components: {
       Table,
-      BasicForm,
+      BasicForm: defineAsyncComponent({
+        loader: () => import('/@/components/Form/src/BasicForm.vue'),
+        loadingComponent: { template: '<div>Loading form...</div>' },
+        errorComponent: { template: '<div>Failed to load form component</div>' },
+        delay: 200,
+        timeout: 3000,
+      }),
       HeaderCell,
     },
     props: basicProps,
