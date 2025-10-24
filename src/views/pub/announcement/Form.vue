@@ -13,12 +13,12 @@
         </template>
         保存草稿
       </a-button>
-      <a-button @click="handleSubmitByFlow" type="primary" class="mr-2" v-if="!id">
+      <!-- <a-button @click="handleSubmitByFlow" type="primary" class="mr-2" v-if="!id">
         <template #icon>
           <Icon icon="ant-design:cluster-outlined" />
         </template>
         流程提交
-      </a-button>
+      </a-button> -->
     </template>
     <div class="form-container">
       <!-- 左侧：基本信息 -->
@@ -1758,7 +1758,9 @@
     try {
       // 先验证表单，但使用getFieldsValue获取完整数据
       try {
-        await validate();
+        const valiValue = await validate();
+        const validateBasicValue = await validateBasic()
+        if (!valiValue || !validateBasicValue) return;
       } catch (error) {
         console.error('表单验证失败:', error);
         return;
