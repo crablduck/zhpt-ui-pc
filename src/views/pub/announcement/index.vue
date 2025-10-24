@@ -310,6 +310,7 @@
       if (buttonConfig.value.showRowSelection) {
         return {
       type: 'checkbox',
+      hideSelectAll: true, // 隐藏表头的全选框
       onChange: (keys: string[]) => {
         // 实现单选效果：只保留最后一个选中的项
         if (keys.length > 1) {
