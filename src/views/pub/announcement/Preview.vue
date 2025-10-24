@@ -133,8 +133,14 @@
     isTop: false, // 是否置顶
   });
 
+  // 标记是否已经提示过反馈，避免重复弹出
+  let hasFeedbackPrompted = false;
+
   const [registerModal, { setModalProps, closeModal }] = useModalInner(async (data) => {
     setModalProps({ loading: true });
+    
+    // 重置反馈提示标记
+    hasFeedbackPrompted = false;
     
     try {
       console.log('Preview组件接收到的数据:', data);
@@ -260,7 +266,7 @@
             nextTitle: navigationInfo.nextTitle || resData.nextTitle || '',
             nextId: navigationInfo.nextId || resData.nextId || '',
             hasFeedback: resData.hasFeedback || false,
-            needFeedback: resData.feedbackRequiredCount > 0, // 根据feedbackRequiredCount判断是否需要反馈
+            needFeedback: resData.isRequireFeedback == 1, // 根据feedbackRequiredCount判断是否需要反馈
             type: resData.bulletinTypeName || '', // 公告类型名称
             scope: getRangeScope(resData.range), // 将数字range转换为scope
             isTop: resData.isTop === 1, // 是否置顶
@@ -371,13 +377,18 @@
     // 更新反馈状态
     state.hasFeedback = true;
     state.needFeedback = false;
+    // 重置提示标记
+    hasFeedbackPrompted = false;
   }
 
 
   // 关闭前判断是否需要反馈
   async function handleBeforeClose() {
-    // 如果需要反馈且未反馈，则弹出反馈弹窗
-    if (state.needFeedback && !state.hasFeedback) {
+    // 如果需要反馈且未反馈，并且还没有提示过，则弹出反馈弹窗
+    if (state.needFeedback && !state.hasFeedback && !hasFeedbackPrompted) {
+      // 标记已经提示过
+      hasFeedbackPrompted = true;
+      
       // 使用setTimeout确保弹窗能正常显示
       setTimeout(() => {
         openFeedbackModal(true, { 
