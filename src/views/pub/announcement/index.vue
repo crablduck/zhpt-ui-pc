@@ -205,7 +205,7 @@
       },
       { 
         title: '发起时间', 
-        dataIndex: 'creatorTime', // 根据接口文档使用creatorTime
+        dataIndex: 'draftTime', // 根据接口文档使用creatorTime
         width: 150, 
         format: 'date|YYYY-MM-DD HH:mm:ss' 
       },
