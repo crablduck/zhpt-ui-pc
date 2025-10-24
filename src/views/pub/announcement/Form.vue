@@ -62,7 +62,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, unref, computed } from 'vue';
+  import { ref, unref, computed, onMounted } from 'vue';
   import { BasicPopup, usePopupInner } from '/@/components/Popup';
   import { BasicForm, useForm, FormSchema } from '/@/components/Form';
   import { Icon } from '/@/components/Icon';
@@ -71,6 +71,7 @@
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useOrganizeStore } from '/@/store/modules/organize';
   import { useUserStore } from '/@/store/modules/user';
+  import { useBaseStore } from '/@/store/modules/base';
   import mammoth from 'mammoth';
   import Preview from './Preview.vue';
 
@@ -84,7 +85,32 @@
   const { createMessage } = useMessage();
   const organizeStore = useOrganizeStore();
   const userStore = useUserStore();
+  const baseStore = useBaseStore();
   const [registerPreview, { openModal: openPreviewModal }] = useModal();
+
+  // 字典数据
+  const noticeTypeOptions = ref<any[]>([]);
+  const deadlineOptions = ref<any[]>([]);
+
+  // 加载字典数据
+  async function loadDictionaryData() {
+    try {
+      const [typeList] = await Promise.all([
+        baseStore.getDictionaryData('NoticeType') as Promise<any[]>,
+      ]);
+
+      noticeTypeOptions.value = Array.isArray(typeList) ? typeList : [];
+
+      console.log('[Form字典] 公告类型:', noticeTypeOptions.value);
+    } catch (error) {
+      console.error('[Form字典] 加载失败:', error);
+    }
+  }
+
+  // 组件挂载时加载字典
+  onMounted(() => {
+    loadDictionaryData();
+  });
 
   // 基本信息表单配置
   const basicSchemas: FormSchema[] = [
@@ -108,14 +134,11 @@
       field: 'type',
       label: '公告类型',
       component: 'Select',
-      componentProps: {
+      componentProps: () => ({
         placeholder: '请选择公告类型',
-        options: [
-          { id: '1', fullName: '通知公告' },
-          { id: '2', fullName: '一般公告' },
-          { id: '3', fullName: '重要公告' },
-        ],
-      },
+        options: noticeTypeOptions.value,
+        fieldNames: { label: 'fullName', value: 'enCode' },
+      }),
       defaultValue: '2',
       colProps: { span: 8 },
     },
@@ -1397,14 +1420,50 @@
         }
       }
 
+      // 获取当前用户信息
+      const currentUser = userStore.getUserInfo;
+      
+      // 获取发布人名称
+      let draftUserName = '系统管理员';
+      const publisherId = (values as any).publisher || currentUser?.userId;
+      if (publisherId === currentUser?.userId) {
+        draftUserName = currentUser?.userName || currentUser?.userAccount || '系统管理员';
+      }
+      
+      // 获取部门名称
+      let draftDeptName = '未知部门';
+      const departmentId = (values as any).department || currentUser?.departmentId || currentUser?.organizeId;
+      if (departmentId) {
+        try {
+          const organizeList = await organizeStore.getOrganizeList();
+          const dept = organizeList.find(item => item.id === departmentId);
+          draftDeptName = dept?.fullName || currentUser?.departmentName || currentUser?.organizeName || '未知部门';
+        } catch (error) {
+          console.error('获取部门名称失败:', error);
+          draftDeptName = currentUser?.departmentName || currentUser?.organizeName || '未知部门';
+        }
+      }
+      
+      // 获取截止期限的显示文本
+      const deadlineOptions = {
+        'forever': '永久',
+        '1day': '1天',
+        '3days': '3天',
+        '7days': '7天',
+        '30days': '30天',
+        'custom': '自定义',
+      };
+      const deadlineValue = (values as any).deadline || 'forever';
+      const deadlineText = deadlineOptions[deadlineValue] || deadlineValue;
+
       // 构造预览数据，使用默认值填充空字段，字段名对应接口文档
       const previewData = {
         id: id.value || 'preview',
         subject: (values as any).title || '', // 接口文档中是subject
-        draftUser: (values as any).publisher || '系统管理员', // 接口文档中是draftUser，暂时使用ID
-        draftDept: (values as any).department || '', // 接口文档中是draftDept，暂时使用ID
+        draftUser: draftUserName, // 使用真实姓名
+        draftDept: draftDeptName, // 使用真实部门名称
         draftTime: (values as any).publishTime || new Date().toISOString(), // 接口文档中是draftTime
-        deadline: (values as any).deadline || '',
+        deadline: deadlineText, // 使用显示文本而不是value
         content: (values as any).content || '',
         needFeedback: (values as any).needFeedback !== undefined ? (values as any).needFeedback : false,
         isTop: (values as any).isTop !== undefined ? (values as any).isTop : 0, // 直接使用数字值
