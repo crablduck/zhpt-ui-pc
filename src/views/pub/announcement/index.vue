@@ -6,6 +6,7 @@
           <AnnouncementOrgTree 
             :title="buttonConfig.labels.orgTree"
             :show-toggle="true"
+            :default-expand-all="true"
             @select="handleOrgSelect"
           />
         </div>

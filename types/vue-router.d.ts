@@ -5,6 +5,16 @@ declare module 'vue-router' {
     orderNo?: number;
     // title
     title: string;
+    // default title (from backend menu data)
+    defaultTitle?: string;
+    // model id (from backend menu data)
+    modelId?: string;
+    // menu mapping for dynamic titles based on query parameters
+    menuMapping?: Record<string, {
+      title: string;
+      enCode: string;
+      originalUrl: string;
+    }>;
     // dynamic router level.
     dynamicLevel?: number;
     // dynamic router real route path (For performance).

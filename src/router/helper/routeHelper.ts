@@ -102,6 +102,24 @@ function dynamicImport(dynamicViewsModules: Record<string, () => Promise<Recorda
 export function transformObjToRoute<T = AppRouteModule>(routerList: BackMenu[]): T[] {
   const globSetting = useGlobSetting();
   let routeList: AppRouteModule[] = [];
+  
+  // 添加总体调试信息
+  console.log('🚀 开始处理路由转换，菜单总数:', routerList.length);
+  console.log('📋 完整菜单数据:', routerList);
+  
+  // 筛选出type=2的菜单项进行特别关注
+  const type2Menus = routerList.filter(menu => menu.type === 2);
+  console.log('🎯 type=2的菜单项数量:', type2Menus.length);
+  if (type2Menus.length > 0) {
+    console.log('🎯 type=2的菜单详情:', type2Menus.map(menu => ({
+      id: menu.id,
+      enCode: menu.enCode,
+      fullName: menu.fullName,
+      urlAddress: menu.urlAddress,
+      type: menu.type
+    })));
+  }
+  
   function getRouteList(routerList: any) {
     for (let i = 0; i < routerList.length; i++) {
       const e = routerList[i];
@@ -119,21 +137,60 @@ export function transformObjToRoute<T = AppRouteModule>(routerList: BackMenu[]):
       }
       if (e.type == 2) {
         let path = e.urlAddress;
-        if (path.indexOf('?') > -1) path = path.split('?')[0];
+        let originalPath = path;
+        
+        // 处理带查询参数的路由，只保留基础路径
+        if (path.indexOf('?') > -1) {
+          path = path.split('?')[0];
+        }
+        
         e.path = '/' + e.urlAddress;
-        const route: AppRouteModule = {
-          path: '/' + path,
-          component: path,
-          name: name,
-          meta: {
-            title: 'routes.' + name,
-            defaultTitle: e.fullName,
-            icon: e.icon,
-            modelId: e.id,
-          },
-        };
-        // 路由创建成功
-        routeList.push(route);
+        // 检查是否已存在相同路径的路由（不带查询参数的基础路径）
+        const basePath = '/' + path;
+        const existingRouteIndex = routeList.findIndex(route => route.path === basePath);
+        
+        if (existingRouteIndex === -1) {
+          // 如果路由不存在，创建新路由
+          const route: AppRouteModule = {
+            path: basePath,
+            component: path,
+            name: name,
+            meta: {
+              title: 'routes.' + name,
+              defaultTitle: e.fullName,
+              icon: e.icon,
+              modelId: e.id,
+              // 添加菜单映射，用于根据查询参数显示不同标题
+              menuMapping: {
+                [e.id]: {
+                  title: e.fullName,
+                  enCode: e.enCode,
+                  originalUrl: originalPath
+                }
+              }
+            },
+          };
+          // 路由创建成功
+          routeList.push(route);
+        } else {
+          // 如果路由已存在，将当前菜单信息添加到 menuMapping 中
+          if (!routeList[existingRouteIndex].meta) {
+            routeList[existingRouteIndex].meta = {
+              title: routeList[existingRouteIndex].name || 'default'
+            };
+          }
+          if (!routeList[existingRouteIndex].meta.menuMapping) {
+            routeList[existingRouteIndex].meta.menuMapping = {};
+          }
+          
+          // 添加当前菜单的映射信息
+          (routeList[existingRouteIndex].meta.menuMapping as Record<string, any>)[e.id] = {
+            title: e.fullName,
+            enCode: e.enCode,
+            originalUrl: originalPath
+          };
+          
+        }
       }
       // 功能、字典、报表、门户
       if ([3, 4, 5, 8].indexOf(e.type) > -1) {
