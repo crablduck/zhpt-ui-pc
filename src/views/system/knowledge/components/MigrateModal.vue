@@ -3,7 +3,7 @@
     <div class="modal-content">
       <div class="migrate-form">
         <div class="confirm-question">
-          <strong>确定将所选文件迁移到指定目录?</strong>
+          <strong>确定将所选{{ currentItems.length }}个项目迁移到指定目录?</strong>
         </div>
 
         <div class="form-item">
@@ -55,17 +55,21 @@
     selectedDirectoryPath: '',
   });
 
-  // 当前选中的项目信息
-  const currentItem = ref<any>(null);
+  // 当前选中的项目信息（支持多选）
+  const currentItems = ref<any[]>([]);
   const deptFolderSelectModalRef = ref();
+  const currentDocType = ref<string>('DEPT');
 
   // 迁移动作
   const migrateAction = ref('copy');
   const selectedDirectoryPath = ref('');
 
-  // 打开弹窗
-  function open(item: any) {
-    currentItem.value = item;
+  // 打开弹窗（支持单个或多个项目）
+  function open(items: any | any[], docType?: string) {
+    // 统一转换为数组格式
+    currentItems.value = Array.isArray(items) ? items : [items];
+    // 保存 docType
+    currentDocType.value = docType || 'DEPT';
     resetForm();
     openModal(true);
   }
@@ -79,7 +83,7 @@
 
   // 打开科室和文件夹选择弹窗
   function openFolderSelect() {
-    deptFolderSelectModalRef.value?.open();
+    deptFolderSelectModalRef.value?.open(currentDocType.value);
   }
 
   // 处理科室和文件夹选择
@@ -95,14 +99,15 @@
       return;
     }
 
-    if (!currentItem.value || !currentItem.value.key) {
+    if (!currentItems.value || currentItems.value.length === 0) {
       createMessage.error('未找到要迁移的项目');
       return;
     }
 
     try {
-      // sourceId: 选中的项目的id
-      const sourceId = currentItem.value.key;
+      // sourceId: 如果是多个项目，用逗号分隔；如果是单个项目，直接使用
+      const sourceId = currentItems.value.length === 1 ? currentItems.value[0].key : currentItems.value.map(item => item.key).join(',');
+
       // targetId: 目标文件夹的id（迁移后该项的parentId将变为此id）
       const targetId = formData.selectedDirectory.id;
       // opt: 操作类型，MOVE=迁移，COPY=复制
@@ -111,9 +116,12 @@
       // 调用迁移/复制API
       await moveKnowledgeItem(sourceId, targetId, opt);
 
-      const itemType = currentItem.value.type === 'folder' ? '文件夹' : '文件';
       const actionText = opt === 'COPY' ? '复制' : '迁移';
-      createMessage.success(`${itemType}${actionText}成功！`);
+      const itemCount = currentItems.value.length;
+      const successMsg =
+        itemCount === 1 ? `${currentItems.value[0].type === 'folder' ? '文件夹' : '文件'}${actionText}成功！` : `${itemCount}个项目${actionText}成功！`;
+
+      createMessage.success(successMsg);
 
       closeModal();
 

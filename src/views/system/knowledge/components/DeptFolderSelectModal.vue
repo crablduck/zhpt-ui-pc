@@ -1,12 +1,12 @@
 <template>
-  <BasicModal @register="registerModal" title="选择目标科室和文件夹" :width="800" :height="600" :showOkBtn="false" :showCancelBtn="false">
+  <BasicModal @register="registerModal" title="选择目标科室（可选择具体文件夹）" :width="800" :height="600" :showOkBtn="false" :showCancelBtn="false">
     <div class="modal-content">
       <div class="select-container">
         <!-- 左侧：科室选择 -->
         <div class="dept-section">
           <div class="section-header">
             <h3>选择科室</h3>
-            <span class="section-subtitle">请先选择目标科室</span>
+            <span class="section-subtitle">选择科室后可直接确定或继续选择具体文件夹</span>
           </div>
           <div class="dept-tree-container">
             <KnowledgeOrgTree title="组织机构" @select="handleDeptSelect" />
@@ -16,14 +16,19 @@
         <!-- 右侧：文件夹选择 -->
         <div class="folder-section">
           <div class="section-header">
-            <h3>选择文件夹</h3>
-            <span class="section-subtitle" v-if="selectedDept">{{ selectedDept.fullName }} 的文件夹</span>
+            <h3>选择文件夹（可选）</h3>
+            <span class="section-subtitle" v-if="selectedDept">{{ selectedDept.fullName }} 的文件夹，不选择则默认迁移到根目录</span>
             <span class="section-subtitle" v-else>请先选择科室</span>
           </div>
           <div class="folder-tree-container">
             <div v-if="!selectedDept" class="empty-state">
               <Icon icon="ant-design:folder-open-outlined" class="empty-icon" />
               <p>请先选择左侧的科室</p>
+            </div>
+            <div v-else-if="folderTreeData.length === 0 && !loading" class="empty-state">
+              <Icon icon="ant-design:info-circle-outlined" class="empty-icon" style="color: #1890ff" />
+              <p>该科室暂无文件夹</p>
+              <p style="font-size: 12px; color: #999; margin-top: 8px">可直接点击确定迁移到科室根目录</p>
             </div>
             <div v-else class="folder-tree">
               <div class="tree-header">
@@ -89,19 +94,21 @@
   const selectedFolder = ref<any>(null);
   const folderTreeData = ref<any[]>([]);
   const loading = ref(false);
+  const currentDocType = ref<string>('DEPT');
 
-  // 计算属性：是否可以确认
+  // 计算属性：是否可以确认（只需要选择科室即可）
   const canConfirm = computed(() => {
-    return selectedDept.value && selectedFolder.value;
+    return !!selectedDept.value;
   });
 
   // 打开弹窗
-  async function open() {
+  async function open(docType?: string) {
     // 重置状态
     selectedDept.value = null;
     selectedFolder.value = null;
     selectedFolderId.value = '';
     folderTreeData.value = [];
+    currentDocType.value = docType || 'DEPT';
     openModal(true);
   }
 
@@ -126,7 +133,7 @@
 
     try {
       loading.value = true;
-      const res = await getKnowledgeTree('0', deptId);
+      const res = await getKnowledgeTree('0', deptId, currentDocType.value);
       const treeData = res.data || [];
 
       // 转换数据格式，适配页面显示
@@ -165,11 +172,16 @@
 
   // 构建完整路径
   function buildFullPath(): string {
-    if (!selectedDept.value || !selectedFolder.value) return '';
+    if (!selectedDept.value) return '';
 
     const deptName = selectedDept.value.fullName;
-    const folderPath = buildFolderPath(selectedFolder.value);
 
+    // 如果没有选择文件夹，只显示科室名称
+    if (!selectedFolder.value) {
+      return `${deptName}`;
+    }
+
+    const folderPath = buildFolderPath(selectedFolder.value);
     return `${deptName} > ${folderPath}`;
   }
 
@@ -200,14 +212,21 @@
   // 确认选择
   function handleConfirm() {
     if (!canConfirm.value) {
-      createMessage.warning('请选择科室和文件夹');
+      createMessage.warning('请选择科室');
       return;
     }
 
     const fullPath = buildFullPath();
+
+    // 如果没有选择文件夹，使用科室ID作为目标ID
+    const targetFolder = selectedFolder.value || {
+      id: selectedDept.value.id,
+      name: selectedDept.value.fullName + '知识库',
+    };
+
     emit('select', {
       dept: selectedDept.value,
-      folder: selectedFolder.value,
+      folder: targetFolder,
       path: fullPath,
     });
     closeModal();

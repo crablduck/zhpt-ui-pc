@@ -6,15 +6,22 @@
     <div class="knowledge-content" :class="{ 'full-width': !showOrgTree }">
       <!-- 面包屑导航 -->
       <div class="breadcrumb-navigation">
-        <div class="breadcrumb-container">
-          <template v-for="(item, index) in breadcrumbItems" :key="item.id">
-            <span v-if="index === breadcrumbItems.length - 1" class="breadcrumb-current">
+        <div class="breadcrumb-container" ref="breadcrumbContainerRef">
+          <template v-for="(item, index) in displayBreadcrumbItems" :key="item.id + '-' + index">
+            <!-- 省略号 -->
+            <span v-if="item.isEllipsis" class="breadcrumb-ellipsis" :title="'省略了 ' + (breadcrumbItems.length - 4) + ' 层'">
               {{ item.name }}
             </span>
+            <!-- 最后一项（当前项） -->
+            <span v-else-if="item.isLast" class="breadcrumb-current">
+              {{ item.name }}
+            </span>
+            <!-- 可点击的链接项 -->
             <a v-else @click="handleBreadcrumbClick(item.id)" class="breadcrumb-link">
               {{ item.name }}
             </a>
-            <span v-if="index < breadcrumbItems.length - 1" class="breadcrumb-separator">/</span>
+            <!-- 分隔符 -->
+            <span v-if="index < displayBreadcrumbItems.length - 1" class="breadcrumb-separator">/</span>
           </template>
         </div>
       </div>
@@ -30,10 +37,7 @@
               :icon="viewMode === 'list' ? 'ant-design:menu-outlined' : 'ant-design:menu-outlined'"
               :class="['view-icon', { active: viewMode === 'list' }]"
               @click="setViewMode('list')" />
-            <Icon
-              :icon="showBreadcrumb ? 'ant-design:folder-filled' : 'ant-design:folder-outlined'"
-              :class="['view-icon', { active: showBreadcrumb }]"
-              @click="toggleBreadcrumb" />
+            <img :src="treeSvg" :class="['view-icon', 'tree-icon', { active: showBreadcrumb }]" @click="toggleBreadcrumb" alt="树形视图" />
           </div>
 
           <!-- 导航控制 -->
@@ -62,8 +66,16 @@
             <Icon icon="ant-design:plus-square-outlined" :class="['kb-icon', { disabled: !canCreate }]" :title="canCreate ? '新建' : '请先选择科室'" />
           </a-popover>
           <Icon icon="ant-design:setting-outlined" :class="['kb-icon', { disabled: !canShowSettings }]" @click="handleSettings" title="设置" />
-          <Icon icon="ant-design:delete-outlined" :class="['kb-icon', { disabled: !canShowSettings }]" @click="handleDelete" title="删除" />
-          <Icon icon="ant-design:swap-outlined" :class="['kb-icon', { disabled: !canShowSettings }]" @click="handleMigrate" title="迁移" />
+          <Icon
+            icon="ant-design:delete-outlined"
+            :class="['kb-icon', { disabled: !canDelete }]"
+            @click="handleDelete"
+            :title="canDelete ? '删除' : '请选择要删除的项目'" />
+          <Icon
+            icon="ant-design:swap-outlined"
+            :class="['kb-icon', { disabled: !canMigrate }]"
+            @click="handleMigrate"
+            :title="canMigrate ? '迁移' : '请选择要迁移的项目'" />
 
           <Icon
             icon="ant-design:download-outlined"
@@ -169,6 +181,9 @@
   <!-- 文档设置弹窗 -->
   <DocumentSettingsModal ref="documentSettingsModalRef" @success="handleDocumentUpdated" />
 
+  <!-- 文档预览弹窗 -->
+  <DocumentPreviewModal @register="registerDocumentPreview" />
+
   <!-- 迁移弹窗 -->
   <MigrateModal ref="migrateModalRef" @success="handleMigrateSuccess" />
 
@@ -189,15 +204,18 @@
   import KnowledgeOrgTree from '/@/components/Zhpt/Organize/src/KnowledgeOrgTree.vue';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useTabs } from '/@/hooks/web/useTabs';
+  import { useModal } from '/@/components/Modal';
   import { defHttp } from '/@/utils/http/axios';
   import { downloadByUrl } from '/@/utils/file/download';
   import { getDownloadUrl } from '/@/api/basic/common';
+  import treeSvg from '/@/assets/svg/tree.svg';
   import {
     NewFolderModal,
     NewDocumentModal,
     FolderSettingsModal,
     FileSettingsModal,
     DocumentSettingsModal,
+    DocumentPreviewModal,
     MigrateModal,
     FolderSelectModal,
     KnowledgeSearch,
@@ -208,7 +226,6 @@
     uploadFile,
     createFile,
     deleteKnowledgeItem,
-    deleteDocument,
     type KnowledgeListParams,
     type CreateFileParams,
   } from '/@/api/extend/knowledge';
@@ -307,15 +324,133 @@
   const migrateModalRef = ref();
   const folderSelectModalRef = ref();
 
+  // 注册文档预览弹窗
+  const [registerDocumentPreview, { openModal: openDocumentPreview }] = useModal();
+
   // 文件结构树形数据（从测试数据加载）
   const fileTreeData = ref<any[]>([]);
 
   // 面包屑导航数据
   const breadcrumbItems = ref<Array<{ id: string; name: string; path: string }>>([]);
 
+  // 完整的路径映射（保存从根到每个节点的完整路径）
+  const folderPathMap = ref<Map<string, Array<{ id: string; name: string }>>>(new Map());
+
+  // 面包屑容器引用
+  const breadcrumbContainerRef = ref<HTMLElement>();
+
+  // 计算属性：处理过长面包屑的显示逻辑
+  const displayBreadcrumbItems = computed(() => {
+    const items = breadcrumbItems.value;
+
+    if (items.length === 0) {
+      return [];
+    }
+
+    // 估算总字符长度（包括分隔符）
+    // 每个分隔符大约占 2 个字符的宽度
+    const totalTextLength = items.reduce((sum, item) => {
+      // 中文字符算2个字符，英文算1个
+      const nameLength = (item.name || '').split('').reduce((len, char) => {
+        return len + (/[\u4e00-\u9fa5]/.test(char) ? 2 : 1);
+      }, 0);
+      return sum + nameLength;
+    }, 0);
+    const separatorLength = (items.length - 1) * 2; // 分隔符宽度
+    const estimatedLength = totalTextLength + separatorLength;
+
+    // 根据容器宽度或估算长度判断是否需要省略
+    // 有侧边栏时容器较窄，约可容纳 100 字符；无侧边栏时约 120 字符
+    const maxCharLength = showOrgTree.value ? 100 : 120;
+    const needsEllipsis = estimatedLength > maxCharLength;
+
+    console.log('面包屑宽度估算:', {
+      items数量: items.length,
+      文本总长度: totalTextLength,
+      分隔符长度: separatorLength,
+      估算总长度: estimatedLength,
+      最大容纳长度: maxCharLength,
+      需要省略: needsEllipsis,
+    });
+
+    if (!needsEllipsis) {
+      // 不需要省略，全部显示
+      const result = items.map((item, index) => ({
+        ...item,
+        isEllipsis: false,
+        isLast: index === items.length - 1,
+      }));
+      console.log('面包屑显示（全部显示）:', result);
+      return result;
+    }
+
+    // 需要省略时，显示：前2个 + 省略号 + 后2个
+    const result: any[] = [];
+
+    // 添加前2个
+    result.push({
+      ...items[0],
+      isEllipsis: false,
+      isLast: false,
+    });
+
+    if (items.length > 1) {
+      result.push({
+        ...items[1],
+        isEllipsis: false,
+        isLast: false,
+      });
+    }
+
+    // 添加省略号占位符
+    result.push({
+      id: 'ellipsis',
+      name: '...',
+      path: '',
+      isEllipsis: true,
+      isLast: false,
+    });
+
+    // 添加后2个
+    if (items.length > 2) {
+      const lastTwoStart = items.length - 2;
+      result.push({
+        ...items[lastTwoStart],
+        isEllipsis: false,
+        isLast: false,
+      });
+    }
+
+    if (items.length > 1) {
+      result.push({
+        ...items[items.length - 1],
+        isEllipsis: false,
+        isLast: true,
+      });
+    }
+
+    console.log('面包屑显示（带省略）:', {
+      original: items,
+      display: result,
+      省略层数: items.length - 4,
+    });
+
+    return result;
+  });
+
   // 计算属性：是否可以显示设置按钮（只选中一个项目时）
   const canShowSettings = computed(() => {
     return selectedRowKeys.value.length === 1;
+  });
+
+  // 计算属性：是否可以迁移（选中了一个或多个项目）
+  const canMigrate = computed(() => {
+    return selectedRowKeys.value.length > 0;
+  });
+
+  // 计算属性：是否可以删除（选中了一个或多个项目）
+  const canDelete = computed(() => {
+    return selectedRowKeys.value.length > 0;
   });
 
   // 计算属性：是否可以下载（选中了文件类型的项目）
@@ -623,7 +758,7 @@
   // 选择文件夹
   async function selectFolder(folder: any) {
     // 使用统一的导航方法，会自动同步所有导航状态
-    await navigateToFolder(folder.id);
+    await navigateToFolder(folder.id, true, folder.name);
     // 清空选中状态
     clearSelection();
   }
@@ -633,8 +768,23 @@
     if (canGoBack.value) {
       currentHistoryIndex.value--;
       const folderId = navigationHistory.value[currentHistoryIndex.value];
-      // 使用统一的导航方法，会自动同步所有导航状态
-      await navigateToFolder(folderId, false);
+
+      selectedFolderId.value = folderId;
+
+      // 从缓存恢复路径
+      const savedPath = folderPathMap.value.get(folderId);
+      if (savedPath) {
+        breadcrumbItems.value = savedPath.map(item => ({ ...item, path: item.id }));
+        console.log('后退 - 从缓存恢复路径:', breadcrumbItems.value);
+      }
+
+      // 加载文件夹内容
+      await loadKnowledgeData(folderId);
+
+      // 同步更新树形导航的选中状态
+      updateTreeSelection(folderId);
+
+      updateNavigationButtons();
       // 清空选中状态
       clearSelection();
     }
@@ -645,8 +795,23 @@
     if (canGoForward.value) {
       currentHistoryIndex.value++;
       const folderId = navigationHistory.value[currentHistoryIndex.value];
-      // 使用统一的导航方法，会自动同步所有导航状态
-      await navigateToFolder(folderId, false);
+
+      selectedFolderId.value = folderId;
+
+      // 从缓存恢复路径
+      const savedPath = folderPathMap.value.get(folderId);
+      if (savedPath) {
+        breadcrumbItems.value = savedPath.map(item => ({ ...item, path: item.id }));
+        console.log('前进 - 从缓存恢复路径:', breadcrumbItems.value);
+      }
+
+      // 加载文件夹内容
+      await loadKnowledgeData(folderId);
+
+      // 同步更新树形导航的选中状态
+      updateTreeSelection(folderId);
+
+      updateNavigationButtons();
       // 清空选中状态
       clearSelection();
     }
@@ -665,21 +830,21 @@
   }
 
   // 统一的导航方法 - 同步所有导航方式
-  async function navigateToFolder(folderId: string, addToHistoryFlag: boolean = true) {
+  async function navigateToFolder(folderId: string, addToHistoryFlag: boolean = true, folderName?: string) {
     if (folderId === 'root') {
       selectedFolderId.value = '0'; // 根目录统一使用 '0'
     } else {
       selectedFolderId.value = folderId;
     }
 
-    // 加载文件夹内容
+    // 先更新面包屑导航（在加载数据前，这时 tableData 还包含当前文件夹）
+    updateBreadcrumb(folderId, folderName);
+
+    // 加载文件夹内容（这会改变 tableData）
     await loadKnowledgeData(folderId);
 
     // 同步更新树形导航的选中状态
     updateTreeSelection(folderId);
-
-    // 更新面包屑导航
-    updateBreadcrumb(folderId);
 
     // 根据参数决定是否添加到历史记录
     if (addToHistoryFlag) {
@@ -751,8 +916,11 @@
     // 获取当前路径（从面包屑）
     const currentPath = breadcrumbItems.value.map(item => item.name).join(' > ');
 
+    // 当 isDept 为 2（专题信息库）时，deptId 应该为空字符串
+    const finalDeptId = isDept.value === '2' ? '' : currentDeptId.value;
+
     newDocumentModalRef.value?.open({
-      deptId: currentDeptId.value,
+      deptId: finalDeptId,
       deptName: currentDeptName.value,
       parentId: selectedFolderId.value || '0',
       currentPath: currentPath,
@@ -820,7 +988,7 @@
         throw new Error('文件上传失败');
       }
       console.log(uploadRes.data, 'uploadRes.data');
-      const { originalName, fileName, fileSize, filePath, uploadTime, filetype, fileId } = uploadRes.data.data;
+      const { originalName, fileName, fileSize, filePath, uploadTime, filetype, fileId } = uploadRes.data;
 
       // 优先使用 originalName，没有则使用 fileName
       const finalFileName = originalName || fileName;
@@ -921,19 +1089,21 @@
 
   // 处理迁移按钮点击
   function handleMigrate() {
-    if (!canShowSettings.value || !selectedItem.value) {
-      createMessage.warning('请先选择一个文件或文件夹');
+    if (selectedRowKeys.value.length === 0) {
+      createMessage.warning('请先选择要迁移的文件或文件夹');
       return;
     }
 
-    if (!currentDeptId.value) {
+    // 只有科室资料库（isDept=1）才需要检查科室 ID
+    if (isDept.value === '1' && !currentDeptId.value) {
       createMessage.warning('请先选择科室');
       return;
     }
 
-    const item = selectedItem.value;
-    // 打开迁移弹窗
-    migrateModalRef.value?.open(item);
+    // 获取所有选中的项
+    const selectedItems = tableData.value.filter(item => selectedRowKeys.value.includes(item.key));
+    // 打开迁移弹窗，传递 docType
+    migrateModalRef.value?.open(selectedItems, docType.value);
   }
 
   // 处理迁移成功
@@ -1033,30 +1203,38 @@
 
   // 处理删除按钮点击
   function handleDelete() {
-    if (!canShowSettings.value || !selectedItem.value) {
-      createMessage.warning('请先选择一个文件或文件夹');
+    if (selectedRowKeys.value.length === 0) {
+      createMessage.warning('请先选择要删除的项目');
       return;
     }
 
-    const item = selectedItem.value;
-    const objType = item.originalData?.objType || '';
+    // 获取所有选中的项目
+    const selectedItems = tableData.value.filter(item => selectedRowKeys.value.includes(item.key));
 
-    // 根据 objType 确定项目类型名称
-    let itemType = '';
-    if (objType === 'FOLDER') {
-      itemType = '文件夹';
-    } else if (objType === 'FILE') {
-      itemType = '文件';
-    } else if (objType === 'DOC') {
-      itemType = '文档';
+    // 生成确认消息
+    let confirmContent = '';
+    if (selectedItems.length === 1) {
+      const item = selectedItems[0];
+      const objType = item.originalData?.objType || '';
+      let itemType = '';
+      if (objType === 'FOLDER') {
+        itemType = '文件夹';
+      } else if (objType === 'FILE') {
+        itemType = '文件';
+      } else if (objType === 'DOC') {
+        itemType = '文档';
+      } else {
+        itemType = '项目';
+      }
+      confirmContent = `确定要删除${itemType}"${item.name}"吗？此操作不可恢复。`;
     } else {
-      itemType = '项目';
+      confirmContent = `确定要删除所选的${selectedItems.length}个项目吗？此操作不可恢复。`;
     }
 
     // 显示确认对话框
     Modal.confirm({
       title: '确认删除',
-      content: `确定要删除${itemType}"${item.name}"吗？此操作不可恢复。`,
+      content: confirmContent,
       okText: '确认',
       cancelText: '取消',
       okType: 'danger',
@@ -1064,17 +1242,13 @@
         try {
           loading.value = true;
 
-          // 根据 objType 调用不同的删除接口
-          if (objType === 'FOLDER' || objType === 'FILE') {
-            // 文件夹或文件：使用原接口
-            await deleteKnowledgeItem(item.key);
-          } else {
-            // 文档：使用新接口，传递 relationId
-            const relationId = item.originalData?.relationId || item.key;
-            await deleteDocument(relationId);
-          }
+          // 统一使用 deleteKnowledgeItem 接口删除所有类型
+          const ids = selectedItems.length === 1 ? selectedItems[0].key : selectedItems.map(item => item.key).join(',');
 
-          createMessage.success(`${itemType}删除成功！`);
+          await deleteKnowledgeItem(ids);
+
+          const successMsg = selectedItems.length === 1 ? '删除成功！' : `${selectedItems.length}个项目删除成功！`;
+          createMessage.success(successMsg);
 
           // 清空选中状态
           clearSelection();
@@ -1086,7 +1260,7 @@
           await loadKnowledgeData(selectedFolderId.value, false);
         } catch (error) {
           console.error('删除失败:', error);
-          createMessage.error(`${itemType}删除失败，请重试`);
+          createMessage.error('删除失败，请重试');
         } finally {
           loading.value = false;
         }
@@ -1101,15 +1275,42 @@
     onItemSelectChange(item.key, !isSelected);
   }
 
-  // 处理项目双击事件（进入文件夹）
-  function handleItemDoubleClick(item: any) {
+  // 处理项目双击事件（进入文件夹、预览文档或下载文件）
+  async function handleItemDoubleClick(item: any) {
+    const objType = item.originalData?.objType || '';
+
     if (item.type === 'folder') {
-      // 进入文件夹，使用原始数据的id
+      // 进入文件夹，使用原始数据的id和名称
       const folderId = item.originalData?.id || item.key;
+      const folderName = item.name || item.originalData?.fileName;
+      console.log('双击文件夹，准备导航:', {
+        folderId,
+        folderName,
+        item,
+      });
       // 使用统一的导航方法，会自动同步所有导航状态
-      navigateToFolder(folderId);
+      navigateToFolder(folderId, true, folderName);
       // 清空选中状态
       clearSelection();
+    } else if (objType === 'DOC') {
+      // 文档类型，打开预览
+      const relationId = item.originalData?.relationId || item.key;
+      console.log('双击文档，准备预览，relationId:', relationId);
+      console.log('文档数据:', item);
+      openDocumentPreview(true, { relationId });
+    } else if (objType === 'FILE') {
+      // 文件类型，下载文件
+      console.log('双击文件，准备下载，文件数据:', item);
+      try {
+        loading.value = true;
+        await downloadFile(item);
+        createMessage.success('文件下载完成！');
+      } catch (error) {
+        console.error('下载失败:', error);
+        createMessage.error('文件下载失败，请重试');
+      } finally {
+        loading.value = false;
+      }
     }
   }
 
@@ -1146,6 +1347,18 @@
 
   // 处理面包屑点击事件
   async function handleBreadcrumbClick(folderId: string) {
+    // 找到点击的层级，截断面包屑到该层级
+    const clickedIndex = breadcrumbItems.value.findIndex(item => item.id === folderId);
+    if (clickedIndex >= 0) {
+      // 截断到点击的层级
+      const truncatedPath = breadcrumbItems.value.slice(0, clickedIndex + 1);
+      breadcrumbItems.value = truncatedPath;
+      folderPathMap.value.set(
+        folderId,
+        truncatedPath.map(item => ({ id: item.id, name: item.name })),
+      );
+    }
+
     // 使用统一的导航方法，会自动同步所有导航状态
     await navigateToFolder(folderId, true);
     // 清空选中状态
@@ -1153,28 +1366,57 @@
   }
 
   // 更新面包屑导航
-  function updateBreadcrumb(folderId: string) {
+  function updateBreadcrumb(folderId: string, folderName?: string) {
     if (folderId === 'root' || folderId === '0' || !folderId) {
       // 根目录
-      breadcrumbItems.value = [{ id: '0', name: knowledgeLibraryName.value, path: '0' }];
+      const rootPath = [{ id: '0', name: knowledgeLibraryName.value, path: '0' }];
+      breadcrumbItems.value = rootPath;
+      folderPathMap.value.set(
+        '0',
+        rootPath.map(item => ({ id: item.id, name: item.name })),
+      );
+      console.log('面包屑导航（根目录）:', breadcrumbItems.value);
       return;
     }
 
-    // 递归查找路径
-    const path: Array<{ id: string; name: string; path: string }> = [];
+    // 1. 检查缓存中是否有路径
+    const savedPath = folderPathMap.value.get(folderId);
 
-    function findPath(items: any[], targetId: string, currentPath: string[] = []): boolean {
+    // 如果缓存中有路径，检查是否完整（最后一项的 name 不为空）
+    if (savedPath && savedPath.length > 0) {
+      const lastItem = savedPath[savedPath.length - 1];
+      const isCacheValid = lastItem.name && lastItem.name !== '未知文件夹';
+
+      if (isCacheValid) {
+        // 缓存数据完整，直接使用
+        breadcrumbItems.value = savedPath.map(item => ({ ...item, path: item.id }));
+        console.log('面包屑导航（从缓存恢复）:', {
+          folderId,
+          breadcrumbItems: breadcrumbItems.value,
+          count: breadcrumbItems.value.length,
+        });
+        return;
+      } else {
+        // 缓存数据不完整，删除缓存，继续后续逻辑重新构建
+        console.log('缓存数据不完整，删除缓存:', { savedPath, lastItem });
+        folderPathMap.value.delete(folderId);
+      }
+    }
+
+    // 2. 尝试从树形数据中查找
+    const pathFromTree: Array<{ id: string; name: string; path: string }> = [];
+    let foundInTree = false;
+
+    function findPath(items: any[], targetId: string, currentPath: Array<{ id: string; name: string }> = []): boolean {
       for (const item of items) {
-        const newPath = [...currentPath, item.id];
+        const newPath = [...currentPath, { id: item.id, name: item.name }];
         if (item.id === targetId) {
           // 找到目标，构建完整路径
-          path.push({ id: '0', name: knowledgeLibraryName.value, path: '0' });
-          for (const pathId of newPath) {
-            const pathItem = findItemById(fileTreeData.value, pathId);
-            if (pathItem) {
-              path.push({ id: pathItem.id, name: pathItem.name, path: pathId });
-            }
+          pathFromTree.push({ id: '0', name: knowledgeLibraryName.value, path: '0' });
+          for (const pathItem of newPath) {
+            pathFromTree.push({ id: pathItem.id, name: pathItem.name, path: pathItem.id });
           }
+          foundInTree = true;
           return true;
         }
         if (item.children && item.children.length > 0) {
@@ -1187,7 +1429,75 @@
     }
 
     findPath(fileTreeData.value, folderId);
-    breadcrumbItems.value = path;
+
+    if (foundInTree && pathFromTree.length > 0) {
+      // 从树中成功找到路径，但需要检查最后一项的 name 是否有效
+      const lastItem = pathFromTree[pathFromTree.length - 1];
+
+      // 如果最后一项的 name 无效，但传入了 folderName，使用传入的 folderName
+      if ((!lastItem.name || lastItem.name === 'undefined') && folderName) {
+        lastItem.name = folderName;
+        console.log('从树查找到路径，但最后一项 name 无效，使用传入的 folderName:', folderName);
+      }
+
+      breadcrumbItems.value = pathFromTree;
+      folderPathMap.value.set(
+        folderId,
+        pathFromTree.map(item => ({ id: item.id, name: item.name })),
+      );
+      console.log('面包屑导航（从树查找）:', {
+        folderId,
+        breadcrumbItems: breadcrumbItems.value,
+        count: breadcrumbItems.value.length,
+      });
+    } else {
+      // 3. 从树中找不到（深层节点），基于当前路径增量添加
+      const alreadyInPath = breadcrumbItems.value.some(item => item.id === folderId);
+
+      if (!alreadyInPath) {
+        // 不在当前路径中，基于当前面包屑路径增量添加新层级
+        // 优先使用传入的 folderName（这是最准确的）
+        let currentName = folderName;
+
+        // 如果没有传入 folderName，尝试从 tableData 查找
+        if (!currentName) {
+          const currentFolderData = tableData.value.find(item => item.key === folderId);
+          currentName = currentFolderData?.name || currentFolderData?.originalData?.fileName;
+        }
+
+        // 最后的兜底
+        if (!currentName) {
+          currentName = '未知文件夹';
+        }
+
+        console.log('增量添加面包屑 - 调试信息:', {
+          传入的folderName: folderName,
+          从tableData查找的文件夹: tableData.value.find(item => item.key === folderId),
+          最终使用的name: currentName,
+          folderId,
+          tableData长度: tableData.value.length,
+        });
+
+        const newPath = [...breadcrumbItems.value, { id: folderId, name: currentName, path: folderId }];
+
+        breadcrumbItems.value = newPath;
+        folderPathMap.value.set(
+          folderId,
+          newPath.map(item => ({ id: item.id, name: item.name })),
+        );
+        console.log('面包屑导航（增量添加）:', {
+          folderId,
+          folderName: currentName,
+          breadcrumbItems: breadcrumbItems.value,
+          count: breadcrumbItems.value.length,
+        });
+      } else {
+        console.log('面包屑导航（已在路径中，不操作）:', {
+          folderId,
+          breadcrumbItems: breadcrumbItems.value,
+        });
+      }
+    }
   }
 
   // 根据ID查找项目
@@ -1297,6 +1607,15 @@
           font-size: 16px;
         }
 
+        .breadcrumb-ellipsis {
+          color: #999;
+          font-size: 16px;
+          font-weight: 500;
+          cursor: default;
+          user-select: none;
+          letter-spacing: 2px;
+        }
+
         .breadcrumb-separator {
           color: #d9d9d9;
           margin: 0 12px;
@@ -1317,7 +1636,6 @@
         .toolbar-left {
           display: flex;
           align-items: center;
-          gap: 12px;
         }
 
         .toolbar-right {
@@ -1327,10 +1645,10 @@
 
         .view-toggle {
           display: flex;
-          gap: 8px;
+          gap: 32px;
 
           .view-icon {
-            font-size: 36px !important;
+            font-size: 22px !important;
             color: #5a6a85;
             cursor: pointer;
             transition: color 0.3s;
@@ -1342,16 +1660,32 @@
             &:hover {
               color: #1890ff;
             }
+
+            // 自定义 SVG 图标样式
+            &.tree-icon {
+              width: 22px;
+              height: 22px;
+              transition: filter 0.3s;
+              filter: opacity(0.65); // 默认状态稍微透明
+
+              &.active {
+                filter: brightness(0) saturate(100%) invert(51%) sepia(98%) saturate(2876%) hue-rotate(191deg) brightness(103%) contrast(101%);
+              }
+
+              &:hover {
+                filter: brightness(0) saturate(100%) invert(51%) sepia(98%) saturate(2876%) hue-rotate(191deg) brightness(103%) contrast(101%);
+              }
+            }
           }
         }
 
         .navigation-controls {
           display: flex;
-          gap: 8px;
-          margin-right: 8px;
+          gap: 32px;
+          margin-left: 30px;
 
           .nav-icon {
-            font-size: 36px !important;
+            font-size: 22px !important;
             color: #5a6a85;
             cursor: pointer;
             transition: color 0.3s;
@@ -1368,10 +1702,11 @@
         }
 
         .kb-icon {
-          font-size: 36px !important;
+          font-size: 22px !important;
           color: #5a6a85;
           cursor: pointer;
           transition: color 0.3s;
+          margin-left: 32px;
 
           &:hover:not(.disabled) {
             color: #1890ff;
@@ -1585,9 +1920,12 @@
           word-break: break-all;
           max-width: 100%;
           flex: 1;
-          display: flex;
-          align-items: center;
-          justify-content: center;
+          display: -webkit-box;
+          -webkit-box-orient: vertical;
+          -webkit-line-clamp: 3; // 最多显示3行
+          line-clamp: 3; // 标准属性，兼容性更好
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
       }
     }
