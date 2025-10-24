@@ -347,6 +347,15 @@
             specificUsersObjects.value = userObjects;
             console.log('选中的用户完整对象:', userObjects);
 
+            // 手动更新表单值，确保验证能正确识别
+            setTimeout(() => {
+              const currentValues = getFieldsValue();
+              if (currentValues.specificUsers && currentValues.specificUsers.length > 0) {
+                // 清除可能存在的验证错误
+                clearValidate(['specificUsers']);
+              }
+            }, 50);
+
             // 延迟执行，确保表单值已更新
             setTimeout(() => {
               handleSpecificUsersChange();
