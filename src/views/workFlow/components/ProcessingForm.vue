@@ -8,11 +8,11 @@
       <table class="processing-table">
         <tr>
           <td class="label-cell">文号：</td>
-          <td class="value-cell">{{ formData.documentNumber || '无' }}</td>
+          <td class="value-cell short-value">{{ formData.documentNumber || '无' }}</td>
           <td class="label-cell">缓急：</td>
-          <td class="value-cell">{{ getUrgencyText(formData.urgency) }}</td>
+          <td class="value-cell short-value">{{ getUrgencyText(formData.urgency) }}</td>
           <td class="label-cell">份数：</td>
-          <td class="value-cell">{{ formData.copies || '' }}</td>
+          <td class="value-cell short-value">{{ formData.copies || '' }}</td>
         </tr>
         <tr>
           <td class="label-cell">公开属性：</td>
@@ -38,11 +38,11 @@
         </tr>
         <tr>
           <td class="label-cell">业务科室核稿：</td>
-          <td class="value-cell signature-cell" colspan="2">{{ formData.departmentReview || '' }}</td>
+          <td class="value-cell short-value">{{ formData.departmentReview || '' }}</td>
           <td class="label-cell">拟稿科室：</td>
-          <td class="value-cell">{{ formData.draftDepartment || '信息部' }}</td>
+          <td class="value-cell short-value">{{ formData.draftDepartment || '信息部' }}</td>
           <td class="label-cell">拟稿人：</td>
-          <td class="value-cell">{{ formData.drafter || '系统管理员' }}</td>
+          <td class="value-cell short-value">{{ formData.drafter || '系统管理员' }}</td>
         </tr>
         <tr>
           <td class="label-cell">主送：</td>
@@ -159,27 +159,33 @@
         font-size: 14px;
         line-height: 1.6;
         font-family: 'Microsoft YaHei', Arial, sans-serif;
+        table-layout: fixed; // 固定表格布局，确保列宽一致
 
         td {
           border: 1px solid #000;
           padding: 8px 12px;
           vertical-align: middle;
           height: 40px;
+          word-wrap: break-word;
         }
 
         .label-cell {
           background-color: #fff;
           font-weight: normal;
           white-space: nowrap;
-          width: 100px;
-          text-align: left;
+          width: 16.66%; // 6列布局，每个标签列占1/6
+          text-align: center;
           font-size: 14px;
         }
 
         .value-cell {
           background-color: #fff;
-          min-width: 80px;
           text-align: left;
+          
+          &.short-value {
+            width: 16.66%; // 短值列也占1/6
+            text-align: center;
+          }
 
           &.title-cell {
             height: 50px;
@@ -194,42 +200,47 @@
           }
         }
 
-        // 第一行 - 文号、缓急、份数
-        tr:nth-child(1) td {
-          height: 40px;
+        // 统一行高设置
+        tr {
+          td {
+            height: 40px;
+          }
+          
+          // 标题行特殊高度
+          &:nth-child(3) td {
+            height: 50px;
+          }
+          
+          // 签名相关行特殊高度
+          &:nth-child(4) td,
+          &:nth-child(5) td,
+          &:nth-child(6) td {
+            height: 70px;
+          }
         }
 
-        // 第二行 - 公开属性
-        tr:nth-child(2) td {
-          height: 40px;
+        // 确保第一行的6列等宽
+        tr:first-child {
+          .label-cell,
+          .value-cell {
+            width: 16.66%;
+            text-align: center;
+          }
         }
 
-        // 第三行 - 标题
-        tr:nth-child(3) td {
-          height: 50px;
-        }
-
-        // 签名相关行
-        tr:nth-child(4) td,
-        tr:nth-child(5) td,
-        tr:nth-child(6) td,
-        tr:nth-child(7) td {
-          height: 70px;
-        }
-
-        // 其他行
-        tr:nth-child(8) td,
-        tr:nth-child(9) td,
-        tr:nth-child(10) td,
-        tr:nth-child(11) td,
-        tr:nth-child(12) td {
-          height: 40px;
+        // 确保第7行的6列等宽
+        tr:nth-child(7) {
+          .label-cell,
+          .value-cell {
+            width: 16.66%;
+            text-align: center;
+          }
         }
       }
     }
   }
 </style>
-<style l ang="less">
+<style lang="less">
   // 打印样式
   @media print {
     .processing-form {

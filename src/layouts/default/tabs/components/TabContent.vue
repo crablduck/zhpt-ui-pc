@@ -42,8 +42,30 @@
         return meta && meta.icon;
       });
       const getTitle = computed(() => {
-        const { tabItem: { meta } = {} } = props;
-        return meta && t(meta.title as string, meta.defaultTitle as string);
+        const { tabItem: { meta, fullPath } = {} } = props;
+
+        if (!meta) return '';
+
+        // 如果存在 menuMapping，尝试根据 fullPath 匹配
+        if (meta.menuMapping && fullPath) {
+          // 遍历 menuMapping 查找匹配的 originalUrl
+          for (const [menuId, menuInfo] of Object.entries(meta.menuMapping as Record<string, any>)) {
+            const originalUrl = menuInfo.originalUrl;
+
+            // 匹配逻辑：fullPath 应该包含 originalUrl 的路径和查询参数
+            if (
+              fullPath.includes(originalUrl) ||
+              (originalUrl.includes('?') && fullPath.includes(originalUrl.split('?')[0]) && fullPath.includes(originalUrl.split('?')[1]))
+            ) {
+              return menuInfo.title;
+            }
+          }
+        }
+
+        // 如果没有 menuMapping 或未匹配到，使用默认逻辑
+        const defaultTitle = t(meta.title as string, meta.defaultTitle as string);
+
+        return defaultTitle;
       });
 
       const getIsTabs = computed(() => !props.isExtra);

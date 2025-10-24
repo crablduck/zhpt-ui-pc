@@ -1,5 +1,5 @@
 <template>
-  <BasicPopup v-bind="$attrs" @register="registerPopup" :title="getTitle" :width="1200" showOkBtn @ok="handleSubmit" okText="发布">
+  <BasicPopup v-bind="$attrs" @register="registerPopup" :title="getTitle" showOkBtn @ok="handleSubmit" okText="发布" class="announcement-popup">
     <template #insertToolbar>
       <a-button @click="handlePreview" class="mr-2">
         <template #icon>
@@ -20,9 +20,9 @@
         流程提交
       </a-button>
     </template>
-    <div class="flex gap-6 !px-10px !mt-10px">
+    <div class="form-container">
       <!-- 左侧：基本信息 -->
-      <div class="flex-1 min-w-0">
+      <div class="left-section">
         <BasicForm @register="registerBasicForm" class="basic-form">
           <template #wordImport>
             <div class="flex items-center gap-2">
@@ -35,9 +35,9 @@
       </div>
 
       <!-- 右侧：高级配置 -->
-      <div class="w-96 flex-shrink-0">
-        <div class="bg-gray-50 p-4 rounded-lg h-fit sticky top-4">
-          <h3 class="text-lg font-medium mb-4 text-center">高级配置</h3>
+      <div class="right-section">
+        <div class="advanced-config-panel">
+          <h3 class="config-title">高级配置</h3>
           <BasicForm @register="registerAdvancedForm" class="advanced-form" />
         </div>
       </div>
@@ -175,11 +175,11 @@
         buttonText: '附件上传',
         tip: '格式要求：支持所有类型文件',
       },
-      colProps: { span: 16 },
+      colProps: { span: 12 },
     },
     {
       field: 'attachmentDownload',
-      label: '附件是否可以下载',
+      label: '附件可下载',
       required: true,
       component: 'Switch',
       componentProps: {
@@ -189,22 +189,51 @@
         unCheckedValue: 0,
       },
       rules: [{ required: true, trigger: 'change', message: '请选择附件是否可以下载' }],
-      colProps: { span: 8 },
+      colProps: { span: 12 },
     },
     {
       field: 'content',
       label: '内容',
       component: 'Editor',
       componentProps: () => ({
-        height: 500,
         placeholder: '请输入公告详细内容',
+        options: {
+          // 全屏配置
+          fullscreen_native: false,
+          // 编辑器初始化设置
+          setup: (editor: any) => {
+            // 全屏事件处理
+            editor.on('FullscreenStateChanged', (e: any) => {
+              const container = editor.getContainer();
+              if (e.state) {
+                // 进入全屏
+                container.style.zIndex = '10000';
+                container.style.position = 'fixed';
+                container.style.top = '0';
+                container.style.left = '0';
+                container.style.width = '100vw';
+                container.style.height = '100vh';
+                container.style.backgroundColor = '#fff';
+              } else {
+                // 退出全屏，恢复原始样式
+                container.style.zIndex = '';
+                container.style.position = '';
+                container.style.top = '';
+                container.style.left = '';
+                container.style.width = '';
+                container.style.height = '';
+                container.style.backgroundColor = '';
+              }
+            });
+          }
+        },
         onInited: editors => {
           // TinyMCE的inited事件传递的是编辑器数组，取第一个
           editorInstance.value = Array.isArray(editors) ? editors[0] : editors;
           console.log('编辑器实例已初始化:', editorInstance.value);
         },
       }),
-      colProps: { span: 24 },
+      colProps: { span: 24, style: { height: '900px' } },
     },
   ];
 
@@ -262,19 +291,19 @@
             // 过滤掉非用户类型的选择，只保留用户
             const userObjects = (selectedObjects || []).filter(obj => obj.type === 'user');
             const userIds = userObjects.map(obj => obj.id);
-            
+
             // 如果有非用户类型被选择，给出提示并重新设置值
             if (userObjects.length !== (selectedObjects || []).length) {
               console.warn('只能选择用户类型，已自动过滤其他类型');
               // 这里可以添加消息提示
               // createMessage.warning('只能选择用户，其他类型已被过滤');
-              
+
               // 重新设置表单值，只保留用户类型
               setTimeout(() => {
                 setFieldsValue({ specificUsers: userIds });
               }, 50);
             }
-            
+
             // 存储过滤后的用户完整对象信息
             specificUsersObjects.value = userObjects;
             console.log('选中的用户完整对象:', userObjects);
@@ -579,7 +608,7 @@
       getFieldsValue: getBasicFieldsValue,
     },
   ] = useForm({
-    labelWidth: 100,
+    labelWidth: 120, // 增加labelWidth以适应较长的标签
     schemas: basicSchemas,
     baseColProps: { span: 24 },
   });
@@ -748,51 +777,51 @@
     return userObjects.map(user => {
       // 解析用户ID，移除类型后缀
       const actualUserId = user.id.replace('--user', '').replace('--department', '').replace('--role', '').replace('--position', '').replace('--group', '');
-      
+
       // 根据用户类型确定配置
       if (user.type === 'user') {
         return {
           scopeType: scopeType, // 0-全院, 1-部门, 2-特定人员
           userId: actualUserId,
           userName: user.fullName,
-          orgType: 'user'
+          orgType: 'user',
         };
       } else if (user.type === 'department') {
         return {
           scopeType: scopeType,
           groupId: actualUserId,
           groupName: user.fullName,
-          orgType: 'dept'
+          orgType: 'dept',
         };
       } else if (user.type === 'role') {
         return {
           scopeType: scopeType,
           groupId: actualUserId,
           groupName: user.fullName,
-          orgType: 'role'
+          orgType: 'role',
         };
       } else if (user.type === 'position') {
         return {
           scopeType: scopeType,
           groupId: actualUserId,
           groupName: user.fullName,
-          orgType: 'position'
+          orgType: 'position',
         };
       } else if (user.type === 'group') {
         return {
           scopeType: scopeType,
           groupId: actualUserId,
           groupName: user.fullName,
-          orgType: 'group'
+          orgType: 'group',
         };
       }
-      
+
       // 默认按用户处理
       return {
         scopeType: scopeType,
         userId: actualUserId,
         userName: user.fullName,
-        orgType: 'user'
+        orgType: 'user',
       };
     });
   }
@@ -802,7 +831,7 @@
     const result = {
       specificUsers: [] as string[],
       pushUsers: [] as string[],
-      feedbackUsers: [] as string[]
+      feedbackUsers: [] as string[],
     };
 
     // 处理可见范围（特定人员）
@@ -814,7 +843,7 @@
         userId: item.userId,
         fullName: item.userName,
         userName: item.userName,
-        type: 'user'
+        type: 'user',
       }));
     }
 
@@ -827,7 +856,7 @@
         userId: item.userId,
         fullName: item.userName,
         userName: item.userName,
-        type: 'user'
+        type: 'user',
       }));
     }
 
@@ -840,7 +869,7 @@
         userId: item.userId,
         fullName: item.userName,
         userName: item.userName,
-        type: 'user'
+        type: 'user',
       }));
     }
 
@@ -857,7 +886,7 @@
     try {
       // 获取所有需要显示的用户ID
       const allUserIds = new Set<string>();
-      
+
       // 收集所有用户ID
       if (data.visibleScopes && Array.isArray(data.visibleScopes)) {
         data.visibleScopes.forEach((item: any) => allUserIds.add(item.userId));
@@ -875,7 +904,7 @@
       const { getSelectedList } = await import('/@/api/permission/user');
       const userIds = Array.from(allUserIds);
       const res = await getSelectedList(userIds);
-      
+
       if (res && res.data && res.data.list) {
         const userMap = new Map();
         res.data.list.forEach((user: any) => {
@@ -886,44 +915,47 @@
             userName: user.fullName || user.realName || user.userName,
             headIcon: user.headIcon || '/api/file/Image/userAvatar/001.png',
             organize: user.organize || user.organizeName || '未知组织',
-            type: 'user'
+            type: 'user',
           });
         });
 
         // 更新各个选人组件的用户对象
         if (data.visibleScopes && Array.isArray(data.visibleScopes)) {
-          specificUsersObjects.value = data.visibleScopes.map((item: any) => 
-            userMap.get(item.userId) || {
-              id: item.userId + '--user',
-              userId: item.userId,
-              fullName: item.userName,
-              userName: item.userName,
-              type: 'user'
-            }
+          specificUsersObjects.value = data.visibleScopes.map(
+            (item: any) =>
+              userMap.get(item.userId) || {
+                id: item.userId + '--user',
+                userId: item.userId,
+                fullName: item.userName,
+                userName: item.userName,
+                type: 'user',
+              },
           );
         }
 
         if (data.notifyScopes && Array.isArray(data.notifyScopes)) {
-          pushUsersObjects.value = data.notifyScopes.map((item: any) => 
-            userMap.get(item.userId) || {
-              id: item.userId + '--user',
-              userId: item.userId,
-              fullName: item.userName,
-              userName: item.userName,
-              type: 'user'
-            }
+          pushUsersObjects.value = data.notifyScopes.map(
+            (item: any) =>
+              userMap.get(item.userId) || {
+                id: item.userId + '--user',
+                userId: item.userId,
+                fullName: item.userName,
+                userName: item.userName,
+                type: 'user',
+              },
           );
         }
 
         if (data.feedbackScopes && Array.isArray(data.feedbackScopes)) {
-          feedbackUsersObjects.value = data.feedbackScopes.map((item: any) => 
-            userMap.get(item.userId) || {
-              id: item.userId + '--user',
-              userId: item.userId,
-              fullName: item.userName,
-              userName: item.userName,
-              type: 'user'
-            }
+          feedbackUsersObjects.value = data.feedbackScopes.map(
+            (item: any) =>
+              userMap.get(item.userId) || {
+                id: item.userId + '--user',
+                userId: item.userId,
+                fullName: item.userName,
+                userName: item.userName,
+                type: 'user',
+              },
           );
         }
 
@@ -931,7 +963,7 @@
         console.log('更新后的用户对象:', {
           specificUsers: specificUsersObjects.value,
           pushUsers: pushUsersObjects.value,
-          feedbackUsers: feedbackUsersObjects.value
+          feedbackUsers: feedbackUsersObjects.value,
         });
       }
     } catch (error) {
@@ -944,26 +976,30 @@
   function getVisibleScopeConfig() {
     const currentValues = getFieldsValue();
     const scope = currentValues?.scope || 'all';
-    
+
     if (scope === 'all') {
-      return [{
-        scopeType: 0,
-        groupId: null,
-        groupName: null,
-        orgType: null
-      }];
+      return [
+        {
+          scopeType: 0,
+          groupId: null,
+          groupName: null,
+          orgType: null,
+        },
+      ];
     } else if (scope === 'department') {
       const currentUser = userStore.getUserInfo;
-      return [{
-        scopeType: 1,
-        groupId: currentUser?.departmentId || currentUser?.organizeId,
-        groupName: currentUser?.departmentName || currentUser?.organizeName,
-        orgType: 'dept'
-      }];
+      return [
+        {
+          scopeType: 1,
+          groupId: currentUser?.departmentId || currentUser?.organizeId,
+          groupName: currentUser?.departmentName || currentUser?.organizeName,
+          orgType: 'dept',
+        },
+      ];
     } else if (scope === 'specific') {
       return transformUserObjectToScopeConfig(specificUsersObjects.value, 2);
     }
-    
+
     return [];
   }
 
@@ -971,26 +1007,30 @@
   function getNotifyScopeConfig() {
     const currentValues = getFieldsValue();
     const pushScope = currentValues?.pushScope || 'all';
-    
+
     if (pushScope === 'all') {
-      return [{
-        scopeType: 0,
-        groupId: null,
-        groupName: null,
-        orgType: null
-      }];
+      return [
+        {
+          scopeType: 0,
+          groupId: null,
+          groupName: null,
+          orgType: null,
+        },
+      ];
     } else if (pushScope === 'department') {
       const currentUser = userStore.getUserInfo;
-      return [{
-        scopeType: 1,
-        groupId: currentUser?.departmentId || currentUser?.organizeId,
-        groupName: currentUser?.departmentName || currentUser?.organizeName,
-        orgType: 'dept'
-      }];
+      return [
+        {
+          scopeType: 1,
+          groupId: currentUser?.departmentId || currentUser?.organizeId,
+          groupName: currentUser?.departmentName || currentUser?.organizeName,
+          orgType: 'dept',
+        },
+      ];
     } else if (pushScope === 'specific') {
       return transformUserObjectToScopeConfig(pushUsersObjects.value, 2);
     }
-    
+
     return [];
   }
 
@@ -998,26 +1038,30 @@
   function getFeedbackScopeConfig() {
     const currentValues = getFieldsValue();
     const feedbackScope = currentValues?.feedbackScope || 'all';
-    
+
     if (feedbackScope === 'all') {
-      return [{
-        scopeType: 0,
-        groupId: null,
-        groupName: null,
-        orgType: null
-      }];
+      return [
+        {
+          scopeType: 0,
+          groupId: null,
+          groupName: null,
+          orgType: null,
+        },
+      ];
     } else if (feedbackScope === 'department') {
       const currentUser = userStore.getUserInfo;
-      return [{
-        scopeType: 1,
-        groupId: currentUser?.departmentId || currentUser?.organizeId,
-        groupName: currentUser?.departmentName || currentUser?.organizeName,
-        orgType: 'dept'
-      }];
+      return [
+        {
+          scopeType: 1,
+          groupId: currentUser?.departmentId || currentUser?.organizeId,
+          groupName: currentUser?.departmentName || currentUser?.organizeName,
+          orgType: 'dept',
+        },
+      ];
     } else if (feedbackScope === 'specific') {
       return transformUserObjectToScopeConfig(feedbackUsersObjects.value, 2);
     }
-    
+
     return [];
   }
 
@@ -1282,10 +1326,10 @@
         const res = await getAnnouncementInfoApi({ id: id.value });
         // 处理范围数据回显
         const processedScopeData = processScopeDataForForm(res.data);
-        
+
         // 确保选人组件能正确显示用户信息
         await ensureUserDataForComponents(res.data);
-        
+
         // 将接口返回的字段映射到表单字段
         const formData = {
           // 基础信息字段映射
@@ -1327,7 +1371,7 @@
           attachmentDownload: Number(res.data.isAttachmentDownload), // 是否允许附件下载
         };
         setFieldsValue(formData);
-        
+
         // 调试日志：显示处理后的表单数据
         console.log('=== 公告详情回显调试信息 ===');
         console.log('原始后端数据:', res.data);
@@ -1671,17 +1715,17 @@
         console.error('表单验证失败:', error);
         return;
       }
-      
+
       // 使用getFieldsValue获取完整的表单数据
       const values = getFieldsValue();
-      
+
       // 调试日志：显示获取到的表单值
       console.log('=== handleSubmit 调试信息 ===');
       console.log('getFieldsValue() 返回的值:', values);
       console.log('基础表单值:', getBasicFieldsValue());
       console.log('高级表单值:', getAdvancedFieldsValue());
       console.log('=== 调试信息结束 ===');
-      
+
       if (!values) return;
 
       changeOkLoading(true);
@@ -1779,3 +1823,202 @@
     }
   }
 </script>
+
+<style lang="less" scoped>
+  ::v-deep .scrollbar__view {
+    padding: 0 !important;
+  }
+  // 弹窗样式调整
+  ::v-deep .announcement-popup {
+    .zhpt-popup-content {
+      height: 100% !important;
+      padding: 0 !important;
+    }
+
+    .zhpt-popup-body {
+      height: 100% !important;
+      padding: 0 !important;
+    }
+  }
+
+  .form-container {
+    display: flex;
+    gap: 10px;
+    background: #ebeef5;
+    height: calc(100vh - 200px);
+    width: 100%;
+    min-height: 600px;
+
+    .left-section {
+      width: 100%;
+      background: #ffffff;
+      border: 1px solid #e8e8e8;
+      padding: 24px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      height: 100%;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+
+      .basic-form {
+        background: #ffffff;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+      }
+    }
+
+    .right-section {
+      width: 380px;
+      flex-shrink: 0;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+
+      .advanced-config-panel {
+        background: #ffffff;
+        border: 1px solid #e8e8e8;
+        padding: 24px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+        height: 100%;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+
+        .config-title {
+          font-size: 18px;
+          font-weight: 600;
+          margin-bottom: 20px;
+          text-align: center;
+          color: #333;
+          border-bottom: 1px solid #f0f0f0;
+          padding-bottom: 12px;
+          flex-shrink: 0;
+        }
+
+        .advanced-form {
+          background: #ffffff;
+          flex: 1;
+          display: flex;
+          flex-direction: column;
+        }
+      }
+    }
+  }
+
+  // 覆盖默认的滚动条背景
+  ::v-deep .scrollbar__view {
+    background: #ffffff !important;
+  }
+
+  // 确保弹窗内容区域背景为白色
+  ::v-deep .zhpt-popup-content {
+    background: #ffffff !important;
+  }
+
+  // 表单项样式优化
+  ::v-deep .ant-form-item {
+    margin-bottom: 16px;
+  }
+
+  ::v-deep .ant-form-item-label {
+    font-weight: 500;
+  }
+
+  // 确保BasicForm组件占满空间
+  ::v-deep .basic-form {
+    .ant-form {
+      height: 100% !important;
+      display: flex !important;
+      flex-direction: column !important;
+    }
+  }
+
+  ::v-deep .advanced-form {
+    .ant-form {
+      height: 100% !important;
+      display: flex !important;
+      flex-direction: column !important;
+    }
+  }
+
+  // 编辑器容器样式
+  ::v-deep .ant-form-item-control-input {
+    &:has(.tox-tinymce) {
+      flex: 1;
+      display: flex;
+      height: 100%;
+
+      .ant-form-item-control-input-content {
+        flex: 1;
+        display: flex;
+        height: 100%;
+        width: 100% !important;
+
+        .tox-tinymce {
+          flex: 1;
+          width: 100% !important;
+          height: 100% !important;
+          min-height: 900px;
+          display: flex !important;
+          
+          // 编辑器工具栏
+          .tox-toolbar-overlord {
+            flex-shrink: 0;
+          }
+          
+          // 编辑器内容区域
+          .tox-edit-area {
+            flex: 1 !important;
+            display: flex !important;
+            height: auto !important;
+            
+            .tox-edit-area__iframe {
+              flex: 1 !important;
+              height: 100% !important;
+              min-height: 250px !important;
+            }
+          }
+          
+          // 状态栏样式
+          .tox-statusbar {
+            flex-shrink: 0;
+            display: flex !important;
+            justify-content: flex-end;
+            background: #f8f9fa;
+            border-top: 1px solid #e9ecef;
+            
+            // 调整大小手柄
+            .tox-statusbar__resize-handle {
+              display: block !important;
+              width: 16px !important;
+              height: 16px !important;
+              cursor: nw-resize !important;
+              background: url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTYiIGhlaWdodD0iMTYiIHZpZXdCb3g9IjAgMCAxNiAxNiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTEzIDEzTDMgM00xMyA5TDkgMTNNMTMgNUw1IDEzIiBzdHJva2U9IiM5OTk5OTkiIHN0cm9rZS13aWR0aD0iMSIvPgo8L3N2Zz4K') no-repeat center !important;
+              opacity: 0.7;
+              
+              &:hover {
+                opacity: 1;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // 确保表单项占满高度
+  ::v-deep .ant-form-item {
+    &:has(.tox-tinymce) {
+      height: 100%;
+      display: flex;
+      
+      .ant-form-item-control {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+      }
+    }
+  }
+</style>

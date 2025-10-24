@@ -14,7 +14,12 @@
         </div>
       </template>
       <Setting @register="registerSettingDrawer" @refresh="refresh" />
-      <a-button type="primary" preIcon="icon-zhpt icon-zhpt-left" class="setting-btn" size="large" @click="openSettingDrawer(true, { id: portalId })"></a-button>
+      <a-button
+        type="primary"
+        preIcon="icon-zhpt icon-zhpt-left"
+        class="setting-btn"
+        size="large"
+        @click="openSettingDrawer(true, { id: portalId })"></a-button>
     </template>
     <template v-else>
       <ScrollContainer class="dashboard-container">
@@ -41,9 +46,21 @@
 
   const getUserInfo = computed(() => userStore.getUserInfo || {});
 
-  function init() {
+  async function init() {
     state.systemId = unref(getUserInfo)?.systemId;
     state.portalId = unref(getUserInfo)?.portalId as string;
+
+    // 判断是否为管理员，如果是则设置portalId为cs2
+    try {
+      const userInfo = unref(getUserInfo);
+      // 检查用户角色是否包含管理员角色
+      if (userInfo.userAccount == 'admin') {
+        state.portalId = '738000104446755589';
+      }
+    } catch (error) {
+      console.error('获取用户角色失败:', error);
+    }
+
     initData();
   }
   function refresh(id) {

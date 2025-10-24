@@ -13,8 +13,8 @@ export const modalProps = {
   // open drag
   draggable: { type: Boolean, default: false },
   centered: { type: Boolean, default: true },
-  cancelText: { type: String, default: t('common.cancelText') },
-  okText: { type: String, default: t('common.okText') },
+  cancelText: { type: String, default: '取消' }, //t('common.cancelText')
+  okText: { type: String, default: '确认' }, //t('common.okText')
   continueText: { type: String, default: t('common.continueText') },
 
   closeFunc: Function as PropType<() => Promise<boolean>>,
