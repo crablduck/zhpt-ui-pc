@@ -38,7 +38,7 @@
 
   export default defineComponent({
     name: 'LayoutBreadcrumb',
-    components: { Icon, [Breadcrumb.name]: Breadcrumb },
+    components: { Icon, ABreadcrumb: Breadcrumb },
     props: {
       theme: propTypes.oneOf(['dark', 'light']),
     },
@@ -74,18 +74,31 @@
           breadcrumbList.push({
             ...currentRoute.value,
             name: currentRoute.value.meta?.title || currentRoute.value.name,
+            // 确保 path 和 fullPath 都正确设置
+            path: currentRoute.value.path,
+            fullPath: currentRoute.value.fullPath,
           } as unknown as RouteLocationMatched);
         }
+        
+        console.log('[Breadcrumb] 构建的面包屑列表:', breadcrumbList.map(item => ({
+          name: (item as any).name || (item as any).fullName,
+          path: (item as any).path,
+          fullPath: (item as any).fullPath,
+        })));
+        
         routes.value = breadcrumbList;
       });
 
       function getMatched(menus: Menu[], parent: string[]) {
-        const metched: Menu[] = [];
+        const metched: any[] = [];
         menus.forEach((item) => {
           if (parent.includes(item.path)) {
             metched.push({
               ...item,
-              name: item.meta?.title || item.name,
+              name: item.meta?.title || item.fullName,
+              // 确保 path 和 fullPath 都设置（特别是对于带查询参数的菜单）
+              path: item.path,
+              fullPath: item.path, // 菜单的 path 已经包含查询参数
             });
           }
           if (item.children?.length) {
@@ -113,6 +126,13 @@
         e?.preventDefault();
         const { children, redirect, meta } = route;
 
+        console.log('[Breadcrumb] handleClick:', {
+          route,
+          paths,
+          fullPath: (route as any).fullPath,
+          path: (route as any).path,
+        });
+
         if (children?.length && !redirect) {
           e?.stopPropagation();
           return;
@@ -125,14 +145,23 @@
           go(redirect);
         } else {
           let goPath = '';
-          if (paths.length === 1) {
+          
+          // 如果路由有 fullPath，优先使用它（包含查询参数）
+          if ((route as any).fullPath) {
+            goPath = (route as any).fullPath;
+          } else if ((route as any).path && (route as any).path.includes('?')) {
+            // 如果 path 本身包含查询参数，直接使用
+            goPath = (route as any).path;
+          } else if (paths.length === 1) {
             goPath = paths[0];
           } else {
             const ps = paths.slice(1);
             const lastPath = ps.pop() || '';
             goPath = `${lastPath}`;
           }
+          
           goPath = /^\//.test(goPath) ? goPath : `/${goPath}`;
+          console.log('[Breadcrumb] 跳转到:', goPath);
           go(goPath);
         }
       }

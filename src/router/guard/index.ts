@@ -9,6 +9,7 @@ import { unref } from 'vue';
 import { setRouteChange } from '/@/logics/mitt/routeChange';
 import { createPermissionGuard } from './permissionGuard';
 import { createStateGuard } from './stateGuard';
+import { createMenuActiveGuard } from './menuActiveGuard';
 import nProgress from 'nprogress';
 import projectSetting from '/@/settings/projectSetting';
 // import { createParamMenuGuard } from './paramMenuGuard';
@@ -23,6 +24,7 @@ export function setupRouterGuard(router: Router) {
   createProgressGuard(router);
   createPermissionGuard(router);
   // createParamMenuGuard(router); // must after createPermissionGuard (menu has been built.)
+  createMenuActiveGuard(router); // 菜单激活守卫，处理查询参数路由
   createStateGuard(router);
 }
 
