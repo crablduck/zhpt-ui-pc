@@ -42,6 +42,7 @@
     defaultExpandAll?: boolean;
     defaultExpandLevel?: number;
     useOrgTree?: boolean;
+    autoSelectFirst?: boolean; // 是否自动选择第一项
   }
 
   const props = withDefaults(defineProps<Props>(), {
@@ -50,6 +51,7 @@
     defaultExpandAll: false,
     defaultExpandLevel: 2,
     useOrgTree: false,
+    autoSelectFirst: false,
   });
 
   const emit = defineEmits<{
@@ -168,15 +170,45 @@
     return filterTree(treeData.value);
   });
 
+  // 获取第一个节点（直接返回第一项，不递归查找叶子节点）
+  const getFirstNode = (nodes: any[]): any => {
+    if (!nodes || nodes.length === 0) return null;
+    return nodes[0];
+  };
+
+  // 自动选择第一项
+  const autoSelectFirstItem = () => {
+    if (!props.autoSelectFirst || treeData.value.length === 0) return;
+
+    const firstNode = getFirstNode(treeData.value);
+    if (firstNode) {
+      selectedKeys.value = [firstNode.id];
+      // 触发 select 事件，传递选中的节点信息
+      emit('select', [firstNode.id], firstNode);
+
+      // 如果第一个节点有子节点，展开它
+      if (firstNode.children && firstNode.children.length > 0) {
+        expandedKeys.value = [...new Set([...expandedKeys.value, firstNode.id])];
+      }
+    }
+  };
+
   onMounted(() => {
     loadOrganizeData();
   });
 
   watch(treeData, newData => {
-    if (newData.length > 0 && props.defaultExpandAll) {
-      const allKeys = getAllNodeKeys(newData);
-      expandedKeys.value = allKeys;
-      isAllExpanded.value = true;
+    if (newData.length > 0) {
+      if (props.defaultExpandAll) {
+        const allKeys = getAllNodeKeys(newData);
+        expandedKeys.value = allKeys;
+        isAllExpanded.value = true;
+      }
+
+      // 数据加载完成后，如果需要自动选择第一项，则执行
+      if (props.autoSelectFirst && selectedKeys.value.length === 0) {
+        autoSelectFirstItem();
+      }
     }
   });
 </script>

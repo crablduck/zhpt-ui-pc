@@ -1,7 +1,7 @@
 <template>
   <div class="knowledge-layout">
     <div class="knowledge-sidebar" v-if="showOrgTree">
-      <KnowledgeOrgTree title="组织机构" @select="handleOrgSelect" />
+      <KnowledgeOrgTree title="组织机构" :auto-select-first="true" @select="handleOrgSelect" />
     </div>
     <div class="knowledge-content" :class="{ 'full-width': !showOrgTree }">
       <!-- 面包屑导航 -->
@@ -822,9 +822,12 @@
       console.log(uploadRes.data, 'uploadRes.data');
       const { originalName, fileName, fileSize, filePath, uploadTime, filetype, fileId } = uploadRes.data.data;
 
+      // 优先使用 originalName，没有则使用 fileName
+      const finalFileName = originalName || fileName;
+
       // 第二步：创建文件记录
       const fileParams: CreateFileParams = {
-        fileName: fileName,
+        fileName: finalFileName,
         // 文档类型(DEPT-科室资料库,TOPIC-专题信息库)
         docType: docType.value,
         // 对象类型，文件固定为FILE
@@ -833,7 +836,7 @@
         deptId: currentDeptId.value,
         parentId: selectedFolderId.value || '0',
         path: filePath,
-        fileType: fileName,
+        fileType: finalFileName,
       };
 
       const createRes = await createFile(fileParams);
@@ -994,10 +997,34 @@
     const fileId = fileItem.originalData?.relationId || fileItem.key;
 
     try {
-      // 使用标准的下载方式
-      const res = await getDownloadUrl('', fileId);
+      // 调用下载接口
+      const response = await defHttp.get(
+        {
+          url: `/api/common/upload/${fileId}`,
+          responseType: 'blob',
+        },
+        {
+          isTransformResponse: false, // 不转换响应数据，直接返回blob
+        },
+      );
+
+      // 创建下载链接
+      const blob = new Blob([response], { type: 'application/octet-stream' });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+
+      // 设置下载文件名
       const fileName = fileItem.name || `file_${fileId}`;
-      downloadByUrl({ url: res.data.url, fileName: fileName });
+      link.download = fileName;
+
+      // 触发下载
+      document.body.appendChild(link);
+      link.click();
+
+      // 清理
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
     } catch (error) {
       console.error(`下载文件 ${fileItem.name} 失败:`, error);
       throw error;
