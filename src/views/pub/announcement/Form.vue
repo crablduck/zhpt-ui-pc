@@ -196,15 +196,44 @@
       label: '内容',
       component: 'Editor',
       componentProps: () => ({
-        height: 500,
         placeholder: '请输入公告详细内容',
+        options: {
+          // 全屏配置
+          fullscreen_native: false,
+          // 编辑器初始化设置
+          setup: (editor: any) => {
+            // 全屏事件处理
+            editor.on('FullscreenStateChanged', (e: any) => {
+              const container = editor.getContainer();
+              if (e.state) {
+                // 进入全屏
+                container.style.zIndex = '10000';
+                container.style.position = 'fixed';
+                container.style.top = '0';
+                container.style.left = '0';
+                container.style.width = '100vw';
+                container.style.height = '100vh';
+                container.style.backgroundColor = '#fff';
+              } else {
+                // 退出全屏，恢复原始样式
+                container.style.zIndex = '';
+                container.style.position = '';
+                container.style.top = '';
+                container.style.left = '';
+                container.style.width = '';
+                container.style.height = '';
+                container.style.backgroundColor = '';
+              }
+            });
+          }
+        },
         onInited: editors => {
           // TinyMCE的inited事件传递的是编辑器数组，取第一个
           editorInstance.value = Array.isArray(editors) ? editors[0] : editors;
           console.log('编辑器实例已初始化:', editorInstance.value);
         },
       }),
-      colProps: { span: 24 },
+      colProps: { span: 24, style: { height: '900px' } },
     },
   ];
 
@@ -1918,18 +1947,77 @@
     &:has(.tox-tinymce) {
       flex: 1;
       display: flex;
-      flex-direction: column;
+      height: 100%;
 
       .ant-form-item-control-input-content {
         flex: 1;
         display: flex;
-        flex-direction: column;
+        height: 100%;
+        width: 100% !important;
 
         .tox-tinymce {
           flex: 1;
-          height: auto !important;
-          min-height: 300px;
+          width: 100% !important;
+          height: 100% !important;
+          min-height: 900px;
+          display: flex !important;
+          
+          // 编辑器工具栏
+          .tox-toolbar-overlord {
+            flex-shrink: 0;
+          }
+          
+          // 编辑器内容区域
+          .tox-edit-area {
+            flex: 1 !important;
+            display: flex !important;
+            height: auto !important;
+            
+            .tox-edit-area__iframe {
+              flex: 1 !important;
+              height: 100% !important;
+              min-height: 250px !important;
+            }
+          }
+          
+          // 状态栏样式
+          .tox-statusbar {
+            flex-shrink: 0;
+            display: flex !important;
+            justify-content: flex-end;
+            background: #f8f9fa;
+            border-top: 1px solid #e9ecef;
+            
+            // 调整大小手柄
+            .tox-statusbar__resize-handle {
+              display: block !important;
+              width: 16px !important;
+              height: 16px !important;
+              cursor: nw-resize !important;
+              background: url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTYiIGhlaWdodD0iMTYiIHZpZXdCb3g9IjAgMCAxNiAxNiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTEzIDEzTDMgM00xMyA5TDkgMTNNMTMgNUw1IDEzIiBzdHJva2U9IiM5OTk5OTkiIHN0cm9rZS13aWR0aD0iMSIvPgo8L3N2Zz4K') no-repeat center !important;
+              opacity: 0.7;
+              
+              &:hover {
+                opacity: 1;
+              }
+            }
+          }
         }
+      }
+    }
+  }
+
+  // 确保表单项占满高度
+  ::v-deep .ant-form-item {
+    &:has(.tox-tinymce) {
+      height: 100%;
+      display: flex;
+      
+      .ant-form-item-control {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
       }
     }
   }

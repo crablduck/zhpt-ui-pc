@@ -43,6 +43,8 @@
       });
       const getTitle = computed(() => {
         const { tabItem: { meta } = {} } = props;
+        console.log(props.tabItem, meta && t(meta.title as string, meta.defaultTitle as string),' props.tabItem, meta && t(meta.title as string, meta.defaultTitle as string)');
+        
         return meta && t(meta.title as string, meta.defaultTitle as string);
       });
 
