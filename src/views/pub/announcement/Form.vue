@@ -35,7 +35,22 @@
       </div>
 
       <!-- 右侧：高级配置 -->
-      <div class="right-section">
+      <div class="right-section" :class="{ 'collapsed': isAdvancedCollapsed }">
+        <!-- 折叠按钮 -->
+        <div 
+          class="collapse-button" 
+          @click="toggleAdvancedCollapse"
+          :title="isAdvancedCollapsed ? '展开高级配置' : '收起高级配置'"
+        >
+          <Icon 
+            :icon="isAdvancedCollapsed ? 'ant-design:double-left-outlined' : 'ant-design:double-right-outlined'" 
+            class="collapse-icon"
+          />
+          <div class="collapse-tooltip">
+            {{ isAdvancedCollapsed ? '展开' : '收起' }}
+          </div>
+        </div>
+        
         <div class="advanced-config-panel">
           <h3 class="config-title">高级配置</h3>
           <BasicForm @register="registerAdvancedForm" class="advanced-form" />
@@ -47,7 +62,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, unref, computed } from 'vue';
+  import { ref, unref, computed, onMounted } from 'vue';
   import { BasicPopup, usePopupInner } from '/@/components/Popup';
   import { BasicForm, useForm, FormSchema } from '/@/components/Form';
   import { Icon } from '/@/components/Icon';
@@ -56,6 +71,7 @@
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useOrganizeStore } from '/@/store/modules/organize';
   import { useUserStore } from '/@/store/modules/user';
+  import { useBaseStore } from '/@/store/modules/base';
   import mammoth from 'mammoth';
   import Preview from './Preview.vue';
 
@@ -65,10 +81,36 @@
   const specificUsersObjects = ref<any[]>([]); // 存储特定人员的完整对象信息
   const pushUsersObjects = ref<any[]>([]); // 存储推送人员的完整对象信息
   const feedbackUsersObjects = ref<any[]>([]); // 存储反馈人员的完整对象信息
+  const isAdvancedCollapsed = ref(false); // 高级配置面板折叠状态
   const { createMessage } = useMessage();
   const organizeStore = useOrganizeStore();
   const userStore = useUserStore();
+  const baseStore = useBaseStore();
   const [registerPreview, { openModal: openPreviewModal }] = useModal();
+
+  // 字典数据
+  const noticeTypeOptions = ref<any[]>([]);
+  const deadlineOptions = ref<any[]>([]);
+
+  // 加载字典数据
+  async function loadDictionaryData() {
+    try {
+      const [typeList] = await Promise.all([
+        baseStore.getDictionaryData('NoticeType') as Promise<any[]>,
+      ]);
+
+      noticeTypeOptions.value = Array.isArray(typeList) ? typeList : [];
+
+      console.log('[Form字典] 公告类型:', noticeTypeOptions.value);
+    } catch (error) {
+      console.error('[Form字典] 加载失败:', error);
+    }
+  }
+
+  // 组件挂载时加载字典
+  onMounted(() => {
+    loadDictionaryData();
+  });
 
   // 基本信息表单配置
   const basicSchemas: FormSchema[] = [
@@ -92,14 +134,11 @@
       field: 'type',
       label: '公告类型',
       component: 'Select',
-      componentProps: {
+      componentProps: () => ({
         placeholder: '请选择公告类型',
-        options: [
-          { id: '1', fullName: '通知公告' },
-          { id: '2', fullName: '一般公告' },
-          { id: '3', fullName: '重要公告' },
-        ],
-      },
+        options: noticeTypeOptions.value,
+        fieldNames: { label: 'fullName', value: 'enCode' },
+      }),
       defaultValue: '2',
       colProps: { span: 8 },
     },
@@ -389,19 +428,28 @@
         } else if (pushScope === 'specific' && scope === 'specific' && specificUsers.length > 0) {
           modalTitle = '从公告人员中选择推送人员';
           scopeTitle = '公告范围人员';
-          // 传递用户ID列表，让组件异步获取用户信息
-          availableUsers = [];
-          availableUserIds = specificUsers;
+          // 直接传递用户对象信息，而不是让组件异步获取
+          availableUsers = specificUsersObjects.value || [];
+          availableUserIds = [];
         } else {
-          // 全院范围时，获取所有用户
+          // 全院范围时，如果有已选用户，传递给组件用于显示
           modalTitle = '选择需推送人员';
           scopeTitle = '全院人员';
-          availableUsers = [];
+          // 如果 pushUsersObjects 有数据，说明是编辑回显，需要传递这些对象
+          availableUsers = pushUsersObjects.value.length > 0 ? pushUsersObjects.value : [];
           availableUserIds = []; // 让组件异步获取全院用户
         }
 
         const isDepartmentScope = pushScope === 'department' || (pushScope === 'specific' && scope === 'department');
         const isAllUsersScope = pushScope === 'all' || (pushScope === 'specific' && scope === 'all');
+        
+        console.log('pushUsers componentProps 配置:', {
+          pushScope,
+          modalTitle,
+          scopeTitle,
+          availableUsers: availableUsers.length,
+          pushUsersObjects: pushUsersObjects.value.length
+        });
 
         return {
           modalTitle,
@@ -417,6 +465,12 @@
             pushUsersObjects.value = selectedObjects || [];
             console.log('pushUsers onChange - IDs:', ids);
             console.log('pushUsers onChange - Objects:', selectedObjects);
+            console.log('pushUsers onChange - Objects structure:', selectedObjects?.map(obj => ({
+              id: obj.id,
+              fullName: obj.fullName,
+              userName: obj.userName,
+              type: obj.type
+            })));
 
             // 手动更新表单值，确保验证能正确识别
             setTimeout(() => {
@@ -543,19 +597,29 @@
           modalTitle = '从公告人员中选择反馈人员';
           scopeTitle = '公告范围人员';
           console.log('Form.vue feedback specificUsers:', specificUsers);
-          // 传递用户ID列表，让组件异步获取用户信息
-          availableUsers = [];
-          availableUserIds = specificUsers;
+          console.log('Form.vue feedback specificUsersObjects:', specificUsersObjects.value);
+          // 直接传递用户对象信息，而不是让组件异步获取
+          availableUsers = specificUsersObjects.value || [];
+          availableUserIds = [];
         } else {
-          // 全院范围时，获取所有用户
+          // 全院范围时，如果有已选用户，传递给组件用于显示
           modalTitle = '选择需反馈人员';
           scopeTitle = '全院人员';
-          availableUsers = [];
+          // 如果 feedbackUsersObjects 有数据，说明是编辑回显，需要传递这些对象
+          availableUsers = feedbackUsersObjects.value.length > 0 ? feedbackUsersObjects.value : [];
           availableUserIds = []; // 让组件异步获取全院用户
         }
 
         const isDepartmentScope = feedbackScope === 'department' || (feedbackScope === 'specific' && scope === 'department');
         const isAllUsersScope = feedbackScope === 'all' || (feedbackScope === 'specific' && scope === 'all');
+        
+        console.log('feedbackUsers componentProps 配置:', {
+          feedbackScope,
+          modalTitle,
+          scopeTitle,
+          availableUsers: availableUsers.length,
+          feedbackUsersObjects: feedbackUsersObjects.value.length
+        });
 
         return {
           modalTitle,
@@ -571,6 +635,12 @@
             feedbackUsersObjects.value = selectedObjects || [];
             console.log('feedbackUsers onChange - IDs:', ids);
             console.log('feedbackUsers onChange - Objects:', selectedObjects);
+            console.log('feedbackUsers onChange - Objects structure:', selectedObjects?.map(obj => ({
+              id: obj.id,
+              fullName: obj.fullName,
+              userName: obj.userName,
+              type: obj.type
+            })));
           },
         };
       },
@@ -835,42 +905,62 @@
     };
 
     // 处理可见范围（特定人员）
-    if (data.visibleScopes && Array.isArray(data.visibleScopes)) {
-      result.specificUsers = data.visibleScopes.map((item: any) => item.userId);
+    if (data.visibleScopes && Array.isArray(data.visibleScopes) && data.visibleScopes.length > 0) {
+      result.specificUsers = data.visibleScopes.map((item: any) => item.userId).filter(Boolean);
       // 同时存储完整对象信息供选人组件使用
+      // 注意：id 不加 --user 后缀，要与 value 中的 ID 格式一致
       specificUsersObjects.value = data.visibleScopes.map((item: any) => ({
-        id: item.userId + '--user',
+        id: item.userId,
         userId: item.userId,
-        fullName: item.userName,
-        userName: item.userName,
+        fullName: item.userName || item.userId,
+        userName: item.userName || item.userId,
+        headIcon: '/api/file/Image/userAvatar/001.png',
+        organize: '未知组织',
         type: 'user',
-      }));
+      })).filter(item => item.userId);
+    } else {
+      // 如果没有 visibleScopes 数据，根据 range 判断
+      console.log('No visibleScopes data, range:', data.range);
+      result.specificUsers = [];
+      specificUsersObjects.value = [];
     }
 
     // 处理推送范围
-    if (data.notifyScopes && Array.isArray(data.notifyScopes)) {
-      result.pushUsers = data.notifyScopes.map((item: any) => item.userId);
+    if (data.notifyScopes && Array.isArray(data.notifyScopes) && data.notifyScopes.length > 0) {
+      result.pushUsers = data.notifyScopes.map((item: any) => item.userId).filter(Boolean);
       // 同时存储完整对象信息供选人组件使用
+      // 注意：id 不加 --user 后缀，要与 value 中的 ID 格式一致
       pushUsersObjects.value = data.notifyScopes.map((item: any) => ({
-        id: item.userId + '--user',
+        id: item.userId,
         userId: item.userId,
-        fullName: item.userName,
-        userName: item.userName,
+        fullName: item.userName || item.userId,
+        userName: item.userName || item.userId,
+        headIcon: '/api/file/Image/userAvatar/001.png',
+        organize: '未知组织',
         type: 'user',
-      }));
+      })).filter(item => item.userId);
+    } else {
+      result.pushUsers = [];
+      pushUsersObjects.value = [];
     }
 
     // 处理反馈范围
-    if (data.feedbackScopes && Array.isArray(data.feedbackScopes)) {
-      result.feedbackUsers = data.feedbackScopes.map((item: any) => item.userId);
+    if (data.feedbackScopes && Array.isArray(data.feedbackScopes) && data.feedbackScopes.length > 0) {
+      result.feedbackUsers = data.feedbackScopes.map((item: any) => item.userId).filter(Boolean);
       // 同时存储完整对象信息供选人组件使用
+      // 注意：id 不加 --user 后缀，要与 value 中的 ID 格式一致
       feedbackUsersObjects.value = data.feedbackScopes.map((item: any) => ({
-        id: item.userId + '--user',
+        id: item.userId,
         userId: item.userId,
-        fullName: item.userName,
-        userName: item.userName,
+        fullName: item.userName || item.userId,
+        userName: item.userName || item.userId,
+        headIcon: '/api/file/Image/userAvatar/001.png',
+        organize: '未知组织',
         type: 'user',
-      }));
+      })).filter(item => item.userId);
+    } else {
+      result.feedbackUsers = [];
+      feedbackUsersObjects.value = [];
     }
 
     console.log('处理后的范围数据:', result);
@@ -881,96 +971,7 @@
     return result;
   }
 
-  // 确保选人组件能正确显示用户信息
-  async function ensureUserDataForComponents(data: any) {
-    try {
-      // 获取所有需要显示的用户ID
-      const allUserIds = new Set<string>();
-
-      // 收集所有用户ID
-      if (data.visibleScopes && Array.isArray(data.visibleScopes)) {
-        data.visibleScopes.forEach((item: any) => allUserIds.add(item.userId));
-      }
-      if (data.notifyScopes && Array.isArray(data.notifyScopes)) {
-        data.notifyScopes.forEach((item: any) => allUserIds.add(item.userId));
-      }
-      if (data.feedbackScopes && Array.isArray(data.feedbackScopes)) {
-        data.feedbackScopes.forEach((item: any) => allUserIds.add(item.userId));
-      }
-
-      if (allUserIds.size === 0) return;
-
-      // 调用API获取用户详细信息
-      const { getSelectedList } = await import('/@/api/permission/user');
-      const userIds = Array.from(allUserIds);
-      const res = await getSelectedList(userIds);
-
-      if (res && res.data && res.data.list) {
-        const userMap = new Map();
-        res.data.list.forEach((user: any) => {
-          userMap.set(user.id, {
-            id: user.id + '--user',
-            userId: user.id,
-            fullName: user.fullName || user.realName || user.userName,
-            userName: user.fullName || user.realName || user.userName,
-            headIcon: user.headIcon || '/api/file/Image/userAvatar/001.png',
-            organize: user.organize || user.organizeName || '未知组织',
-            type: 'user',
-          });
-        });
-
-        // 更新各个选人组件的用户对象
-        if (data.visibleScopes && Array.isArray(data.visibleScopes)) {
-          specificUsersObjects.value = data.visibleScopes.map(
-            (item: any) =>
-              userMap.get(item.userId) || {
-                id: item.userId + '--user',
-                userId: item.userId,
-                fullName: item.userName,
-                userName: item.userName,
-                type: 'user',
-              },
-          );
-        }
-
-        if (data.notifyScopes && Array.isArray(data.notifyScopes)) {
-          pushUsersObjects.value = data.notifyScopes.map(
-            (item: any) =>
-              userMap.get(item.userId) || {
-                id: item.userId + '--user',
-                userId: item.userId,
-                fullName: item.userName,
-                userName: item.userName,
-                type: 'user',
-              },
-          );
-        }
-
-        if (data.feedbackScopes && Array.isArray(data.feedbackScopes)) {
-          feedbackUsersObjects.value = data.feedbackScopes.map(
-            (item: any) =>
-              userMap.get(item.userId) || {
-                id: item.userId + '--user',
-                userId: item.userId,
-                fullName: item.userName,
-                userName: item.userName,
-                type: 'user',
-              },
-          );
-        }
-
-        console.log('用户信息获取成功:', userMap);
-        console.log('更新后的用户对象:', {
-          specificUsers: specificUsersObjects.value,
-          pushUsers: pushUsersObjects.value,
-          feedbackUsers: feedbackUsersObjects.value,
-        });
-      }
-    } catch (error) {
-      console.error('获取用户信息失败:', error);
-      // 失败时保持原有逻辑
-    }
-  }
+  // 这个函数已经被 processScopeDataForForm 取代，不再需要
 
   // 获取可见范围配置（转换为后端格式）
   function getVisibleScopeConfig() {
@@ -1125,6 +1126,11 @@
   }
 
   const [registerPopup, { closePopup, changeLoading, changeOkLoading }] = usePopupInner(init);
+
+  // 切换高级配置面板折叠状态
+  const toggleAdvancedCollapse = () => {
+    isAdvancedCollapsed.value = !isAdvancedCollapsed.value;
+  };
 
   // 导入Word文档
   function handleWordImport() {
@@ -1324,11 +1330,8 @@
       changeLoading(true);
       try {
         const res = await getAnnouncementInfoApi({ id: id.value });
-        // 处理范围数据回显
+        // 处理范围数据回显（同时会构建用户对象）
         const processedScopeData = processScopeDataForForm(res.data);
-
-        // 确保选人组件能正确显示用户信息
-        await ensureUserDataForComponents(res.data);
 
         // 将接口返回的字段映射到表单字段
         const formData = {
@@ -1417,14 +1420,50 @@
         }
       }
 
+      // 获取当前用户信息
+      const currentUser = userStore.getUserInfo;
+      
+      // 获取发布人名称
+      let draftUserName = '系统管理员';
+      const publisherId = (values as any).publisher || currentUser?.userId;
+      if (publisherId === currentUser?.userId) {
+        draftUserName = currentUser?.userName || currentUser?.userAccount || '系统管理员';
+      }
+      
+      // 获取部门名称
+      let draftDeptName = '未知部门';
+      const departmentId = (values as any).department || currentUser?.departmentId || currentUser?.organizeId;
+      if (departmentId) {
+        try {
+          const organizeList = await organizeStore.getOrganizeList();
+          const dept = organizeList.find(item => item.id === departmentId);
+          draftDeptName = dept?.fullName || currentUser?.departmentName || currentUser?.organizeName || '未知部门';
+        } catch (error) {
+          console.error('获取部门名称失败:', error);
+          draftDeptName = currentUser?.departmentName || currentUser?.organizeName || '未知部门';
+        }
+      }
+      
+      // 获取截止期限的显示文本
+      const deadlineOptions = {
+        'forever': '永久',
+        '1day': '1天',
+        '3days': '3天',
+        '7days': '7天',
+        '30days': '30天',
+        'custom': '自定义',
+      };
+      const deadlineValue = (values as any).deadline || 'forever';
+      const deadlineText = deadlineOptions[deadlineValue] || deadlineValue;
+
       // 构造预览数据，使用默认值填充空字段，字段名对应接口文档
       const previewData = {
         id: id.value || 'preview',
         subject: (values as any).title || '', // 接口文档中是subject
-        draftUser: (values as any).publisher || '系统管理员', // 接口文档中是draftUser，暂时使用ID
-        draftDept: (values as any).department || '', // 接口文档中是draftDept，暂时使用ID
+        draftUser: draftUserName, // 使用真实姓名
+        draftDept: draftDeptName, // 使用真实部门名称
         draftTime: (values as any).publishTime || new Date().toISOString(), // 接口文档中是draftTime
-        deadline: (values as any).deadline || '',
+        deadline: deadlineText, // 使用显示文本而不是value
         content: (values as any).content || '',
         needFeedback: (values as any).needFeedback !== undefined ? (values as any).needFeedback : false,
         isTop: (values as any).isTop !== undefined ? (values as any).isTop : 0, // 直接使用数字值
@@ -1792,10 +1831,13 @@
         isTop: values.isTop ? 1 : 0, // 是否置顶
         topSort: values.topSort || 0, // 置顶排序号
         isRoll: values.isFloating ? 1 : 0, // 是否滚动（漂浮）
-        isSms: values.messagePush ? 1 : 0, // 是否发送短信
+        isMessagePush: values.messagePush ? 1 : 0, // 是否发送短信
         enabledMark: 1, // 启用标记
         description: values.description || '', // 描述
         attachmentList: values.attachments || [], // 附件列表
+        isRequireFeedback: values.needFeedback ? 1 : 0, // 是否需要反馈
+        isWatermark: values.watermark ? 1 : 0, // 是否水印
+        isAttachmentDownload: values.attachmentDownload ? 1 : 0, // 是否允许附件下载
         feedbackUsers: values.needFeedback ? values.feedbackUsers || [] : [], // 需要反馈的人员列表
       };
 
@@ -1848,6 +1890,7 @@
     height: calc(100vh - 200px);
     width: 100%;
     min-height: 600px;
+    position: relative;
 
     .left-section {
       width: 100%;
@@ -1874,6 +1917,94 @@
       height: 100%;
       display: flex;
       flex-direction: column;
+      position: relative;
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      overflow: hidden;
+
+      &.collapsed {
+        width: 40px;
+        min-width: 40px;
+        
+        .advanced-config-panel {
+          opacity: 0;
+          transform: translateX(100%);
+          pointer-events: none;
+        }
+
+        .collapse-button {
+          right: 2px;
+        }
+      }
+
+      .collapse-button {
+        position: absolute;
+        right: 2px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 36px;
+        height: 36px;
+        background: #ffffff;
+        border: 1px solid #d9d9d9;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        z-index: 10;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        transition: all 0.2s ease;
+
+        &:hover {
+          background: #f5f5f5;
+          border-color: #1890ff;
+          box-shadow: 0 4px 12px rgba(24, 144, 255, 0.15);
+        }
+
+        &:active {
+          transform: translateY(-50%) scale(0.95);
+        }
+
+        .collapse-icon {
+          font-size: 16px;
+          color: #666;
+          transition: color 0.2s ease;
+        }
+
+        &:hover .collapse-icon {
+          color: #1890ff;
+        }
+
+        .collapse-tooltip {
+          position: absolute;
+          left: -90px;
+          top: 50%;
+          transform: translateY(-50%);
+          padding: 6px 10px;
+          background: rgba(0, 0, 0, 0.75);
+          color: white;
+          font-size: 12px;
+          border-radius: 6px;
+          white-space: nowrap;
+          opacity: 0;
+          pointer-events: none;
+          transition: all 0.2s ease;
+          z-index: 1000;
+
+          &::after {
+            content: '';
+            position: absolute;
+            left: 100%;
+            top: 50%;
+            transform: translateY(-50%);
+            border: 5px solid transparent;
+            border-left-color: rgba(0, 0, 0, 0.75);
+          }
+        }
+
+        &:hover .collapse-tooltip {
+          opacity: 1;
+        }
+      }
 
       .advanced-config-panel {
         background: #ffffff;
@@ -1884,6 +2015,9 @@
         overflow-y: auto;
         display: flex;
         flex-direction: column;
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        transform: translateX(0);
+        opacity: 1;
 
         .config-title {
           font-size: 18px;
