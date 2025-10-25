@@ -213,18 +213,7 @@
   const [registerUnfeedbackTable, { reload: reloadUnfeedbackTable, getSelectRows }] = useTable({
     api: async () => {
       const res = await getUnfeedbackUsersApi(announcementId.value);
-      // 处理API响应，根据接口文档，返回的是数组
-      if (res && res.data && Array.isArray(res.data)) {
-        return {
-          list: res.data,
-          total: res.data.length,
-        };
-      }
-      // 提供默认的空数据结构
-      return {
-        list: [],
-        total: 0,
-      };
+      return res;
     },
     useSearchForm: false,
     showTableSetting: false,
@@ -235,6 +224,7 @@
       showTotal: (total: number) => `共 ${total} 条数据`,
     },
     rowKey: 'userId', // 根据接口文档使用userId作为rowKey
+    immediate: false, // 不立即加载数据，等待手动触发
     rowSelection: {
       type: 'checkbox',
     },
@@ -248,10 +238,16 @@
         title: '工号',
         dataIndex: 'staffNumber', // 根据接口文档使用staffNumber
         width: 150,
+        customRender: ({ record }) => {
+          return record.staffNumber || '-';
+        },
       },
       {
         title: '联系方式',
         dataIndex: 'mobilePhone', // 根据接口文档使用mobilePhone
+        customRender: ({ record }) => {
+          return record.mobilePhone || '-';
+        },
       },
       {
         title: '操作',

@@ -49,8 +49,9 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, computed, nextTick } from 'vue';
-  import { BasicTable, useTable, TableAction, BasicColumn, ActionItem, FormSchema } from '/@/components/Table';
+  import { ref, computed, onMounted } from 'vue';
+  import { BasicTable, useTable, TableAction, BasicColumn, ActionItem } from '/@/components/Table';
+  import type { FormSchema } from '/@/components/Form';
   import { useI18n } from '/@/hooks/web/useI18n';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useModal } from '/@/components/Modal';
@@ -61,6 +62,7 @@
     deleteAnnouncementApi
   } from '../../../api/pub/announcement/announcement';
   import { getSelectedList } from '/@/api/permission/user';
+  import { useBaseStore } from '/@/store/modules/base';
   import Form from './Form.vue';
   import ViewRecord from './ViewRecord.vue';
   import Preview from './Preview.vue';
@@ -77,9 +79,86 @@
   const { t } = useI18n();
   const { createMessage } = useMessage();
   const route = useRoute();
+  const baseStore = useBaseStore();
 
   // 获取URL参数anID
   const anID = computed(() => route.query.anID as string || '0');
+
+  // 加载字典数据
+  async function getDictionaryData() {
+    try {
+      const [noticeStatusList, isRequiredList, noticeTypeList] = await Promise.all([
+        baseStore.getDictionaryData('NoticeStatus') as Promise<any[]>,
+        baseStore.getDictionaryData('IsRequired') as Promise<any[]>,
+        baseStore.getDictionaryData('NoticeType') as Promise<any[]>,
+      ]);
+
+      console.log('[字典数据] 原始数据:', { noticeStatusList, isRequiredList, noticeTypeList });
+
+      // 直接使用原始字典数据，通过fieldNames映射
+      getForm().updateSchema([
+        { 
+          field: 'bulletinType', 
+          componentProps: { 
+            options: noticeTypeList,
+            fieldNames: { label: 'fullName', value: 'enCode' }
+          } 
+        },
+        { 
+          field: 'isTop', 
+          componentProps: { 
+            options: isRequiredList,
+            fieldNames: { label: 'fullName', value: 'enCode' }
+          } 
+        },
+        { 
+          field: 'needFeedback', 
+          componentProps: { 
+            options: isRequiredList,
+            fieldNames: { label: 'fullName', value: 'enCode' }
+          } 
+        },
+        { 
+          field: 'flowStatus', 
+          componentProps: { 
+            options: noticeStatusList,
+            fieldNames: { label: 'fullName', value: 'enCode' }
+          } 
+        },
+      ]);
+
+      console.log('[字典数据] Schema已更新');
+    } catch (error) {
+      console.error('[字典数据] 更新失败，将在500ms后重试:', error);
+      // 如果失败，延迟后重试一次
+      setTimeout(async () => {
+        try {
+          const [noticeStatusList, isRequiredList, noticeTypeList] = await Promise.all([
+            baseStore.getDictionaryData('NoticeStatus') as Promise<any[]>,
+            baseStore.getDictionaryData('IsRequired') as Promise<any[]>,
+            baseStore.getDictionaryData('NoticeType') as Promise<any[]>,
+          ]);
+
+          getForm().updateSchema([
+            { field: 'bulletinType', componentProps: { options: noticeTypeList, fieldNames: { label: 'fullName', value: 'enCode' } } },
+            { field: 'isTop', componentProps: { options: isRequiredList, fieldNames: { label: 'fullName', value: 'enCode' } } },
+            { field: 'needFeedback', componentProps: { options: isRequiredList, fieldNames: { label: 'fullName', value: 'enCode' } } },
+            { field: 'flowStatus', componentProps: { options: noticeStatusList, fieldNames: { label: 'fullName', value: 'enCode' } } },
+          ]);
+          console.log('[字典数据] 重试成功');
+        } catch (retryError) {
+          console.error('[字典数据] 重试也失败:', retryError);
+        }
+      }, 500);
+    }
+  }
+
+  onMounted(() => {
+    // 延迟执行，等待表单渲染完成
+    setTimeout(() => {
+      getDictionaryData();
+    }, 2000);
+  });
 
   const [registerForm, { openPopup: openFormPopup }] = usePopup();
   const [registerViewRecord, { openModal: openViewRecordModal }] = useModal();
@@ -126,7 +205,7 @@
       },
       { 
         title: '发起时间', 
-        dataIndex: 'creatorTime', // 根据接口文档使用creatorTime
+        dataIndex: 'draftTime', // 根据接口文档使用creatorTime
         width: 150, 
         format: 'date|YYYY-MM-DD HH:mm:ss' 
       },
@@ -176,7 +255,7 @@
     return baseColumns;
   });
 
-  const [registerTable, { reload, getSelectRows, setSelectedRowKeys, getForm, getDataSource }] = useTable({
+  const [registerTable, { reload, getSelectRows, setSelectedRowKeys, getDataSource, getForm }] = useTable({
     api: getAnnouncementListApi,
     columns,
     useSearchForm: true,
@@ -231,6 +310,7 @@
       if (buttonConfig.value.showRowSelection) {
         return {
       type: 'checkbox',
+      hideSelectAll: true, // 隐藏表头的全选框
       onChange: (keys: string[]) => {
         // 实现单选效果：只保留最后一个选中的项
         if (keys.length > 1) {
@@ -265,11 +345,7 @@
           componentProps: {
             placeholder: '请选择',
             allowClear: true,
-            options: [
-                 { value: 1, label: '重要公告' },
-                 { value: 2, label: '一般公告' },
-                 { value: 3, label: '通知' },
-            ],
+            options: [],
           },
           colProps: { span: 6 },
         },
@@ -320,10 +396,7 @@
           componentProps: {
             placeholder: '请选择',
             allowClear: true,
-            options: [
-                 { value: 1, label: '是' },
-                 { value: 0, label: '否' },
-            ]
+            options: [],
           },
           colProps: { span: 6 },
         },
@@ -338,10 +411,7 @@
           componentProps: {
             placeholder: '请选择',
             allowClear: true,
-            options: [
-                 { value: true, label: '是' },
-                 { value: false, label: '否' },
-            ],
+            options: [],
           },
           colProps: { span: 6 },
            });
@@ -355,13 +425,7 @@
           componentProps: {
             placeholder: '请选择',
             allowClear: true,
-            options: [
-                 { value: 0, label: '草稿' },
-                 { value: 1, label: '提交' },
-                 { value: 2, label: '审核中' },
-                 { value: 3, label: '审核不通过' },
-                 { value: 4, label: '已发布' },
-            ],
+            options: [],
           },
           colProps: { span: 6 },
            });

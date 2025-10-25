@@ -89,14 +89,64 @@
         return inlineCollapseOptions;
       });
 
+      const router = useRouter();
+      
       listenerRouteChange(route => {
         if (route.name === REDIRECT_NAME) return;
         handleMenuChange(route);
         currentActiveMenu.value = route.meta?.currentActiveMenu as string;
 
+        console.log('[BasicMenu listenerRouteChange] 路由变化:', {
+          routePath: route.path,
+          routeFullPath: route.fullPath,
+          currentActiveMenu: unref(currentActiveMenu),
+          willSetSelectedKeys: unref(currentActiveMenu) ? [unref(currentActiveMenu)] : null
+        });
+
         if (unref(currentActiveMenu)) {
           menuState.selectedKeys = [unref(currentActiveMenu)];
           setOpenKeys(unref(currentActiveMenu));
+          
+          console.log('[BasicMenu] 设置 selectedKeys:', menuState.selectedKeys);
+          
+          // 递归打印所有菜单项（包括子菜单）
+          const flattenMenuPaths = (items: any[], level = 0): any[] => {
+            const result: any[] = [];
+            items.forEach(item => {
+              result.push({
+                level,
+                path: item.path,
+                fullName: item.fullName || item.meta?.title,
+                type: item.type
+              });
+              if (item.children?.length) {
+                result.push(...flattenMenuPaths(item.children, level + 1));
+              }
+            });
+            return result;
+          };
+          
+          console.log('[BasicMenu] 所有菜单项（含子菜单）:', flattenMenuPaths(props.items));
+        }
+      });
+      
+      // 在路由完成后（afterEach）再次检查 currentActiveMenu
+      // 因为守卫可能在 listenerRouteChange 之后才设置 currentActiveMenu
+      router.afterEach((to) => {
+        if (to.name === REDIRECT_NAME) return;
+        
+        console.log('[BasicMenu afterEach] 路由完成，重新检查 currentActiveMenu:', {
+          path: to.path,
+          fullPath: to.fullPath,
+          currentActiveMenu: to.meta?.currentActiveMenu
+        });
+        
+        if (to.meta?.currentActiveMenu) {
+          currentActiveMenu.value = to.meta.currentActiveMenu as string;
+          menuState.selectedKeys = [to.meta.currentActiveMenu as string];
+          setOpenKeys(to.meta.currentActiveMenu as string);
+          
+          console.log('[BasicMenu afterEach] ✅ 重新设置 selectedKeys:', menuState.selectedKeys);
         }
       });
 

@@ -1,32 +1,17 @@
 <template>
-  <BasicModal
-    v-bind="$attrs"
-    @register="registerModal"
-    title="设为漂浮公告"
-    :width="600"
-    @ok="handleSubmit"
-  >
+  <BasicModal v-bind="$attrs" @register="registerModal" title="设为漂浮公告" :width="600" @ok="handleSubmit">
     <a-form :label-col="{ style: { width: '120px' } }">
-      <div class="confirm-text">
-        确定将{{ formState.title }}设为漂浮公告?
-      </div>
-      
+      <div class="confirm-text"> 确定将{{ formState.title }}设为漂浮公告? </div>
+
       <a-form-item label="漂浮公告有效期：">
-        <ZhptDatePicker
-          v-model:value="formState.floatingDeadline"
-          format="YYYY/MM/DD H:mm:ss"
-          placeholder="请选择有效期"
-          style="width: 100%;"
-        />
+        <ZhptDatePicker v-model:value="formState.floatingDeadline" format="YYYY/MM/DD H:mm:ss" placeholder="请选择有效期" style="width: 100%" />
       </a-form-item>
-      
+
       <a-form-item label="当前漂浮公告：">
         <a-input v-model:value="formState.currentFloatingTitle" disabled />
       </a-form-item>
-      
-      <div class="warning-text">
-        注：漂浮公告用于在信息门户中展示，仅支持设置一条
-      </div>
+
+      <div class="warning-text"> 注：漂浮公告用于在信息门户中展示，仅支持设置一条 </div>
     </a-form>
   </BasicModal>
 </template>
@@ -59,11 +44,11 @@
     currentFloatingId: '',
   });
 
-  const [registerModal, { closeModal }] = useModalInner(async (data) => {
+  const [registerModal, { closeModal }] = useModalInner(async data => {
     formState.id = data.id || '';
     formState.title = data.title || 'XXX';
     formState.floatingDeadline = data.floatingDeadline || '';
-    
+
     // 获取当前漂浮公告
     try {
       const res = await getCurrentFloatingAnnouncementApi(formState.id);
@@ -93,13 +78,13 @@
     try {
       // 确保floatExpireDate是Date类型
       const expireDate = new Date(formState.floatingDeadline);
-      
+
       // 调用设置漂浮公告API
       const res = await setFloatingAnnouncementApi(formState.id, {
         isFloat: 1,
-        floatExpireDate: formState.floatingDeadline
+        floatExpireDate: formState.floatingDeadline,
       });
-      
+
       createMessage.success(res.msg || '设置漂浮公告成功');
       closeModal();
       emit('success');
@@ -115,7 +100,7 @@
     margin-bottom: 20px;
     text-align: center;
   }
-  
+
   .warning-text {
     color: #ff4d4f;
     margin-top: 16px;

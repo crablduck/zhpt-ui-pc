@@ -1,5 +1,4 @@
 import { defHttp } from '/@/utils/http/axios';
-import { getToken } from '/@/utils/auth';
 
 enum Api {
   Prefix = '/api/pub/knowledge',
@@ -68,16 +67,19 @@ export function createFolder(params: CreateFolderParams) {
 
 // 上传文件接口
 export function uploadFile(file: File) {
-  return defHttp.uploadFile(
+  const formData = new FormData();
+  formData.append('file', file);
+
+  return defHttp.post(
     {
-      url: '/dev/api/common/upload/',
+      url: '/api/common/upload/',
+      data: formData,
       headers: {
-        Authorization: getToken() as string,
+        'Content-Type': 'multipart/form-data',
       },
     },
     {
-      file: file,
-      name: 'file',
+      isTransformResponse: false,
     },
   );
 }

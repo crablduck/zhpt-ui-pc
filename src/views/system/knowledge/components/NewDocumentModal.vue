@@ -161,10 +161,10 @@
       createMessage.error('请上传附件');
       return;
     }
-    if (!deptId.value) {
-      createMessage.error('科室信息缺失，请重新打开弹窗');
-      return;
-    }
+    // if (!deptId.value) {
+    //   createMessage.error('科室信息缺失，请重新打开弹窗');
+    //   return;
+    // }
 
     const hide = createMessage.loading('文档创建中...', 0);
 
@@ -175,14 +175,14 @@
         const file = formData.value.attachments[0].originFileObj;
         const uploadRes = await uploadFile(file);
 
-        if (!uploadRes.data || !uploadRes.data.data) {
+        if (!uploadRes.data || !uploadRes.data) {
           hide();
           createMessage.error('附件上传失败');
           return;
         }
 
         // 保存上传返回的完整信息
-        uploadedFileInfo.value = uploadRes.data.data;
+        uploadedFileInfo.value = uploadRes.data;
         console.log('附件上传成功，完整信息:', uploadedFileInfo.value);
       }
 
@@ -213,8 +213,8 @@
         publishDept: publishDept.value,
         publishDeptId: publishDeptId.value,
         // 附件的完整信息
-        originalName: uploadedFileInfo.value?.originalName,
-        fileName: uploadedFileInfo.value?.fileName,
+        attachFileName: uploadedFileInfo.value?.originalName,
+        fileName: formData.value.title.trim(),
         fileSize: uploadedFileInfo.value?.fileSize,
         filePath: uploadedFileInfo.value?.filePath,
         filetype: uploadedFileInfo.value?.filetype,

@@ -175,64 +175,133 @@ export const useMultipleTabStore = defineStore({
 
       const { currentRoute, replace } = router;
 
-      const { path } = unref(currentRoute);
-      if (path !== tab.path) {
+      // 使用 fullPath 进行精确匹配，避免查询参数不同的路由被误判为相同
+      const currentFullPath = unref(currentRoute).fullPath;
+      const tabFullPath = tab.fullPath;
+      
+      console.log('[closeTab] 关闭Tab:', {
+        currentFullPath,
+        tabFullPath,
+        isSameTab: currentFullPath === tabFullPath
+      });
+
+      if (currentFullPath !== tabFullPath) {
         // Closed is not the activation tab
+        console.log('[closeTab] 关闭的不是当前激活Tab，直接关闭');
         close(tab);
         this.updateCacheTab();
         return;
       }
 
-      // Closed is activated atb
+      // Closed is activated tab
+      console.log('[closeTab] 关闭的是当前激活Tab，需要跳转');
       let toTarget: RouteLocationRaw = {};
 
-      const index = this.tabList.findIndex(item => item.path === path);
+      // 使用 fullPath 查找精确的索引
+      const index = this.tabList.findIndex(item => item.fullPath === tabFullPath);
+      console.log('[closeTab] 当前Tab在列表中的索引:', index, '列表长度:', this.tabList.length);
 
       // If the current is the leftmost tab
       if (index === 0) {
         // There is only one tab, then jump to the homepage, otherwise jump to the right tab
         if (this.tabList.length === 1) {
           toTarget = PageEnum.BASE_HOME;
+          console.log('[closeTab] 只剩一个Tab，跳转首页');
         } else {
           //  Jump to the right tab
           const page = this.tabList[index + 1];
           toTarget = getToTarget(page);
+          console.log('[closeTab] 是第一个Tab，跳转到右侧Tab:', page.fullPath);
         }
       } else {
         // Close the current tab
         const page = this.tabList[index - 1];
         toTarget = getToTarget(page);
+        console.log('[closeTab] 不是第一个Tab，跳转到左侧Tab:', page.fullPath);
       }
       close(currentRoute.value);
+      console.log('[closeTab] 执行跳转:', toTarget);
       await replace(toTarget);
     },
 
     // Close according to key
     async closeTabByKey(key: string, router: Router) {
+      console.log('[closeTabByKey] 关闭Tab:', {
+        key,
+        tabList: this.tabList.map(t => ({ path: t.path, fullPath: t.fullPath }))
+      });
+      
       const index = this.tabList.findIndex(item => (item.fullPath || item.path) === key);
+      console.log('[closeTabByKey] 找到Tab索引:', index);
+      
       if (index !== -1) {
-        await this.closeTab(this.tabList[index], router);
+        // 保存关闭前的Tab列表长度和要跳转的目标索引
+        const tabToClose = this.tabList[index];
+        const tabListLengthBeforeClose = this.tabList.length;
+        
+        console.log('[closeTabByKey] 关闭前Tab数量:', tabListLengthBeforeClose);
+        console.log('[closeTabByKey] 要关闭的Tab:', {
+          path: tabToClose.path,
+          fullPath: tabToClose.fullPath
+        });
+        
+        await this.closeTab(tabToClose, router);
+        
+        console.log('[closeTabByKey] 关闭后Tab数量:', this.tabList.length);
+        console.log('[closeTabByKey] 关闭后Tab列表:', this.tabList.map(t => ({ path: t.path, fullPath: t.fullPath })));
+        
         const { currentRoute, replace } = router;
+        console.log('[closeTabByKey] 当前路由:', {
+          path: currentRoute.value.path,
+          fullPath: currentRoute.value.fullPath
+        });
+        
         // 检查当前路由是否存在于tabList中
         const isActivated = this.tabList.findIndex(item => {
-          return item.fullPath === currentRoute.value.fullPath;
+          return item.fullPath === currentRoute.value.fullPath || item.path === currentRoute.value.path;
         });
+        
+        console.log('[closeTabByKey] 当前路由是否在Tab列表中:', isActivated);
+        
         // 如果当前路由不存在于TabList中，尝试切换到其它路由
         if (isActivated === -1) {
-          let pageIndex;
-          if (index > 0) {
-            pageIndex = index - 1;
-          } else if (index < this.tabList.length - 1) {
-            pageIndex = index + 1;
-          } else {
-            pageIndex = -1;
+          // 如果关闭的是最后一个Tab，跳转到首页
+          if (this.tabList.length === 0) {
+            console.log('[closeTabByKey] 所有Tab已关闭，跳转首页');
+            await replace(PageEnum.BASE_HOME);
+            return;
           }
-          if (pageIndex >= 0) {
-            const page = this.tabList[index - 1];
+          
+          // 计算应该跳转到哪个Tab
+          // 注意：closeTab已经从列表中删除了该项，所以索引需要重新计算
+          let targetIndex;
+          if (index >= this.tabList.length) {
+            // 如果关闭的是最后一个，跳到新的最后一个
+            targetIndex = this.tabList.length - 1;
+          } else {
+            // 否则跳到原来的下一个（现在在原位置）
+            targetIndex = index;
+          }
+          
+          console.log('[closeTabByKey] 计算目标Tab索引:', targetIndex);
+          
+          if (targetIndex >= 0 && targetIndex < this.tabList.length) {
+            const page = this.tabList[targetIndex];
+            console.log('[closeTabByKey] 跳转到Tab:', {
+              path: page.path,
+              fullPath: page.fullPath
+            });
             const toTarget = getToTarget(page);
             await replace(toTarget);
+          } else {
+            console.log('[closeTabByKey] 无有效Tab可跳转，跳转首页');
+            await replace(PageEnum.BASE_HOME);
           }
+        } else {
+          console.log('[closeTabByKey] 当前路由仍在Tab列表中，无需跳转');
         }
+      } else {
+        console.log('[closeTabByKey] 未找到要关闭的Tab');
       }
     },
 

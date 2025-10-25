@@ -194,13 +194,13 @@
         const file = newAttachments.value[0].originFileObj;
         const uploadRes = await uploadFile(file);
 
-        if (!uploadRes.data || !uploadRes.data.data) {
+        if (!uploadRes.data || !uploadRes.data) {
           hide();
           createMessage.error('附件上传失败');
           return;
         }
 
-        uploadedFileInfo.value = uploadRes.data.data;
+        uploadedFileInfo.value = uploadRes.data;
         console.log('新附件上传成功，完整信息:', uploadedFileInfo.value);
       }
 
@@ -228,12 +228,13 @@
         // 如果有新上传的附件，使用新的；否则使用原来的
         attachFileId: uploadedFileInfo.value?.fileId || formData.value.attachFileId,
         attachFileName: uploadedFileInfo.value?.originalName || formData.value.attachFileName,
+        fileName: formData.value.title.trim(),
       };
 
       // 如果有新上传的附件，添加完整信息
       if (uploadedFileInfo.value) {
         params.originalName = uploadedFileInfo.value.originalName;
-        params.fileName = uploadedFileInfo.value.fileName;
+        params.fileName = formData.value.title.trim();
         params.fileSize = uploadedFileInfo.value.fileSize;
         params.filePath = uploadedFileInfo.value.filePath;
         params.filetype = uploadedFileInfo.value.filetype;
@@ -243,7 +244,7 @@
       await updateDocument(documentId.value, params);
 
       hide();
-      createMessage.success('文档更新成功！');
+      // createMessage.success('文档更新成功！');
 
       // 关闭弹窗
       closeModal();
