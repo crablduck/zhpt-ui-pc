@@ -25,12 +25,26 @@
           <template v-if="column.key === 'action'">
             <TableAction :actions="getTableActions(record)" />
           </template>
+          <template v-if="column.key === 'status' && activeTab === 'myDrafts'">
+            <a-tag color="processing" v-if="record.status == 1">等待审核</a-tag>
+            <a-tag color="success" v-else-if="record.status == 2">审核通过</a-tag>
+            <a-tag color="error" v-else-if="record.status == 3">审核退回</a-tag>
+            <a-tag v-else-if="record.status == 4 || record.status == 7">流程撤回</a-tag>
+            <a-tag v-else-if="record.status == 5">审核终止</a-tag>
+            <a-tag color="error" v-else-if="record.status == 6">已被挂起</a-tag>
+            <a-tag color="warning" v-else>等待提交</a-tag>
+          </template>
+          <template v-if="column.key === 'completion' && activeTab === 'myDrafts'">
+            <p v-if="record.status == 5 || record.completion == 0">----</p>
+            <p v-else-if="record.completion == 100">已完成</p>
+            <a-progress :percent="record.completion" size="small" v-else></a-progress>
+          </template>
         </template>
       </BasicTable>
     </div>
     <Form @register="registerForm" @reload="reload" />
     <View @register="registerView" />
-    <FlowInfo @register="registerFlowInfo" />
+    <FlowParser @register="registerFlowParser" @reload="reload" />
   </div>
 </template>
 
@@ -39,18 +53,22 @@
   import { BasicTable, useTable, TableAction, BasicColumn, ActionItem, FormSchema } from '/@/components/Table';
   import { usePopup } from '/@/components/Popup';
   import { useUserStore } from '/@/store/modules/user';
+  import { useDefineSetting } from '/@/hooks/setting/useDefineSetting';
   import { getDispatchListApi, deleteDispatchApi, archiveDispatchApi } from '../../../../api/pub/document/dispatch';
+  import { getFlowBeforeList } from '/@/api/workFlow/flowBefore';
+  import { getFlowLaunchList } from '/@/api/workFlow/flowLaunch';
   import Form from './Form.vue';
   import View from './View.vue';
-  import FlowInfo from './FlowInfo.vue';
+  import FlowParser from '/@/views/workFlow/components/FlowParser.vue';
 
   defineOptions({ name: 'DispatchManagement' });
 
   const userStore = useUserStore();
+  const { flowStatusList, getUrgentText } = useDefineSetting();
   
   const [registerForm, { openPopup: openFormPopup }] = usePopup();
   const [registerView, { openPopup: openViewPopup }] = usePopup();
-  const [registerFlowInfo, { openPopup: openFlowInfoPopup }] = usePopup();
+  const [registerFlowParser, { openPopup: openFlowParser }] = usePopup();
 
   const selectedRowKeys = ref<string[]>([]);
   const hasSelected = computed(() => selectedRowKeys.value.length > 0);
@@ -58,160 +76,65 @@
   // 当前激活的tab
   const activeTab = ref<string>('published');
 
+  // 获取流程状态文本
+  function getFlowStatusText(value: number) {
+    const status = flowStatusList.find(item => item.id === value);
+    return status ? status.fullName : '-';
+  }
+
+  // 获取任务状态文本
+  function getTaskStatusText(value: string | number) {
+    const taskStatusMap = {
+      0: '待处理',
+      1: '处理中',
+      2: '已完成',
+      3: '已退回',
+    };
+    return taskStatusMap[value] || value || '-';
+  }
+
   // 动态计算表格列配置
   const columns = computed((): BasicColumn[] => {
     // 根据当前tab返回不同的列配置
     switch (activeTab.value) {
       case 'pending':
-        // 待办列表的列配置
+        // 待办列表的列配置（参考 flowTodo）
         return [
-          { title: '当前节点', dataIndex: 'currentNode', width: 120 },
-          { title: '当前办理人', dataIndex: 'currentHandler', width: 100 },
-          { 
-            title: '缓急程度', 
-            dataIndex: 'urgency', 
-            width: 90,
-            customRender: ({ text }) => {
-              const urgencyMap = {
-                'urgent': '特急',
-                'important': '加急', 
-                'normal': '平急',
-                'general': '一般'
-              };
-              return urgencyMap[text] || text;
-            }
-          },
-          { title: '公文标题', dataIndex: 'title', ellipsis: true, width: 200 },
-          { 
-            title: '起草时间', 
-            dataIndex: 'draftTime', 
-            width: 140,
-            customRender: ({ text }) => {
-              if (!text) return '-';
-              return new Date(text).toLocaleString('zh-CN');
-            }
-          },
-          { title: '文号', dataIndex: 'docNo', width: 120 },
-          { title: '拟稿部门', dataIndex: 'draftDept', width: 100 },
-          { title: '拟稿人', dataIndex: 'draftUser', width: 90 },
-          { title: '上一节点', dataIndex: 'previousNode', width: 100 },
-          { title: '上一办理人', dataIndex: 'previousHandler', width: 100 },
+          { title: '流程标题', dataIndex: 'fullName', width: 200 },
+          { title: '所属流程', dataIndex: 'flowName', width: 150 },
+          { title: '发起时间', dataIndex: 'startTime', width: 150, format: 'date|YYYY-MM-DD HH:mm:ss' },
+          { title: '发起人员', dataIndex: 'userName', width: 120 },
+          { title: '当前节点名称', dataIndex: 'nodeName', width: 120 },
+          { title: '当前运行节点', dataIndex: 'thisStep', width: 150 },
+          { title: '紧急程度', dataIndex: 'flowUrgent', width: 100, align: 'center' },
+          { title: '流程状态', dataIndex: 'status', width: 120, align: 'center' },
+          { title: '接收时间', dataIndex: 'creatorTime', width: 150, format: 'date|YYYY-MM-DD HH:mm:ss' },
         ];
       
       case 'completed':
-        // 已办列表的列配置
+        // 已办列表的列配置（参考 flowDone）
         return [
-          { title: '当前节点', dataIndex: 'currentNode', width: 120 },
-          { title: '当前办理人', dataIndex: 'currentHandler', width: 100 },
-          { 
-            title: '缓急程度', 
-            dataIndex: 'urgency', 
-            width: 90,
-            customRender: ({ text }) => {
-              const urgencyMap = {
-                'urgent': '特急',
-                'important': '加急', 
-                'normal': '平急',
-                'general': '一般'
-              };
-              return urgencyMap[text] || text;
-            }
-          },
-          { title: '公文标题', dataIndex: 'title', ellipsis: true, width: 200 },
-          { 
-            title: '起草时间', 
-            dataIndex: 'draftTime', 
-            width: 140,
-            customRender: ({ text }) => {
-              if (!text) return '-';
-              return new Date(text).toLocaleString('zh-CN');
-            }
-          },
-          { title: '文号', dataIndex: 'docNo', width: 120 },
-          { title: '拟稿部门', dataIndex: 'draftDept', width: 100 },
-          { title: '拟稿人', dataIndex: 'draftUser', width: 90 },
-          { 
-            title: '流程状态', 
-            dataIndex: 'flowStatus', 
-            width: 100,
-            customRender: ({ text }) => {
-              const flowStatusMap = {
-                'pending': '等待审核',
-                'processing': '审核中',
-                'completed': '审核通过',
-                'returned': '审核退回'
-              };
-              return flowStatusMap[text] || text;
-            }
-          },
-          { 
-            title: '任务状态', 
-            dataIndex: 'taskStatus', 
-            width: 90,
-            customRender: ({ text }) => {
-              const taskStatusMap = {
-                'approved': '通过',
-                'rejected': '拒绝',
-                'returned': '退回'
-              };
-              return taskStatusMap[text] || text;
-            }
-          },
-          { 
-            title: '办理时间', 
-            dataIndex: 'handleTime', 
-            width: 140,
-            customRender: ({ text }) => {
-              if (!text) return '-';
-              return new Date(text).toLocaleString('zh-CN');
-            }
-          },
+          { title: '流程标题', dataIndex: 'fullName', width: 200 },
+          { title: '所属流程', dataIndex: 'flowName', width: 150 },
+          { title: '发起时间', dataIndex: 'startTime', width: 150, format: 'date|YYYY-MM-DD HH:mm:ss' },
+          { title: '发起人员', dataIndex: 'userName', width: 120 },
+          { title: '审批节点', dataIndex: 'thisStep', width: 150 },
+          { title: '紧急程度', dataIndex: 'flowUrgent', width: 100, align: 'center' },
+          { title: '流程状态', dataIndex: 'status', width: 120, align: 'center' },
+          { title: '任务状态', dataIndex: 'taskStatus', width: 120, align: 'center' },
+          { title: '办理时间', dataIndex: 'creatorTime', width: 150, format: 'date|YYYY-MM-DD HH:mm:ss' },
         ];
       
       case 'myDrafts':
-        // 我的发起列表的列配置
+        // 我的发起列表的列配置（参考 flowLaunch）
         return [
-          { 
-            title: '缓急程度', 
-            dataIndex: 'urgency', 
-            width: 90,
-            customRender: ({ text }) => {
-              const urgencyMap = {
-                'urgent': '特急',
-                'important': '加急', 
-                'normal': '平急',
-                'general': '一般'
-              };
-              return urgencyMap[text] || text;
-            }
-          },
-          { title: '公文标题', dataIndex: 'title', ellipsis: true, width: 200 },
-          { 
-            title: '起草时间', 
-            dataIndex: 'draftTime', 
-            width: 140,
-            customRender: ({ text }) => {
-              if (!text) return '-';
-              return new Date(text).toLocaleString('zh-CN');
-            }
-          },
-          { title: '文号', dataIndex: 'docNo', width: 120 },
-          { title: '当前节点', dataIndex: 'currentNode', width: 120 },
-          { title: '当前办理人', dataIndex: 'currentHandler', width: 100 },
-          { 
-            title: '流程状态', 
-            dataIndex: 'flowStatus', 
-            width: 100,
-            customRender: ({ text }) => {
-              const flowStatusMap = {
-                'pending': '等待审核',
-                'processing': '审核中',
-                'completed': '审核通过',
-                'returned': '审核退回'
-              };
-              return flowStatusMap[text] || text;
-            }
-          },
+          { title: '流程标题', dataIndex: 'fullName', key: 'fullName', width: 200 },
+          { title: '所属流程', dataIndex: 'flowName', key: 'flowName', width: 150 },
+          { title: '发起时间', dataIndex: 'startTime', key: 'startTime', width: 150, format: 'date|YYYY-MM-DD HH:mm:ss' },
+          { title: '审批节点', dataIndex: 'thisStep', key: 'thisStep', width: 150 },
+          { title: '紧急程度', dataIndex: 'flowUrgent', key: 'flowUrgent', width: 100, align: 'center' },
+          { title: '流程状态', dataIndex: 'status', key: 'status', width: 120, align: 'center' },
+          { title: '流程进度', dataIndex: 'completion', key: 'completion', width: 150 },
         ];
       
       default:
@@ -349,8 +272,26 @@
     },
   ];
 
+  // 根据tab动态选择API
+  const getApiByTab = (params) => {
+    switch (activeTab.value) {
+      case 'pending':
+        // 待办列表使用 flowBefore API (category: 1)
+        return getFlowBeforeList({ ...params, category: 1 });
+      case 'completed':
+        // 已办列表使用 flowBefore API (category: 2)
+        return getFlowBeforeList({ ...params, category: 2 });
+      case 'myDrafts':
+        // 我的发起使用 flowLaunch API
+        return getFlowLaunchList(params);
+      default:
+        // 发文管理使用原有API
+        return getDispatchListApi(params);
+    }
+  };
+
   const [registerTable, { reload, setSelectedRowKeys }] = useTable({
-    api: getDispatchListApi,
+    api: getApiByTab,
     columns,
     useSearchForm: true,
     formConfig: {
@@ -368,6 +309,28 @@
       title: '操作',
       dataIndex: 'action',
     },
+    afterFetch: (data) => {
+      // 对待办、已办和我的发起列表进行字典转换
+      if (activeTab.value === 'pending' || activeTab.value === 'completed' || activeTab.value === 'myDrafts') {
+        return data.map(record => {
+          // 紧急程度转换
+          if (record.flowUrgent !== undefined) {
+            record.flowUrgent = getUrgentText(record.flowUrgent);
+          }
+          // 流程状态转换（仅对待办和已办列表）
+          // 我的发起列表的 status 保留原始数值，用于模板中的判断逻辑
+          if (activeTab.value !== 'myDrafts' && record.status !== undefined) {
+            record.status = getFlowStatusText(record.status);
+          }
+          // 任务状态转换（仅已办列表）
+          if (activeTab.value === 'completed' && record.taskStatus !== undefined) {
+            record.taskStatus = getTaskStatusText(record.taskStatus);
+          }
+          return record;
+        });
+      }
+      return data;
+    },
   });
 
   function getTableActions(record): ActionItem[] {
@@ -376,62 +339,42 @@
     // 根据不同的tab显示不同的操作按钮
     switch (activeTab.value) {
       case 'pending':
-        // 待办列表的操作按钮
-        actions.push(
-          {
-            label: '审批',
-            color: 'success',
-            onClick: () => handleApprove(record),
-          },
-          {
-            label: '流程信息',
-            onClick: () => handleFlowInfo(record),
-          },
-          {
-            label: '查看',
-            onClick: () => handleView(record),
-          }
-        );
+        // 待办列表的操作按钮（参考 flowTodo）
+        actions.push({
+          label: '详情',
+          onClick: () => handleFlowDetail(record, 1), // opType: 1 表示待办
+        });
         break;
         
       case 'completed':
-        // 已办列表的操作按钮
-        actions.push(
-          {
-            label: '详情',
-            onClick: () => handleView(record),
-          },
-          {
-            label: '流程信息',
-            onClick: () => handleFlowInfo(record),
-          }
-        );
+        // 已办列表的操作按钮（参考 flowDone）
+        actions.push({
+          label: '详情',
+          onClick: () => handleFlowDetail(record, 2), // opType: 2 表示已办
+        });
         break;
         
       case 'myDrafts':
-        // 我的发起列表的操作按钮
+        // 我的发起列表的操作按钮（参考 flowLaunch）
         actions.push(
+          {
+            label: '编辑',
+            disabled: [1, 2, 4, 5, 6].includes(record.status),
+            onClick: () => handleMyDraftEdit(record),
+          },
+          {
+            label: '删除',
+            color: 'error',
+            disabled: [1, 2, 3, 5, 6].includes(record.status),
+            popConfirm: {
+              title: '是否确认删除',
+              confirm: () => handleMyDraftDelete(record),
+            },
+          },
           {
             label: '详情',
-            onClick: () => handleView(record),
-          }
-        );
-        
-        // 如果流程状态是审核退回，可以编辑
-        if (record.flowStatus === 'returned') {
-          actions.push(
-            {
-              label: '编辑',
-              onClick: () => handleEdit(record),
-            }
-          );
-        }
-        
-        // 添加流程信息按钮
-        actions.push(
-          {
-            label: '流程信息',
-            onClick: () => handleFlowInfo(record),
+            disabled: !record.status,
+            onClick: () => handleMyDraftDetail(record),
           }
         );
         break;
@@ -479,15 +422,52 @@
   }
 
   function handleFlowInfo(record) {
-    openFlowInfoPopup(true, { record });
+    // 注意：发文管理（默认tab）的流程信息可能需要不同的参数结构
+    // 根据实际业务调整参数
+    openFlowParser(true, { record });
   }
 
-  function handleApprove(record) {
-    // 处理审批操作
-    console.log('审批公文:', record);
-    // 这里可以打开审批弹窗或跳转到审批页面
-    // 暂时使用查看功能作为占位
-    handleView(record);
+  // 处理流程详情（待办/已办）
+  function handleFlowDetail(record, opType) {
+    // opType: 1-待办, 2-已办
+    const data = {
+      id: record.processId,
+      flowId: record.flowId,
+      opType: opType,
+      taskNodeId: record.thisStepId,
+      taskId: record.id,
+    };
+    openFlowParser(true, data);
+  }
+
+  // 处理"我的发起"编辑
+  function handleMyDraftEdit(record) {
+    const data = {
+      id: record.id,
+      flowId: record.flowId,
+      opType: '-1', // -1 表示编辑
+      parentId: record.parentId,
+    };
+    openFlowParser(true, data);
+  }
+
+  // 处理"我的发起"删除
+  async function handleMyDraftDelete(record) {
+    // 这里需要调用删除流程实例的 API
+    // 暂时使用原有的删除方法，后续可根据实际情况调整
+    await deleteDispatchApi(record.id);
+    reload();
+  }
+
+  // 处理"我的发起"详情
+  function handleMyDraftDetail(record) {
+    const data = {
+      id: record.id,
+      flowId: record.flowId,
+      opType: '0', // 0 表示详情
+      parentId: record.parentId,
+    };
+    openFlowParser(true, data);
   }
 
   async function handleDelete(record) {
@@ -515,17 +495,19 @@
         searchParams = { status: 'published' };
         break;
       case 'pending':
-        // 待办列表：显示待处理的公文
-        searchParams = { flowStatus: ['pending', 'processing'] };
+        // 待办列表：使用 flowBefore API (category: 1)
+        // API 会在 getApiByTab 中自动切换
+        searchParams = {};
         break;
       case 'completed':
-        // 已办列表：显示已处理完成的公文
-        searchParams = { flowStatus: ['completed', 'returned'] };
+        // 已办列表：使用 flowBefore API (category: 2)
+        // API 会在 getApiByTab 中自动切换
+        searchParams = {};
         break;
       case 'myDrafts':
-        // 我的发起：显示当前用户发起的公文
-        const currentUser = userStore.getUserInfo;
-        searchParams = { draftUser: currentUser?.userId };
+        // 我的发起：使用 flowLaunch API
+        // API 会在 getApiByTab 中自动切换
+        searchParams = {};
         break;
     }
     

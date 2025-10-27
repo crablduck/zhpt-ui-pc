@@ -11,12 +11,12 @@
           </div>
         </template>
         <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'name'">
-            <a @click="handleView(record)" class="redtemp-link">{{ record.name }}</a>
+          <template v-if="column.key === 'headerName'">
+            <a @click="handleView(record)" class="redtemp-link">{{ record.headerName }}</a>
           </template>
           <template v-if="column.key === 'status'">
             <Tag :color="getStatusColor(record.status)">
-              {{ record.status }}
+              {{ record.status === 1 ? '启用' : '禁用' }}
             </Tag>
           </template>
           <template v-if="column.key === 'action'">
@@ -39,41 +39,71 @@
   import { useModal } from '/@/components/Modal';
   import { useMessage } from '/@/hooks/web/useMessage';
   import RedTempForm from './RedTempForm.vue';
-  import type { RedTempRecord } from './types';
+  import type { RedTempRecord, RedTempStatus } from './types';
+  import { DOC_CLASS_TYPE_DICT_CODE, STATUS_OPTIONS } from './types';
   import { getRedTempListApi, deleteRedTempApi, toggleRedTempStatusApi } from '/@/api/pub/document/redTemp';
+  import { useBaseStore } from '/@/store/modules/base';
 
   defineOptions({ name: 'RedTempManagement' });
 
   const { createMessage, createConfirm } = useMessage();
+  const baseStore = useBaseStore();
+
+  // 应用范围选项（从字典获取）
+  const docClassTypeOptions = ref<any[]>([]);
 
   // 表格列配置
   const columns: BasicColumn[] = [
-    { title: '应用范围', dataIndex: 'scope', width: 120 },
-    { title: '名称', dataIndex: 'name', key: 'name', ellipsis: true, width: 200 },
-    { title: '更新人', dataIndex: 'updater', width: 120 },
-    { title: '更新时间', dataIndex: 'updateTime', width: 180, format: 'date|YYYY-MM-DD HH:mm:ss' },
-    { title: '状态', dataIndex: 'status', key: 'status', width: 100, align: 'center' },
+    { 
+      title: '应用范围', 
+      dataIndex: 'docClassType', 
+      width: 120 
+    },
+    { 
+      title: '名称', 
+      dataIndex: 'headerName', 
+      key: 'headerName', 
+      ellipsis: true, 
+      width: 200 
+    },
+    { 
+      title: '更新人', 
+      dataIndex: 'lastModifyUserId', 
+      width: 120 
+    },
+    { 
+      title: '更新时间', 
+      dataIndex: 'lastModifyTime', 
+      width: 180, 
+      format: 'date|YYYY-MM-DD HH:mm:ss' 
+    },
+    { 
+      title: '状态', 
+      dataIndex: 'status', 
+      key: 'status', 
+      width: 100, 
+      align: 'center',
+      customRender: ({ record }) => {
+        return record.status === 1 ? '启用' : '禁用';
+      },
+    },
   ];
 
   // 搜索表单配置
   const searchFormSchema: FormSchema[] = [
     {
-      field: 'scope',
+      field: 'docClassType',
       label: '应用范围',
       component: 'Select',
       colProps: { span: 6 },
-      componentProps: {
+      componentProps: computed(() => ({
         placeholder: '请选择应用范围',
         allowClear: true,
-        options: [
-          { label: '行政发文', value: '行政发文' },
-          { label: '党委发文', value: '党委发文' },
-          { label: '行政办公', value: '行政办公' },
-        ],
-      },
+        options: docClassTypeOptions.value,
+      })),
     },
     {
-      field: 'name',
+      field: 'headerName',
       label: '名称',
       component: 'Input',
       colProps: { span: 6 },
@@ -82,7 +112,7 @@
       },
     },
     {
-      field: 'updater',
+      field: 'lastModifyUserName',
       label: '更新人',
       component: 'Input',
       colProps: { span: 6 },
@@ -91,7 +121,7 @@
       },
     },
     {
-      field: 'updateTime',
+      field: '[startTime, endTime]',
       label: '更新时间',
       component: 'RangePicker',
       colProps: { span: 6 },
@@ -109,10 +139,7 @@
       componentProps: {
         placeholder: '请选择状态',
         allowClear: true,
-        options: [
-          { label: '启用', value: '启用' },
-          { label: '禁用', value: '禁用' },
-        ],
+        options: STATUS_OPTIONS,
       },
     },
   ];
@@ -151,8 +178,8 @@
   function getTableActions(record: RedTempRecord): ActionItem[] {
     const actions: ActionItem[] = [
       {
-        label: record.status === '启用' ? '禁用' : '启用',
-        color: record.status === '启用' ? 'warning' : 'success',
+        label: record.status === 1 ? '禁用' : '启用',
+        color: record.status === 1 ? 'warning' : 'success',
         onClick: () => handleToggleStatus(record),
       },
       {
@@ -173,12 +200,8 @@
   }
 
   // 状态颜色映射
-  function getStatusColor(status: string): string {
-    const colorMap = {
-      启用: 'green',
-      禁用: 'red',
-    };
-    return colorMap[status] || 'default';
+  function getStatusColor(status: number): string {
+    return status === 1 ? 'green' : 'red';
   }
 
   // 新建红头模板
@@ -199,9 +222,10 @@
   // 切换状态
   async function handleToggleStatus(record: RedTempRecord) {
     try {
-      const newStatus = record.status === '启用' ? '禁用' : '启用';
+      const newStatus = record.status === 1 ? 0 : 1;
+      const statusText = newStatus === 1 ? '启用' : '禁用';
       await toggleRedTempStatusApi(record.id, newStatus);
-      createMessage.success(`${newStatus}成功`);
+      createMessage.success(`${statusText}成功`);
       reload();
     } catch (error) {
       console.error('切换状态失败:', error);
@@ -220,6 +244,22 @@
       createMessage.error('删除失败，请重试');
     }
   }
+
+  // 加载字典数据
+  async function loadDictionaryData() {
+    try {
+      const typeList = await baseStore.getDictionaryData(DOC_CLASS_TYPE_DICT_CODE);
+      docClassTypeOptions.value = Array.isArray(typeList) ? typeList : [];
+      console.log('[红头模板] 应用范围字典加载成功:', docClassTypeOptions.value);
+    } catch (error) {
+      console.error('[红头模板] 字典加载失败:', error);
+    }
+  }
+
+  // 组件挂载时加载字典
+  onMounted(() => {
+    loadDictionaryData();
+  });
 </script>
 
 <style lang="less" scoped>
