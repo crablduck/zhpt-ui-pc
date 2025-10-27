@@ -8,11 +8,10 @@
     @ok="handleSubmit"
     @cancel="handleCancel"
     :ok-text="isView ? '关闭' : '确定'"
-    :show-cancel-btn="!isView"
-  >
+    :show-cancel-btn="!isView">
     <div class="template-form-wrapper">
       <BasicForm @register="registerForm" />
-      
+
       <!-- 文件上传 -->
       <div class="upload-wrapper" v-if="!isView">
         <div class="upload-label">红头模板：<span class="required">*</span></div>
@@ -23,13 +22,8 @@
             @remove="handleRemove"
             :accept="'.doc,.docx,.pdf'"
             :max-count="1"
-            :disabled="uploading"
-          >
-            <Button 
-              type="primary" 
-              preIcon="ant-design:upload-outlined"
-              :loading="uploading"
-            >
+            :disabled="uploading">
+            <Button type="primary" preIcon="ant-design:upload-outlined" :loading="uploading">
               {{ uploading ? '上传中...' : '文件上传' }}
             </Button>
           </Upload>
@@ -60,7 +54,7 @@
   import { BasicForm, useForm, FormSchema } from '/@/components/Form';
   import { useMessage } from '/@/hooks/web/useMessage';
   import type { RedTempRecord } from './types';
-  import { DOC_CLASS_TYPE_DICT_CODE, STATUS_OPTIONS } from './types';
+  import { DOC_CLASS_TYPE_DICT_CODE, ENABLE_OR_DISABLE_DICT_CODE } from './types';
   import { createRedTempApi, updateRedTempApi } from '/@/api/pub/document/redTemp';
   import { useBaseStore } from '/@/store/modules/base';
   import { upload } from '/@/api/common';
@@ -69,16 +63,18 @@
 
   const { createMessage } = useMessage();
   const baseStore = useBaseStore();
-  
+
   const isEdit = ref(false);
   const isView = ref(false);
   const fileList = ref([]);
   const currentRecord = ref<RedTempRecord | null>(null);
   const uploadedFileId = ref<string>(''); // 保存上传后的文件ID
   const uploading = ref(false); // 上传状态
-  
+
   // 应用范围选项（从字典获取）
   const docClassTypeOptions = ref<any[]>([]);
+  // 是否有效选项（从字典获取）
+  const enableOrDisableOptions = ref<any[]>([]);
 
   // 表单配置
   const formSchema: FormSchema[] = [
@@ -108,28 +104,16 @@
     {
       field: 'status',
       label: '是否有效',
-      component: 'Radio',
+      component: 'Select',
       required: true,
       colProps: { span: 24 },
-      componentProps: {
-        options: STATUS_OPTIONS,
-        disabled: computed(() => isView.value),
-      },
-    },
-    {
-      field: 'footerType',
-      label: '底纹类型',
-      component: 'Input',
-      required: false,
-      colProps: { span: 24 },
-      componentProps: {
-        placeholder: '请输入底纹类型（可选）',
-        disabled: computed(() => isView.value),
-      },
+      componentProps: computed(() => ({
+        placeholder: '请选择是否有效',
+        options: enableOrDisableOptions.value,
+        disabled: isView.value,
+      })),
     },
   ];
-
-
 
   const [registerForm, { setFieldsValue, validate, resetFields }] = useForm({
     schemas: formSchema,
@@ -137,12 +121,12 @@
     showActionButtonGroup: false,
   });
 
-  const [registerModal, { setModalProps, closeModal }] = useModalInner(async (data) => {
+  const [registerModal, { setModalProps, closeModal }] = useModalInner(async data => {
     resetFields();
     fileList.value = [];
     uploadedFileId.value = ''; // 重置文件ID
     uploading.value = false; // 重置上传状态
-    
+
     isEdit.value = data?.isEdit || false;
     isView.value = data?.isView || false;
     currentRecord.value = data?.record || null;
@@ -150,9 +134,9 @@
     // 加载字典数据
     await loadDictionaryData();
 
-    setModalProps({ 
+    setModalProps({
       confirmLoading: false,
-      okButtonProps: { disabled: isView.value }
+      okButtonProps: { disabled: isView.value },
     });
 
     if (data?.record) {
@@ -161,9 +145,8 @@
         headerName: data.record.headerName,
         docClassType: data.record.docClassType,
         status: data.record.status,
-        footerType: data.record.footerType,
       });
-      
+
       // 如果有文件信息，设置到文件列表（注：API可能不返回文件信息，需要后端支持）
       // if (data.record.templateFile) {
       //   fileList.value = [{
@@ -175,9 +158,7 @@
       // }
     } else {
       // 新建时的默认值
-      setFieldsValue({
-        status: 1, // 默认启用
-      });
+      setFieldsValue({});
     }
   });
 
@@ -189,35 +170,36 @@
   // 文件上传前处理
   async function beforeUpload(file) {
     // 验证文件类型
-    const isValidType = ['application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/pdf'].includes(file.type);
+    const isValidType = ['application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/pdf'].includes(
+      file.type,
+    );
     if (!isValidType) {
       createMessage.error('只能上传 DOC/DOCX/PDF 格式的文件！');
       return false;
     }
-    
+
     // 验证文件大小
     const isLt10M = file.size / 1024 / 1024 < 10;
     if (!isLt10M) {
       createMessage.error('文件大小不能超过 10MB！');
       return false;
     }
-    
+
     // 开始上传
     uploading.value = true;
     try {
       const uploadRes = await upload(file);
-      
+
       if (!uploadRes.data) {
         throw new Error('文件上传失败');
       }
-      
+
       // 保存文件ID
       const { fileId, fileName } = uploadRes.data;
       uploadedFileId.value = fileId;
-      
+
       createMessage.success(`文件 ${fileName || file.name} 上传成功`);
       console.log('文件上传成功，fileId:', fileId);
-      
     } catch (error) {
       console.error('文件上传失败:', error);
       createMessage.error('文件上传失败，请重试');
@@ -227,7 +209,7 @@
     } finally {
       uploading.value = false;
     }
-    
+
     return false; // 阻止 Upload 组件的默认上传行为
   }
 
@@ -246,7 +228,7 @@
 
     try {
       const values = await validate();
-      
+
       // 验证文件是否已上传（仅新建时必须，编辑时可选）
       if (!isEdit.value && !uploadedFileId.value) {
         createMessage.warning('请先上传红头模板文件');
@@ -258,12 +240,11 @@
         headerName: values.headerName,
         docClassType: values.docClassType,
         status: values.status,
-        footerType: values.footerType,
       };
-      
+
       // 添加文件ID（如果有上传文件）
       if (uploadedFileId.value) {
-        formData.fileId = uploadedFileId.value;
+        formData.attachId = uploadedFileId.value;
       }
 
       console.log('提交的表单数据:', formData);
@@ -296,9 +277,15 @@
   // 加载字典数据
   async function loadDictionaryData() {
     try {
+      // 加载应用范围字典
       const typeList = await baseStore.getDictionaryData(DOC_CLASS_TYPE_DICT_CODE);
       docClassTypeOptions.value = Array.isArray(typeList) ? typeList : [];
       console.log('[红头模板表单] 应用范围字典加载成功:', docClassTypeOptions.value);
+
+      // 加载是否有效字典
+      const statusList = await baseStore.getDictionaryData(ENABLE_OR_DISABLE_DICT_CODE);
+      enableOrDisableOptions.value = Array.isArray(statusList) ? statusList : [];
+      console.log('[红头模板表单] 是否有效字典加载成功:', enableOrDisableOptions.value);
     } catch (error) {
       console.error('[红头模板表单] 字典加载失败:', error);
     }
@@ -320,7 +307,7 @@
     margin-bottom: 8px;
     font-weight: 500;
     color: rgba(0, 0, 0, 0.85);
-    
+
     .required {
       color: #ff4d4f;
       margin-left: 4px;
@@ -340,17 +327,17 @@
     border: 1px solid #d9d9d9;
     border-radius: 6px;
     background-color: #fafafa;
-    
+
     .file-info {
       display: flex;
       align-items: center;
       gap: 8px;
-      
+
       span {
         color: #1890ff;
       }
     }
-    
+
     .no-file {
       color: #999;
       font-style: italic;

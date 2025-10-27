@@ -8,7 +8,6 @@ export interface RedTempRecord {
   headerName: string; // 后端字段：红头模板名称
   docClassType: string; // 后端字段：应用范围
   status: number; // 后端字段：状态 (0-禁用, 1-启用)
-  footerType?: string; // 后端字段：底纹类型
   creatorUserId: string; // 后端字段：创建人ID
   creatorTime: string; // 后端字段：创建时间
   lastModifyUserId: string; // 后端字段：最后修改人ID
@@ -31,7 +30,6 @@ export interface RedTempFormData {
   headerName: string; // 红头模板名称
   docClassType: string; // 应用范围
   status: number; // 状态：0-禁用, 1-启用
-  footerType?: string; // 底纹类型
 }
 
 /**
@@ -58,6 +56,11 @@ export enum RedTempStatus {
  * 应用范围字典编码
  */
 export const DOC_CLASS_TYPE_DICT_CODE = 'OaDocClassType';
+
+/**
+ * 是否有效字典编码
+ */
+export const ENABLE_OR_DISABLE_DICT_CODE = 'enableOrDisable';
 
 /**
  * 状态选项

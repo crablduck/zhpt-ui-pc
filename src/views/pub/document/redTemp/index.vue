@@ -34,23 +34,26 @@
 <script lang="ts" setup>
   import { ref, computed, onMounted } from 'vue';
   import { Tag, Button } from 'ant-design-vue';
-  import { BasicTable, useTable, TableAction, ActionItem, FormSchema } from '/@/components/Table';
+  import { BasicTable, useTable, TableAction, ActionItem } from '/@/components/Table';
+  import { FormSchema } from '/@/components/Form';
   import type { BasicColumn } from '/@/components/Table';
   import { useModal } from '/@/components/Modal';
   import { useMessage } from '/@/hooks/web/useMessage';
   import RedTempForm from './RedTempForm.vue';
-  import type { RedTempRecord, RedTempStatus } from './types';
-  import { DOC_CLASS_TYPE_DICT_CODE, STATUS_OPTIONS } from './types';
+  import type { RedTempRecord } from './types';
+  import { DOC_CLASS_TYPE_DICT_CODE, ENABLE_OR_DISABLE_DICT_CODE } from './types';
   import { getRedTempListApi, deleteRedTempApi, toggleRedTempStatusApi } from '/@/api/pub/document/redTemp';
   import { useBaseStore } from '/@/store/modules/base';
 
   defineOptions({ name: 'RedTempManagement' });
 
-  const { createMessage, createConfirm } = useMessage();
+  const { createMessage } = useMessage();
   const baseStore = useBaseStore();
 
   // 应用范围选项（从字典获取）
   const docClassTypeOptions = ref<any[]>([]);
+  // 是否有效选项（从字典获取）
+  const enableOrDisableOptions = ref<any[]>([]);
 
   // 表格列配置
   const columns: BasicColumn[] = [
@@ -78,7 +81,7 @@
       format: 'date|YYYY-MM-DD HH:mm:ss' 
     },
     { 
-      title: '状态', 
+      title: '是否有效', 
       dataIndex: 'status', 
       key: 'status', 
       width: 100, 
@@ -123,7 +126,7 @@
     {
       field: '[startTime, endTime]',
       label: '更新时间',
-      component: 'RangePicker',
+      component: 'DatePicker',
       colProps: { span: 6 },
       componentProps: {
         placeholder: ['开始时间', '结束时间'],
@@ -133,14 +136,14 @@
     },
     {
       field: 'status',
-      label: '状态',
+      label: '是否有效',
       component: 'Select',
       colProps: { span: 6 },
-      componentProps: {
-        placeholder: '请选择状态',
+      componentProps: computed(() => ({
+        placeholder: '请选择是否有效',
         allowClear: true,
-        options: STATUS_OPTIONS,
-      },
+        options: enableOrDisableOptions.value,
+      })),
     },
   ];
 
@@ -248,9 +251,15 @@
   // 加载字典数据
   async function loadDictionaryData() {
     try {
+      // 加载应用范围字典
       const typeList = await baseStore.getDictionaryData(DOC_CLASS_TYPE_DICT_CODE);
       docClassTypeOptions.value = Array.isArray(typeList) ? typeList : [];
       console.log('[红头模板] 应用范围字典加载成功:', docClassTypeOptions.value);
+      
+      // 加载是否有效字典
+      const statusList = await baseStore.getDictionaryData(ENABLE_OR_DISABLE_DICT_CODE);
+      enableOrDisableOptions.value = Array.isArray(statusList) ? statusList : [];
+      console.log('[红头模板] 是否有效字典加载成功:', enableOrDisableOptions.value);
     } catch (error) {
       console.error('[红头模板] 字典加载失败:', error);
     }
