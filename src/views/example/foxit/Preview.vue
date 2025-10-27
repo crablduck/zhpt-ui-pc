@@ -194,7 +194,6 @@
       currentDocId: docId,
     })
       .then(res => {
-        debugger
         downloadByUrl({url: 'http://172.16.2.190' + res.data});
       })
       .catch(e => {

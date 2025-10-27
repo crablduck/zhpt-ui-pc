@@ -1,0 +1,69 @@
+================================================================================
+                    Foxit 文档编辑器组件 - 使用指引
+================================================================================
+
+📦 组件位置: src/components/FoxitDocEditor/
+
+🎯 快速开始 (3 步即可):
+
+1️⃣ 导入组件:
+   import { FoxitDocEditor } from '/@/components/FoxitDocEditor';
+   import type { FoxitEditorConfig } from '/@/components/FoxitDocEditor';
+
+2️⃣ 在模板中使用:
+   <FoxitDocEditor ref="editorRef" @save="handleSave" />
+
+3️⃣ 打开编辑器:
+   editorRef.value?.open({
+     mode: 'edit',
+     filePath: 'path/to/file.docx',
+     name: '文档名.docx',
+   });
+
+================================================================================
+
+📚 5 种编辑模式:
+
+  • view              - 只读预览
+  • edit              - 编辑文档 (可开启修订追踪)
+  • draft             - 起草新文档 (基于模板)
+  • taohong           - 前端套红
+  • taohongByServer   - 服务端套红
+
+================================================================================
+
+🔧 常用实例方法:
+
+  editorRef.value?.open(config)                    // 打开编辑器
+  editorRef.value?.save()                          // 保存文档
+  editorRef.value?.close()                         // 关闭编辑器
+  editorRef.value?.setBookmarkValue(name, value)   // 设置书签
+  editorRef.value?.getEditor()                     // 获取编辑器实例
+
+================================================================================
+
+📖 文档说明:
+  • src/types.ts             - 完整的类型定义
+
+================================================================================
+
+💡 示例代码:
+
+  完整示例: src/views/example/foxit/index.vue
+
+================================================================================
+
+❓ 常见问题:
+
+  Q: 如何在文档加载后执行操作?
+  A: 使用 open() 方法的第二个参数:
+     editorRef.value?.open(config, (editor) => {
+       // 在这里执行操作
+     });
+
+  Q: 如何处理错误?
+  A: 监听 @error 事件
+
+  Q: 如何自定义工具栏?
+  A: 使用 #toolbar 插槽
+

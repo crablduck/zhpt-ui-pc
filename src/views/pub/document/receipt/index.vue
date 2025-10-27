@@ -14,7 +14,7 @@
             <div class="tab-navigation">
               <a-tabs v-model:activeKey="activeTab" @change="handleTabChange" class="receipt-tabs" size="small">
                 <a-tab-pane key="published" tab="收文管理" />
-                <a-tab-pane key="pending" tab="待办列表" />
+                <a-tab-pane key="2" tab="待办列表" />
                 <a-tab-pane key="completed" tab="已办列表" />
                 <a-tab-pane key="myDrafts" tab="我的发起" />
               </a-tabs>
@@ -36,12 +36,21 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, computed } from 'vue';
-  import { BasicTable, useTable, TableAction, BasicColumn, ActionItem, FormSchema } from '/@/components/Table';
+  import { ref, computed, onMounted } from 'vue';
+  import { BasicTable, useTable, TableAction, BasicColumn, ActionItem } from '/@/components/Table';
+  import { FormSchema } from '/@/components/Form';
   import { usePopup } from '/@/components/Popup';
   import { useModal } from '/@/components/Modal';
   import { useUserStore } from '/@/store/modules/user';
-  import { getReceiptListApi, deleteReceiptApi, archiveReceiptApi } from '../../../../api/pub/document/receipt';
+  import { useMessage } from '/@/hooks/web/useMessage';
+  import { 
+    getReceiptListApi, 
+    deleteReceiptApi, 
+    archiveReceiptApi, 
+    submitReceiptApi, 
+    revokeReceiptApi 
+  } from '../../../../api/pub/document/receipt';
+  import { getDictionaryDataSelector } from '../../../../api/systemData/dictionary';
   import Form from './Form.vue';
   import View from './View.vue';
   import FlowInfo from './FlowInfo.vue';
@@ -50,6 +59,7 @@
   defineOptions({ name: 'ReceiptManagement' });
 
   const userStore = useUserStore();
+  const { createMessage } = useMessage();
   
   const [registerForm, { openPopup: openFormPopup }] = usePopup();
   const [registerView, { openPopup: openViewPopup }] = usePopup();
@@ -62,6 +72,43 @@
   // 当前激活的tab
   const activeTab = ref<string>('published');
 
+  // 字典数据
+  const dictOptions = ref<{
+    urgentOptions: any[];
+    securityOptions: any[];
+    typeOptions: any[];
+  }>({
+    urgentOptions: [],
+    securityOptions: [],
+    typeOptions: []
+  });
+
+  // 加载字典数据
+  async function loadDictData() {
+    try {
+      const [urgentRes, securityRes, typeRes] = await Promise.all([
+        getDictionaryDataSelector('OADocUrgent'),
+        getDictionaryDataSelector('OaDocSecurity'),
+        getDictionaryDataSelector('OaDocType')
+      ]);
+      
+      dictOptions.value = {
+        urgentOptions: urgentRes?.data?.list?.map((item: any) => ({ label: item.fullName, value: item.id })) || [],
+        securityOptions: securityRes?.data?.list?.map((item: any) => ({ label: item.fullName, value: item.id })) || [],
+        typeOptions: typeRes?.data?.list?.map((item: any) => ({ label: item.fullName, value: item.id })) || []
+      };
+      
+      console.log('字典数据加载成功:', dictOptions.value);
+    } catch (error) {
+      console.error('加载字典数据失败:', error);
+    }
+  }
+
+  // 组件挂载时加载字典数据
+  onMounted(() => {
+    loadDictData();
+  });
+
   // 动态计算表格列配置
   const columns = computed((): BasicColumn[] => {
     // 根据当前tab返回不同的列配置
@@ -72,30 +119,22 @@
           { title: '当前节点', dataIndex: 'currentNode', width: 100 },
           { title: '当前办理人', dataIndex: 'currentHandler', width: 100 },
           { 
-            title: '缓急程度', 
+            title: '紧急程度', 
             dataIndex: 'urgency', 
             width: 90,
-            customRender: ({ text }) => {
-              const urgencyMap = {
-                'urgent': '特急',
-                'important': '加急', 
-                'normal': '平急',
-                'general': '一般'
-              };
-              return urgencyMap[text] || text;
-            }
+            customRender: ({ text }) => text || '-'
           },
           { title: '公文标题', dataIndex: 'title', ellipsis: true, width: 200 },
           { 
-            title: '起草时间', 
-            dataIndex: 'draftTime', 
+            title: '收文时间', 
+            dataIndex: 'receiveDate', 
             width: 160,
             customRender: ({ text }) => {
               if (!text) return '-';
               return text;
             }
           },
-          { title: '文件字号', dataIndex: 'docUnit', width: 140 },
+          { title: '文字号', dataIndex: 'docUnit', width: 140 },
           { title: '来文单位', dataIndex: 'senderUnit', width: 150 },
           { title: '上一节点', dataIndex: 'previousNode', width: 100 },
           { title: '上一办理人', dataIndex: 'previousHandler', width: 100 },
@@ -107,30 +146,22 @@
           { title: '当前节点', dataIndex: 'currentNode', width: 100 },
           { title: '当前办理人', dataIndex: 'currentHandler', width: 100 },
           { 
-            title: '缓急程度', 
+            title: '紧急程度', 
             dataIndex: 'urgency', 
             width: 90,
-            customRender: ({ text }) => {
-              const urgencyMap = {
-                'urgent': '特急',
-                'important': '加急', 
-                'normal': '平急',
-                'general': '一般'
-              };
-              return urgencyMap[text] || text;
-            }
+            customRender: ({ text }) => text || '-'
           },
           { title: '公文标题', dataIndex: 'title', ellipsis: true, width: 200 },
           { 
-            title: '起草时间', 
-            dataIndex: 'draftTime', 
+            title: '收文时间', 
+            dataIndex: 'receiveDate', 
             width: 160,
             customRender: ({ text }) => {
               if (!text) return '-';
               return text;
             }
           },
-          { title: '文件字号', dataIndex: 'docUnit', width: 140 },
+          { title: '文字号', dataIndex: 'docUnit', width: 140 },
           { title: '来文单位', dataIndex: 'senderUnit', width: 150 },
           { 
             title: '流程状态', 
@@ -138,12 +169,13 @@
             width: 90,
             customRender: ({ text }) => {
               const flowStatusMap = {
-                'pending': '等待审核',
-                'processing': '审核中',
-                'completed': '审核通过',
-                'returned': '审核退回'
+                0: '草稿',
+                1: '提交',
+                2: '审核',
+                3: '不通过',
+                4: '通过'
               };
-              return flowStatusMap[text] || text;
+              return flowStatusMap[text] || '-';
             }
           },
           { 
@@ -167,30 +199,22 @@
         // 我的发起列表的列配置
         return [
           { 
-            title: '缓急程度', 
+            title: '紧急程度', 
             dataIndex: 'urgency', 
             width: 90,
-            customRender: ({ text }) => {
-              const urgencyMap = {
-                'urgent': '特急',
-                'important': '加急', 
-                'normal': '平急',
-                'general': '一般'
-              };
-              return urgencyMap[text] || text;
-            }
+            customRender: ({ text }) => text || '-'
           },
           { title: '公文标题', dataIndex: 'title', ellipsis: true, width: 200 },
           { 
-            title: '起草时间', 
-            dataIndex: 'draftTime', 
+            title: '收文时间', 
+            dataIndex: 'receiveDate', 
             width: 160,
             customRender: ({ text }) => {
               if (!text) return '-';
               return text;
             }
           },
-          { title: '文件字号', dataIndex: 'docUnit', width: 140 },
+          { title: '文字号', dataIndex: 'docUnit', width: 140 },
           { title: '当前节点', dataIndex: 'currentNode', width: 100 },
           { title: '当前办理人', dataIndex: 'currentHandler', width: 100 },
           { 
@@ -199,12 +223,13 @@
             width: 100,
             customRender: ({ text }) => {
               const flowStatusMap = {
-                'pending': '等待审核',
-                'processing': '审核中',
-                'completed': '审核通过',
-                'returned': '审核退回'
+                0: '草稿',
+                1: '提交',
+                2: '审核',
+                3: '不通过',
+                4: '通过'
               };
-              return flowStatusMap[text] || text;
+              return flowStatusMap[text] || '-';
             }
           },
         ];
@@ -215,8 +240,8 @@
           { title: '收文编号', dataIndex: 'docNo', width: 100 },
           { title: '公文标题', dataIndex: 'title', ellipsis: true, width: 220 },
           { 
-            title: '起草时间', 
-            dataIndex: 'draftTime', 
+            title: '收文时间', 
+            dataIndex: 'receiveDate', 
             width: 160,
             customRender: ({ text }) => {
               if (!text) return '-';
@@ -224,25 +249,17 @@
             }
           },
           { title: '来文单位', dataIndex: 'senderUnit', width: 150 },
-          { title: '文件字号', dataIndex: 'docUnit', width: 140 },
+          { title: '文字号', dataIndex: 'docUnit', width: 140 },
           { 
-            title: '缓急程度', 
+            title: '紧急程度', 
             dataIndex: 'urgency', 
             width: 90,
-            customRender: ({ text }) => {
-              const urgencyMap = {
-                'urgent': '特急',
-                'important': '加急', 
-                'normal': '平急',
-                'general': '一般'
-              };
-              return urgencyMap[text] || text;
-            }
+            customRender: ({ text }) => text || '-'
           },
           { 
-            title: '公文状态', 
-            dataIndex: 'taskStatus', 
-            width: 90,
+            title: '公文类型', 
+            dataIndex: 'docType', 
+            width: 100,
             customRender: ({ text }) => text || '-'
           },
           { 
@@ -251,15 +268,21 @@
             width: 90,
             customRender: ({ text }) => {
               const flowStatusMap = {
-                'pending': '待办',
-                'processing': '在办',
-                'completed': '已办结',
-                'returned': '已退回'
+                0: '草稿',
+                1: '提交',
+                2: '审核',
+                3: '不通过',
+                4: '通过'
               };
-              return flowStatusMap[text] || text;
+              return flowStatusMap[text] || '-';
             }
           },
-          { title: '流程节点', dataIndex: 'currentNode', width: 100 },
+          { 
+            title: '文档状态', 
+            dataIndex: 'taskStatus', 
+            width: 90,
+            customRender: ({ text }) => text || '-'
+          },
           { 
             title: '是否归档', 
             dataIndex: 'archived', 
@@ -271,24 +294,49 @@
   });
 
   const searchFormSchema: FormSchema[] = [
-    { field: 'docNo', label: '收文编号', component: 'Input', colProps: { span: 6 } },
-    { field: 'title', label: '公文标题', component: 'Input', colProps: { span: 6 } },
-    { field: 'draftTime', label: '起草时间', component: 'DateRange', colProps: { span: 6 } },
-    { field: 'senderUnit', label: '来文单位', component: 'Input', colProps: { span: 6 } },
-    { field: 'docUnit', label: '文件字号', component: 'Input', colProps: { span: 6 } },
+    { field: 'docNumber', label: '收文编号', component: 'Input', colProps: { span: 6 } },
+    { field: 'docTitle', label: '公文标题', component: 'Input', colProps: { span: 6 } },
     { 
-      field: 'urgency', 
-      label: '缓急程度', 
+      field: 'receiveTime', 
+      label: '收文时间', 
+      component: 'DatePicker', 
+      colProps: { span: 6 },
+      componentProps: {
+        format: 'YYYY-MM-DD',
+        valueFormat: 'YYYY-MM-DD',
+        placeholder: ['开始日期', '结束日期']
+      }
+    },
+    { field: 'docFromcompany', label: '来文单位', component: 'Input', colProps: { span: 6 } },
+    { field: 'docNo', label: '文字号', component: 'Input', colProps: { span: 6 } },
+    { 
+      field: 'docUrgent', 
+      label: '紧急程度', 
       component: 'Select', 
       colProps: { span: 6 },
       componentProps: {
-        options: [
-          { label: '特急', value: 'urgent' },
-          { label: '加急', value: 'important' },
-          { label: '平急', value: 'normal' },
-          { label: '一般', value: 'general' },
-        ],
-        placeholder: '请选择缓急程度'
+        options: computed(() => dictOptions.value.urgentOptions),
+        placeholder: '请选择紧急程度'
+      }
+    },
+    { 
+      field: 'docSecurity', 
+      label: '秘级', 
+      component: 'Select', 
+      colProps: { span: 6 },
+      componentProps: {
+        options: computed(() => dictOptions.value.securityOptions),
+        placeholder: '请选择秘级'
+      }
+    },
+    { 
+      field: 'docType', 
+      label: '公文类型', 
+      component: 'Select', 
+      colProps: { span: 6 },
+      componentProps: {
+        options: computed(() => dictOptions.value.typeOptions),
+        placeholder: '请选择公文类型'
       }
     },
     { 
@@ -298,23 +346,24 @@
       colProps: { span: 6 },
       componentProps: {
         options: [
-          { label: '待办', value: 'pending' },
-          { label: '在办', value: 'processing' },
-          { label: '已办结', value: 'completed' },
-          { label: '已退回', value: 'returned' },
+          { label: '草稿', value: 0 },
+          { label: '提交', value: 1 },
+          { label: '审核', value: 2 },
+          { label: '不通过', value: 3 },
+          { label: '通过', value: 4 },
         ],
         placeholder: '请选择流程状态'
       }
     },
     { 
-      field: 'archived', 
+      field: 'isArchived', 
       label: '是否归档', 
       component: 'Select', 
       colProps: { span: 6 },
       componentProps: {
         options: [
-          { label: '已归档', value: true },
-          { label: '未归档', value: false },
+          { label: '已归档', value: 1 },
+          { label: '未归档', value: 2 },
         ],
         placeholder: '请选择归档状态'
       }
@@ -417,20 +466,43 @@
           {
             label: '查看',
             onClick: () => handleView(record),
-          },
-          {
-            label: '编辑',
-            onClick: () => handleEdit(record),
-          },
-          {
-            label: '删除',
-            color: 'error',
-            popConfirm: {
-              title: '是否确认删除',
-              confirm: () => handleDelete(record),
-            },
           }
         );
+        
+        // 只有草稿状态才可以编辑和删除
+        if (record.flowStatus === 0) {
+          actions.push(
+            {
+              label: '编辑',
+              onClick: () => handleEdit(record),
+            },
+            {
+              label: '提交审批',
+              onClick: () => handleSubmit(record),
+            },
+            {
+              label: '删除',
+              color: 'error',
+              popConfirm: {
+                title: '是否确认删除',
+                confirm: () => handleDelete(record),
+              },
+            }
+          );
+        }
+        
+        // 已提交但未通过的可以撤回
+        if (record.flowStatus === 1 || record.flowStatus === 2) {
+          actions.push({
+            label: '撤回',
+            color: 'warning',
+            popConfirm: {
+              title: '是否确认撤回',
+              confirm: () => handleRevoke(record),
+            },
+          });
+        }
+        
         break;
     }
     
@@ -499,14 +571,46 @@
   }
 
   async function handleDelete(record) {
-    await deleteReceiptApi(record.id);
-    reload();
+    try {
+      await deleteReceiptApi(record.id);
+      createMessage.success('删除成功');
+      reload();
+    } catch (error) {
+      createMessage.error('删除失败');
+    }
   }
   
   async function handleArchive() {
-    await archiveReceiptApi(selectedRowKeys.value);
-    setSelectedRowKeys([]);
-    reload();
+    try {
+      await archiveReceiptApi(selectedRowKeys.value);
+      createMessage.success('归档成功');
+      setSelectedRowKeys([]);
+      reload();
+    } catch (error) {
+      createMessage.error('归档失败');
+    }
+  }
+
+  // 提交审批
+  async function handleSubmit(record) {
+    try {
+      await submitReceiptApi(record.id);
+      createMessage.success('提交成功');
+      reload();
+    } catch (error) {
+      createMessage.error('提交失败');
+    }
+  }
+
+  // 撤回审批
+  async function handleRevoke(record) {
+    try {
+      await revokeReceiptApi(record.id);
+      createMessage.success('撤回成功');
+      reload();
+    } catch (error) {
+      createMessage.error('撤回失败');
+    }
   }
 
   // 处理Tab切换

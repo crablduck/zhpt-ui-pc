@@ -1,0 +1,326 @@
+<template>
+  <a-modal
+    v-model:visible="visible"
+    :footer="null"
+    :closable="false"
+    :keyboard="false"
+    :maskClosable="false"
+    :width="modalWidth"
+    class="common-container-modal zhpt-full-modal full-modal foxit-doc-editor-modal"
+    wrap-class-name="fullscreen-modal">
+    <template #closeIcon>
+      <ModalClose :canFullscreen="false" @cancel="handleCancel" />
+    </template>
+    <template #title>
+      <div class="zhpt-full-modal-header">
+        <div class="header-title">
+          <p class="header-txt">{{ computedTitle }}</p>
+        </div>
+        <a-space class="options" :size="10">
+          <!-- 保存按钮 -->
+          <a-button v-if="showSaveButton" type="primary" :loading="isSaving" @click="handleSave">
+            {{ t('common.saveText') }}
+          </a-button>
+
+          <!-- 套红按钮（前端） -->
+          <a-button v-if="showTaohongButton && config?.mode === 'taohong'" @click="handleTaohongByClient"> 套红（前端） </a-button>
+
+          <!-- 套红按钮（服务端） -->
+          <a-button v-if="showTaohongButton && config?.mode === 'taohongByServer'" @click="handleTaohongByServer"> 套红（服务端） </a-button>
+
+          <!-- 查看痕迹按钮 -->
+          <a-button v-if="showTrackChangeButtons" @click="handleShowAllTrackChanges"> 查看痕迹 </a-button>
+
+          <!-- 隐藏痕迹按钮 -->
+          <a-button v-if="showTrackChangeButtons" @click="handleHideAllTrackChanges"> 隐藏痕迹 </a-button>
+
+          <!-- 下载按钮 -->
+          <a-button v-if="showDownloadButton" @click="handleDownload"> 下载 </a-button>
+
+          <!-- 自定义按钮插槽 -->
+          <slot name="toolbar" :save="handleSave" :download="handleDownload" :cancel="handleCancel" :editor="getEditorInstance()" :docInfo="getDocumentInfo()">
+          </slot>
+
+          <!-- 取消按钮 -->
+          <a-button @click="handleCancel">{{ t('common.cancelText') }}</a-button>
+        </a-space>
+      </div>
+    </template>
+
+    <div class="basic-content bg-white" v-loading="loading">
+      <iframe v-if="editorUrl" width="100%" height="100%" :src="editorUrl" frameborder="0" :id="iframeId"></iframe>
+    </div>
+  </a-modal>
+</template>
+
+<script lang="ts" setup>
+  import { computed, ref, unref } from 'vue';
+  import { Modal as AModal } from 'ant-design-vue';
+  import ModalClose from '/@/components/Modal/src/components/ModalClose.vue';
+  import { useMessage } from '/@/hooks/web/useMessage';
+  import { useI18n } from '/@/hooks/web/useI18n';
+  import { downloadFileWithWatermark } from '/@/api/example/foxit';
+  import { downloadByUrl } from '/@/utils/file/download';
+  import { useFoxitEditor } from './hooks/useFoxitEditor';
+  import { useFoxitBookmark } from './hooks/useFoxitBookmark';
+  import { useFoxitTaohong } from './hooks/useFoxitTaohong';
+  import type { FoxitEditorConfig, SaveResult, TaohongConfig } from './types';
+
+  // Props
+  interface Props {
+    /** 模态框宽度 */
+    modalWidth?: string | number;
+    /** 是否显示保存按钮 */
+    showSave?: boolean;
+    /** 是否显示下载按钮 */
+    showDownload?: boolean;
+    /** 是否显示套红按钮 */
+    showTaohong?: boolean;
+    /** 是否显示修订追踪按钮 */
+    showTrackChange?: boolean;
+    /** 套红配置 */
+    taohongConfig?: TaohongConfig;
+  }
+
+  const props = withDefaults(defineProps<Props>(), {
+    modalWidth: '100%',
+    showSave: true,
+    showDownload: true,
+    showTaohong: true,
+    showTrackChange: true,
+  });
+
+  // Emits
+  const emit = defineEmits<{
+    save: [result: SaveResult];
+    download: [filePath: string];
+    close: [];
+    ready: [editor: any];
+    error: [error: any];
+    taohong: [type: 'client' | 'server', config: TaohongConfig];
+  }>();
+
+  // Hooks
+  const { createMessage } = useMessage();
+  const { t } = useI18n();
+
+  // 使用核心 Hooks
+  const {
+    loading,
+    visible,
+    docId,
+    editorUrl,
+    initEditor,
+    saveDocument,
+    showAllTrackChanges,
+    hideAllTrackChanges,
+    closeEditor,
+    getEditorInstance,
+    getDocumentInfo,
+  } = useFoxitEditor();
+
+  const { replaceBookmarks, getBookmarks, setBookmarkValues, setBookmarkValue } = useFoxitBookmark(getEditorInstance);
+
+  const { taohongByClient, taohongByServer } = useFoxitTaohong(getEditorInstance, getDocumentInfo);
+
+  // 本地状态
+  const config = ref<FoxitEditorConfig | null>(null);
+  const isSaving = ref(false);
+
+  // 计算属性
+  const iframeId = computed(() => unref(docId));
+
+  const computedTitle = computed(() => {
+    const cfg = unref(config);
+    if (cfg?.title) {
+      return cfg.title;
+    }
+    const modeText = getModeText(cfg?.mode);
+    return `${modeText}${cfg?.name ? ' - ' + cfg.name : ''}`;
+  });
+
+  const showSaveButton = computed(() => {
+    const cfg = unref(config);
+    return props.showSave && cfg?.mode !== 'view';
+  });
+
+  const showDownloadButton = computed(() => {
+    return props.showDownload;
+  });
+
+  const showTaohongButton = computed(() => {
+    const cfg = unref(config);
+    return props.showTaohong && (cfg?.mode === 'taohong' || cfg?.mode === 'taohongByServer');
+  });
+
+  const showTrackChangeButtons = computed(() => {
+    return props.showTrackChange;
+  });
+
+  // 对外暴露的方法
+  defineExpose({
+    open: openEditor,
+    close: handleCancel,
+    save: handleSave,
+    getEditor: getEditorInstance,
+    getDocInfo: getDocumentInfo,
+    replaceBookmarks,
+    getBookmarks,
+    setBookmarkValues,
+    setBookmarkValue,
+  });
+
+  /**
+   * 打开编辑器
+   */
+  async function openEditor(editorConfig: FoxitEditorConfig, onReady?: (editor: any) => void): Promise<void> {
+    config.value = editorConfig;
+
+    try {
+      await initEditor(editorConfig, instance => {
+        emit('ready', instance);
+        if (onReady) {
+          onReady(instance);
+        }
+      });
+    } catch (error) {
+      emit('error', error);
+    }
+  }
+
+  /**
+   * 保存文档
+   */
+  async function handleSave(): Promise<void> {
+    if (isSaving.value) return;
+
+    isSaving.value = true;
+    try {
+      const result = await saveDocument();
+      emit('save', result);
+    } catch (error) {
+      emit('error', error);
+    } finally {
+      isSaving.value = false;
+    }
+  }
+
+  /**
+   * 前端套红
+   */
+  async function handleTaohongByClient(): Promise<void> {
+    const taohongCfg = props.taohongConfig;
+    if (!taohongCfg) {
+      createMessage.warning('请配置套红参数');
+      return;
+    }
+
+    try {
+      await taohongByClient(taohongCfg);
+      emit('taohong', 'client', taohongCfg);
+    } catch (error) {
+      emit('error', error);
+    }
+  }
+
+  /**
+   * 服务端套红
+   */
+  async function handleTaohongByServer(): Promise<void> {
+    const taohongCfg = props.taohongConfig;
+    if (!taohongCfg) {
+      createMessage.warning('请配置套红参数');
+      return;
+    }
+
+    try {
+      await taohongByServer(taohongCfg);
+      emit('taohong', 'server', taohongCfg);
+    } catch (error) {
+      emit('error', error);
+    }
+  }
+
+  /**
+   * 显示所有痕迹
+   */
+  function handleShowAllTrackChanges(): void {
+    showAllTrackChanges();
+  }
+
+  /**
+   * 隐藏所有痕迹
+   */
+  function handleHideAllTrackChanges(): void {
+    hideAllTrackChanges();
+  }
+
+  /**
+   * 下载文档
+   */
+  async function handleDownload(): Promise<void> {
+    const currentDocId = unref(docId);
+    if (!currentDocId) {
+      createMessage.warning('文档未加载');
+      return;
+    }
+
+    try {
+      const res = await downloadFileWithWatermark({
+        currentDocId: currentDocId,
+      });
+
+      if (res.data) {
+        // 这里需要根据实际的下载地址格式调整
+        downloadByUrl({ url: res.data });
+        emit('download', res.data);
+      }
+    } catch (error: any) {
+      createMessage.error('下载失败：' + error.message);
+      emit('error', error);
+    }
+  }
+
+  /**
+   * 关闭编辑器
+   */
+  function handleCancel(): void {
+    closeEditor();
+    emit('close');
+  }
+
+  /**
+   * 获取模式文本
+   */
+  function getModeText(mode?: string): string {
+    const modeMap: Record<string, string> = {
+      view: '文档预览',
+      edit: '文档编辑',
+      draft: '起草正文',
+      taohong: '套红（前端）',
+      taohongByServer: '套红（服务端）',
+    };
+    return modeMap[mode || 'view'] || '文档操作';
+  }
+</script>
+
+<style lang="less">
+  .foxit-doc-editor-modal {
+    .ant-modal-body {
+      padding: 10px !important;
+    }
+
+    .header-txt {
+      max-width: 80vw !important;
+    }
+
+    .basic-content {
+      height: calc(100vh - 120px);
+      min-height: 500px;
+
+      iframe {
+        border: none;
+      }
+    }
+  }
+</style>
