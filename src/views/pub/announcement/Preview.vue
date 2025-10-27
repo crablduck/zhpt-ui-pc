@@ -8,12 +8,11 @@
     :showOkBtn="false"
     :showCancelBtn="false"
     :canFullscreen="true"
-    :closeFunc="handleBeforeClose"
-  >
+    :closeFunc="handleBeforeClose">
     <div class="announcement-preview">
       <!-- 红头标题 -->
       <h1 class="announcement-title">{{ state.title }}</h1>
-      
+
       <!-- 元数据信息 -->
       <div class="meta-info">
         <div class="meta-item">
@@ -41,33 +40,43 @@
       <!-- 公告内容 -->
       <div class="announcement-content" v-html="state.content"></div>
 
+      <!-- 附件下载区域 -->
+      <div class="attachment-section" v-if="state.attachment && state.attachmentDownload">
+        <div class="attachment-title">
+          <Icon icon="ant-design:paper-clip-outlined" />
+          <span>附件下载</span>
+        </div>
+        <div class="attachment-item">
+          <div class="attachment-info">
+            <Icon icon="ant-design:file-outlined" class="file-icon" />
+            <span class="attachment-name">{{ state.attachmentName || '附件' }}</span>
+          </div>
+          <a-button type="primary" size="small" @click="handleDownloadAttachment" :loading="downloading">
+            <Icon icon="ant-design:download-outlined" />
+            下载
+          </a-button>
+        </div>
+      </div>
+
       <!-- 底部操作栏 -->
       <div class="footer-actions">
         <div class="left-actions">
           <div v-if="state.hasPrev" class="nav-item">
-            <a-button 
-              type="link" 
-              style="padding: 0;"
-              @click="handlePrev"
-            >
-              <span style="color: #ff0000;">上一篇：</span>
-              <span style="color: #1890ff;">{{ state.prevTitle || '加载中...' }}</span>
+            <a-button type="link" style="padding: 0" @click="handlePrev">
+              <span style="color: #ff0000">上一篇：</span>
+              <span style="color: #1890ff">{{ state.prevTitle || '加载中...' }}</span>
             </a-button>
           </div>
           <div v-if="state.hasNext" class="nav-item">
-            <a-button 
-              type="link" 
-              style="padding: 0;"
-              @click="handleNext"
-            >
-              <span style="color: #ff0000;">下一篇：</span>
-              <span style="color: #1890ff;">{{ state.nextTitle || '加载中...' }}</span>
+            <a-button type="link" style="padding: 0" @click="handleNext">
+              <span style="color: #ff0000">下一篇：</span>
+              <span style="color: #1890ff">{{ state.nextTitle || '加载中...' }}</span>
             </a-button>
           </div>
         </div>
         <div class="right-actions">
-          <a-button @click="handleFeedback" type="primary" style="margin-right: 10px;">反馈</a-button>
-          <a-button @click="handlePrint" style="margin-right: 10px;">打印</a-button>
+          <a-button @click="handleFeedback" type="primary" style="margin-right: 10px">反馈</a-button>
+          <a-button @click="handlePrint" style="margin-right: 10px">打印</a-button>
         </div>
       </div>
     </div>
@@ -76,18 +85,22 @@
 </template>
 
 <script lang="ts" setup>
-  import { reactive } from 'vue';
+  import { reactive, ref } from 'vue';
   import { BasicModal, useModalInner, useModal } from '/@/components/Modal';
+  import { Icon } from '/@/components/Icon';
   import { getAnnouncementInfoApi, recordViewLogApi } from '../../../api/pub/announcement/announcement';
   import { getSelectedList } from '/@/api/permission/user';
   import { useMessage } from '/@/hooks/web/useMessage';
   import Feedback from './Feedback.vue';
-
+  import { download } from '/@/api/common';
   defineOptions({ name: 'AnnouncementPreview' });
   const emit = defineEmits(['register', 'prev', 'next']);
 
   const { createMessage } = useMessage();
   const [registerFeedback, { openModal: openFeedbackModal }] = useModal();
+
+  // 下载状态
+  const downloading = ref(false);
 
   interface State {
     id: string;
@@ -109,6 +122,10 @@
     type: string; // 公告类型
     scope: string; // 公告范围
     isTop: boolean; // 是否置顶
+    attachment: string; // 附件fileId
+    attachmentName: string; // 附件名称
+    attachmentDownload: boolean; // 是否允许下载
+    attachmentUrl: any; // 附件对象
   }
 
   const state = reactive<State>({
@@ -131,20 +148,24 @@
     type: '', // 公告类型
     scope: '', // 公告范围
     isTop: false, // 是否置顶
+    attachment: '', // 附件fileId
+    attachmentName: '', // 附件名称
+    attachmentDownload: false, // 是否允许下载
+    attachmentUrl: {}, //附件对象
   });
 
   // 标记是否已经提示过反馈，避免重复弹出
   let hasFeedbackPrompted = false;
 
-  const [registerModal, { setModalProps, closeModal }] = useModalInner(async (data) => {
+  const [registerModal, { setModalProps, closeModal }] = useModalInner(async data => {
     setModalProps({ loading: true });
-    
+
     // 重置反馈提示标记
     hasFeedbackPrompted = false;
-    
+
     try {
       console.log('Preview组件接收到的数据:', data);
-      
+
       // 保存上下篇导航信息
       let navigationInfo = {
         hasPrev: false,
@@ -152,45 +173,45 @@
         prevId: '',
         prevTitle: '',
         nextId: '',
-        nextTitle: ''
+        nextTitle: '',
       };
-      
+
       // 如果传入了列表数据，设置上一篇下一篇信息
       if (data.listData && data.currentIndex !== undefined) {
         const { listData, currentIndex } = data;
-        console.log('处理列表数据:', { 
-          listDataLength: listData.length, 
+        console.log('处理列表数据:', {
+          listDataLength: listData.length,
           currentIndex,
-          listData: listData.map(item => ({ id: item.id, subject: item.subject }))
+          listData: listData.map(item => ({ id: item.id, subject: item.subject })),
         });
-        
+
         const currentItem = listData[currentIndex];
-        
+
         // 设置上一篇下一篇信息
         const hasPrev = currentIndex > 0;
         const hasNext = currentIndex < listData.length - 1;
-        
+
         navigationInfo = {
           hasPrev,
           hasNext,
           prevId: hasPrev ? listData[currentIndex - 1].id : '',
           prevTitle: hasPrev ? listData[currentIndex - 1].subject : '',
           nextId: hasNext ? listData[currentIndex + 1].id : '',
-          nextTitle: hasNext ? listData[currentIndex + 1].subject : ''
+          nextTitle: hasNext ? listData[currentIndex + 1].subject : '',
         };
-        
+
         console.log('计算导航信息:', {
           currentIndex,
           listLength: listData.length,
-          navigationInfo
+          navigationInfo,
         });
       } else {
-        console.log('没有传入列表数据或索引:', { 
-          hasListData: !!data.listData, 
-          currentIndex: data.currentIndex 
+        console.log('没有传入列表数据或索引:', {
+          hasListData: !!data.listData,
+          currentIndex: data.currentIndex,
         });
       }
-      
+
       // 如果传入了完整的预览数据，直接使用
       if (data.previewData) {
         const previewData = data.previewData;
@@ -201,10 +222,12 @@
           publisher: previewData.draftUser || previewData.publisher || '未设置发布人', // 兼容draftUser和publisher
           department: previewData.draftDept || getDepartmentName(previewData.department) || '未设置处室', // 兼容draftDept和department
           viewCount: previewData.scanTotal || 0, // 接口文档中是scanTotal
-          publishTime: previewData.draftTime ? formatDateTime(previewData.draftTime) : 
-                      (previewData.publishTime ? formatDateTime(previewData.publishTime) : '未设置发布时间'), // 兼容draftTime和publishTime
-          deadline: previewData.deadTime ? formatDateTime(previewData.deadTime) : 
-                   (previewData.deadline ? formatDateTime(previewData.deadline) : '无'), // 兼容deadTime和deadline
+          publishTime: previewData.draftTime
+            ? formatDateTime(previewData.draftTime)
+            : previewData.publishTime
+            ? formatDateTime(previewData.publishTime)
+            : '未设置发布时间', // 兼容draftTime和publishTime
+          deadline: previewData.deadTime ? formatDateTime(previewData.deadTime) : previewData.deadline ? formatDateTime(previewData.deadline) : '无', // 兼容deadTime和deadline
           content: previewData.content || '<p style="color: #999;">暂无内容</p>',
           hasPrev: false, // 预览模式下不显示上下篇
           prevTitle: '',
@@ -217,27 +240,29 @@
           type: previewData.bulletinType?.toString() || previewData.type || '', // 兼容bulletinType和type
           scope: getRangeScope(previewData.range) || previewData.scope || '', // 将数字range转换为scope
           isTop: previewData.isTop === 1 || previewData.isTop === '1' || previewData.isTop === true,
+          attachment: previewData.attachment || '', // 附件fileId
+            attachmentName: previewData.attachmentUrl?.fileName || '附件', // 附件名称
+          attachmentDownload: previewData.isAttachmentDownload === 1 || previewData.isAttachmentDownload === '1' || previewData.isAttachmentDownload === true,
+          attachmentUrl: previewData.attachmentUrl || {},
         });
         setModalProps({ loading: false });
         return;
       }
-      
+
       // 如果只传入了ID，从API获取数据
       if (data.id) {
         const res = await getAnnouncementInfoApi({ id: data.id });
-        
+
         if (res.code === 200) {
           const resData = res.data as any;
-          
+
           // 获取用户真实姓名
           let publisherName = resData.draftUser;
           if (resData.userId) {
             try {
               // 处理用户ID，去掉可能的--user后缀
-              const realUserId = resData.userId.includes && resData.userId.includes('--user') 
-                ? resData.userId.replace('--user', '') 
-                : resData.userId;
-              
+              const realUserId = resData.userId.includes && resData.userId.includes('--user') ? resData.userId.replace('--user', '') : resData.userId;
+
               const userRes = await getSelectedList([realUserId]);
               if (userRes && userRes.data && userRes.data.list && userRes.data.list.length > 0) {
                 publisherName = userRes.data.list[0].fullName || resData.draftUser;
@@ -247,15 +272,14 @@
               // 失败时使用原始值
             }
           }
-          
+
           Object.assign(state, {
             id: resData.id,
             title: resData.subject, // 接口文档中是subject
             publisher: publisherName, // 使用获取到的用户真实姓名
             department: resData.draftDept, // 接口文档中是draftDept
             viewCount: resData.scanTotal || 0, // 接口文档中是scanTotal
-            publishTime: resData.draftTime ? formatDateTime(resData.draftTime) : 
-                        (resData.creatorTime ? formatDateTime(resData.creatorTime) : ''), // 优先使用draftTime，其次creatorTime
+            publishTime: resData.draftTime ? formatDateTime(resData.draftTime) : resData.creatorTime ? formatDateTime(resData.creatorTime) : '', // 优先使用draftTime，其次creatorTime
             deadline: resData.deadTime ? formatDateTime(resData.deadTime) : '无', // 接口文档中是deadTime
             content: resData.content || '<p style="color: #999;">暂无内容</p>',
             // 使用计算出的导航信息，如果没有则使用API返回的信息
@@ -270,15 +294,19 @@
             type: resData.bulletinTypeName || '', // 公告类型名称
             scope: getRangeScope(resData.range), // 将数字range转换为scope
             isTop: resData.isTop === 1, // 是否置顶
+            attachment: resData.attachment || '', // 附件fileId
+            attachmentName: resData.attachmentUrl?.fileName || resData.attachmentFileName || '附件', // 附件名称
+            attachmentDownload: resData.isAttachmentDownload === 1, // 是否允许下载
+            attachmentUrl: resData.attachmentUrl || {},
           });
-          
+
           console.log('最终设置的导航状态:', {
             hasPrev: state.hasPrev,
             hasNext: state.hasNext,
             prevTitle: state.prevTitle,
-            nextTitle: state.nextTitle
+            nextTitle: state.nextTitle,
           });
-          
+
           // 记录用户浏览行为
           try {
             await recordViewLogApi(resData.id);
@@ -303,18 +331,18 @@
   // 格式化日期时间
   function formatDateTime(dateTime: any): string {
     if (!dateTime) return '';
-    
+
     try {
       const date = new Date(dateTime);
       if (isNaN(date.getTime())) return dateTime.toString();
-      
+
       return date.toLocaleString('zh-CN', {
         year: 'numeric',
         month: '2-digit',
         day: '2-digit',
         hour: '2-digit',
         minute: '2-digit',
-        second: '2-digit'
+        second: '2-digit',
       });
     } catch {
       return dateTime.toString();
@@ -325,7 +353,7 @@
   function getDepartmentName(department: string): string {
     const departmentMap: Record<string, string> = {
       '1': '信息部',
-      '2': '人事部', 
+      '2': '人事部',
       '3': '财务部',
       '4': '技术部',
     };
@@ -336,13 +364,12 @@
   function getRangeScope(range: number | string): string {
     const rangeNum = typeof range === 'string' ? parseInt(range) : range;
     const rangeMap: Record<number, string> = {
-      0: 'all',        // 所有人
+      0: 'all', // 所有人
       1: 'department', // 本科室
-      2: 'specific',   // 特定人员
+      2: 'specific', // 特定人员
     };
     return rangeMap[rangeNum] || '';
   }
-
 
   // 查看上一篇
   function handlePrev() {
@@ -366,9 +393,9 @@
 
   // 反馈
   function handleFeedback() {
-    openFeedbackModal(true, { 
+    openFeedbackModal(true, {
       id: state.id,
-      title: state.title
+      title: state.title,
     });
   }
 
@@ -381,24 +408,59 @@
     hasFeedbackPrompted = false;
   }
 
-
   // 关闭前判断是否需要反馈
   async function handleBeforeClose() {
     // 如果需要反馈且未反馈，并且还没有提示过，则弹出反馈弹窗
     if (state.needFeedback && !state.hasFeedback && !hasFeedbackPrompted) {
       // 标记已经提示过
       hasFeedbackPrompted = true;
-      
+
       // 使用setTimeout确保弹窗能正常显示
       setTimeout(() => {
-        openFeedbackModal(true, { 
+        openFeedbackModal(true, {
           id: state.id,
-          title: state.title
+          title: state.title,
         });
       }, 100);
       return false; // 阻止关闭
     }
     return true; // 允许关闭
+  }
+
+  // 下载附件
+  async function handleDownloadAttachment() {
+    if (!state.attachment) {
+      createMessage.warning('没有可下载的附件');
+      return;
+    }
+
+    downloading.value = true;
+    try {
+      // 构建下载URL
+      const response = await download(state.attachment);
+      // 创建下载链接
+      const blob = new Blob([response], { type: 'application/octet-stream' });
+      const url = window.URL.createObjectURL(blob);
+      // 创建隐藏的下载链接
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = state.attachmentUrl?.fileName || '附件';
+      link.style.display = 'none';
+
+      // 添加到页面并触发下载
+      document.body.appendChild(link);
+      link.click();
+
+      // 清理
+      document.body.removeChild(link);
+
+      createMessage.success('附件下载已开始');
+    } catch (error) {
+      console.error('下载附件失败:', error);
+      createMessage.error('下载附件失败，请重试');
+    } finally {
+      downloading.value = false;
+    }
   }
 
   // 打印
@@ -513,12 +575,12 @@
 
     printWindow.document.write(printContent);
     printWindow.document.close();
-    
+
     // 等待内容加载完成后打印
-    printWindow.onload = function() {
+    printWindow.onload = function () {
       printWindow.print();
       // 打印完成后关闭窗口
-      printWindow.onafterprint = function() {
+      printWindow.onafterprint = function () {
         printWindow.close();
       };
     };
@@ -617,6 +679,54 @@
       }
     }
 
+    .attachment-section {
+      margin-top: 30px;
+      padding: 20px;
+      background-color: #f8f9fa;
+      border: 1px solid #e8e8e8;
+      border-radius: 6px;
+
+      .attachment-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 16px;
+        font-weight: 600;
+        color: #333;
+        margin-bottom: 15px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #e8e8e8;
+      }
+
+      .attachment-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 16px;
+        background-color: #fff;
+        border: 1px solid #d9d9d9;
+        border-radius: 4px;
+
+        .attachment-info {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          flex: 1;
+
+          .file-icon {
+            font-size: 20px;
+            color: #1890ff;
+          }
+
+          .attachment-name {
+            font-size: 14px;
+            color: #333;
+            font-weight: 500;
+          }
+        }
+      }
+    }
+
     .footer-actions {
       display: flex;
       justify-content: space-between;
@@ -642,4 +752,3 @@
     }
   }
 </style>
-

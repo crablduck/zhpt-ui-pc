@@ -2,72 +2,72 @@ import { defHttp } from '/@/utils/http/axios';
 import type { FileNumberRecord, FileNumberFormData, SearchFormData } from '/@/views/pub/document/fileNumber/types';
 
 // 是否使用Mock数据 (开发阶段使用，后续对接真实API时改为false)
-const USE_MOCK = true;
+const USE_MOCK = false;
 
 // 模拟数据
 const mockFileNumberList: FileNumberRecord[] = [
   {
     id: '1',
-    scope: '行政发文',
-    name: '康复医学科',
-    department: '信息部',
-    serialFormat: '国发 (2025) 01号',
-    formatCode: '国发 (2025) 01号',
-    updater: 'XXX',
-    updateTime: '2025-08-10 12:00:00',
-    status: '启用',
-    createTime: '2025-08-01 10:00:00',
-    creator: 'XXX',
-    formatConfig: {
-      useYear: true,
-      yearDigits: '4',
-      serialDigits: '3',
-      prefix: '国发',
-      middle: '',
-      suffix: '号',
-    },
+    keyName: '康复医学科',
+    docClassType: '1', // 行政
+    status: 1, // 启用
+    userYear: '1', // 使用年度
+    flowSeq: '1', // 流水号起始值
+    flowSeqDigit: '3', // 流水号位数
+    flowFormat: '{keyName}{year}{seq}号', // 流水号格式
+    maxYear: '2025', // 当前最高年度
+    maxSeq: '001', // 当前最大流水号
+    deptId: 'info_dept', // 科室ID
+    deptName: '信息部', // 科室名称
+    agencyUnit: '康复医院', // 机关单位
+    keySort: '1', // 排序序号
+    meetingSummary: '0', // 是否会议纪要
+    creatorUserId: 'user001', // 创建人ID
+    creatorTime: '2025-08-01 10:00:00', // 创建时间
+    lastModifyUserId: 'user001', // 最后修改人ID
+    lastModifyTime: '2025-08-10 12:00:00', // 最后修改时间
   },
   {
     id: '2',
-    scope: '党委发文',
-    name: '院长办公会议纪要',
-    department: '行政部',
-    serialFormat: '康复医 (2025) 01号',
-    formatCode: '康复医 (2025) 01号',
-    updater: 'XXX',
-    updateTime: '2025-08-10 12:00:00',
-    status: '启用',
-    createTime: '2025-08-01 10:00:00',
-    creator: 'XXX',
-    formatConfig: {
-      useYear: true,
-      yearDigits: '4',
-      serialDigits: '3',
-      prefix: '康复医',
-      middle: '',
-      suffix: '号',
-    },
+    keyName: '院长办公会议纪要',
+    docClassType: '2', // 党委
+    status: 1, // 启用
+    userYear: '1', // 使用年度
+    flowSeq: '1', // 流水号起始值
+    flowSeqDigit: '3', // 流水号位数
+    flowFormat: '{keyName}{year}{seq}号', // 流水号格式
+    maxYear: '2025', // 当前最高年度
+    maxSeq: '001', // 当前最大流水号
+    deptId: 'admin_dept', // 科室ID
+    deptName: '行政部', // 科室名称
+    agencyUnit: '康复医院', // 机关单位
+    keySort: '2', // 排序序号
+    meetingSummary: '1', // 是否会议纪要
+    creatorUserId: 'user002', // 创建人ID
+    creatorTime: '2025-08-01 10:00:00', // 创建时间
+    lastModifyUserId: 'user002', // 最后修改人ID
+    lastModifyTime: '2025-08-10 12:00:00', // 最后修改时间
   },
   {
     id: '3',
-    scope: '行政办公',
-    name: '康复医党',
-    department: '财务部',
-    serialFormat: '康复医党 (2025) 01号',
-    formatCode: '康复医党 (2025) 01号',
-    updater: 'XXX',
-    updateTime: '2025-08-10 12:00:00',
-    status: '禁用',
-    createTime: '2025-08-01 10:00:00',
-    creator: 'XXX',
-    formatConfig: {
-      useYear: true,
-      yearDigits: '4',
-      serialDigits: '3',
-      prefix: '康复医党',
-      middle: '',
-      suffix: '号',
-    },
+    keyName: '康复医党',
+    docClassType: '3', // 纪委
+    status: 0, // 禁用
+    userYear: '1', // 使用年度
+    flowSeq: '1', // 流水号起始值
+    flowSeqDigit: '3', // 流水号位数
+    flowFormat: '{keyName}{year}{seq}号', // 流水号格式
+    maxYear: '2025', // 当前最高年度
+    maxSeq: '001', // 当前最大流水号
+    deptId: 'finance_dept', // 科室ID
+    deptName: '财务部', // 科室名称
+    agencyUnit: '康复医院', // 机关单位
+    keySort: '3', // 排序序号
+    meetingSummary: '0', // 是否会议纪要
+    creatorUserId: 'user003', // 创建人ID
+    creatorTime: '2025-08-01 10:00:00', // 创建时间
+    lastModifyUserId: 'user003', // 最后修改人ID
+    lastModifyTime: '2025-08-10 12:00:00', // 最后修改时间
   },
 ];
 
@@ -78,11 +78,12 @@ const mockDelay = () => new Promise(resolve => setTimeout(resolve, 300));
 const getCurrentTime = () => new Date().toISOString().replace('T', ' ').substring(0, 19);
 
 enum Api {
-  FileNumberList = '/api/pub/document/fileNumber/list',
-  FileNumberCreate = '/api/pub/document/fileNumber/create',
-  FileNumberUpdate = '/api/pub/document/fileNumber/update',
-  FileNumberDelete = '/api/pub/document/fileNumber/delete',
-  FileNumberToggleStatus = '/api/pub/document/fileNumber/toggle-status',
+  FileNumberList = '/api/oa/doc/key/list',
+  FileNumberListAll = '/api/oa/doc/key/docKeyList',
+  FileNumberCreate = '/api/oa/doc/key',
+  FileNumberDetail = '/api/oa/doc/key',
+  FileNumberUpdate = '/api/oa/doc/key',
+  FileNumberDelete = '/api/oa/doc/key',
 }
 
 // Mock实现的API函数
@@ -93,33 +94,35 @@ const mockApiImplementations = {
     let filteredList = [...mockFileNumberList];
     
     // 过滤条件
-    if (params.scope) {
-      filteredList = filteredList.filter(item => item.scope === params.scope);
+    if (params.keyword) {
+      filteredList = filteredList.filter(item => 
+        item.keyName.includes(params.keyword) || 
+        item.deptName.includes(params.keyword)
+      );
     }
-    if (params.name) {
-      filteredList = filteredList.filter(item => item.name.includes(params.name));
+    if (params.docClassType) {
+      filteredList = filteredList.filter(item => item.docClassType === params.docClassType);
     }
-    if (params.updater) {
-      filteredList = filteredList.filter(item => item.updater.includes(params.updater));
+    if (params.keyName) {
+      filteredList = filteredList.filter(item => item.keyName.includes(params.keyName));
     }
-    if (params.status) {
+    if (params.status !== undefined && params.status !== null) {
       filteredList = filteredList.filter(item => item.status === params.status);
     }
     
     // 处理时间范围筛选
-    if (params.updateTime && Array.isArray(params.updateTime) && params.updateTime.length === 2) {
-      const [startTime, endTime] = params.updateTime;
+    if (params.startTime && params.endTime) {
       filteredList = filteredList.filter(item => {
-        const itemTime = new Date(item.updateTime).getTime();
-        const start = new Date(startTime).getTime();
-        const end = new Date(endTime).getTime();
+        const itemTime = new Date(item.creatorTime).getTime();
+        const start = new Date(params.startTime).getTime();
+        const end = new Date(params.endTime).getTime();
         return itemTime >= start && itemTime <= end;
       });
     }
     
     // 分页
-    const pageSize = params.pageSize || params.size || 10;
-    const currentPage = params.currentPage || params.current || params.page || 1;
+    const pageSize = params.pageSize || 10;
+    const currentPage = params.currentPage || 1;
     const startIndex = (currentPage - 1) * pageSize;
     const endIndex = startIndex + pageSize;
     const paginatedList = filteredList.slice(startIndex, endIndex);
@@ -129,7 +132,11 @@ const mockApiImplementations = {
       msg: 'Success',
       data: {
         list: paginatedList,
-        total: filteredList.length
+        pagination: {
+          currentPage,
+          pageSize,
+          total: filteredList.length
+        }
       }
     };
   },
@@ -139,17 +146,24 @@ const mockApiImplementations = {
     
     const newFileNumber: FileNumberRecord = {
       id: String(Date.now()),
-      scope: data.scope,
-      name: data.name,
-      department: data.department,
-      serialFormat: data.serialFormat,
-      formatCode: data.formatCode,
+      keyName: data.keyName,
+      docClassType: data.docClassType,
       status: data.status,
-      formatConfig: data.formatConfig,
-      updater: 'XXX',
-      updateTime: getCurrentTime(),
-      createTime: getCurrentTime(),
-      creator: 'XXX',
+      userYear: data.userYear,
+      flowSeq: data.flowSeq,
+      flowSeqDigit: data.flowSeqDigit,
+      flowFormat: data.flowFormat,
+      maxYear: data.maxYear || '',
+      maxSeq: data.maxSeq || '',
+      deptId: data.deptId,
+      deptName: data.deptName || '',
+      agencyUnit: data.agencyUnit || '',
+      keySort: data.keySort || '',
+      meetingSummary: data.meetingSummary || '0',
+      creatorUserId: 'current_user',
+      creatorTime: getCurrentTime(),
+      lastModifyUserId: 'current_user',
+      lastModifyTime: getCurrentTime(),
     };
     
     mockFileNumberList.unshift(newFileNumber);
@@ -175,15 +189,22 @@ const mockApiImplementations = {
     
     mockFileNumberList[index] = {
       ...mockFileNumberList[index],
-      scope: data.scope,
-      name: data.name,
-      department: data.department,
-      serialFormat: data.serialFormat,
-      formatCode: data.formatCode,
+      keyName: data.keyName,
+      docClassType: data.docClassType,
       status: data.status,
-      formatConfig: data.formatConfig,
-      updater: 'XXX',
-      updateTime: getCurrentTime(),
+      userYear: data.userYear,
+      flowSeq: data.flowSeq,
+      flowSeqDigit: data.flowSeqDigit,
+      flowFormat: data.flowFormat,
+      maxYear: data.maxYear || mockFileNumberList[index].maxYear,
+      maxSeq: data.maxSeq || mockFileNumberList[index].maxSeq,
+      deptId: data.deptId,
+      deptName: data.deptName || mockFileNumberList[index].deptName,
+      agencyUnit: data.agencyUnit || mockFileNumberList[index].agencyUnit,
+      keySort: data.keySort || mockFileNumberList[index].keySort,
+      meetingSummary: data.meetingSummary || mockFileNumberList[index].meetingSummary,
+      lastModifyUserId: 'current_user',
+      lastModifyTime: getCurrentTime(),
     };
     
     return {
@@ -214,6 +235,25 @@ const mockApiImplementations = {
     };
   },
 
+  async getFileNumberDetail(id: string) {
+    await mockDelay();
+    
+    const item = mockFileNumberList.find(item => item.id === id);
+    if (!item) {
+      return {
+        code: 404,
+        msg: '文件字设置不存在',
+        data: null
+      };
+    }
+    
+    return {
+      code: 200,
+      msg: 'Success',
+      data: item
+    };
+  },
+
   async toggleFileNumberStatus(id: string, status: '启用' | '禁用') {
     await mockDelay();
     
@@ -226,9 +266,9 @@ const mockApiImplementations = {
       };
     }
     
-    mockFileNumberList[index].status = status;
-    mockFileNumberList[index].updater = 'XXX';
-    mockFileNumberList[index].updateTime = getCurrentTime();
+    mockFileNumberList[index].status = status === '启用' ? 1 : 0;
+    mockFileNumberList[index].lastModifyUserId = 'current_user';
+    mockFileNumberList[index].lastModifyTime = getCurrentTime();
     
     return {
       code: 200,
@@ -239,16 +279,44 @@ const mockApiImplementations = {
 };
 
 // 导出的API函数，根据USE_MOCK开关选择实现
-export const getFileNumberListApi = (params: SearchFormData & { page?: number; pageSize?: number }) => {
+export const getFileNumberListApi = (params: SearchFormData & { 
+  currentPage?: number; 
+  pageSize?: number;
+  keyword?: string;
+  sort?: string;
+  sidx?: string;
+}) => {
   if (USE_MOCK) {
     return mockApiImplementations.getFileNumberList(params);
   }
   return defHttp.get<{
     list: FileNumberRecord[];
-    total: number;
+    pagination: {
+      currentPage: number;
+      pageSize: number;
+      total: number;
+    };
   }>({
     url: Api.FileNumberList,
     params,
+  });
+};
+
+export const getFileNumberListAllApi = () => {
+  if (USE_MOCK) {
+    return mockApiImplementations.getFileNumberList({});
+  }
+  return defHttp.get<FileNumberRecord[]>({
+    url: Api.FileNumberListAll,
+  });
+};
+
+export const getFileNumberDetailApi = (id: string) => {
+  if (USE_MOCK) {
+    return mockApiImplementations.getFileNumberDetail(id);
+  }
+  return defHttp.get<FileNumberRecord>({
+    url: `${Api.FileNumberDetail}/${id}`,
   });
 };
 
@@ -256,7 +324,7 @@ export const createFileNumberApi = (data: FileNumberFormData) => {
   if (USE_MOCK) {
     return mockApiImplementations.createFileNumber(data);
   }
-  return defHttp.post<FileNumberRecord>({
+  return defHttp.post({
     url: Api.FileNumberCreate,
     data,
   });
@@ -266,7 +334,7 @@ export const updateFileNumberApi = (id: string, data: FileNumberFormData) => {
   if (USE_MOCK) {
     return mockApiImplementations.updateFileNumber(id, data);
   }
-  return defHttp.put<FileNumberRecord>({
+  return defHttp.put({
     url: `${Api.FileNumberUpdate}/${id}`,
     data,
   });
@@ -281,12 +349,12 @@ export const deleteFileNumberApi = (id: string) => {
   });
 };
 
-export const toggleFileNumberStatusApi = (id: string, status: '启用' | '禁用') => {
+export const toggleFileNumberStatusApi = (id: string, status: number) => {
   if (USE_MOCK) {
-    return mockApiImplementations.toggleFileNumberStatus(id, status);
+    return mockApiImplementations.toggleFileNumberStatus(id, status === 1 ? '启用' : '禁用');
   }
-  return defHttp.patch({
-    url: `${Api.FileNumberToggleStatus}/${id}`,
+  return defHttp.put({
+    url: `${Api.FileNumberUpdate}/${id}`,
     data: { status },
   });
 };

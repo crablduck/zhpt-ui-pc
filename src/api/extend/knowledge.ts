@@ -171,8 +171,12 @@ export function deleteDocument(relationId: string) {
 }
 
 // 迁移/复制知识库项目（文件夹或文件）
-export function moveKnowledgeItem(sourceId: string, targetId: string, opt: 'MOVE' | 'COPY') {
-  return defHttp.post({ url: `${Api.Prefix}/move/${sourceId}/${targetId}`, params: { opt } });
+export function moveKnowledgeItem(sourceId: string, targetId: string, opt: 'MOVE' | 'COPY', targetDeptId?: string) {
+  const params: any = { opt };
+  if (targetDeptId) {
+    params.targetDeptId = targetDeptId;
+  }
+  return defHttp.post({ url: `${Api.Prefix}/move/${sourceId}/${targetId}`, params });
 }
 
 // 创建文档参数类型定义

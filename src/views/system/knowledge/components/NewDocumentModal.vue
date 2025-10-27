@@ -218,6 +218,7 @@
         fileSize: uploadedFileInfo.value?.fileSize,
         filePath: uploadedFileInfo.value?.filePath,
         filetype: uploadedFileInfo.value?.filetype,
+        fileTitle: uploadedFileInfo.value.fileName,
       };
 
       // 4. 调用API创建文档

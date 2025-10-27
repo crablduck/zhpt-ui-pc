@@ -259,6 +259,25 @@
     api: getAnnouncementListApi,
     columns,
     useSearchForm: true,
+    beforeFetch: (params) => {
+      // 处理日期范围参数
+      if (params.draftTime && Array.isArray(params.draftTime) && params.draftTime.length === 2) {
+        // 将时间戳转换为 yyyy-MM-DD 格式
+        const formatDate = (timestamp) => {
+          if (!timestamp) return '';
+          const date = new Date(timestamp);
+          const year = date.getFullYear();
+          const month = String(date.getMonth() + 1).padStart(2, '0');
+          const day = String(date.getDate()).padStart(2, '0');
+          return `${year}-${month}-${day}`;
+        };
+        
+        params.draftTimeStart = formatDate(params.draftTime[0]);
+        params.draftTimeEnd = formatDate(params.draftTime[1]);
+        delete params.draftTime; // 删除原始字段
+      }
+      return params;
+    },
       afterFetch: async (data) => {
         // 收集所有需要查询的用户ID，参考UserSelect.vue的实现
         // 处理draftUser字段，去掉--user后缀
@@ -350,12 +369,13 @@
           colProps: { span: 6 },
         },
         {
-             field: 'creatorTime',
+             field: 'draftTime',
           label: '发起时间',
           component: 'DateRange',
           componentProps: {
             format: 'YYYY-MM-DD',
             placeholder: ['开始时间', '结束时间'],
+            valueFormat: 'YYYY-MM-DD',
           },
           colProps: { span: 6 },
         },
