@@ -200,7 +200,11 @@
     const hasSysItem = ids.some(o => o === 'currentUser');
     getUserInfoList(unref(ids)).then(res => {
       if (!props.value || !props.value.length) return setNullValue();
-      const selectedList: any[] = res.data.list;
+      const selectedList: any[] = res.data.list.map(o => ({
+        ...o,
+        // 只显示用户名，不显示账号
+        fullName: o.fullName ? o.fullName.split('/')[0] : o.fullName
+      }));
       if (hasSysItem) selectedList.push(...sysUserList.value);
       const innerIds = selectedList.map(o => o.id);
       innerValue.value = props.multiple ? innerIds : innerIds[0];

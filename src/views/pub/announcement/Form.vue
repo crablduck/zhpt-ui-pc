@@ -1409,6 +1409,7 @@
 
     // 获取当前用户信息
     const currentUser = userStore.getUserInfo;
+console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUsercurrentUser');
 
     // 设置默认值，包括当前用户和部门信息
     const defaultValues = {
@@ -1571,7 +1572,8 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
       let draftUserName = '系统管理员';
       const publisherId = (values as any).publisher || currentUser?.userId;
       if (publisherId === currentUser?.userId) {
-        draftUserName = currentUser?.userName || currentUser?.userAccount || '系统管理员';
+        // 只显示用户名，不显示账号
+        draftUserName = currentUser?.userName || '系统管理员';
       }
 
       // 获取部门名称
@@ -1659,7 +1661,7 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
         try {
           // 如果是当前用户，直接使用当前用户信息
           if (publisherId === currentUser?.userId) {
-            draftUserName = currentUser?.userName || currentUser?.userAccount || '';
+            draftUserName = currentUser?.userName || '';
           } else {
             // 其他用户暂时使用ID作为名称，后续可以优化为调用用户API
             draftUserName = publisherId;
@@ -1944,7 +1946,7 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
         try {
           // 如果是当前用户，直接使用当前用户信息
           if (publisherId === currentUser?.userId) {
-            draftUserName = currentUser?.userName || currentUser?.userAccount || '';
+            draftUserName = currentUser?.userName || '';
           } else {
             // 其他用户暂时使用ID作为名称，后续可以优化为调用用户API
             draftUserName = publisherId;
