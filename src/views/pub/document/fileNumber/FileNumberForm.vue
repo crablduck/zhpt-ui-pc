@@ -11,91 +11,41 @@
     :show-cancel-btn="!isView">
     <div class="file-number-form-wrapper">
       <BasicForm @register="registerForm" />
-
-      <!-- 文件字格式配置 -->
-      <div class="format-config-section">
-        <div class="section-title">文件字格式</div>
-        <div class="format-config-content">
-          <!-- 是否使用年度 -->
-          <div class="form-row">
-            <label class="form-label required">是否使用年度：</label>
-            <div class="radio-group">
-              <Radio v-model:checked="formatConfig.useYear" :value="true" :disabled="isView">是</Radio>
-              <Radio v-model:checked="formatConfig.useYear" :value="false" :disabled="isView">否</Radio>
-            </div>
-
-            <label class="form-label required inline-label">位数：</label>
-            <Input v-model:value="formatConfig.yearDigits" class="small-input" :disabled="isView || !formatConfig.useYear" placeholder="4" />
-
-            <label class="form-label required inline-label">流水号：</label>
-            <Input v-model:value="formatConfig.serialDigits" class="small-input" :disabled="isView" placeholder="3" />
-          </div>
-
-          <!-- 流水号格式 -->
-          <div class="form-row">
-            <label class="form-label required">流水号格式：</label>
-            <div class="format-inputs">
-              <Input v-model:value="formatConfig.prefix" class="format-input" :disabled="isView" placeholder="前缀" />
-              <span class="format-separator">+ 年份 +</span>
-              <Input v-model:value="formatConfig.middle" class="format-input" :disabled="isView" placeholder="中间" />
-              <span class="format-separator">+ 序号 +</span>
-              <Input v-model:value="formatConfig.suffix" class="format-input" :disabled="isView" placeholder="后缀" />
-            </div>
-          </div>
-
-          <!-- 格式预览 -->
-          <div class="form-row">
-            <label class="form-label">格式预览：</label>
-            <div class="format-preview">
-              {{ formatPreview }}
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
   </BasicModal>
 </template>
 
 <script lang="ts" setup>
   import { ref, computed, unref, nextTick, reactive, watch } from 'vue';
-  import { Radio, Input } from 'ant-design-vue';
+  import { Radio, Input, InputNumber } from 'ant-design-vue';
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { BasicForm, useForm, FormSchema } from '/@/components/Form';
   import { useMessage } from '/@/hooks/web/useMessage';
   import type { FileNumberRecord, FileNumberFormData } from './types';
+  import { DOC_CLASS_TYPE_DICT_CODE, ENABLE_OR_DISABLE_DICT_CODE } from './types';
   import { createFileNumberApi, updateFileNumberApi } from '/@/api/pub/document/fileNumber';
+  import { useBaseStore } from '/@/store/modules/base';
 
   const emit = defineEmits(['refresh', 'register']);
 
   const { createMessage } = useMessage();
+  const baseStore = useBaseStore();
 
   const isEdit = ref(false);
   const isView = ref(false);
   const currentRecord = ref<FileNumberRecord | null>(null);
 
-  // 文件字格式配置
-  const formatConfig = reactive({
-    useYear: true,
-    yearDigits: '4',
-    serialDigits: '3',
-    prefix: '国发',
-    middle: '',
-    suffix: '号',
-  });
-
-  // 格式预览
-  const formatPreview = computed(() => {
-    const year = formatConfig.useYear ? '(2025)' : '';
-    const serial = '01';
-    return `${formatConfig.prefix}${year ? ' ' + year : ''}${formatConfig.middle ? ' ' + formatConfig.middle : ''} ${serial}${formatConfig.suffix}`;
-  });
+  // 字典选项
+  const docClassTypeOptions = ref<any[]>([]);
+  const enableOrDisableOptions = ref<any[]>([]);
 
   // 表单配置
   const formSchema: FormSchema[] = [
     {
-      field: 'name',
+      field: 'keyName',
       label: '文件字名称',
       component: 'Input',
+      required: true,
       colProps: { span: 24 },
       componentProps: {
         placeholder: '请输入文件字名称',
@@ -103,23 +53,20 @@
       },
     },
     {
-      field: 'scope',
+      field: 'docClassType',
       label: '应用范围',
       component: 'Select',
       required: true,
       colProps: { span: 24 },
-      componentProps: {
+      componentProps: computed(() => ({
         placeholder: '请选择应用范围',
-        options: [
-          { label: '行政发文', value: '行政发文' },
-          { label: '党委发文', value: '党委发文' },
-          { label: '行政办公', value: '行政办公' },
-        ],
-        disabled: computed(() => isView.value),
-      },
+        options: docClassTypeOptions.value,
+        fieldNames: { label: 'fullName', value: 'enCode' },
+        disabled: isView.value,
+      })),
     },
     {
-      field: 'department',
+      field: 'deptId',
       label: '使用部门',
       component: 'Select',
       required: true,
@@ -127,10 +74,74 @@
       componentProps: {
         placeholder: '请选择使用部门',
         options: [
-          { label: '信息部', value: '信息部' },
-          { label: '行政部', value: '行政部' },
-          { label: '财务部', value: '财务部' },
-          { label: '人事部', value: '人事部' },
+          { label: '信息部', value: 'info_dept' },
+          { label: '行政部', value: 'admin_dept' },
+          { label: '财务部', value: 'finance_dept' },
+          { label: '人事部', value: 'hr_dept' },
+        ],
+        disabled: computed(() => isView.value),
+      },
+    },
+    {
+      field: 'userYear',
+      label: '是否使用年度',
+      component: 'RadioGroup',
+      required: true,
+      colProps: { span: 24 },
+      componentProps: {
+        options: [
+          { label: '是', value: '1' },
+          { label: '否', value: '0' },
+        ],
+        disabled: computed(() => isView.value),
+      },
+    },
+    {
+      field: 'flowSeq',
+      label: '流水号起始值',
+      component: 'InputNumber',
+      required: true,
+      colProps: { span: 12 },
+      componentProps: {
+        placeholder: '请输入流水号起始值',
+        min: 1,
+        disabled: computed(() => isView.value),
+      },
+    },
+    {
+      field: 'flowSeqDigit',
+      label: '流水号位数',
+      component: 'InputNumber',
+      required: true,
+      colProps: { span: 12 },
+      componentProps: {
+        placeholder: '请输入流水号位数',
+        min: 1,
+        max: 10,
+        disabled: computed(() => isView.value),
+      },
+    },
+    {
+      field: 'flowFormat',
+      label: '流水号格式',
+      component: 'Input',
+      required: true,
+      colProps: { span: 24 },
+      componentProps: {
+        placeholder: '请输入流水号格式，如：{keyName}{year}{seq}号',
+        disabled: computed(() => isView.value),
+      },
+    },
+    {
+      field: 'meetingSummary',
+      label: '是否会议纪要',
+      component: 'RadioGroup',
+      required: false,
+      colProps: { span: 24 },
+      componentProps: {
+        options: [
+          { label: '是', value: '1' },
+          { label: '否', value: '0' },
         ],
         disabled: computed(() => isView.value),
       },
@@ -138,16 +149,15 @@
     {
       field: 'status',
       label: '是否有效',
-      component: 'RadioGroup',
+      component: 'Select',
       required: true,
       colProps: { span: 24 },
-      componentProps: {
-        options: [
-          { label: '启用', value: '启用' },
-          { label: '禁用', value: '禁用' },
-        ],
-        disabled: computed(() => isView.value),
-      },
+      componentProps: computed(() => ({
+        placeholder: '请选择是否有效',
+        options: enableOrDisableOptions.value,
+        fieldNames: { label: 'fullName', value: 'enCode' },
+        disabled: isView.value,
+      })),
     },
   ];
 
@@ -164,6 +174,9 @@
     isView.value = data?.isView || false;
     currentRecord.value = data?.record || null;
 
+    // 加载字典数据
+    await loadDictionaryData();
+
     setModalProps({
       confirmLoading: false,
       okButtonProps: { disabled: isView.value },
@@ -172,29 +185,25 @@
     if (data?.record) {
       await nextTick();
       setFieldsValue({
-        scope: data.record.scope,
-        name: data.record.name,
-        department: data.record.department,
+        keyName: data.record.keyName,
+        docClassType: data.record.docClassType,
+        deptId: data.record.deptId,
+        userYear: data.record.userYear,
+        flowSeq: data.record.flowSeq,
+        flowSeqDigit: data.record.flowSeqDigit,
+        flowFormat: data.record.flowFormat,
+        meetingSummary: data.record.meetingSummary,
         status: data.record.status,
       });
-
-      // 设置格式配置
-      if (data.record.formatConfig) {
-        Object.assign(formatConfig, data.record.formatConfig);
-      }
     } else {
       // 新建时的默认值
       setFieldsValue({
-        status: '启用',
-      });
-      // 重置格式配置
-      Object.assign(formatConfig, {
-        useYear: true,
-        yearDigits: '4',
-        serialDigits: '3',
-        prefix: '国发',
-        middle: '',
-        suffix: '号',
+        userYear: '1',
+        flowSeq: 1,
+        flowSeqDigit: 3,
+        flowFormat: '{keyName}{year}{seq}号',
+        meetingSummary: '0',
+        status: 1,
       });
     }
   });
@@ -215,14 +224,21 @@
       const values = await validate();
 
       const formData: FileNumberFormData = {
-        scope: values.scope,
-        name: values.name,
-        department: values.department,
-        serialFormat: formatPreview.value,
-        formatCode: formatPreview.value,
+        keyName: values.keyName,
+        docClassType: values.docClassType,
+        deptId: values.deptId,
         status: values.status,
-        formatConfig: { ...formatConfig },
+        userYear: values.userYear,
+        flowSeq: String(values.flowSeq),
+        flowSeqDigit: String(values.flowSeqDigit),
+        flowFormat: values.flowFormat,
+        meetingSummary: values.meetingSummary || '0',
       };
+
+      // 如果是编辑，添加ID
+      if (isEdit.value && currentRecord.value) {
+        formData.id = currentRecord.value.id;
+      }
 
       setModalProps({ confirmLoading: true });
 
@@ -247,6 +263,23 @@
   // 取消
   function handleCancel() {
     closeModal();
+  }
+
+  // 加载字典数据
+  async function loadDictionaryData() {
+    try {
+      // 加载应用范围字典
+      const typeList = await baseStore.getDictionaryData(DOC_CLASS_TYPE_DICT_CODE);
+      docClassTypeOptions.value = Array.isArray(typeList) ? typeList : [];
+      console.log('[文件字表单] 应用范围字典加载成功:', docClassTypeOptions.value);
+
+      // 加载是否有效字典
+      const statusList = await baseStore.getDictionaryData(ENABLE_OR_DISABLE_DICT_CODE);
+      enableOrDisableOptions.value = Array.isArray(statusList) ? statusList : [];
+      console.log('[文件字表单] 是否有效字典加载成功:', enableOrDisableOptions.value);
+    } catch (error) {
+      console.error('[文件字表单] 字典加载失败:', error);
+    }
   }
 </script>
 
