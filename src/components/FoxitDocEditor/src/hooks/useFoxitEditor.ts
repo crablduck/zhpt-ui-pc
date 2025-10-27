@@ -161,7 +161,9 @@ export function useFoxitEditor() {
   const applyEditorConfig = (instance: FoxitOffice, config: FoxitEditorConfig): void => {
     // 设置自动保存
     if (config.disableAutoSave !== undefined) {
-      instance.setAutoSave(config.disableAutoSave);
+      instance.setDisableAutoSave(config.disableAutoSave);
+    } else {
+      instance.setDisableAutoSave(true);
     }
 
     // 设置修订追踪
@@ -201,15 +203,18 @@ export function useFoxitEditor() {
           instance.saveVersion(function(data) {
             const info = data.content.body.info;
             if (info.status) {
-              filePath.value = info.downUrl;
-              const result: SaveResult = {
-                filePath: info.downUrl,
-                docId: currentDocId,
-                success: true,
-                downUrl: info.downUrl,
-              };
+              console.log('内容是否变更:', info.unchanged);
+              if(!info.unchanged && info.downUrl) {
+                filePath.value = info.downUrl;
+                const result: SaveResult = {
+                  filePath: info.downUrl,
+                  docId: currentDocId,
+                  success: true,
+                  downUrl: info.downUrl,
+                };
+                resolve(result);
+              }
               createMessage.success('保存成功');
-              resolve(result);
             } else {
               const error: FoxitError = {
                 type: 'save',

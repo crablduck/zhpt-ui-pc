@@ -1336,6 +1336,7 @@
 
       // 使用 Foxit 编辑器打开
       foxitEditorRef.value?.open({
+        disableAutoSave: false,
         mode: editorMode,
         filePath: fullPath,
         name: displayName, // 显示用户友好的名称
