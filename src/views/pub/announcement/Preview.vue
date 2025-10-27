@@ -240,7 +240,7 @@
           scope: getRangeScope(previewData.range) || previewData.scope || '', // 将数字range转换为scope
           isTop: previewData.isTop === 1 || previewData.isTop === '1' || previewData.isTop === true,
           attachment: previewData.attachment || '', // 附件fileId
-          attachmentName: previewData.attachmentUrl.fileName || '附件', // 附件名称
+            attachmentName: previewData.attachmentUrl?.fileName || '附件', // 附件名称
           attachmentDownload: previewData.isAttachmentDownload === 1 || previewData.isAttachmentDownload === '1' || previewData.isAttachmentDownload === true,
           attachmentUrl: previewData.attachmentUrl || {},
         });
@@ -294,7 +294,7 @@
             scope: getRangeScope(resData.range), // 将数字range转换为scope
             isTop: resData.isTop === 1, // 是否置顶
             attachment: resData.attachment || '', // 附件fileId
-            attachmentName: resData.attachmentUrl.fileName || resData.attachmentFileName || '附件', // 附件名称
+            attachmentName: resData.attachmentUrl?.fileName || resData.attachmentFileName || '附件', // 附件名称
             attachmentDownload: resData.isAttachmentDownload === 1, // 是否允许下载
             attachmentUrl: resData.attachmentUrl || {},
           });
@@ -443,7 +443,7 @@
       // 创建隐藏的下载链接
       const link = document.createElement('a');
       link.href = url;
-      link.download = state.attachmentUrl.fileName || '附件';
+      link.download = state.attachmentUrl?.fileName || '附件';
       link.style.display = 'none';
 
       // 添加到页面并触发下载
