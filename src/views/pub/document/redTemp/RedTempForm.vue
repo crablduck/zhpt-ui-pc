@@ -98,6 +98,7 @@
       componentProps: computed(() => ({
         placeholder: '请选择应用范围',
         options: docClassTypeOptions.value,
+        fieldNames: { label: 'fullName', value: 'enCode' },
         disabled: isView.value,
       })),
     },
@@ -110,6 +111,7 @@
       componentProps: computed(() => ({
         placeholder: '请选择是否有效',
         options: enableOrDisableOptions.value,
+        fieldNames: { label: 'fullName', value: 'enCode' },
         disabled: isView.value,
       })),
     },

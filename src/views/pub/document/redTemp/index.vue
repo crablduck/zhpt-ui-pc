@@ -103,6 +103,7 @@
         placeholder: '请选择应用范围',
         allowClear: true,
         options: docClassTypeOptions.value,
+        fieldNames: { label: 'fullName', value: 'enCode' },
       })),
     },
     {
@@ -143,6 +144,7 @@
         placeholder: '请选择是否有效',
         allowClear: true,
         options: enableOrDisableOptions.value,
+        fieldNames: { label: 'fullName', value: 'enCode' },
       })),
     },
   ];
