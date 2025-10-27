@@ -93,9 +93,10 @@ export function getBulletinFeedbackListApi(bulletinId: string) {
 }
 
 // 2.获取未反馈人员列表
-export function getUnfeedbackUsersApi(bulletinId: string) {
+export function getUnfeedbackUsersApi(bulletinId: string, params?: { currentPage?: number; pageSize?: number }) {
   return defHttp.get({ 
-    url: Api.Prefix + `/feedback/unfeedbackUsers/${bulletinId}` 
+    url: Api.Prefix + `/feedback/unfeedbackUsers/${bulletinId}`,
+    params 
   });
 }
 
@@ -111,7 +112,7 @@ export function submitFeedbackApi(data: BulletinFeedbackForm) {
 export function remindSingleUserApi(bulletinId: string, userId: string) {
   return defHttp.post({ 
     url: Api.Prefix + `/feedback/remind/${bulletinId}`,
-    params: { userId, bulletinId }
+    params: { userId }
   });
 }
 

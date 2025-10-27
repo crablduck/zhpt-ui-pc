@@ -42,7 +42,6 @@
         </template>
       </BasicTable>
     </div>
-    <Form @register="registerForm" @reload="reload" />
     <View @register="registerView" />
     <FlowParser @register="registerFlowParser" @reload="reload" />
     <RegistrationMethodModal @register="registerMethodModal" @select="handleMethodSelect" />
@@ -68,7 +67,6 @@
   import { getDictionaryDataSelector } from '../../../../api/systemData/dictionary';
   import { getFlowBeforeList } from '/@/api/workFlow/flowBefore';
   import { getFlowLaunchList } from '/@/api/workFlow/flowLaunch';
-  import Form from './Form.vue';
   import View from './View.vue';
   import FlowParser from '/@/views/workFlow/components/FlowParser.vue';
   import RegistrationMethodModal from './RegistrationMethodModal.vue';
@@ -79,10 +77,12 @@
   const { createMessage } = useMessage();
   const { flowStatusList, getUrgentText } = useDefineSetting();
   
-  const [registerForm, { openPopup: openFormPopup }] = usePopup();
   const [registerView, { openPopup: openViewPopup }] = usePopup();
   const [registerFlowParser, { openPopup: openFlowParser }] = usePopup();
   const [registerMethodModal, { openModal: openMethodModal }] = useModal();
+
+  // 收文登记流程ID（需要从系统配置中获取，这里先硬编码）
+  const RECEIPT_FLOW_ID = ref('752486478541502213');
 
   const selectedRowKeys = ref<string[]>([]);
   const hasSelected = computed(() => selectedRowKeys.value.length > 0);
@@ -499,8 +499,8 @@
     
     switch (method) {
       case 'manual':
-        // 手工登记：打开表单
-        openFormPopup(true, { isUpdate: false });
+        // 手工登记：打开工作流表单
+        handleManualRegistration();
         break;
       case 'intelligent':
         // 智能登记：通过上传文件智能识别
@@ -513,6 +513,16 @@
       default:
         console.warn('未知的登记方式:', method);
     }
+  }
+
+  // 手工登记处理
+  function handleManualRegistration() {
+    // 使用 FlowParser 打开收文登记表单
+    const data = {
+      flowId: RECEIPT_FLOW_ID.value,
+      opType: '-1', // -1 表示新建
+    };
+    openFlowParser(true, data);
   }
 
   // 智能登记处理
@@ -538,7 +548,13 @@
   }
 
   function handleEdit(record) {
-    openFormPopup(true, { record, isUpdate: true });
+    // 使用 FlowParser 打开编辑模式
+    const data = {
+      id: record.id,
+      flowId: RECEIPT_FLOW_ID.value,
+      opType: '-1', // -1 表示编辑
+    };
+    openFlowParser(true, data);
   }
 
   function handleView(record) {
@@ -546,9 +562,13 @@
   }
 
   function handleFlowInfo(record) {
-    // 注意：收文管理（默认tab）的流程信息可能需要不同的参数结构
-    // 根据实际业务调整参数
-    openFlowParser(true, { record });
+    // 查看流程信息（详情模式）
+    const data = {
+      id: record.id,
+      flowId: RECEIPT_FLOW_ID.value,
+      opType: '0', // 0 表示查看详情
+    };
+    openFlowParser(true, data);
   }
 
   // 处理流程详情（待办/已办）

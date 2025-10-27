@@ -211,8 +211,9 @@
 
   // 未反馈人员表格
   const [registerUnfeedbackTable, { reload: reloadUnfeedbackTable, getSelectRows }] = useTable({
-    api: async () => {
-      const res = await getUnfeedbackUsersApi(announcementId.value);
+    api: async (params) => {
+      const { currentPage = 1, pageSize = 10 } = params || {};
+      const res = await getUnfeedbackUsersApi(announcementId.value, { currentPage, pageSize });
       return res;
     },
     useSearchForm: false,
