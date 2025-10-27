@@ -7,73 +7,73 @@ enum Api {
 
 // 分页查询公告列表
 export function getAnnouncementListApi(params) {
-  return defHttp.get({ 
-    url: Api.Prefix + '/list', 
-    params 
+  return defHttp.get({
+    url: Api.Prefix + '/list',
+    params,
   });
 }
 
 // 创建公告
 export function createAnnouncementApi(data) {
-  return defHttp.post({ 
-    url: Api.Prefix, 
-    data 
+  return defHttp.post({
+    url: Api.Prefix,
+    data,
   });
 }
 
 // 更新公告
 export function updateAnnouncementApi(data) {
-  return defHttp.put({ 
-    url: Api.Prefix + '/' + data.id, 
-    data 
+  return defHttp.put({
+    url: Api.Prefix + '/' + data.id,
+    data,
   });
 }
 
 // 获取公告详情
 export function getAnnouncementInfoApi(params) {
-  return defHttp.get({ 
-    url: Api.Prefix + '/' + params.id 
+  return defHttp.get({
+    url: Api.Prefix + '/' + params.id,
   });
 }
 
 // 删除公告
 export function deleteAnnouncementApi(id) {
-  return defHttp.delete({ 
-    url: Api.Prefix + '/' + id 
+  return defHttp.delete({
+    url: Api.Prefix + '/' + id,
   });
 }
 
 // 保存草稿（使用创建接口，flowStatus设为0）
 export function saveDraftAnnouncementApi(data) {
-  return defHttp.post({ 
-    url: Api.Prefix, 
-    data: { ...data, flowStatus: 0 } 
+  return defHttp.post({
+    url: Api.Prefix,
+    data: { ...data, flowStatus: 0 },
   });
 }
 
 // 置顶/取消置顶公告
 export function setAnnouncementTopApi(id, isTop, topExpireDate?) {
-  return defHttp.post({ 
-    url: Api.Prefix + `/${id}/top`, 
-    data: { 
-      isTop: isTop ? 1 : 0,  // 0-否，1-是
-      topExpireDate: topExpireDate || '' 
-    } 
+  return defHttp.post({
+    url: Api.Prefix + `/${id}/top`,
+    data: {
+      isTop: isTop ? 1 : 0, // 0-否，1-是
+      topExpireDate: topExpireDate || '',
+    },
   });
 }
 
 // 获取当前漂浮公告
 export function getCurrentFloatingAnnouncementApi(bulletinId: string) {
-  return defHttp.get({ 
-    url: Api.Prefix + `/${bulletinId}/float/get`
+  return defHttp.get({
+    url: Api.Prefix + `/${bulletinId}/float/get`,
   });
 }
 
 // 设置漂浮公告
 export function setFloatingAnnouncementApi(bulletinId: string, data: { isFloat: number; floatExpireDate: string }) {
-  return defHttp.post({ 
+  return defHttp.post({
     url: Api.Prefix + `/${bulletinId}/float/set`,
-    data
+    data,
   });
 }
 
@@ -82,46 +82,44 @@ export function trackFeedbackApi(ids) {
   return defHttp.post({ url: Api.Prefix + '/Actions/TrackFeedback', data: { ids } });
 }
 
-
 // ==================== 公告反馈相关接口（根据接口文档） ====================
 
 // 1.获取某公告的所有反馈信息
 export function getBulletinFeedbackListApi(bulletinId: string) {
-  return defHttp.get({ 
-    url: Api.Prefix + `/feedback/${bulletinId}` 
+  return defHttp.get({
+    url: Api.Prefix + `/feedback/${bulletinId}`,
   });
 }
 
 // 2.获取未反馈人员列表
 export function getUnfeedbackUsersApi(bulletinId: string, params?: { currentPage?: number; pageSize?: number }) {
-  return defHttp.get({ 
+  return defHttp.get({
     url: Api.Prefix + `/feedback/unfeedbackUsers/${bulletinId}`,
-    params 
+    params,
   });
 }
 
 // 3.用户提交公告反馈
 export function submitFeedbackApi(data: BulletinFeedbackForm) {
-  return defHttp.post({ 
+  return defHttp.post({
     url: Api.Prefix + `/feedback/submitFeedback`,
-    data 
+    data,
   });
 }
 
 // 4.提醒单个未反馈人员
 export function remindSingleUserApi(bulletinId: string, userId: string) {
-  return defHttp.post({ 
-    url: Api.Prefix + `/feedback/remind/${bulletinId}`,
-    params: { userId }
+  return defHttp.post({
+    url: Api.Prefix + `/feedback/remind/${bulletinId}?userId=${userId}`,
   });
 }
 
 // 5.批量提醒未反馈人员
 export function batchRemindUsersApi(bulletinId: string, userIds: string[]) {
-  return defHttp.post({ 
+  return defHttp.post({
     url: Api.Prefix + `/feedback/batchRemind/${bulletinId}`,
     data: userIds,
-    params: { bulletinId, userIds }
+    params: { bulletinId, userIds },
   });
 }
 
@@ -177,14 +175,14 @@ export interface BulletinUnFeedbackVo {
 
 // 1.记录用户浏览行为
 export function recordViewLogApi(bulletinId: string) {
-  return defHttp.put({ 
+  return defHttp.put({
     url: Api.Prefix + `/view-log/${bulletinId}`,
   });
 }
 
 // 2.获取公告浏览记录（含用户和次数分组）
 export function getViewRecordsApi(bulletinId: string, params?: ViewRecordQuery) {
-  return defHttp.get({ 
+  return defHttp.get({
     url: Api.Prefix + `/view-log/record-group/${bulletinId}`,
     params,
   });
@@ -192,7 +190,7 @@ export function getViewRecordsApi(bulletinId: string, params?: ViewRecordQuery) 
 
 // 3.获取某用户的详细浏览记录
 export function getViewRecordDetailApi(bulletinId: string, params?: ViewRecordDetailQuery) {
-  return defHttp.get({ 
+  return defHttp.get({
     url: Api.Prefix + `/view-log/record-detail/${bulletinId}`,
     params,
   });
