@@ -187,6 +187,9 @@
   <!-- 迁移弹窗 -->
   <MigrateModal ref="migrateModalRef" @success="handleMigrateSuccess" />
 
+  <!-- Foxit 文档编辑器 -->
+  <FoxitDocEditor ref="foxitEditorRef" />
+
   <!-- 全屏加载遮罩 -->
   <div v-if="loading" class="loading-overlay">
     <div class="loading-content">
@@ -209,6 +212,8 @@
   import { downloadByUrl } from '/@/utils/file/download';
   import { getDownloadUrl } from '/@/api/basic/common';
   import treeSvg from '/@/assets/svg/tree.svg';
+  import { FoxitDocEditor } from '/@/components/FoxitDocEditor';
+  import type { FoxitEditorConfig } from '/@/components/FoxitDocEditor';
   import {
     NewFolderModal,
     NewDocumentModal,
@@ -323,6 +328,7 @@
   const documentSettingsModalRef = ref();
   const migrateModalRef = ref();
   const folderSelectModalRef = ref();
+  const foxitEditorRef = ref();
 
   // 注册文档预览弹窗
   const [registerDocumentPreview, { openModal: openDocumentPreview }] = useModal();
@@ -655,7 +661,7 @@
       const apiData = res.data?.list || [];
       tableData.value = apiData.map((item: any) => ({
         key: item.id,
-        name: item.fileName,
+        name: item.title || item.fileName, // 优先使用 title，没有则使用 fileName
         type: item.objType === 'FOLDER' ? 'folder' : 'file', // FOLDER是文件夹，DOC和FILE都归为文件
         size: item.fileSize ? formatFileSize(item.fileSize) : '-',
         visits: item.viewTotal || '0',
@@ -995,7 +1001,7 @@
 
       // 第二步：创建文件记录
       const fileParams: CreateFileParams = {
-        fileName: finalFileName,
+        title: finalFileName,
         // 文档类型(DEPT-科室资料库,TOPIC-专题信息库)
         docType: docType.value,
         // 对象类型，文件固定为FILE
@@ -1005,6 +1011,7 @@
         parentId: selectedFolderId.value || '0',
         path: filePath,
         fileType: finalFileName,
+        fileName: fileName,
       };
 
       const createRes = await createFile(fileParams);
@@ -1184,9 +1191,17 @@
       const link = document.createElement('a');
       link.href = url;
 
-      // 设置下载文件名
-      const fileName = fileItem.name || `file_${fileId}`;
-      link.download = fileName;
+      // 设置下载文件名（优先使用 title，如果 title 没有扩展名则从 fileName 获取）
+      let downloadFileName = fileItem.name || `file_${fileId}`;
+      const originalFileName = fileItem.originalData?.fileName || '';
+
+      // 如果下载文件名没有扩展名，但原始文件名有，则添加扩展名
+      if (downloadFileName && !downloadFileName.includes('.') && originalFileName.includes('.')) {
+        const ext = originalFileName.substring(originalFileName.lastIndexOf('.'));
+        downloadFileName += ext;
+      }
+
+      link.download = downloadFileName;
 
       // 触发下载
       document.body.appendChild(link);
@@ -1299,18 +1314,26 @@
       console.log('文档数据:', item);
       openDocumentPreview(true, { relationId });
     } else if (objType === 'FILE') {
-      // 文件类型，下载文件
-      console.log('双击文件，准备下载，文件数据:', item);
-      try {
-        loading.value = true;
-        await downloadFile(item);
-        createMessage.success('文件下载完成！');
-      } catch (error) {
-        console.error('下载失败:', error);
-        createMessage.error('文件下载失败，请重试');
-      } finally {
-        loading.value = false;
+      // 文件类型，使用 Foxit 编辑器预览
+      console.log('双击文件，准备预览，文件数据:', item);
+      const filePath = item.originalData?.path || '';
+      const fileName = item.originalData?.fileName || ''; // 物理文件名，用于拼接路径
+      const displayName = item.name || fileName; // 显示名称，优先使用 title
+
+      if (!filePath || !fileName) {
+        createMessage.error('文件路径或文件名缺失，无法预览');
+        return;
       }
+
+      // 拼接完整的文件路径（使用物理文件名）
+      const fullPath = `${filePath}${fileName}`;
+
+      // 使用 Foxit 编辑器打开预览（只读模式）
+      foxitEditorRef.value?.open({
+        mode: 'view',
+        filePath: fullPath,
+        name: displayName, // 显示用户友好的名称
+      });
     }
   }
 
