@@ -11,13 +11,19 @@
           </div>
         </template>
         <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'name'">
-            <a @click="handleView(record)" class="file-number-link">{{ record.name }}</a>
+          <template v-if="column.key === 'keyName'">
+            <a @click="handleView(record)" class="file-number-link">{{ record.keyName }}</a>
           </template>
           <template v-if="column.key === 'status'">
             <Tag :color="getStatusColor(record.status)">
-              {{ record.status }}
+              {{ getStatusText(record.status) }}
             </Tag>
+          </template>
+          <template v-if="column.key === 'userYear'">
+            {{ record.userYear === '1' ? '是' : '否' }}
+          </template>
+          <template v-if="column.key === 'meetingSummary'">
+            {{ record.meetingSummary === '1' ? '是' : '否' }}
           </template>
           <template v-if="column.key === 'action'">
             <TableAction :actions="getTableActions(record)" />
@@ -34,50 +40,69 @@
 <script lang="ts" setup>
   import { ref, computed, onMounted } from 'vue';
   import { Tag, Button } from 'ant-design-vue';
-  import { BasicTable, useTable, TableAction, ActionItem, FormSchema } from '/@/components/Table';
+  import { BasicTable, useTable, TableAction, ActionItem } from '/@/components/Table';
+  import { FormSchema } from '/@/components/Form';
   import type { BasicColumn } from '/@/components/Table';
   import { useModal } from '/@/components/Modal';
   import { useMessage } from '/@/hooks/web/useMessage';
   import FileNumberForm from './FileNumberForm.vue';
   import type { FileNumberRecord } from './types';
+  import { DOC_CLASS_TYPE_DICT_CODE, ENABLE_OR_DISABLE_DICT_CODE } from './types';
   import { getFileNumberListApi, deleteFileNumberApi, toggleFileNumberStatusApi } from '/@/api/pub/document/fileNumber';
+  import { useBaseStore } from '/@/store/modules/base';
 
   defineOptions({ name: 'FileNumberManagement' });
 
   const { createMessage, createConfirm } = useMessage();
+  const baseStore = useBaseStore();
+
+  // 字典选项
+  const docClassTypeOptions = ref<any[]>([]);
+  const enableOrDisableOptions = ref<any[]>([]);
 
   // 表格列配置
   const columns: BasicColumn[] = [
-    { title: '应用范围', dataIndex: 'scope', width: 120 },
-    { title: '文件字名称', dataIndex: 'name', key: 'name', ellipsis: true, width: 150 },
-    { title: '使用部门', dataIndex: 'department', width: 120 },
-    { title: '流水号格式', dataIndex: 'serialFormat', ellipsis: true, width: 200 },
-    { title: '格式条号', dataIndex: 'formatCode', width: 150 },
-    { title: '更新人', dataIndex: 'updater', width: 120 },
-    { title: '更新时间', dataIndex: 'updateTime', width: 180, format: 'date|YYYY-MM-DD HH:mm:ss' },
-    { title: '状态', dataIndex: 'status', key: 'status', width: 100, align: 'center' },
+    { title: '应用范围', dataIndex: 'docClassType', width: 120 },
+    { title: '文件字名称', dataIndex: 'keyName', key: 'keyName', ellipsis: true, width: 150 },
+    { title: '使用部门', dataIndex: 'deptName', width: 120 },
+    { title: '流水号格式', dataIndex: 'flowFormat', ellipsis: true, width: 200 },
+    { title: '流水号起始值', dataIndex: 'flowSeq', width: 120 },
+    { title: '流水号位数', dataIndex: 'flowSeqDigit', width: 100 },
+    { title: '是否使用年度', dataIndex: 'userYear', width: 120 },
+    { title: '是否会议纪要', dataIndex: 'meetingSummary', width: 120 },
+    { title: '创建人', dataIndex: 'creatorUserId', width: 120 },
+    { title: '创建时间', dataIndex: 'creatorTime', width: 180, format: 'date|YYYY-MM-DD HH:mm:ss' },
+    { title: '最后修改人', dataIndex: 'lastModifyUserId', width: 120 },
+    { title: '最后修改时间', dataIndex: 'lastModifyTime', width: 180, format: 'date|YYYY-MM-DD HH:mm:ss' },
+    { title: '是否有效', dataIndex: 'status', key: 'status', width: 100, align: 'center' },
   ];
 
   // 搜索表单配置
   const searchFormSchema: FormSchema[] = [
     {
-      field: 'scope',
-      label: '应用范围',
-      component: 'Select',
+      field: 'keyword',
+      label: '关键词',
+      component: 'Input',
       colProps: { span: 6 },
       componentProps: {
-        placeholder: '请选择应用范围',
-        allowClear: true,
-        options: [
-          { label: '行政发文', value: '行政发文' },
-          { label: '党委发文', value: '党委发文' },
-          { label: '行政办公', value: '行政办公' },
-        ],
+        placeholder: '请输入关键词搜索',
       },
     },
     {
-      field: 'name',
-      label: '名称',
+      field: 'docClassType',
+      label: '应用范围',
+      component: 'Select',
+      colProps: { span: 6 },
+      componentProps: computed(() => ({
+        placeholder: '请选择应用范围',
+        allowClear: true,
+        options: docClassTypeOptions.value,
+        fieldNames: { label: 'fullName', value: 'enCode' },
+      })),
+    },
+    {
+      field: 'keyName',
+      label: '文件字名称',
       component: 'Input',
       colProps: { span: 6 },
       componentProps: {
@@ -85,37 +110,26 @@
       },
     },
     {
-      field: 'updater',
-      label: '更新人',
-      component: 'Input',
+      field: 'status',
+      label: '是否有效',
+      component: 'Select',
       colProps: { span: 6 },
-      componentProps: {
-        placeholder: '请输入更新人',
-      },
+      componentProps: computed(() => ({
+        placeholder: '请选择是否有效',
+        allowClear: true,
+        options: enableOrDisableOptions.value,
+        fieldNames: { label: 'fullName', value: 'enCode' },
+      })),
     },
     {
-      field: 'updateTime',
-      label: '更新时间',
-      component: 'RangePicker',
+      field: '[startTime, endTime]',
+      label: '创建时间',
+      component: 'DatePicker',
       colProps: { span: 6 },
       componentProps: {
         placeholder: ['开始时间', '结束时间'],
         showTime: true,
         format: 'YYYY-MM-DD HH:mm:ss',
-      },
-    },
-    {
-      field: 'status',
-      label: '状态',
-      component: 'Select',
-      colProps: { span: 6 },
-      componentProps: {
-        placeholder: '请选择状态',
-        allowClear: true,
-        options: [
-          { label: '启用', value: '启用' },
-          { label: '禁用', value: '禁用' },
-        ],
       },
     },
   ];
@@ -154,8 +168,8 @@
   function getTableActions(record: FileNumberRecord): ActionItem[] {
     const actions: ActionItem[] = [
       {
-        label: record.status === '启用' ? '禁用' : '启用',
-        color: record.status === '启用' ? 'warning' : 'success',
+        label: record.status === 1 ? '禁用' : '启用',
+        color: record.status === 1 ? 'warning' : 'success',
         onClick: () => handleToggleStatus(record),
       },
       {
@@ -176,12 +190,13 @@
   }
 
   // 状态颜色映射
-  function getStatusColor(status: string): string {
-    const colorMap = {
-      启用: 'green',
-      禁用: 'red',
-    };
-    return colorMap[status] || 'default';
+  function getStatusColor(status: number): string {
+    return status === 1 ? 'green' : 'red';
+  }
+
+  // 状态文本映射
+  function getStatusText(status: number): string {
+    return status === 1 ? '启用' : '禁用';
   }
 
   // 新建文件字设置
@@ -202,9 +217,9 @@
   // 切换状态
   async function handleToggleStatus(record: FileNumberRecord) {
     try {
-      const newStatus = record.status === '启用' ? '禁用' : '启用';
+      const newStatus = record.status === 1 ? 0 : 1;
       await toggleFileNumberStatusApi(record.id, newStatus);
-      createMessage.success(`${newStatus}成功`);
+      createMessage.success(`${newStatus === 1 ? '启用' : '禁用'}成功`);
       reload();
     } catch (error) {
       console.error('切换状态失败:', error);
@@ -223,6 +238,28 @@
       createMessage.error('删除失败，请重试');
     }
   }
+
+  // 加载字典数据
+  async function loadDictionaryData() {
+    try {
+      // 加载应用范围字典
+      const typeList = await baseStore.getDictionaryData(DOC_CLASS_TYPE_DICT_CODE);
+      docClassTypeOptions.value = Array.isArray(typeList) ? typeList : [];
+      console.log('[文件字管理] 应用范围字典加载成功:', docClassTypeOptions.value);
+
+      // 加载是否有效字典
+      const statusList = await baseStore.getDictionaryData(ENABLE_OR_DISABLE_DICT_CODE);
+      enableOrDisableOptions.value = Array.isArray(statusList) ? statusList : [];
+      console.log('[文件字管理] 是否有效字典加载成功:', enableOrDisableOptions.value);
+    } catch (error) {
+      console.error('[文件字管理] 字典加载失败:', error);
+    }
+  }
+
+  // 组件挂载时加载字典
+  onMounted(() => {
+    loadDictionaryData();
+  });
 </script>
 
 <style lang="less" scoped>

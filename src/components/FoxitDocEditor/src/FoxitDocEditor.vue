@@ -65,6 +65,7 @@
   import { useFoxitBookmark } from './hooks/useFoxitBookmark';
   import { useFoxitTaohong } from './hooks/useFoxitTaohong';
   import type { FoxitEditorConfig, SaveResult, TaohongConfig } from './types';
+  import {useGlobSetting} from "/@/hooks/setting";
 
   // Props
   interface Props {
@@ -109,6 +110,7 @@
     loading,
     visible,
     docId,
+    filePath,
     editorUrl,
     initEditor,
     saveDocument,
@@ -122,6 +124,8 @@
   const { replaceBookmarks, getBookmarks, setBookmarkValues, setBookmarkValue } = useFoxitBookmark(getEditorInstance);
 
   const { taohongByClient, taohongByServer } = useFoxitTaohong(getEditorInstance, getDocumentInfo);
+
+  const globSetting = useGlobSetting();
 
   // 本地状态
   const config = ref<FoxitEditorConfig | null>(null);
@@ -268,11 +272,12 @@
     try {
       const res = await downloadFileWithWatermark({
         currentDocId: currentDocId,
+        filePath: unref(filePath),
       });
 
       if (res.data) {
         // 这里需要根据实际的下载地址格式调整
-        downloadByUrl({ url: res.data });
+        downloadByUrl({ url: globSetting.foxitWebofficeDomain + res.data });
         emit('download', res.data);
       }
     } catch (error: any) {

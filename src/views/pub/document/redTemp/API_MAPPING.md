@@ -28,7 +28,6 @@
 | `headerName` | `headerName` / `name` | string | 红头模板名称 | 直接映射 |
 | `docClassType` | `docClassType` / `scope` | string | 应用范围 | 直接映射 |
 | `status` | `status` / `statusText` | number / string | 状态 | **0→禁用, 1→启用** |
-| `footerType` | `footerType` | string | 底纹类型 | 直接映射 |
 | `creatorUserId` | `creatorUserId` / `creator` | string | 创建人ID | 直接映射 |
 | `creatorTime` | `creatorTime` / `createTime` | string | 创建时间 | 直接映射 |
 | `lastModifyUserId` | `lastModifyUserId` / `updater` | string | 最后修改人ID | 直接映射 |
@@ -41,7 +40,6 @@
 | `headerName` | `headerName` | string | ✅ | 红头模板名称 |
 | `docClassType` | `docClassType` | string | ✅ | 应用范围 |
 | `status` | `status` | number | ✅ | 状态：0-禁用, 1-启用 |
-| `footerType` | `footerType` | string | ❌ | 底纹类型（可选） |
 
 ---
 
@@ -133,7 +131,6 @@ async function loadDictionaryData() {
         headerName: "行政红头模板",
         docClassType: "行政",
         status: 1,
-        footerType: "底纹A",
         creatorUserId: "user1",
         creatorTime: "2024-01-01 10:00:00",
         lastModifyUserId: "user2",
@@ -156,8 +153,7 @@ async function loadDictionaryData() {
 {
   headerName: "新红头模板",
   docClassType: "党委",
-  status: 1,
-  footerType: "底纹B"
+  status: 1
 }
 ```
 
@@ -179,8 +175,7 @@ async function loadDictionaryData() {
 {
   headerName: "更新后的名称",
   docClassType: "行政办公室",
-  status: 0,
-  footerType: "底纹C"
+  status: 0
 }
 ```
 
@@ -335,7 +330,6 @@ export interface RedTempRecord {
   headerName: string;
   docClassType: string;
   status: number; // 0-禁用, 1-启用
-  footerType?: string;
   // ... 其他字段
 }
 

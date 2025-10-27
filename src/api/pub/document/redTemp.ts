@@ -101,7 +101,7 @@ export function getRedTempListApi(params: DocHeaderListParams) {
     pagination: {
       currentPage: number;
       pageSize: number;
-      total: number;
+    total: number;
     };
   }>({
     url: Api.List,
@@ -136,7 +136,7 @@ export function updateRedTempApi(id: string, data: DocHeaderUpForm) {
     url: `${Api.Update}/${id}`,
     data,
   });
-}
+  }
 
 /**
  * 5. 删除红头模板

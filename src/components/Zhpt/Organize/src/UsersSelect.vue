@@ -246,7 +246,12 @@
     // const selectSysData: any[] = getSelectSysData(ids);
     getSelectedList(unref(ids)).then(res => {
       if (!props.value || !props.value.length) return setNullValue();
-      let selectedList: any[] = res.data.list.map(o => ({ ...o, id: o.type ? o.id + '--' + o.type : o.id }));
+      let selectedList: any[] = res.data.list.map(o => ({ 
+        ...o, 
+        id: o.type ? o.id + '--' + o.type : o.id,
+        // 只显示用户名，不显示账号
+        fullName: o.fullName ? o.fullName.split('/')[0] : o.fullName
+      }));
       const innerIds = selectedList.map(o => o.id);
       innerValue.value = props.multiple ? innerIds : innerIds[0];
       options.value = cloneDeep(selectedList);

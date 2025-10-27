@@ -150,6 +150,7 @@ export interface GlobConfig {
   dataVUrl: string;
   reportServer: string;
   report: string;
+  foxitWebofficeDomain: string;
 }
 export interface GlobEnvConfig {
   // Site title
@@ -161,4 +162,6 @@ export interface GlobEnvConfig {
   // Project abbreviation
   VITE_GLOB_APP_SHORT_NAME: string;
   VITE_GLOB_WEBSOCKET_URL: string;
+  // foxit
+  VITE_FOXIT_WEBOFFICE_DOMAIN: string;
 }

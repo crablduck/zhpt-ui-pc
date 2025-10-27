@@ -42,7 +42,6 @@
         </template>
       </BasicTable>
     </div>
-    <Form @register="registerForm" @reload="reload" />
     <View @register="registerView" />
     <FlowParser @register="registerFlowParser" @reload="reload" />
   </div>
@@ -50,25 +49,27 @@
 
 <script lang="ts" setup>
   import { ref, computed } from 'vue';
-  import { BasicTable, useTable, TableAction, BasicColumn, ActionItem, FormSchema } from '/@/components/Table';
+  import { BasicTable, useTable, TableAction, BasicColumn, ActionItem } from '/@/components/Table';
+  import { FormSchema } from '/@/components/Form';
   import { usePopup } from '/@/components/Popup';
-  import { useUserStore } from '/@/store/modules/user';
+  import { useMessage } from '/@/hooks/web/useMessage';
   import { useDefineSetting } from '/@/hooks/setting/useDefineSetting';
   import { getDispatchListApi, deleteDispatchApi, archiveDispatchApi } from '../../../../api/pub/document/dispatch';
   import { getFlowBeforeList } from '/@/api/workFlow/flowBefore';
   import { getFlowLaunchList } from '/@/api/workFlow/flowLaunch';
-  import Form from './Form.vue';
   import View from './View.vue';
   import FlowParser from '/@/views/workFlow/components/FlowParser.vue';
 
   defineOptions({ name: 'DispatchManagement' });
 
-  const userStore = useUserStore();
+  const { createMessage } = useMessage();
   const { flowStatusList, getUrgentText } = useDefineSetting();
   
-  const [registerForm, { openPopup: openFormPopup }] = usePopup();
   const [registerView, { openPopup: openViewPopup }] = usePopup();
   const [registerFlowParser, { openPopup: openFlowParser }] = usePopup();
+
+  // 发文管理流程ID（需要从系统配置中获取，这里先硬编码）
+  const DISPATCH_FLOW_ID = ref('752498763624363781');
 
   const selectedRowKeys = ref<string[]>([]);
   const hasSelected = computed(() => selectedRowKeys.value.length > 0);
@@ -277,13 +278,13 @@
     switch (activeTab.value) {
       case 'pending':
         // 待办列表使用 flowBefore API (category: 1)
-        return getFlowBeforeList({ ...params, category: 1 });
+        return getFlowBeforeList({ ...params, category: 1, templateId: '752445186281322245' });
       case 'completed':
         // 已办列表使用 flowBefore API (category: 2)
-        return getFlowBeforeList({ ...params, category: 2 });
+        return getFlowBeforeList({ ...params, category: 2, templateId: '752445186281322245' });
       case 'myDrafts':
         // 我的发起使用 flowLaunch API
-        return getFlowLaunchList(params);
+        return getFlowLaunchList({ ...params, templateId: '752445186281322245' });
       default:
         // 发文管理使用原有API
         return getDispatchListApi(params);
@@ -410,11 +411,22 @@
   }
 
   function handleAdd() {
-    openFormPopup(true, { isUpdate: false });
+    // 使用 FlowParser 打开发文起草表单（新建）
+    const data = {
+      flowId: DISPATCH_FLOW_ID.value,
+      opType: '-1', // -1 表示新建
+    };
+    openFlowParser(true, data);
   }
 
   function handleEdit(record) {
-    openFormPopup(true, { record, isUpdate: true });
+    // 使用 FlowParser 打开编辑模式
+    const data = {
+      id: record.id,
+      flowId: DISPATCH_FLOW_ID.value,
+      opType: '-1', // -1 表示编辑
+    };
+    openFlowParser(true, data);
   }
 
   function handleView(record) {
@@ -422,9 +434,13 @@
   }
 
   function handleFlowInfo(record) {
-    // 注意：发文管理（默认tab）的流程信息可能需要不同的参数结构
-    // 根据实际业务调整参数
-    openFlowParser(true, { record });
+    // 查看流程信息（详情模式）
+    const data = {
+      id: record.id,
+      flowId: DISPATCH_FLOW_ID.value,
+      opType: '0', // 0 表示查看详情
+    };
+    openFlowParser(true, data);
   }
 
   // 处理流程详情（待办/已办）
@@ -453,10 +469,15 @@
 
   // 处理"我的发起"删除
   async function handleMyDraftDelete(record) {
-    // 这里需要调用删除流程实例的 API
-    // 暂时使用原有的删除方法，后续可根据实际情况调整
-    await deleteDispatchApi(record.id);
-    reload();
+    try {
+      // 这里需要调用删除流程实例的 API
+      // 暂时使用原有的删除方法，后续可根据实际情况调整
+      await deleteDispatchApi(record.id);
+      createMessage.success('删除成功');
+      reload();
+    } catch (error) {
+      createMessage.error('删除失败');
+    }
   }
 
   // 处理"我的发起"详情
@@ -471,14 +492,24 @@
   }
 
   async function handleDelete(record) {
-    await deleteDispatchApi(record.id);
-    reload();
+    try {
+      await deleteDispatchApi(record.id);
+      createMessage.success('删除成功');
+      reload();
+    } catch (error) {
+      createMessage.error('删除失败');
+    }
   }
   
   async function handleArchive() {
-    await archiveDispatchApi(selectedRowKeys.value);
-    setSelectedRowKeys([]);
-    reload();
+    try {
+      await archiveDispatchApi(selectedRowKeys.value);
+      createMessage.success('归档成功');
+      setSelectedRowKeys([]);
+      reload();
+    } catch (error) {
+      createMessage.error('归档失败');
+    }
   }
 
   // 处理Tab切换
