@@ -238,6 +238,7 @@
         params.fileSize = uploadedFileInfo.value.fileSize;
         params.filePath = uploadedFileInfo.value.filePath;
         params.filetype = uploadedFileInfo.value.filetype;
+        params.fileTitle = uploadedFileInfo.value.fileName;
       }
 
       // 4. 调用API更新文档（relationId 作为第一个参数）

@@ -15,6 +15,8 @@
             <!-- 最后一项（当前项） -->
             <span v-else-if="item.isLast" class="breadcrumb-current">
               {{ item.name }}
+              <!-- 搜索结果的关闭按钮 -->
+              <Icon v-if="item.id === 'search'" icon="ant-design:close-outlined" class="breadcrumb-close-icon" @click="exitSearchMode" title="退出搜索" />
             </span>
             <!-- 可点击的链接项 -->
             <a v-else @click="handleBreadcrumbClick(item.id)" class="breadcrumb-link">
@@ -85,7 +87,12 @@
         </div>
 
         <div class="toolbar-right">
-          <KnowledgeSearch :dept-id="currentDeptId" :doc-type="docType" :isDept="isDept" @search-result-select="handleSearchResultSelect" />
+          <KnowledgeSearch
+            :dept-id="currentDeptId"
+            :doc-type="docType"
+            :isDept="isDept"
+            @search-result-select="handleSearchResultSelect"
+            @main-view-search="handleMainViewSearch" />
         </div>
       </div>
 
@@ -253,6 +260,11 @@
   const currentDeptId = ref<string>('');
   const currentDeptName = ref<string>('');
 
+  // 搜索模式状态
+  const isSearchMode = ref(false);
+  const searchKeyword = ref('');
+  const searchFilters = ref<any>({});
+
   // 加载状态
   const loading = ref(false);
 
@@ -309,15 +321,101 @@
     return 'doc-icon';
   }
 
-  // 处理搜索结果选择
+  // 处理搜索结果选择（下拉列表点击）
   async function handleSearchResultSelect(result: any) {
-    // 根据parentId导航到对应位置
-    if (result.parentId && result.parentId !== '0') {
-      await navigateToFolder(result.parentId);
-    } else {
-      // 如果是根目录的文件，导航到根目录
-      await navigateToFolder('0');
+    console.log('搜索结果被选中:', result);
+
+    // 搜索组件已经返回了格式化的数据，直接使用
+    // result 结构: { key, name, type, parentId, originalData }
+    // 需要确保 name 使用 fileTitle 优先
+    const searchItem = {
+      ...result,
+      name: result.originalData?.fileTitle || result.originalData?.fileName || result.name,
+    };
+
+    console.log('转换后的搜索项:', searchItem);
+
+    // 直接调用双击逻辑
+    await handleItemDoubleClick(searchItem);
+  }
+
+  // 处理主视图搜索（按回车或筛选）
+  async function handleMainViewSearch(keyword: string, filters: any = {}) {
+    console.log('主视图搜索:', { keyword, filters });
+
+    // 检查是否有部门ID（科室资料库需要）
+    if (isDept.value === '1' && !currentDeptId.value) {
+      createMessage.warning('请先选择科室');
+      return;
     }
+
+    // 如果关键词为空且没有筛选条件，退出搜索模式
+    if (!keyword.trim() && Object.keys(filters).length === 0) {
+      exitSearchMode();
+      return;
+    }
+
+    try {
+      loading.value = true;
+
+      // 进入搜索模式
+      isSearchMode.value = true;
+      searchKeyword.value = keyword;
+      searchFilters.value = filters;
+
+      // 构建搜索参数
+      const deptId = isDept.value === '2' ? '' : currentDeptId.value;
+      const params: KnowledgeListParams = {
+        keyword: keyword.trim(),
+        pageSize: 100,
+        currentPage: 1,
+        docType: docType.value,
+        deptId: deptId,
+        ...filters, // 合并筛选参数
+      };
+
+      const res = await getKnowledgeList(params);
+
+      // 处理搜索结果，转换为主视图数据格式
+      const apiData = res.data?.list || [];
+      tableData.value = apiData.map((item: any) => ({
+        key: item.id,
+        name: item.fileTitle || item.fileName,
+        type: item.objType === 'FOLDER' ? 'folder' : 'file',
+        size: item.fileSize ? formatFileSize(item.fileSize) : '-',
+        visits: item.viewTotal || '0',
+        updateTime: item.lastModifyTime || '-',
+        updater: item.lastModifyUser || '-',
+        originalData: item,
+      }));
+
+      // 更新面包屑
+      breadcrumbItems.value = [{ id: 'search', name: '搜索结果', path: 'search' }];
+
+      // 清空选中状态
+      clearSelection();
+
+      createMessage.success(`找到 ${tableData.value.length} 条结果`);
+    } catch (error) {
+      console.error('搜索失败:', error);
+      createMessage.error('搜索失败，请重试');
+      tableData.value = [];
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  // 退出搜索模式
+  async function exitSearchMode() {
+    isSearchMode.value = false;
+    searchKeyword.value = '';
+    searchFilters.value = {};
+
+    // 返回到当前文件夹
+    await loadKnowledgeData(selectedFolderId.value);
+
+    // 恢复面包屑
+    updateBreadcrumb(selectedFolderId.value);
   }
 
   // 组件引用
@@ -490,6 +588,10 @@
 
   // 计算属性：知识库名称
   const knowledgeLibraryName = computed(() => {
+    // 如果在搜索模式，显示搜索结果
+    if (isSearchMode.value) {
+      return '搜索结果';
+    }
     return currentDeptName.value ? currentDeptName.value + '知识库' : '知识库';
   });
 
@@ -825,6 +927,11 @@
 
   // 首页功能
   async function goHome() {
+    // 如果在搜索模式，先退出搜索模式
+    if (isSearchMode.value) {
+      await exitSearchMode();
+    }
+
     // 使用统一的导航方法，会自动同步所有导航状态
     await navigateToFolder('0', false);
     // 重置历史记录到首页
@@ -1295,6 +1402,13 @@
     const objType = item.originalData?.objType || '';
 
     if (item.type === 'folder') {
+      // 如果在搜索模式，先退出搜索模式
+      if (isSearchMode.value) {
+        isSearchMode.value = false;
+        searchKeyword.value = '';
+        searchFilters.value = {};
+      }
+
       // 进入文件夹，使用原始数据的id和名称
       const folderId = item.originalData?.id || item.key;
       const folderName = item.name || item.originalData?.fileName;
@@ -1376,6 +1490,18 @@
 
   // 处理面包屑点击事件
   async function handleBreadcrumbClick(folderId: string) {
+    // 如果点击的是搜索结果，不做任何操作
+    if (folderId === 'search') {
+      return;
+    }
+
+    // 如果在搜索模式，先退出搜索模式
+    if (isSearchMode.value) {
+      isSearchMode.value = false;
+      searchKeyword.value = '';
+      searchFilters.value = {};
+    }
+
     // 找到点击的层级，截断面包屑到该层级
     const clickedIndex = breadcrumbItems.value.findIndex(item => item.id === folderId);
     if (clickedIndex >= 0) {
@@ -1396,6 +1522,11 @@
 
   // 更新面包屑导航
   function updateBreadcrumb(folderId: string, folderName?: string) {
+    // 如果在搜索模式，不更新面包屑
+    if (isSearchMode.value) {
+      return;
+    }
+
     if (folderId === 'root' || folderId === '0' || !folderId) {
       // 根目录
       const rootPath = [{ id: '0', name: knowledgeLibraryName.value, path: '0' }];
@@ -1634,6 +1765,23 @@
           color: #666;
           font-weight: 500;
           font-size: 16px;
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+
+          .breadcrumb-close-icon {
+            font-size: 14px;
+            color: #999;
+            cursor: pointer;
+            transition: all 0.3s;
+            padding: 2px;
+            border-radius: 2px;
+
+            &:hover {
+              color: #ff4d4f;
+              background-color: #fff1f0;
+            }
+          }
         }
 
         .breadcrumb-ellipsis {
@@ -1896,7 +2044,7 @@
           background: #fff;
           border-radius: 6px;
           box-shadow: 2px 2px 4px rgb(0 0 0 / 10%);
-          padding: 28px 12px 4px;
+          padding: 28px 12px 8px;
           display: flex;
           flex-direction: column;
           align-items: center;
@@ -1905,9 +2053,10 @@
           cursor: pointer;
           transition: all 0.3s;
           position: relative;
-          min-height: 120px;
+          height: 120px;
           width: 120px;
           box-sizing: border-box;
+          overflow: hidden;
 
           &:hover {
             border-color: #1890ff;
@@ -1947,12 +2096,12 @@
           line-height: 1.4;
           word-wrap: break-word;
           word-break: break-all;
-          max-width: 100%;
-          flex: 1;
+          width: 100%;
+          max-height: 50px; // 固定最大高度，防止撑开卡片
           display: -webkit-box;
           -webkit-box-orient: vertical;
-          -webkit-line-clamp: 3; // 最多显示3行
-          line-clamp: 3; // 标准属性，兼容性更好
+          -webkit-line-clamp: 2; // 最多显示3行
+          line-clamp: 3; // 标准属性
           overflow: hidden;
           text-overflow: ellipsis;
         }

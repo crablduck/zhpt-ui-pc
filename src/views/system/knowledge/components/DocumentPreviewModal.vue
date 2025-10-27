@@ -37,20 +37,27 @@
       <!-- 文档内容 -->
       <div class="document-content" v-html="state.content"></div>
     </div>
+
+    <!-- Foxit 文档编辑器 -->
+    <FoxitDocEditor ref="foxitEditorRef" />
   </BasicModal>
 </template>
 
 <script lang="ts" setup>
-  import { reactive } from 'vue';
+  import { reactive, ref } from 'vue';
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { Icon } from '/@/components/Icon';
   import { getDocumentDetail } from '/@/api/extend/knowledge';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { defHttp } from '/@/utils/http/axios';
+  import { FoxitDocEditor } from '/@/components/FoxitDocEditor';
 
   defineOptions({ name: 'DocumentPreviewModal' });
 
   const { createMessage } = useMessage();
+
+  // FoxitDocEditor 引用
+  const foxitEditorRef = ref();
 
   interface State {
     id: string;
@@ -62,6 +69,8 @@
     attachFileName: string;
     attachDownload: string;
     content: string;
+    filePath: string;
+    fileTitle: string;
   }
 
   const state = reactive<State>({
@@ -74,6 +83,8 @@
     attachFileName: '',
     attachDownload: '0',
     content: '',
+    filePath: '',
+    fileTitle: '',
   });
 
   const [registerModal, { setModalProps }] = useModalInner(async data => {
@@ -90,6 +101,8 @@
       attachFileName: '',
       attachDownload: '0',
       content: '',
+      filePath: '',
+      fileTitle: '',
     });
 
     if (data && data.relationId) {
@@ -121,6 +134,8 @@
           attachFileName: detail.attachFileName || '',
           attachDownload: String(detail.attachDownload || '0'),
           content: detail.content || '',
+          filePath: detail.filePath || '',
+          fileTitle: detail.fileTitle || '',
         });
 
         console.log('状态更新后:', state);
@@ -133,8 +148,28 @@
 
   // 预览附件
   function handlePreviewAttachment() {
-    // TODO: 实现附件预览功能
-    createMessage.info('附件预览功能开发中');
+    if (!state.filePath || !state.fileTitle) {
+      createMessage.warning('附件路径信息缺失，无法预览');
+      return;
+    }
+
+    // 拼接完整的文件路径
+    const fullPath = `${state.filePath}${state.fileTitle}`;
+    const displayName = state.attachFileName || state.fileTitle;
+
+    console.log('预览附件:', {
+      filePath: state.filePath,
+      fileTitle: state.fileTitle,
+      fullPath,
+      displayName,
+    });
+
+    // 使用 Foxit 编辑器打开预览（只读模式）
+    foxitEditorRef.value?.open({
+      mode: 'view',
+      filePath: fullPath,
+      name: displayName,
+    });
   }
 
   // 下载附件
