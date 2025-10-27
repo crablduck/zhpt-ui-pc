@@ -945,7 +945,7 @@
           fullName: item.userName || item.userId,
           userName: item.userName || item.userId,
           headIcon: '/api/file/Image/userAvatar/001.png',
-          organize: '未知组织',
+          organize: '',
           type: 'user',
         }))
         .filter(item => item.userId);
@@ -968,7 +968,7 @@
           fullName: item.userName || item.userId,
           userName: item.userName || item.userId,
           headIcon: '/api/file/Image/userAvatar/001.png',
-          organize: '未知组织',
+          organize: '',
           type: 'user',
         }))
         .filter(item => item.userId);
@@ -989,7 +989,7 @@
           fullName: item.userName || item.userId,
           userName: item.userName || item.userId,
           headIcon: '/api/file/Image/userAvatar/001.png',
-          organize: '未知组织',
+          organize: '',
           type: 'user',
         }))
         .filter(item => item.userId);
