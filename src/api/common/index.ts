@@ -16,3 +16,16 @@ export function upload(file) {
     },
   });
 }
+
+//下载 
+
+export function download(fileId: string) {
+  return defHttp.get({
+    url: `/api/common/upload/${fileId}`,
+    responseType: 'blob',
+  },
+  {
+    isTransformResponse: false, // 不转换响应数据，直接返回blob
+  },
+  );
+}

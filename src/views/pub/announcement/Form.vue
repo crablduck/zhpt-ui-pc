@@ -1481,13 +1481,13 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUsercurrentUser
         // 设置附件（单个文件）
         if (res.data.attachment) {
           // 单个附件对象
-          const file = res.data.attachment;
+          const file = res.data.attachmentUrl;
           attachmentFileList.value = [
             {
               uid: file.fileId || `${file.name}-${Date.now()}`,
               name: file.name || file.fileName || '未命名文件',
               fileName: file.name || file.fileName,
-              fileId: file.fileId,
+              fileId: file.id,
               url: file.url || '',
               size: file.size || file.fileSize || 0,
               fileSize: file.size || file.fileSize || 0,
