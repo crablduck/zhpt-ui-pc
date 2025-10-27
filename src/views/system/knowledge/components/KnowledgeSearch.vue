@@ -7,7 +7,8 @@
         placeholder="请输入文件夹名称或文件名称"
         allow-clear
         @focus="handleSearchFocus"
-        @blur="handleSearchBlur" />
+        @blur="handleSearchBlur"
+        @pressEnter="handleSearchEnter" />
       <a-button class="filter-btn" @click="openFilterModal" :class="{ active: hasActiveFilters }">
         <Icon icon="ant-design:filter-outlined" />
       </a-button>
@@ -23,12 +24,10 @@
         <!-- 有搜索结果时显示结果列表 -->
         <div v-if="searchResults.length > 0">
           <div v-for="result in searchResults" :key="result.key" class="search-result-item" @click="handleSearchResultSelect(result)">
-            <Icon
-              :icon="result.type === 'folder' ? 'ant-design:folder-filled' : 'ant-design:file-text-filled'"
-              :class="['search-result-icon', result.type === 'folder' ? 'folder-icon' : 'file-icon']" />
+            <Icon :icon="getResultIcon(result)" :class="['search-result-icon', getResultIconClass(result)]" />
             <div class="search-result-content">
               <div class="search-result-name">{{ result.name }}</div>
-              <div class="search-result-type">{{ result.type === 'folder' ? '文件夹' : '文件' }}</div>
+              <div class="search-result-type">{{ getResultTypeText(result) }}</div>
             </div>
           </div>
         </div>
@@ -69,7 +68,7 @@
   interface SearchResult {
     key: string;
     name: string;
-    type: 'folder' | 'file';
+    type: 'folder' | 'file' | 'doc';
     parentId: string;
     originalData: any;
   }
@@ -78,6 +77,7 @@
 
   const emit = defineEmits<{
     searchResultSelect: [result: SearchResult];
+    mainViewSearch: [keyword: string, filters: any];
   }>();
 
   // 搜索相关状态
@@ -135,13 +135,25 @@
 
       // 处理搜索结果
       const apiData = res.data?.list || [];
-      searchResults.value = apiData.map((item: any) => ({
-        key: item.id,
-        name: item.fileName,
-        type: item.objType === 'FOLDER' ? 'folder' : 'file',
-        parentId: item.parentId,
-        originalData: item,
-      }));
+      searchResults.value = apiData.map((item: any) => {
+        // 正确判断类型：FOLDER-文件夹, DOC-文档, FILE-文件
+        let type: 'folder' | 'file' | 'doc' = 'file';
+        if (item.objType === 'FOLDER') {
+          type = 'folder';
+        } else if (item.objType === 'DOC') {
+          type = 'doc';
+        } else if (item.objType === 'FILE') {
+          type = 'file';
+        }
+
+        return {
+          key: item.id,
+          name: item.fileTitle || item.fileName, // 优先使用 fileTitle
+          type: type,
+          parentId: item.parentId,
+          originalData: item,
+        };
+      });
 
       showSearchResults.value = true;
     } catch (error) {
@@ -205,14 +217,58 @@
     filterModalRef.value?.open(filterParams.value);
   }
 
+  // 处理回车键搜索
+  function handleSearchEnter() {
+    const keyword = searchValue.value.trim();
+
+    // 隐藏下拉搜索结果
+    showSearchResults.value = false;
+
+    // 触发主视图搜索
+    emit('mainViewSearch', keyword, filterParams.value);
+  }
+
   // 处理筛选条件变化
   function handleFilterChange(filters: Partial<KnowledgeListParams>) {
     // 保存筛选条件
     filterParams.value = { ...filters };
 
-    // 无论是否有搜索内容，都执行搜索（筛选条件本身就可以作为搜索条件）
+    // 触发主视图搜索（筛选也显示在主视图）
     const keyword = searchValue.value.trim() || '';
-    searchKnowledgeData(keyword);
+    emit('mainViewSearch', keyword, filterParams.value);
+  }
+
+  // 获取搜索结果图标
+  function getResultIcon(result: SearchResult): string {
+    if (result.type === 'folder') {
+      return 'ant-design:folder-filled';
+    } else if (result.type === 'doc') {
+      return 'ant-design:container-outlined'; // 文档使用容器图标
+    } else {
+      return 'ant-design:file-text-filled'; // 文件使用文档图标
+    }
+  }
+
+  // 获取搜索结果图标样式类
+  function getResultIconClass(result: SearchResult): string {
+    if (result.type === 'folder') {
+      return 'folder-icon';
+    } else if (result.type === 'doc') {
+      return 'doc-icon'; // 文档使用绿色
+    } else {
+      return 'file-icon'; // 文件使用蓝色
+    }
+  }
+
+  // 获取搜索结果类型文本
+  function getResultTypeText(result: SearchResult): string {
+    if (result.type === 'folder') {
+      return '文件夹';
+    } else if (result.type === 'doc') {
+      return '文档';
+    } else {
+      return '文件';
+    }
   }
 
   // 组件销毁时清理定时器
@@ -324,11 +380,15 @@
             flex-shrink: 0;
 
             &.folder-icon {
-              color: #faad14;
+              color: #faad14; // 文件夹-黄色
+            }
+
+            &.doc-icon {
+              color: #52c41a; // 文档-绿色
             }
 
             &.file-icon {
-              color: #1890ff;
+              color: #1890ff; // 文件-蓝色
             }
           }
 

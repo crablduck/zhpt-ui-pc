@@ -49,10 +49,12 @@
     migrateAction: string;
     selectedDirectory: any;
     selectedDirectoryPath: string;
+    selectedDept: any;
   }>({
     migrateAction: 'copy',
     selectedDirectory: null,
     selectedDirectoryPath: '',
+    selectedDept: null,
   });
 
   // 当前选中的项目信息（支持多选）
@@ -79,6 +81,7 @@
     migrateAction.value = 'copy';
     selectedDirectoryPath.value = '';
     formData.selectedDirectory = null;
+    formData.selectedDept = null;
   }
 
   // 打开科室和文件夹选择弹窗
@@ -89,6 +92,7 @@
   // 处理科室和文件夹选择
   function handleDeptFolderSelect(data: any) {
     formData.selectedDirectory = data.folder;
+    formData.selectedDept = data.dept;
     selectedDirectoryPath.value = data.path;
   }
 
@@ -108,13 +112,30 @@
       // sourceId: 如果是多个项目，用逗号分隔；如果是单个项目，直接使用
       const sourceId = currentItems.value.length === 1 ? currentItems.value[0].key : currentItems.value.map(item => item.key).join(',');
 
-      // targetId: 目标文件夹的id（迁移后该项的parentId将变为此id）
-      const targetId = formData.selectedDirectory.id;
+      // 判断是否只选择了科室（没有选择具体文件夹）
+      // 当只选择科室时，folder.id 等于 dept.id
+      const isOnlyDeptSelected = formData.selectedDept && formData.selectedDirectory.id === formData.selectedDept.id;
+
+      let targetId: string;
+      let targetDeptId: string | undefined;
+
+      if (isOnlyDeptSelected) {
+        // 只选择了科室：targetId 固定为 '0'，targetDeptId 为科室id
+        targetId = '0';
+        targetDeptId = formData.selectedDept.id;
+        console.log('只选择了科室，targetId=0, targetDeptId=' + targetDeptId);
+      } else {
+        // 选择了具体文件夹：targetId 为文件夹id，不传 targetDeptId
+        targetId = formData.selectedDirectory.id;
+        targetDeptId = undefined;
+        console.log('选择了具体文件夹，targetId=' + targetId);
+      }
+
       // opt: 操作类型，MOVE=迁移，COPY=复制
       const opt = migrateAction.value === 'copy' ? 'COPY' : 'MOVE';
 
       // 调用迁移/复制API
-      await moveKnowledgeItem(sourceId, targetId, opt);
+      await moveKnowledgeItem(sourceId, targetId, opt, targetDeptId);
 
       const actionText = opt === 'COPY' ? '复制' : '迁移';
       const itemCount = currentItems.value.length;
