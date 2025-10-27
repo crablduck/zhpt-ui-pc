@@ -661,7 +661,7 @@
       const apiData = res.data?.list || [];
       tableData.value = apiData.map((item: any) => ({
         key: item.id,
-        name: item.title || item.fileName, // 优先使用 title，没有则使用 fileName
+        name: item.fileTitle || item.fileName, // 优先使用 title，没有则使用 fileName
         type: item.objType === 'FOLDER' ? 'folder' : 'file', // FOLDER是文件夹，DOC和FILE都归为文件
         size: item.fileSize ? formatFileSize(item.fileSize) : '-',
         visits: item.viewTotal || '0',
@@ -1001,7 +1001,7 @@
 
       // 第二步：创建文件记录
       const fileParams: CreateFileParams = {
-        title: finalFileName,
+        fileTitle: finalFileName,
         // 文档类型(DEPT-科室资料库,TOPIC-专题信息库)
         docType: docType.value,
         // 对象类型，文件固定为FILE
@@ -1314,23 +1314,29 @@
       console.log('文档数据:', item);
       openDocumentPreview(true, { relationId });
     } else if (objType === 'FILE') {
-      // 文件类型，使用 Foxit 编辑器预览
-      console.log('双击文件，准备预览，文件数据:', item);
+      // 文件类型，使用 Foxit 编辑器预览或编辑
+      console.log('双击文件，准备打开，文件数据:', item);
       const filePath = item.originalData?.path || '';
       const fileName = item.originalData?.fileName || ''; // 物理文件名，用于拼接路径
       const displayName = item.name || fileName; // 显示名称，优先使用 title
+      const collaborative = item.originalData?.collaborative || '0'; // 协作字段，0-预览，1-编辑
 
       if (!filePath || !fileName) {
-        createMessage.error('文件路径或文件名缺失，无法预览');
+        createMessage.error('文件路径或文件名缺失，无法打开');
         return;
       }
 
       // 拼接完整的文件路径（使用物理文件名）
       const fullPath = `${filePath}${fileName}`;
 
-      // 使用 Foxit 编辑器打开预览（只读模式）
+      // 根据 collaborative 字段决定打开模式
+      const editorMode = collaborative === '1' ? 'edit' : 'view';
+
+      console.log(`文件打开模式: ${editorMode} (collaborative: ${collaborative})`);
+
+      // 使用 Foxit 编辑器打开
       foxitEditorRef.value?.open({
-        mode: 'view',
+        mode: editorMode,
         filePath: fullPath,
         name: displayName, // 显示用户友好的名称
       });
