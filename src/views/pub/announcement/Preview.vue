@@ -125,6 +125,7 @@
     attachment: string; // 附件fileId
     attachmentName: string; // 附件名称
     attachmentDownload: boolean; // 是否允许下载
+    attachmentUrl: any; // 附件对象
   }
 
   const state = reactive<State>({
