@@ -4,7 +4,7 @@ import { warn } from '/@/utils/log';
 import { getAppEnvConfig, isDevMode } from '/@/utils/env';
 
 export const useGlobSetting = (): Readonly<GlobConfig> => {
-  const { VITE_GLOB_APP_TITLE, VITE_GLOB_API_URL, VITE_GLOB_APP_SHORT_NAME, VITE_GLOB_API_URL_PREFIX, VITE_GLOB_WEBSOCKET_URL, VITE_FOXIT_WEBOFFICE_DOMAIN } = getAppEnvConfig();
+  const { VITE_GLOB_APP_TITLE, VITE_GLOB_API_URL, VITE_GLOB_APP_SHORT_NAME, VITE_GLOB_API_URL_PREFIX, VITE_GLOB_WEBSOCKET_URL, VITE_GLOB_FOXIT_WEBOFFICE_DOMAIN } = getAppEnvConfig();
 
   if (!/[a-zA-Z\_]*/.test(VITE_GLOB_APP_SHORT_NAME)) {
     warn(`VITE_GLOB_APP_SHORT_NAME Variables can only be characters/underscores, please modify in the environment variables and re-running.`);
@@ -32,7 +32,7 @@ export const useGlobSetting = (): Readonly<GlobConfig> => {
     // 报表前端路径
     report: isDevMode() ? 'http://localhost:8200' : VITE_GLOB_API_URL + '/Report',
     // foxit
-    foxitWebofficeDomain: VITE_FOXIT_WEBOFFICE_DOMAIN,
+    foxitWebofficeDomain: VITE_GLOB_FOXIT_WEBOFFICE_DOMAIN,
   };
   return glob as Readonly<GlobConfig>;
 };

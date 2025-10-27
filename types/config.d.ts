@@ -163,5 +163,5 @@ export interface GlobEnvConfig {
   VITE_GLOB_APP_SHORT_NAME: string;
   VITE_GLOB_WEBSOCKET_URL: string;
   // foxit
-  VITE_FOXIT_WEBOFFICE_DOMAIN: string;
+  VITE_GLOB_FOXIT_WEBOFFICE_DOMAIN: string;
 }
