@@ -16,8 +16,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, computed, unref, nextTick, reactive, watch } from 'vue';
-  import { Radio, Input, InputNumber } from 'ant-design-vue';
+  import { ref, computed, nextTick } from 'vue';
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { BasicForm, useForm, FormSchema } from '/@/components/Form';
   import { useMessage } from '/@/hooks/web/useMessage';
@@ -68,30 +67,27 @@
     {
       field: 'deptId',
       label: '使用部门',
-      component: 'Select',
+      component: 'DepSelect',
       required: true,
       colProps: { span: 24 },
-      componentProps: {
+      componentProps: computed(() => ({
         placeholder: '请选择使用部门',
-        options: [
-          { label: '信息部', value: 'info_dept' },
-          { label: '行政部', value: 'admin_dept' },
-          { label: '财务部', value: 'finance_dept' },
-          { label: '人事部', value: 'hr_dept' },
-        ],
-        disabled: computed(() => isView.value),
-      },
+        disabled: isView.value,
+        multiple: false,
+        hasSys: false,
+        selectType: 'all',
+      })),
     },
     {
       field: 'userYear',
       label: '是否使用年度',
-      component: 'RadioGroup',
+      component: 'Radio',
       required: true,
       colProps: { span: 24 },
       componentProps: {
         options: [
-          { label: '是', value: '1' },
-          { label: '否', value: '0' },
+          { fullName: '是', id: '1' },
+          { fullName: '否', id: '0' },
         ],
         disabled: computed(() => isView.value),
       },
@@ -135,13 +131,13 @@
     {
       field: 'meetingSummary',
       label: '是否会议纪要',
-      component: 'RadioGroup',
+      component: 'Radio',
       required: false,
       colProps: { span: 24 },
       componentProps: {
         options: [
-          { label: '是', value: '1' },
-          { label: '否', value: '0' },
+          { fullName: '是', id: '1' },
+          { fullName: '否', id: '0' },
         ],
         disabled: computed(() => isView.value),
       },
@@ -188,6 +184,9 @@
         keyName: data.record.keyName,
         docClassType: data.record.docClassType,
         deptId: data.record.deptId,
+        deptName: data.record.deptName,
+        agencyUnit: data.record.agencyUnit,
+        keySort: data.record.keySort,
         userYear: data.record.userYear,
         flowSeq: data.record.flowSeq,
         flowSeqDigit: data.record.flowSeqDigit,
@@ -227,6 +226,9 @@
         keyName: values.keyName,
         docClassType: values.docClassType,
         deptId: values.deptId,
+        deptName: values.deptName,
+        agencyUnit: values.agencyUnit,
+        keySort: values.keySort,
         status: values.status,
         userYear: values.userYear,
         flowSeq: String(values.flowSeq),

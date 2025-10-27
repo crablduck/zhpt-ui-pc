@@ -2,7 +2,7 @@ import { defHttp } from '/@/utils/http/axios';
 import type { FileNumberRecord, FileNumberFormData, SearchFormData } from '/@/views/pub/document/fileNumber/types';
 
 // 是否使用Mock数据 (开发阶段使用，后续对接真实API时改为false)
-const USE_MOCK = true;
+const USE_MOCK = false;
 
 // 模拟数据
 const mockFileNumberList: FileNumberRecord[] = [
