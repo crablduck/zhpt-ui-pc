@@ -329,13 +329,13 @@
     switch (activeTab.value) {
       case 'pending':
         // 待办列表使用 flowBefore API (category: 1)
-        return getFlowBeforeList({ ...params, category: 1 });
+        return getFlowBeforeList({ ...params, category: 1, templateId: '752445426279397125' });
       case 'completed':
         // 已办列表使用 flowBefore API (category: 2)
-        return getFlowBeforeList({ ...params, category: 2 });
+        return getFlowBeforeList({ ...params, category: 2, templateId: '752445426279397125' });
       case 'myDrafts':
         // 我的发起使用 flowLaunch API
-        return getFlowLaunchList(params);
+        return getFlowLaunchList({ ...params, templateId: '752445426279397125' });
       default:
         // 收文管理使用原有API
         return getReceiptListApi(params);

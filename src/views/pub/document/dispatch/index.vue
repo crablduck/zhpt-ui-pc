@@ -49,9 +49,9 @@
 
 <script lang="ts" setup>
   import { ref, computed } from 'vue';
-  import { BasicTable, useTable, TableAction, BasicColumn, ActionItem, FormSchema } from '/@/components/Table';
+  import { BasicTable, useTable, TableAction, BasicColumn, ActionItem } from '/@/components/Table';
+  import { FormSchema } from '/@/components/Form';
   import { usePopup } from '/@/components/Popup';
-  import { useUserStore } from '/@/store/modules/user';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useDefineSetting } from '/@/hooks/setting/useDefineSetting';
   import { getDispatchListApi, deleteDispatchApi, archiveDispatchApi } from '../../../../api/pub/document/dispatch';
@@ -62,7 +62,6 @@
 
   defineOptions({ name: 'DispatchManagement' });
 
-  const userStore = useUserStore();
   const { createMessage } = useMessage();
   const { flowStatusList, getUrgentText } = useDefineSetting();
   
@@ -279,13 +278,13 @@
     switch (activeTab.value) {
       case 'pending':
         // 待办列表使用 flowBefore API (category: 1)
-        return getFlowBeforeList({ ...params, category: 1 });
+        return getFlowBeforeList({ ...params, category: 1, templateId: '752445186281322245' });
       case 'completed':
         // 已办列表使用 flowBefore API (category: 2)
-        return getFlowBeforeList({ ...params, category: 2 });
+        return getFlowBeforeList({ ...params, category: 2, templateId: '752445186281322245' });
       case 'myDrafts':
         // 我的发起使用 flowLaunch API
-        return getFlowLaunchList(params);
+        return getFlowLaunchList({ ...params, templateId: '752445186281322245' });
       default:
         // 发文管理使用原有API
         return getDispatchListApi(params);
