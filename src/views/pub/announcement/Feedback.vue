@@ -1,5 +1,5 @@
 <template>
-  <BasicModal v-bind="$attrs" @register="registerModal" title="反馈" :width="600" :showOkBtn="false" :showCancelBtn="false">
+  <BasicModal v-bind="$attrs" @register="registerModal" title="反馈" :width="700" :showOkBtn="false" :showCancelBtn="false">
     <div class="feedback-container">
       <!-- 接收人 -->
       <div class="feedback-item">
@@ -29,12 +29,13 @@
       <!-- 附件 -->
       <div class="feedback-item">
         <span class="label">附件：</span>
-        <div style="flex: 1;">
+        <div style="width: 100%; flex: 1">
           <FileManager
+            style="width: 100%"
             v-model:value="state.attachments"
             type="annex"
             :limit="5"
-            :maxSize="20"
+            :maxSize="10"
             accept=".doc,.docx,.pdf,.xlsx,.xls,.jpg,.png"
             buttonText="上传附件"
             tipText="支持 Word、PDF、Excel、图片格式，单个文件不超过20MB，最多上传5个"
@@ -100,7 +101,7 @@
     state.attachmentList = data.attachmentList || []; // 从传入数据中获取反馈材料
     state.feedbackContent = '';
     state.attachments = [];
-    
+
     // 设置接收人信息（公告发布人）
     state.receiverId = data.userId || '';
     state.receiverName = data.draftUser || '';
@@ -116,28 +117,38 @@
 
     try {
       const userInfo = userStore.getUserInfo;
-      
+
       // 从 FileManager 组件获取附件的 fileId 列表
-      const attachmentFileIds = state.attachments && Array.isArray(state.attachments) 
-        ? state.attachments.map(file => file.fileId).filter(Boolean).join(',')
-        : '';
-      
+      const attachmentFileIds =
+        state.attachments && Array.isArray(state.attachments)
+          ? state.attachments
+              .map(file => file.fileId)
+              .filter(Boolean)
+              .join(',')
+          : '';
+
       // 获取附件名称列表
-      const attachmentNames = state.attachments && Array.isArray(state.attachments)
-        ? state.attachments.map(file => file.name || file.fileName).filter(Boolean).join(',')
-        : '';
-      
+      const attachmentNames =
+        state.attachments && Array.isArray(state.attachments)
+          ? state.attachments
+              .map(file => file.name || file.fileName)
+              .filter(Boolean)
+              .join(',')
+          : '';
+
       // 构造反馈数据
       const feedbackData: BulletinFeedbackForm = {
         bulletinId: state.announcementId,
-        receiverId: state.receiverId,              // 接收人ID（公告发布人的userId）
-        receiverName: state.receiverName,          // 接收人姓名（公告发布人的draftUser）
-        feedbackUserId: userInfo.userId || '',     // 反馈人ID（当前用户的userId）
+        receiverId: state.receiverId, // 接收人ID（公告发布人的userId）
+        receiverName: state.receiverName, // 接收人姓名（公告发布人的draftUser）
+        feedbackUserId: userInfo.userId || '', // 反馈人ID（当前用户的userId）
         feedbackUserName: userInfo.userName || '', // 反馈人姓名（当前用户的userName）
         feedbackContent: state.feedbackContent,
-        feedbackMaterials: state.feedbackMaterials || JSON.stringify({ 
-          materials: state.attachmentList.map(item => item.name || item.fileName || item).join(',') 
-        }),
+        feedbackMaterials:
+          state.feedbackMaterials ||
+          JSON.stringify({
+            materials: state.attachmentList.map(item => item.name || item.fileName || item).join(','),
+          }),
         feedbackSource: 'manual', // 手动反馈
         attachment: attachmentFileIds,
         attachmentInfo: attachmentNames,
@@ -157,7 +168,7 @@
     try {
       let downloadUrl = '';
       let fileName = '';
-      
+
       if (typeof material === 'string') {
         // 如果是字符串，直接作为文件名和下载链接
         fileName = material;
@@ -167,23 +178,23 @@
         fileName = material.name || material.fileName || '反馈材料';
         downloadUrl = material.url || material.downloadUrl || material.path || material.name;
       }
-      
+
       if (!downloadUrl) {
         createMessage.warning('材料下载链接不存在');
         return;
       }
-      
+
       // 创建下载链接
       const link = document.createElement('a');
       link.href = downloadUrl;
       link.download = fileName;
       link.target = '_blank';
-      
+
       // 触发下载
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      
+
       createMessage.success(`开始下载：${fileName}`);
     } catch (error) {
       createMessage.error('下载失败，请稍后重试');
@@ -236,7 +247,7 @@
 
           .material-link {
             padding: 4px 8px;
-            color: #3772FF;
+            color: #3772ff;
             border: 1px solid #d9d9d9;
             border-radius: 4px;
             background-color: #fafafa;
@@ -244,7 +255,7 @@
 
             &:hover {
               background-color: #e6f7ff;
-              border-color: #3772FF;
+              border-color: #3772ff;
             }
 
             :deep(.anticon) {
@@ -266,7 +277,7 @@
           font-size: 14px;
 
           :deep(.anticon) {
-            color: #3772FF;
+            color: #3772ff;
           }
         }
       }
