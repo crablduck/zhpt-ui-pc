@@ -80,6 +80,7 @@
     feedbackContent: string;
     attachments: any[]; // 用户上传的附件
     feedbackMaterials: string;
+    feedbackId?: string; // 反馈记录ID，用于更新已有反馈
   }
 
   const state = reactive<State>({
@@ -92,15 +93,17 @@
     feedbackContent: '',
     attachments: [], // 用户上传的附件
     feedbackMaterials: '',
+    feedbackId: undefined,
   });
 
   const [registerModal, { closeModal }] = useModalInner(data => {
     // 重置表单
     state.announcementId = data.id || '';
     state.announcementTitle = data.title || '';
-    state.attachmentList = data.attachmentList || []; // 从传入数据中获取反馈材料
-    state.feedbackContent = '';
-    state.attachments = [];
+    state.feedbackId = data.feedbackId; // 如果有，表示编辑已有反馈
+    state.attachmentList = []; // 清空反馈材料
+    state.feedbackContent = data.feedbackContent || ''; // 回填反馈内容
+    state.attachments = data.attachmentList || []; // 回填附件列表
 
     // 设置接收人信息（公告发布人）
     state.receiverId = data.userId || '';
@@ -153,6 +156,11 @@
         attachment: attachmentFileIds,
         attachmentInfo: attachmentNames,
       };
+
+      // 如果有反馈ID，表示是更新已有反馈
+      if (state.feedbackId) {
+        feedbackData.id = state.feedbackId;
+      }
 
       await submitFeedbackApi(feedbackData);
       createMessage.success('反馈提交成功');
