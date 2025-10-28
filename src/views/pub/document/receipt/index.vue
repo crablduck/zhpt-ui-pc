@@ -361,6 +361,13 @@
       title: '操作',
       dataIndex: 'action',
     },
+    pagination: {
+      current: 1,
+      pageSize: 10,
+      showSizeChanger: true,
+      showQuickJumper: true,
+      showTotal: (total, range) => `第 ${range[0]}-${range[1]} 条/总共 ${total} 条`,
+    },
     afterFetch: (data) => {
       // 对待办、已办和我的发起列表进行字典转换
       if (activeTab.value === 'pending' || activeTab.value === 'completed' || activeTab.value === 'myDrafts') {
