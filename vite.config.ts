@@ -58,7 +58,16 @@ export default ({ command, mode }: ConfigEnv): UserConfig => {
       host: true,
       port: VITE_PORT,
       // Load proxy configuration from .env
-      proxy: createProxy(VITE_PROXY),
+      proxy: {
+        ...createProxy(VITE_PROXY),
+        // 添加文件上传代理
+        '/fileupload': {
+          target: 'http://172.16.0.58:30000',
+          changeOrigin: true,
+          ws: true,
+          rewrite: (path) => path.replace(/^\/fileupload/, '/fileupload'),
+        },
+      },
       open: true, //vite项目启动时自动打开浏览器
     },
     esbuild: {

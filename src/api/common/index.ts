@@ -2,6 +2,7 @@ import { defHttp } from '/@/utils/http/axios';
 
 enum Api {
   Common = '/api/common',
+  File = '/api/file',
 }
 
 // 导入
@@ -18,7 +19,6 @@ export function upload(file) {
 }
 
 //下载 
-
 export function download(fileId: string) {
   return defHttp.get({
     url: `/api/common/upload/${fileId}`,
@@ -28,4 +28,17 @@ export function download(fileId: string) {
     isTransformResponse: false, // 不转换响应数据，直接返回blob
   },
   );
+}
+
+// Word文档转HTML
+export function docToHtml(file: File) {
+  const formData = new FormData();
+  formData.append('file', file);
+  return defHttp.post({
+    url: Api.File + '/docToHtmlByFile',
+    data: formData,
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  });
 }
