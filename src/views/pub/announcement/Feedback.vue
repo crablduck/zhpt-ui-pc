@@ -100,6 +100,11 @@
     state.attachmentList = data.attachmentList || []; // 从传入数据中获取反馈材料
     state.feedbackContent = '';
     state.attachments = [];
+    
+    // 设置接收人信息（公告发布人）
+    state.receiverId = data.userId || '';
+    state.receiverName = data.draftUser || '';
+    state.receiver = data.draftUser || '系统管理员';
   });
 
   // 提交反馈
@@ -122,11 +127,13 @@
         ? state.attachments.map(file => file.name || file.fileName).filter(Boolean).join(',')
         : '';
       
-      // 构造反馈数据，根据接口文档
+      // 构造反馈数据
       const feedbackData: BulletinFeedbackForm = {
         bulletinId: state.announcementId,
-        receiverId: state.receiverId || userInfo.userId || '',
-        receiverName: state.receiverName || userInfo.userName || '系统管理员',
+        receiverId: state.receiverId,              // 接收人ID（公告发布人的userId）
+        receiverName: state.receiverName,          // 接收人姓名（公告发布人的draftUser）
+        feedbackUserId: userInfo.userId || '',     // 反馈人ID（当前用户的userId）
+        feedbackUserName: userInfo.userName || '', // 反馈人姓名（当前用户的userName）
         feedbackContent: state.feedbackContent,
         feedbackMaterials: state.feedbackMaterials || JSON.stringify({ 
           materials: state.attachmentList.map(item => item.name || item.fileName || item).join(',') 

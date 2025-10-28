@@ -131,6 +131,8 @@ export interface BulletinFeedbackForm {
   bulletinId: string;
   receiverId: string;
   receiverName: string;
+  feedbackUserId?: string;     // 反馈人ID（当前用户的userId）
+  feedbackUserName?: string;   // 反馈人姓名（当前用户的userName）
   feedbackContent?: string;
   feedbackMaterials?: string;
   feedbackSource?: string; // manual(手动)/popup(弹窗)/reminder(提醒)
