@@ -36,15 +36,17 @@
         </a-select>
       </a-form-item>
     </a-form>
-
-    <!-- 归档目录选择弹窗（暂时未实现，可以后续集成） -->
   </BasicModal>
+
+  <!-- 归档目录选择弹窗 -->
+  <ArchiveDirectorySelectModal @register="registerDirectoryModal" @select="handleDirectorySelect" />
 </template>
 
 <script lang="ts" setup>
   import { reactive, ref } from 'vue';
-  import { BasicModal, useModalInner } from '/@/components/Modal';
-  import { message } from 'ant-design-vue';
+  import { BasicModal, useModalInner, useModal } from '/@/components/Modal';
+  import { useMessage } from '/@/hooks/web/useMessage';
+  import { ArchiveDirectorySelectModal } from '/@/components/ArchiveDirectorySelect';
 
   interface FormState {
     isArchive: boolean;
@@ -53,6 +55,7 @@
   }
 
   const emit = defineEmits(['register', 'confirm']);
+  const { createMessage } = useMessage();
 
   const formState = reactive<FormState>({
     isArchive: true,
@@ -60,37 +63,48 @@
     archivePeriod: '',
   });
 
+  const selectedDirectoryId = ref('');
+
   const [registerModal, { closeModal, setModalProps }] = useModalInner((data) => {
     // 重置表单
     formState.isArchive = true;
     formState.archiveDirectory = '';
     formState.archivePeriod = '';
+    selectedDirectoryId.value = '';
 
     // 如果有初始数据，填充表单
     if (data) {
       formState.isArchive = data.isArchive !== undefined ? data.isArchive : true;
       formState.archiveDirectory = data.archiveDirectory || '';
       formState.archivePeriod = data.archivePeriod || '';
+      selectedDirectoryId.value = data.archiveDirectoryId || '';
     }
   });
 
+  const [registerDirectoryModal, { openModal: openDirectoryModal }] = useModal();
+
   function handleSelectDirectory() {
-    // TODO: 打开归档目录选择弹窗
-    // 暂时使用简单的示例数据
-    message.info('归档目录选择功能待集成');
-    // 示例：设置一个默认值
-    // formState.archiveDirectory = '公文归档 > 发文 > 10月份发文';
+    // 打开归档目录选择弹窗
+    openDirectoryModal(true, {
+      selectedId: selectedDirectoryId.value,
+    });
+  }
+
+  function handleDirectorySelect(data: any) {
+    // 选择归档目录后的回调
+    formState.archiveDirectory = data.path;
+    selectedDirectoryId.value = data.id;
   }
 
   function handleSubmit() {
     // 验证
     if (formState.isArchive && !formState.archiveDirectory) {
-      message.warning('请选择归档目录');
+      createMessage.warning('请选择归档目录');
       return;
     }
 
     if (formState.isArchive && !formState.archivePeriod) {
-      message.warning('请选择归档期限');
+      createMessage.warning('请选择归档期限');
       return;
     }
 
@@ -100,6 +114,7 @@
     emit('confirm', {
       isArchive: formState.isArchive,
       archiveDirectory: formState.archiveDirectory,
+      archiveDirectoryId: selectedDirectoryId.value,
       archivePeriod: formState.archivePeriod,
     });
   }
