@@ -1,8 +1,9 @@
 <template>
   <BasicModal @register="registerModal" title="请选择归档路径" :width="900" :height="600" :showOkBtn="false" :showCancelBtn="false">
-    <div class="modal-content">
-      <div class="folder-tree">
-        <div class="tree-content">
+    <a-spin :spinning="loading" tip="加载中...">
+      <div class="modal-content">
+        <div class="folder-tree">
+          <div class="tree-content">
           <div v-for="item in fileTreeData" :key="item.id" class="tree-root">
             <!-- 一级文件夹 -->
             <div class="tree-item" :class="{ active: selectedFolderId === item.id }" @click="selectFolder(item)">
@@ -54,20 +55,23 @@
           <span class="header-item">更新人</span>
         </div>
         <div class="list-content">
-          <div v-if="currentFiles.length === 0" class="empty-state">
-            <a-empty description="暂无文件" />
-          </div>
-          <div v-else v-for="file in currentFiles" :key="file.id" class="file-item">
-            <div class="file-info">
-              <Icon :icon="getFileIcon(file)" class="file-icon" />
-              <span class="file-name">{{ file.name }}</span>
+          <a-spin :spinning="fileListLoading" tip="加载中...">
+            <div v-if="currentFiles.length === 0" class="empty-state">
+              <a-empty :description="selectedFolderId ? '暂无文件' : '请选择文件夹'" />
             </div>
-            <span class="file-time">{{ file.updateTime }}</span>
-            <span class="file-user">{{ file.updateUser }}</span>
-          </div>
+            <div v-else v-for="file in currentFiles" :key="file.id" class="file-item">
+              <div class="file-info">
+                <Icon :icon="getFileIcon(file)" class="file-icon" />
+                <span class="file-name">{{ file.fileName }}</span>
+              </div>
+              <span class="file-time">{{ file.lastModifyTime || '-' }}</span>
+              <span class="file-user">{{ file.lastModifyUser || '-' }}</span>
+            </div>
+          </a-spin>
         </div>
       </div>
     </div>
+    </a-spin>
 
     <template #footer>
       <div class="modal-footer">
@@ -79,91 +83,105 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, computed } from 'vue';
+  import { ref } from 'vue';
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { Icon } from '/@/components/Icon';
   import { useMessage } from '/@/hooks/web/useMessage';
+  import { getDocArchiveTree, getKnowledgeList, type TreeNode, type KnowledgeItem } from '/@/api/pub/knowledge';
 
   const { createMessage } = useMessage();
 
   const emit = defineEmits(['register', 'select']);
 
-  // 文件树数据（模拟数据，实际应从API获取）
-  const fileTreeData = ref<any[]>([
-    {
-      id: '1',
-      name: '公文归档',
-      expanded: false,
-      children: [
-        {
-          id: '1-1',
-          name: '发文',
-          expanded: false,
-          children: [
-            { id: '1-1-1', name: '10月份发文', expanded: false, children: [] },
-            { id: '1-1-2', name: '11月份发文', expanded: false, children: [] },
-          ],
-        },
-        {
-          id: '1-2',
-          name: '收文',
-          expanded: false,
-          children: [
-            { id: '1-2-1', name: '10月份收文', expanded: false, children: [] },
-            { id: '1-2-2', name: '11月份收文', expanded: false, children: [] },
-          ],
-        },
-      ],
-    },
-    {
-      id: '2',
-      name: '会议纪要',
-      expanded: false,
-      children: [
-        {
-          id: '2-1',
-          name: '2025年',
-          expanded: false,
-          children: [
-            { id: '2-1-1', name: '第一季度', expanded: false, children: [] },
-            { id: '2-1-2', name: '第二季度', expanded: false, children: [] },
-          ],
-        },
-      ],
-    },
-  ]);
+  // 定义内部树节点类型
+  interface InternalTreeNode {
+    id: string;
+    name: string;
+    expanded: boolean;
+    children: InternalTreeNode[];
+    hasChildren: boolean;
+  }
 
-  // 模拟文件数据
-  const mockFiles: Record<string, any[]> = {
-    '1-1-1': [
-      { id: 'f1', name: 'XXXX文件夹', type: 'folder', updateTime: '2025-08-11 17:35:32', updateUser: '' },
-      { id: 'f2', name: 'XXXX公文1', type: 'file', updateTime: '2025-08-11 17:35:32', updateUser: 'XXX' },
-      { id: 'f3', name: 'XXXX公文2', type: 'file', updateTime: '2025-08-10 12:00:00', updateUser: 'XXX' },
-      { id: 'f4', name: 'XXXX公文3', type: 'file', updateTime: '2025-08-10 12:00:00', updateUser: 'XXX' },
-    ],
-  };
-
+  // 文件树数据
+  const fileTreeData = ref<InternalTreeNode[]>([]);
+  const loading = ref(false);
   const selectedFolderId = ref('');
-  const selectedFolder = ref<any>(null);
+  const selectedFolder = ref<InternalTreeNode | null>(null);
+  const docType = ref<'DISPATCH' | 'RECEIVE'>('DISPATCH');
+  
+  // 文件列表数据
+  const currentFiles = ref<KnowledgeItem[]>([]);
+  const fileListLoading = ref(false);
 
-  const [registerModal, { closeModal }] = useModalInner((data) => {
+  const [registerModal, { closeModal }] = useModalInner(async (data) => {
     // 重置状态
     selectedFolderId.value = '';
     selectedFolder.value = null;
+    fileTreeData.value = [];
+    currentFiles.value = [];
 
     // 如果有初始数据，可以在这里处理
     if (data) {
+      // 设置公文类型
+      if (data.type) {
+        docType.value = data.type;
+      }
+      
+      // 加载树数据
+      await loadTreeData();
+
       // 可以传入当前选中的文件夹ID
       if (data.selectedId) {
         selectedFolderId.value = data.selectedId;
         // 找到对应的文件夹对象
         findAndSelectFolder(fileTreeData.value, data.selectedId);
+        // 加载文件列表
+        if (selectedFolderId.value) {
+          await loadFileList(selectedFolderId.value);
+        }
       }
     }
   });
 
+  // 加载树数据
+  async function loadTreeData() {
+    try {
+      loading.value = true;
+      const response = await getDocArchiveTree(docType.value);
+      const treeNodes = response.data;
+      
+      // API 返回树节点数组，直接转换
+      if (treeNodes && Array.isArray(treeNodes)) {
+        fileTreeData.value = convertTreeData(treeNodes);
+      } else {
+        fileTreeData.value = [];
+      }
+    } catch (error) {
+      console.error('加载归档树数据失败:', error);
+      createMessage.error('加载归档目录失败');
+      fileTreeData.value = [];
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  // 转换树数据格式
+  function convertTreeData(nodes: TreeNode[]): InternalTreeNode[] {
+    if (!nodes || !Array.isArray(nodes)) {
+      return [];
+    }
+    
+    return nodes.map(node => ({
+      id: node.id || '',
+      name: node.text || node.title || '未命名',
+      expanded: node.isexpand === true, // 使用严格判断
+      children: node.childNodes && node.childNodes.length > 0 ? convertTreeData(node.childNodes) : [],
+      hasChildren: node.hasChildren === true || (node.childNodes && node.childNodes.length > 0),
+    }));
+  }
+
   // 递归查找并选中文件夹
-  function findAndSelectFolder(items: any[], targetId: string): boolean {
+  function findAndSelectFolder(items: InternalTreeNode[], targetId: string): boolean {
     for (const item of items) {
       if (item.id === targetId) {
         selectedFolder.value = item;
@@ -178,28 +196,54 @@
     return false;
   }
 
-  // 当前选中文件夹的文件列表
-  const currentFiles = computed(() => {
-    if (!selectedFolderId.value) return [];
-    return mockFiles[selectedFolderId.value] || [];
-  });
+  // 加载文件列表
+  async function loadFileList(parentId: string) {
+    if (!parentId) {
+      currentFiles.value = [];
+      return;
+    }
+
+    try {
+      fileListLoading.value = true;
+      const response = await getKnowledgeList({
+        parentId,
+        docType: 'TOPIC', // 专题资料库
+        objType: 'FOLDER,FILE,DOC', // 查询所有类型
+        pageSize: 100, // 暂时不分页
+        currentPage: 1,
+        sort: 'DESC',
+      });
+
+      // 处理返回数据
+      const result = response.data;
+      currentFiles.value = result?.list || [];
+    } catch (error) {
+      console.error('加载文件列表失败:', error);
+      currentFiles.value = [];
+    } finally {
+      fileListLoading.value = false;
+    }
+  }
 
   // 选择文件夹
-  function selectFolder(folder: any) {
+  async function selectFolder(folder: InternalTreeNode) {
     selectedFolderId.value = folder.id;
     selectedFolder.value = folder;
+    
+    // 加载该文件夹下的文件列表
+    await loadFileList(folder.id);
   }
 
   // 切换文件夹展开/收起
-  function toggleExpand(folder: any) {
+  function toggleExpand(folder: InternalTreeNode) {
     folder.expanded = !folder.expanded;
   }
 
   // 构建文件夹路径
-  function buildFolderPath(folder: any): string {
+  function buildFolderPath(folder: InternalTreeNode): string {
     const path: string[] = [];
 
-    function findPath(items: any[], targetId: string, currentPath: string[] = []): boolean {
+    function findPath(items: InternalTreeNode[], targetId: string, currentPath: string[] = []): boolean {
       for (const item of items) {
         const newPath = [...currentPath, item.name];
         if (item.id === targetId) {
@@ -220,11 +264,14 @@
   }
 
   // 获取文件图标
-  function getFileIcon(file: any) {
-    if (file.type === 'folder') {
+  function getFileIcon(file: KnowledgeItem) {
+    if (file.objType === 'FOLDER') {
       return 'ant-design:folder-filled';
     }
-    return 'ant-design:file-text-filled';
+    if (file.objType === 'DOC' || file.objType === 'FILE') {
+      return 'ant-design:file-text-filled';
+    }
+    return 'ant-design:file-filled';
   }
 
   // 确认选择
@@ -373,12 +420,14 @@
       flex: 1;
       overflow-y: auto;
       padding: 8px;
+      min-height: 200px;
 
       .empty-state {
         display: flex;
         align-items: center;
         justify-content: center;
         height: 100%;
+        min-height: 200px;
       }
 
       .file-item {
@@ -408,7 +457,8 @@
               color: #faad14;
             }
 
-            &.anticon-file-text-filled {
+            &.anticon-file-text-filled,
+            &.anticon-file-filled {
               color: #1890ff;
             }
           }

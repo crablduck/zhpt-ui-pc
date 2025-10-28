@@ -862,6 +862,7 @@
       isArchive: true,
       archiveDirectory: '',
       archivePeriod: '',
+      flowKey: state.config.flowKey || state.config.flowId || '',
     });
   }
   // 归档弹窗确认

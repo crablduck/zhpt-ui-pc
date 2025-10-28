@@ -64,6 +64,7 @@
   });
 
   const selectedDirectoryId = ref('');
+  const docType = ref<'DISPATCH' | 'RECEIVE'>('DISPATCH'); // 文档类型：发文/收文
 
   const [registerModal, { closeModal, setModalProps }] = useModalInner((data) => {
     // 重置表单
@@ -78,15 +79,26 @@
       formState.archiveDirectory = data.archiveDirectory || '';
       formState.archivePeriod = data.archivePeriod || '';
       selectedDirectoryId.value = data.archiveDirectoryId || '';
+      
+      // 根据流程类型判断文档类型
+      // 假设 data.flowKey 包含流程key，可以根据实际情况调整
+      if (data.flowKey) {
+        if (data.flowKey.includes('dispatch') || data.flowKey.includes('Dispatch')) {
+          docType.value = 'DISPATCH';
+        } else if (data.flowKey.includes('receipt') || data.flowKey.includes('Receipt')) {
+          docType.value = 'RECEIVE';
+        }
+      }
     }
   });
 
   const [registerDirectoryModal, { openModal: openDirectoryModal }] = useModal();
 
   function handleSelectDirectory() {
-    // 打开归档目录选择弹窗
+    // 打开归档目录选择弹窗，传递文档类型
     openDirectoryModal(true, {
       selectedId: selectedDirectoryId.value,
+      type: docType.value,
     });
   }
 
