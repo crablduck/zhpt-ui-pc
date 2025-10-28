@@ -48,12 +48,13 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, computed } from 'vue';
+  import { ref, computed, onMounted } from 'vue';
   import { BasicTable, useTable, TableAction, BasicColumn, ActionItem } from '/@/components/Table';
   import { FormSchema } from '/@/components/Form';
   import { usePopup } from '/@/components/Popup';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useDefineSetting } from '/@/hooks/setting/useDefineSetting';
+  import { getDictionaryDataSelector } from '../../../../api/systemData/dictionary';
   import { getDispatchListApi, deleteDispatchApi, archiveDispatchApi } from '../../../../api/pub/document/dispatch';
   import { getFlowBeforeList } from '/@/api/workFlow/flowBefore';
   import { getFlowLaunchList } from '/@/api/workFlow/flowLaunch';
@@ -92,6 +93,38 @@
       3: '已退回',
     };
     return taskStatusMap[value] || value || '-';
+  }
+
+  // 字典数据
+  const dictOptions = ref<{
+    urgentOptions: any[];
+    securityOptions: any[];
+    typeOptions: any[];
+  }>({
+    urgentOptions: [],
+    securityOptions: [],
+    typeOptions: []
+  });
+
+  // 加载字典数据
+  async function loadDictData() {
+    try {
+      const [urgentRes, securityRes, typeRes] = await Promise.all([
+        getDictionaryDataSelector('OADocUrgent'),
+        getDictionaryDataSelector('OaDocSecurity'),
+        getDictionaryDataSelector('OaDocType')
+      ]);
+      
+      dictOptions.value = {
+        urgentOptions: urgentRes?.data?.list?.map((item: any) => ({ id: item.id, fullName: item.fullName })) || [],
+        securityOptions: securityRes?.data?.list?.map((item: any) => ({ id: item.id, fullName: item.fullName })) || [],
+        typeOptions: typeRes?.data?.list?.map((item: any) => ({ id: item.id, fullName: item.fullName })) || []
+      };
+      
+      console.log('字典数据加载成功:', dictOptions.value);
+    } catch (error) {
+      console.error('加载字典数据失败:', error);
+    }
   }
 
   // 动态计算表格列配置
@@ -219,13 +252,31 @@
       component: 'Select', 
       colProps: { span: 6 },
       componentProps: {
-        options: [
-          { label: '特急', value: 'urgent' },
-          { label: '加急', value: 'important' },
-          { label: '平急', value: 'normal' },
-          { label: '一般', value: 'general' },
-        ],
+        options: computed(() => dictOptions.value.urgentOptions),
+        fieldNames: { label: 'fullName', value: 'id' },
         placeholder: '请选择缓急程度'
+      }
+    },
+    { 
+      field: 'docSecurity', 
+      label: '秘级', 
+      component: 'Select', 
+      colProps: { span: 6 },
+      componentProps: {
+        options: computed(() => dictOptions.value.securityOptions),
+        fieldNames: { label: 'fullName', value: 'id' },
+        placeholder: '请选择秘级'
+      }
+    },
+    { 
+      field: 'docType', 
+      label: '公文类型', 
+      component: 'Select', 
+      colProps: { span: 6 },
+      componentProps: {
+        options: computed(() => dictOptions.value.typeOptions),
+        fieldNames: { label: 'fullName', value: 'id' },
+        placeholder: '请选择公文类型'
       }
     },
     { 
@@ -235,11 +286,12 @@
       colProps: { span: 6 },
       componentProps: {
         options: [
-          { label: '草稿', value: 'draft' },
-          { label: '已发布', value: 'published' },
-          { label: '审核中', value: 'reviewing' },
-          { label: '已退回', value: 'rejected' },
+          { id: 'draft', fullName: '草稿' },
+          { id: 'published', fullName: '已发布' },
+          { id: 'reviewing', fullName: '审核中' },
+          { id: 'rejected', fullName: '已退回' },
         ],
+        fieldNames: { label: 'fullName', value: 'id' },
         placeholder: '请选择公文状态'
       }
     },
@@ -250,11 +302,12 @@
       colProps: { span: 6 },
       componentProps: {
         options: [
-          { label: '待办', value: 'pending' },
-          { label: '在办', value: 'processing' },
-          { label: '已办结', value: 'completed' },
-          { label: '已退回', value: 'returned' },
+          { id: 'pending', fullName: '待办' },
+          { id: 'processing', fullName: '在办' },
+          { id: 'completed', fullName: '已办结' },
+          { id: 'returned', fullName: '已退回' },
         ],
+        fieldNames: { label: 'fullName', value: 'id' },
         placeholder: '请选择流程状态'
       }
     },
@@ -265,9 +318,10 @@
       colProps: { span: 6 },
       componentProps: {
         options: [
-          { label: '已归档', value: true },
-          { label: '未归档', value: false },
+          { id: true, fullName: '已归档' },
+          { id: false, fullName: '未归档' },
         ],
+        fieldNames: { label: 'fullName', value: 'id' },
         placeholder: '请选择归档状态'
       }
     },
@@ -545,6 +599,11 @@
     // 重新加载数据
     reload({ searchInfo: searchParams });
   }
+
+  // 组件挂载时加载字典数据
+  onMounted(() => {
+    loadDictData();
+  });
 </script>
 
 <style lang="less" scoped>

@@ -128,9 +128,9 @@
       ]);
       
       dictOptions.value = {
-        urgentOptions: urgentRes?.data?.list?.map((item: any) => ({ label: item.fullName, value: item.id })) || [],
-        securityOptions: securityRes?.data?.list?.map((item: any) => ({ label: item.fullName, value: item.id })) || [],
-        typeOptions: typeRes?.data?.list?.map((item: any) => ({ label: item.fullName, value: item.id })) || []
+        urgentOptions: urgentRes?.data?.list?.map((item: any) => ({ id: item.id, fullName: item.fullName })) || [],
+        securityOptions: securityRes?.data?.list?.map((item: any) => ({ id: item.id, fullName: item.fullName })) || [],
+        typeOptions: typeRes?.data?.list?.map((item: any) => ({ id: item.id, fullName: item.fullName })) || []
       };
       
       console.log('字典数据加载成功:', dictOptions.value);
@@ -270,6 +270,7 @@
       colProps: { span: 6 },
       componentProps: {
         options: computed(() => dictOptions.value.urgentOptions),
+        fieldNames: { label: 'fullName', value: 'id' },
         placeholder: '请选择紧急程度'
       }
     },
@@ -280,6 +281,7 @@
       colProps: { span: 6 },
       componentProps: {
         options: computed(() => dictOptions.value.securityOptions),
+        fieldNames: { label: 'fullName', value: 'id' },
         placeholder: '请选择秘级'
       }
     },
@@ -290,6 +292,7 @@
       colProps: { span: 6 },
       componentProps: {
         options: computed(() => dictOptions.value.typeOptions),
+        fieldNames: { label: 'fullName', value: 'id' },
         placeholder: '请选择公文类型'
       }
     },
@@ -300,12 +303,13 @@
       colProps: { span: 6 },
       componentProps: {
         options: [
-          { label: '草稿', value: 0 },
-          { label: '提交', value: 1 },
-          { label: '审核', value: 2 },
-          { label: '不通过', value: 3 },
-          { label: '通过', value: 4 },
+          { id: 0, fullName: '草稿' },
+          { id: 1, fullName: '提交' },
+          { id: 2, fullName: '审核' },
+          { id: 3, fullName: '不通过' },
+          { id: 4, fullName: '通过' },
         ],
+        fieldNames: { label: 'fullName', value: 'id' },
         placeholder: '请选择流程状态'
       }
     },
@@ -316,9 +320,10 @@
       colProps: { span: 6 },
       componentProps: {
         options: [
-          { label: '已归档', value: 1 },
-          { label: '未归档', value: 2 },
+          { id: 1, fullName: '已归档' },
+          { id: 2, fullName: '未归档' },
         ],
+        fieldNames: { label: 'fullName', value: 'id' },
         placeholder: '请选择归档状态'
       }
     },
