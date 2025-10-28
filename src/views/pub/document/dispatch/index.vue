@@ -139,8 +139,33 @@
           { title: '发起时间', dataIndex: 'startTime', width: 150, format: 'date|YYYY-MM-DD HH:mm:ss' },
           { title: '发起人员', dataIndex: 'userName', width: 120 },
           { title: '当前节点名称', dataIndex: 'nodeName', width: 120 },
-          { title: '当前运行节点', dataIndex: 'thisStep', width: 150 },
-          { title: '紧急程度', dataIndex: 'flowUrgent', width: 100, align: 'center' },
+          { 
+            title: '当前运行节点', 
+            dataIndex: 'thisStep', 
+            width: 150,
+            customRender: ({ text, record }) => {
+              // 检查是否有办理期限，如果有则添加【限时办结】标签
+              const hasTimeLimit = record.timeLimit || record.deadline || record.endTime;
+              if (hasTimeLimit) {
+                return `${text || '-'} <span style="color: #ff7f00; font-weight: bold;">【限时办结】</span>`;
+              }
+              return text || '-';
+            }
+          },
+          { 
+            title: '紧急程度', 
+            dataIndex: 'flowUrgent', 
+            width: 100, 
+            align: 'center',
+            customRender: ({ text }) => {
+              // 根据紧急程度进行标红显示
+              const urgentText = text || '';
+              if (urgentText.includes('特提') || urgentText.includes('特急') || urgentText.includes('加急')) {
+                return `<span style="color: #ff4d4f; font-weight: bold;">${urgentText}</span>`;
+              }
+              return urgentText;
+            }
+          },
           { title: '流程状态', dataIndex: 'status', width: 120, align: 'center' },
           { title: '接收时间', dataIndex: 'creatorTime', width: 150, format: 'date|YYYY-MM-DD HH:mm:ss' },
         ];
