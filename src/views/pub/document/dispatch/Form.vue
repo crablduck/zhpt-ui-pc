@@ -107,14 +107,40 @@
         <!-- 附件 -->
         <a-col :span="24">
           <a-form-item label="附件" name="attachment">
-            <zhpt-upload-file v-model:value="attachmentFileList" :maxCount="10" helpText="格式要求:支持所有类型文件" />
+            <FileManager
+              v-model:value="attachmentFileList"
+              type="annex"
+              :limit="10"
+              :maxSize="50"
+              buttonText="上传附件"
+              tipText="支持所有类型文件，单个文件不超过50MB，最多上传10个"
+              :showPreview="true"
+              :showDownload="true"
+              :showDelete="!config.disabled"
+              :showUploadButton="!config.disabled"
+              :enableOfficePreview="true"
+              :disabled="config.disabled"
+            />
           </a-form-item>
         </a-col>
 
         <!-- 参阅文件 -->
         <a-col :span="24">
           <a-form-item label="参阅文件" name="referenceFile">
-            <zhpt-upload-file v-model:value="referenceFileList" :maxCount="10" helpText="格式要求:支持所有类型文件" />
+            <FileManager
+              v-model:value="referenceFileList"
+              type="annex"
+              :limit="10"
+              :maxSize="50"
+              buttonText="上传参阅文件"
+              tipText="支持所有类型文件，单个文件不超过50MB，最多上传10个"
+              :showPreview="true"
+              :showDownload="true"
+              :showDelete="!config.disabled"
+              :showUploadButton="!config.disabled"
+              :enableOfficePreview="true"
+              :disabled="config.disabled"
+            />
           </a-form-item>
         </a-col>
 
@@ -180,6 +206,7 @@
   import type { FormInstance } from 'ant-design-vue';
   import { FoxitDocEditor } from '/@/components/FoxitDocEditor';
   import type { FoxitEditorConfig } from '/@/components/FoxitDocEditor';
+  import { FileManager } from '/@/components/FileManager';
   import { Icon } from '/@/components/Icon';
 
   interface State {
