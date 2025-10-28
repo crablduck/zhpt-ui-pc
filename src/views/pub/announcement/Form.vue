@@ -1965,7 +1965,7 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
         range: values.scope === 'all' ? 0 : values.scope === 'department' ? 1 : 2, // 可见范围
         messagePushScope: values.messagePush ? (values.pushScope === 'all' ? 0 : values.pushScope === 'department' ? 1 : 2) : 0, // 消息推送范围
         feedbackScope: values.needFeedback ? (values.feedbackScope === 'all' ? 0 : values.feedbackScope === 'department' ? 1 : 2) : 0, // 反馈范围
-        flowStatus: 0, // 流程状态：0-草稿，1-待审核，2-审核中，3-已发布
+        flowStatus: 3, // 流程状态：0-草稿，1-待审核，2-审核中，3-已发布
         visibleScopeConfig: getVisibleScopeConfig(),
         notifyScopeConfig: getNotifyScopeConfig(),
         feedbackScopeConfig: getFeedbackScopeConfig(),
