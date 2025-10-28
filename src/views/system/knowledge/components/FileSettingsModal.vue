@@ -28,7 +28,45 @@
         </div>
 
         <div class="form-section">
-          <h4>协同办公设置</h4>
+          <h4>管理权限设置</h4>
+          <a-form-item label="文档编辑权限">
+            <a-radio-group v-model:value="formData.docEditAuthType">
+              <a-radio value="ALL">全院</a-radio>
+              <a-radio value="DEPT">本科室</a-radio>
+              <a-radio value="USERS">特定人群</a-radio>
+              <a-radio value="POSITION">岗位群组</a-radio>
+              <a-radio value="PRIVATE">私人群组</a-radio>
+            </a-radio-group>
+          </a-form-item>
+          <a-form-item label="可编辑人员" v-if="formData.docEditAuthType !== 'ALL'" required>
+            <div class="user-select-wrapper">
+              <a-button @click="openUserSelectModal('docEdit')" class="user-select-btn"> 选择可编辑人员 </a-button>
+              <div class="user-tags" v-if="docEditUsers.length > 0">
+                <a-tag v-for="user in docEditUsers" :key="user.id" closable @close="removeUser('docEdit', user.id)">
+                  {{ user.fullName }}
+                </a-tag>
+              </div>
+            </div>
+          </a-form-item>
+          <a-form-item label="文档查阅权限">
+            <a-radio-group v-model:value="formData.docViewAuthType">
+              <a-radio value="ALL">全院</a-radio>
+              <a-radio value="DEPT">本科室</a-radio>
+              <a-radio value="USERS">特定人群</a-radio>
+              <a-radio value="POSITION">岗位群组</a-radio>
+              <a-radio value="PRIVATE">私人群组</a-radio>
+            </a-radio-group>
+          </a-form-item>
+          <a-form-item label="可查阅人员" v-if="formData.docViewAuthType !== 'ALL'" required>
+            <div class="user-select-wrapper">
+              <a-button @click="openUserSelectModal('docView')" class="user-select-btn"> 选择可查阅人员 </a-button>
+              <div class="user-tags" v-if="docViewUsers.length > 0">
+                <a-tag v-for="user in docViewUsers" :key="user.id" closable @close="removeUser('docView', user.id)">
+                  {{ user.fullName }}
+                </a-tag>
+              </div>
+            </div>
+          </a-form-item>
           <a-form-item label="协同办公">
             <a-radio-group v-model:value="formData.collaborative">
               <a-radio value="1">开启</a-radio>
@@ -46,9 +84,9 @@
           </a-form-item>
           <a-form-item label="特定人员" v-if="formData.collaborativeAuthType !== 'ALL'" required>
             <div class="user-select-wrapper">
-              <a-button @click="openUserSelectModal" class="user-select-btn"> 选择特定人员 </a-button>
+              <a-button @click="openUserSelectModal('collaborative')" class="user-select-btn"> 选择特定人员 </a-button>
               <div class="user-tags" v-if="collaborativeUsers.length > 0">
-                <a-tag v-for="user in collaborativeUsers" :key="user.id" closable @close="removeUser(user.id)">
+                <a-tag v-for="user in collaborativeUsers" :key="user.id" closable @close="removeUser('collaborative', user.id)">
                   {{ user.fullName }}
                 </a-tag>
               </div>
@@ -84,11 +122,15 @@
     fileName: '',
     description: '',
     enabled: '1',
+    docEditAuthType: 'ALL',
+    docViewAuthType: 'ALL',
     collaborative: '0',
     collaborativeAuthType: 'ALL',
   });
 
   // 用户选择数据
+  const docEditUsers = ref<any[]>([]);
+  const docViewUsers = ref<any[]>([]);
   const collaborativeUsers = ref<any[]>([]);
 
   // 当前文件ID
@@ -97,6 +139,7 @@
 
   // 用户选择弹窗
   const [registerUsersSelect, { openModal: openUsersSelectModal }] = useModal();
+  const currentSelectType = ref('');
 
   // 打开弹窗并加载详情
   async function open(fileId: string, docType?: string) {
@@ -122,12 +165,14 @@
           fileName: detail.fileName || '',
           description: detail.description || '',
           enabled: detail.enabled || '1',
+          docEditAuthType: detail.docEditAuthType || 'ALL',
+          docViewAuthType: detail.docViewAuthType || 'ALL',
           collaborative: detail.collaborative || '0',
           collaborativeAuthType: detail.collaborativeAuthType || 'ALL',
         });
 
-        // 加载协同办公人员详细信息
-        await loadCollaborativeUsers(detail);
+        // 加载用户详细信息
+        await loadUserDetails(detail);
       }
     } catch (error) {
       console.error('获取文件详情失败:', error);
@@ -135,40 +180,95 @@
     }
   }
 
-  // 加载协同办公人员详细信息
-  async function loadCollaborativeUsers(detail: any) {
+  // 加载用户详细信息
+  async function loadUserDetails(detail: any) {
     try {
-      // 如果返回的是用户对象数组（有 fullName 字段），直接使用
+      // 加载文档编辑人员
+      if (detail.docEditUsers && detail.docEditUsers.length > 0 && detail.docEditUsers[0].fullName) {
+        docEditUsers.value = detail.docEditUsers;
+      } else if (detail.docEditAuthIds && detail.docEditAuthIds.length > 0) {
+        const res = await getUserInfoList(detail.docEditAuthIds);
+        docEditUsers.value = res.data?.list || [];
+      } else {
+        docEditUsers.value = [];
+      }
+
+      // 加载文档查阅人员
+      if (detail.docViewUsers && detail.docViewUsers.length > 0 && detail.docViewUsers[0].fullName) {
+        docViewUsers.value = detail.docViewUsers;
+      } else if (detail.docViewAuthIds && detail.docViewAuthIds.length > 0) {
+        const res = await getUserInfoList(detail.docViewAuthIds);
+        docViewUsers.value = res.data?.list || [];
+      } else {
+        docViewUsers.value = [];
+      }
+
+      // 加载协同办公人员
       if (detail.collaborativeUsers && detail.collaborativeUsers.length > 0 && detail.collaborativeUsers[0].fullName) {
         collaborativeUsers.value = detail.collaborativeUsers;
       } else if (detail.collaborativeAuthIds && detail.collaborativeAuthIds.length > 0) {
-        // 如果返回的是 ID 数组，调用 API 获取用户信息
         const res = await getUserInfoList(detail.collaborativeAuthIds);
         collaborativeUsers.value = res.data?.list || [];
       } else {
         collaborativeUsers.value = [];
       }
     } catch (error) {
-      console.error('加载协同办公人员信息失败:', error);
+      console.error('加载用户详细信息失败:', error);
+      docEditUsers.value = [];
+      docViewUsers.value = [];
       collaborativeUsers.value = [];
     }
   }
 
   // 打开用户选择弹窗
-  function openUserSelectModal() {
-    // 提取已选用户的ID进行预填充
-    const preSelectedIds = collaborativeUsers.value.map(user => user.id);
+  function openUserSelectModal(type: string) {
+    currentSelectType.value = type;
+
+    // 根据类型获取预填充的用户ID
+    let preSelectedIds: string[] = [];
+    switch (type) {
+      case 'docEdit':
+        preSelectedIds = docEditUsers.value.map(user => user.id);
+        break;
+      case 'docView':
+        preSelectedIds = docViewUsers.value.map(user => user.id);
+        break;
+      case 'collaborative':
+        preSelectedIds = collaborativeUsers.value.map(user => user.id);
+        break;
+    }
+
     openUsersSelectModal(true, { preSelectedIds });
   }
 
   // 处理用户选择
   function handleUserSelect(users: any[]) {
-    collaborativeUsers.value = users;
+    switch (currentSelectType.value) {
+      case 'docEdit':
+        docEditUsers.value = users;
+        break;
+      case 'docView':
+        docViewUsers.value = users;
+        break;
+      case 'collaborative':
+        collaborativeUsers.value = users;
+        break;
+    }
   }
 
   // 移除单个用户
-  function removeUser(userId: string) {
-    collaborativeUsers.value = collaborativeUsers.value.filter(user => user.id !== userId);
+  function removeUser(type: string, userId: string) {
+    switch (type) {
+      case 'docEdit':
+        docEditUsers.value = docEditUsers.value.filter(user => user.id !== userId);
+        break;
+      case 'docView':
+        docViewUsers.value = docViewUsers.value.filter(user => user.id !== userId);
+        break;
+      case 'collaborative':
+        collaborativeUsers.value = collaborativeUsers.value.filter(user => user.id !== userId);
+        break;
+    }
   }
 
   // 更新文件
@@ -176,6 +276,18 @@
     // 验证必填字段
     if (!formData.fileName.trim()) {
       createMessage.error('文件名称不能为空');
+      return;
+    }
+
+    // 当文档编辑权限不为"全院"时，必须选择可编辑人员
+    if (formData.docEditAuthType !== 'ALL' && docEditUsers.value.length === 0) {
+      createMessage.error('请选择可编辑人员');
+      return;
+    }
+
+    // 当文档查阅权限不为"全院"时，必须选择可查阅人员
+    if (formData.docViewAuthType !== 'ALL' && docViewUsers.value.length === 0) {
+      createMessage.error('请选择可查阅人员');
       return;
     }
 
@@ -191,6 +303,10 @@
         fileName: formData.fileName.trim(),
         description: formData.description || '',
         enabled: formData.enabled,
+        docEditAuthType: formData.docEditAuthType,
+        docViewAuthType: formData.docViewAuthType,
+        docEditAuthIds: docEditUsers.value.map(user => user.id),
+        docViewAuthIds: docViewUsers.value.map(user => user.id),
         collaborative: formData.collaborative,
         collaborativeAuthType: formData.collaborativeAuthType,
         collaborativeAuthIds: collaborativeUsers.value.map(user => user.id),

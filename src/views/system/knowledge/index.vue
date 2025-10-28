@@ -1843,7 +1843,7 @@
               width: 22px;
               height: 22px;
               transition: filter 0.3s;
-              filter: opacity(0.65); // 默认状态稍微透明
+              // filter: opacity(0.65); // 默认状态稍微透明
 
               &.active {
                 filter: brightness(0) saturate(100%) invert(51%) sepia(98%) saturate(2876%) hue-rotate(191deg) brightness(103%) contrast(101%);
