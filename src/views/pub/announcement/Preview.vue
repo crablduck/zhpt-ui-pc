@@ -258,20 +258,20 @@
 
           // 获取用户真实姓名
           let publisherName = resData.draftUser;
-          if (resData.userId) {
-            try {
-              // 处理用户ID，去掉可能的--user后缀
-              const realUserId = resData.userId.includes && resData.userId.includes('--user') ? resData.userId.replace('--user', '') : resData.userId;
+          // if (resData.userId) {
+          //   try {
+          //     // 处理用户ID，去掉可能的--user后缀
+          //     const realUserId = resData.userId.includes && resData.userId.includes('--user') ? resData.userId.replace('--user', '') : resData.userId;
 
-              const userRes = await getSelectedList([realUserId]);
-              if (userRes && userRes.data && userRes.data.list && userRes.data.list.length > 0) {
-                publisherName = userRes.data.list[0].fullName || resData.draftUser;
-              }
-            } catch (error) {
-              console.error('获取用户信息失败:', error);
-              // 失败时使用原始值
-            }
-          }
+          //     const userRes = await getSelectedList([realUserId]);
+          //     if (userRes && userRes.data && userRes.data.list && userRes.data.list.length > 0) {
+          //       publisherName = userRes.data.list[0].fullName || resData.draftUser;
+          //     }
+          //   } catch (error) {
+          //     console.error('获取用户信息失败:', error);
+          //     // 失败时使用原始值
+          //   }
+          // }
 
           Object.assign(state, {
             id: resData.id,
