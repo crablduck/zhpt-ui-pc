@@ -20,10 +20,10 @@
             </Tag>
           </template>
           <template v-if="column.key === 'userYear'">
-            {{ record.userYear === '1' ? '是' : '否' }}
+            {{ String(record.userYear) === '1' ? '是' : '否' }}
           </template>
           <template v-if="column.key === 'meetingSummary'">
-            {{ record.meetingSummary === '1' ? '是' : '否' }}
+            {{ String(record.meetingSummary) === '1' ? '是' : '否' }}
           </template>
           <template v-if="column.key === 'action'">
             <TableAction :actions="getTableActions(record)" />
@@ -48,7 +48,7 @@
   import FileNumberForm from './FileNumberForm.vue';
   import type { FileNumberRecord } from './types';
   import { DOC_CLASS_TYPE_DICT_CODE, ENABLE_OR_DISABLE_DICT_CODE } from './types';
-  import { getFileNumberListApi, deleteFileNumberApi, toggleFileNumberStatusApi } from '/@/api/pub/document/fileNumber';
+  import { getFileNumberListApi, deleteFileNumberApi, updateFileNumberApi } from '/@/api/pub/document/fileNumber';
   import { useBaseStore } from '/@/store/modules/base';
   import { getSelectedList } from '/@/api/permission/user';
   import { useOrganizeStore } from '/@/store/modules/organize';
@@ -259,8 +259,8 @@
   function getTableActions(record: FileNumberRecord): ActionItem[] {
     const actions: ActionItem[] = [
       {
-        label: record.status === 1 ? '禁用' : '启用',
-        color: record.status === 1 ? 'warning' : 'success',
+        label: String(record.status) === '1' ? '禁用' : '启用',
+        color: String(record.status) === '1' ? 'warning' : 'success',
         onClick: () => handleToggleStatus(record),
       },
       {
@@ -281,13 +281,13 @@
   }
 
   // 状态颜色映射
-  function getStatusColor(status: number): string {
-    return status === 1 ? 'green' : 'red';
+  function getStatusColor(status: number | string): string {
+    return String(status) === '1' ? 'green' : 'red';
   }
 
   // 状态文本映射
-  function getStatusText(status: number): string {
-    return status === 1 ? '启用' : '禁用';
+  function getStatusText(status: number | string): string {
+    return String(status) === '1' ? '启用' : '禁用';
   }
 
   // 新建文件字设置
@@ -308,8 +308,25 @@
   // 切换状态
   async function handleToggleStatus(record: FileNumberRecord) {
     try {
-      const newStatus = record.status === 1 ? 0 : 1;
-      await toggleFileNumberStatusApi(record.id, newStatus);
+      const newStatus = String(record.status) === '1' ? 0 : 1;
+      
+      // 构建完整的更新数据
+      const updateData = {
+        keyName: record.keyName,
+        docClassType: record.docClassType,
+        deptId: record.deptId,
+        status: newStatus,
+        userYear: record.userYear,
+        flowSeq: record.flowSeq,
+        flowSeqDigit: record.flowSeqDigit,
+        flowFormat: record.flowFormat,
+        meetingSummary: record.meetingSummary || '0',
+        deptName: record.deptName,
+        agencyUnit: record.agencyUnit,
+        keySort: record.keySort,
+      };
+      
+      await updateFileNumberApi(record.id, updateData);
       createMessage.success(`${newStatus === 1 ? '启用' : '禁用'}成功`);
       reload();
     } catch (error) {

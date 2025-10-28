@@ -7,7 +7,7 @@ export interface RedTempRecord {
   id: string;
   headerName: string; // 后端字段：红头模板名称
   docClassType: string; // 后端字段：应用范围
-  status: number; // 后端字段：状态 (0-禁用, 1-启用)
+  status: number | string; // 后端字段：状态 (0-禁用, 1-启用)
   creatorUserId: string; // 后端字段：创建人ID
   creatorTime: string; // 后端字段：创建时间
   lastModifyUserId: string; // 后端字段：最后修改人ID

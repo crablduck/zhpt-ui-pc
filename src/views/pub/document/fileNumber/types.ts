@@ -4,7 +4,7 @@ export interface FileNumberRecord {
   id: string; // 主键ID
   keyName: string; // 文件字名称
   docClassType: string; // 应用范围：1表示行政,2表示党委,3表示纪委
-  status: number; // 是否有效：0-禁用, 1-启用
+  status: number | string; // 是否有效：0-禁用, 1-启用
   userYear: string; // 是否使用年度
   flowSeq: string; // 流水号(表示从第几开始)
   flowSeqDigit: string; // 流水号位数
