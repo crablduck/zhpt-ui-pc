@@ -28,9 +28,8 @@
     </div>
   </BasicModal>
   
-  <!-- 反馈详情弹窗 - 按需显示 -->
+  <!-- 反馈详情弹窗 -->
   <BasicModal
-    v-if="showFeedbackDetailModal"
     @register="registerFeedbackDetailModal"
     title="反馈信息"
     :width="600"
@@ -52,24 +51,18 @@
         </div>
       </div>
       
-        <div class="detail-item">
+        <div class="detail-item" v-if="feedbackDetailData.attachments && feedbackDetailData.attachments.length > 0">
           <span class="label">附件信息：</span>
           <div class="attachment-info">
-            <template v-if="feedbackDetailData.attachments && feedbackDetailData.attachments.length > 0">
-              <div class="attachment-list">
-                <div 
-                  v-for="(attachment, index) in feedbackDetailData.attachments" 
-                  :key="index"
-                  class="attachment-item"
-                  @click="handleDownloadAttachment(attachment)"
-                >
-                  <span class="attachment-icon">📄</span>
-                  <span class="attachment-name">{{ attachment.name || attachment }}</span>
-                  <span class="download-hint">(点击下载)</span>
-                </div>
-              </div>
-            </template>
-            <span v-else class="no-attachment">无附件</span>
+            <FileManager
+              :value="feedbackDetailData.attachments"
+              :showUploadButton="false"
+              :showDelete="false"
+              :showPreview="true"
+              :showDownload="true"
+              :enableOfficePreview="true"
+              simple
+            />
           </div>
         </div>
       
@@ -94,10 +87,11 @@
 
 <script lang="ts" setup>
   import { ref, h, nextTick } from 'vue';
-  import { BasicModal, useModalInner } from '/@/components/Modal';
+  import { BasicModal, useModalInner, useModal } from '/@/components/Modal';
   import { BasicTable, useTable } from '/@/components/Table';
   // import { Icon } from '/@/components/Icon';
   import { Button } from 'ant-design-vue';
+  import { FileManager } from '/@/components/FileManager';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { 
     getBulletinFeedbackListApi, 
@@ -119,8 +113,6 @@
   const announcementTitle = ref<string>('');
   // 反馈详情数据
   const feedbackDetailData = ref<any>({});
-  // 控制反馈详情弹窗是否显示
-  const showFeedbackDetailModal = ref(false);
 
   // 反馈列表表格
   const [registerFeedbackTable, { reload: reloadFeedbackTable }] = useTable({
@@ -261,20 +253,26 @@
   });
 
   const [registerModal, { closeModal }] = useModalInner(data => {
+    console.log('[TrackFeedback] useModalInner 回调触发, data:', data);
+    
     // 重置表单
     announcementId.value = data.id || '';
     announcementTitle.value = data.title || '';
     
-    // 弹窗打开后，延迟一点时间再刷新数据，避免重复调用
-    setTimeout(() => {
+    console.log('[TrackFeedback] 设置数据:', { 
+      announcementId: announcementId.value, 
+      announcementTitle: announcementTitle.value 
+    });
+    
+    // 使用 nextTick 确保表格已注册完成后再刷新数据
+    nextTick(() => {
+      console.log('[TrackFeedback] 开始加载反馈数据');
       reloadFeedbackTable();
-    }, 100);
+    });
   });
 
-  // 反馈详情弹窗注册 - 必须在setup阶段初始化
-  const [registerFeedbackDetailModal, { closeModal: closeFeedbackDetailModal, setModalProps: setFeedbackDetailModalProps }] = useModalInner(() => {
-    // 弹窗打开时的初始化逻辑
-  });
+  // 反馈详情弹窗注册 - 使用 useModal 而不是 useModalInner
+  const [registerFeedbackDetailModal, { closeModal: closeFeedbackDetailModal, openModal: openFeedbackDetailModal }] = useModal();
 
 
   // 切换标签页
@@ -289,8 +287,90 @@
     });
   }
 
+  // 解析附件信息
+  function parseAttachments(record): any[] {
+    let attachments: any[] = [];
+    
+    // 从 attachment 字段解析（优先，这个是新格式，包含 fileId）
+    if (record.attachment && record.attachment !== '[]' && record.attachment !== '') {
+      try {
+        // 如果是字符串，尝试解析
+        if (typeof record.attachment === 'string') {
+          // 可能是逗号分隔的 fileId 列表
+          const fileIds = record.attachment.split(',').filter(Boolean);
+          const fileNames = record.attachmentInfo ? record.attachmentInfo.split(',').filter(Boolean) : [];
+          
+          fileIds.forEach((fileId, index) => {
+            const fileName = fileNames[index] || `附件${index + 1}`;
+            const fileExtension = fileName.split('.').pop() || '';
+            
+            attachments.push({
+              fileId: fileId.trim(),
+              name: fileName.trim(),
+              fileName: fileName.trim(),
+              fileExtension: fileExtension.toLowerCase(),
+              filePath: '', // 反馈的附件可能没有完整路径
+              url: '', // 下载会使用 fileId
+            });
+          });
+        }
+        // 如果已经是数组
+        else if (Array.isArray(record.attachment)) {
+          attachments = record.attachment.map(item => {
+            if (typeof item === 'object' && item.fileId) {
+              // 已经是标准格式
+              return item;
+            }
+            // 简单对象，尝试转换
+            return {
+              fileId: item.fileId || item.id || '',
+              name: item.name || item.fileName || '附件',
+              fileName: item.name || item.fileName || '附件',
+              fileExtension: (item.fileExtension || item.ext || '').toLowerCase(),
+              filePath: item.filePath || item.path || '',
+              url: item.url || '',
+            };
+          });
+        }
+      } catch (error) {
+        console.error('解析附件信息失败:', error);
+      }
+    }
+    
+    // 如果没有解析到附件，尝试从 feedbackMaterials 解析（旧数据兼容）
+    if (attachments.length === 0 && record.feedbackMaterials && record.feedbackMaterials !== '{}') {
+      try {
+        const materials = JSON.parse(record.feedbackMaterials);
+        if (materials.materials) {
+          const materialNames = typeof materials.materials === 'string' 
+            ? materials.materials.split(',').filter(Boolean)
+            : Array.isArray(materials.materials) ? materials.materials : [];
+          
+          attachments = materialNames.map((name, index) => {
+            const fileName = typeof name === 'string' ? name : name.name || `附件${index + 1}`;
+            const fileExtension = fileName.split('.').pop() || '';
+            
+            return {
+              fileId: '', // 旧数据可能没有 fileId
+              name: fileName,
+              fileName: fileName,
+              fileExtension: fileExtension.toLowerCase(),
+              filePath: '',
+              url: fileName, // 旧数据可能直接是 URL
+            };
+          });
+        }
+      } catch (error) {
+        console.error('解析 feedbackMaterials 失败:', error);
+      }
+    }
+    
+    return attachments;
+  }
+
   // 显示反馈详情
   function handleShowFeedbackDetail(record) {
+    console.log('[TrackFeedback] 显示反馈详情, record:', record);
     
     // 处理反馈时间格式
     let formattedTime = '';
@@ -300,34 +380,7 @@
     }
     
     // 处理附件信息
-    let attachments: any[] = [];
-    if (record.attachment && record.attachment !== '[]') {
-      try {
-        const parsedAttachments = JSON.parse(record.attachment);
-        if (Array.isArray(parsedAttachments)) {
-          attachments = parsedAttachments;
-        }
-      } catch (error) {
-        // 解析附件信息失败，使用默认值
-      }
-    }
-    
-    // 如果有 feedbackMaterials 字段，也尝试解析
-    if (record.feedbackMaterials && record.feedbackMaterials !== '{}') {
-      try {
-        const materials = JSON.parse(record.feedbackMaterials);
-        if (materials.materials) {
-          // 如果 materials 是字符串，转换为对象
-          if (typeof materials.materials === 'string') {
-            attachments.push({ name: materials.materials, url: materials.materials });
-          } else if (Array.isArray(materials.materials)) {
-            attachments.push(...materials.materials);
-          }
-        }
-      } catch (error) {
-        // 解析失败，忽略
-      }
-    }
+    const attachments = parseAttachments(record);
     
     // 设置反馈详情数据
     feedbackDetailData.value = {
@@ -336,58 +389,15 @@
       attachments
     };
     
-    // 显示弹窗组件
-    showFeedbackDetailModal.value = true;
-    
-    // 等待组件渲染完成后打开弹窗
-    nextTick(() => {
-      setFeedbackDetailModalProps({ visible: true });
-    });
+    // 打开弹窗
+    openFeedbackDetailModal(true);
   }
 
-  // 下载附件
-  function handleDownloadAttachment(attachment) {
-    try {
-      let downloadUrl = '';
-      let fileName = '';
-      
-      if (typeof attachment === 'string') {
-        // 如果是字符串，直接作为文件名和下载链接
-        fileName = attachment;
-        downloadUrl = attachment;
-      } else if (attachment && typeof attachment === 'object') {
-        // 如果是对象，提取 name 和 url
-        fileName = attachment.name || attachment.fileName || '附件';
-        downloadUrl = attachment.url || attachment.downloadUrl || attachment.path || attachment.name;
-      }
-      
-      if (!downloadUrl) {
-        createMessage.warning('附件下载链接不存在');
-        return;
-      }
-      
-      // 创建下载链接
-      const link = document.createElement('a');
-      link.href = downloadUrl;
-      link.download = fileName;
-      link.target = '_blank';
-      
-      // 触发下载
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      
-      createMessage.success(`开始下载：${fileName}`);
-    } catch (error) {
-      createMessage.error('下载失败，请稍后重试');
-    }
-  }
 
   // 关闭反馈详情弹窗
   function handleCloseFeedbackDetail() {
+    console.log('[TrackFeedback] 关闭反馈详情弹窗');
     closeFeedbackDetailModal();
-    // 隐藏弹窗组件
-    showFeedbackDetailModal.value = false;
     // 清空数据
     feedbackDetailData.value = {};
   }
@@ -525,60 +535,6 @@
 
       .attachment-info {
         flex: 1;
-
-        .attachment-list {
-          .attachment-item {
-            display: flex;
-            align-items: center;
-            padding: 8px 12px;
-            margin-bottom: 8px;
-            background-color: #f8f9fa;
-            border: 1px solid #e9ecef;
-            border-radius: 4px;
-            cursor: pointer;
-            transition: all 0.2s ease;
-
-            &:hover {
-              background-color: #e3f2fd;
-              border-color: #3772FF;
-              transform: translateY(-1px);
-              box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-            }
-
-            &:last-child {
-              margin-bottom: 0;
-            }
-
-            .attachment-icon {
-              margin-right: 8px;
-              font-size: 16px;
-            }
-
-            .attachment-name {
-              flex: 1;
-              color: #3772FF;
-              font-weight: 500;
-              word-break: break-all;
-            }
-
-            .download-hint {
-              color: #999;
-              font-size: 12px;
-              margin-left: 8px;
-              opacity: 0;
-              transition: opacity 0.2s ease;
-            }
-
-            &:hover .download-hint {
-              opacity: 1;
-            }
-          }
-        }
-
-        .no-attachment {
-          color: #999;
-          font-style: italic;
-        }
       }
     }
   }

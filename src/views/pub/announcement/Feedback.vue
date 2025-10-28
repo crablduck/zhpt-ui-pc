@@ -29,17 +29,19 @@
       <!-- 附件 -->
       <div class="feedback-item">
         <span class="label">附件：</span>
-        <ZhptUploadFile v-model:value="state.attachments" :maxCount="5" :maxSize="20" accept=".doc,.docx,.pdf,.xlsx,.xls,.jpg,.png" />
-      </div>
-
-      <!-- 附件信息 -->
-      <div class="feedback-item" v-if="state.attachments && state.attachments.length > 0">
-        <span class="label">附件信息：</span>
-        <div class="attachment-list">
-          <div v-for="(file, index) in state.attachments" :key="index" class="attachment-item">
-            <Icon icon="icon-zhpt:icon-zhpt-file" />
-            <span>{{ file.name }}</span>
-          </div>
+        <div style="flex: 1;">
+          <FileManager
+            v-model:value="state.attachments"
+            type="annex"
+            :limit="5"
+            :maxSize="20"
+            accept=".doc,.docx,.pdf,.xlsx,.xls,.jpg,.png"
+            buttonText="上传附件"
+            tipText="支持 Word、PDF、Excel、图片格式，单个文件不超过20MB，最多上传5个"
+            :showPreview="true"
+            :showDownload="true"
+            :showDelete="true"
+            :enableOfficePreview="true" />
         </div>
       </div>
 
@@ -56,7 +58,7 @@
   import { reactive } from 'vue';
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { Icon } from '/@/components/Icon';
-  import { ZhptUploadFile } from '/@/components/Zhpt';
+  import { FileManager } from '/@/components/FileManager';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useUserStore } from '/@/store/modules/user';
   import { submitFeedbackApi, type BulletinFeedbackForm } from '../../../api/pub/announcement/announcement';
@@ -110,6 +112,16 @@
     try {
       const userInfo = userStore.getUserInfo;
       
+      // 从 FileManager 组件获取附件的 fileId 列表
+      const attachmentFileIds = state.attachments && Array.isArray(state.attachments) 
+        ? state.attachments.map(file => file.fileId).filter(Boolean).join(',')
+        : '';
+      
+      // 获取附件名称列表
+      const attachmentNames = state.attachments && Array.isArray(state.attachments)
+        ? state.attachments.map(file => file.name || file.fileName).filter(Boolean).join(',')
+        : '';
+      
       // 构造反馈数据，根据接口文档
       const feedbackData: BulletinFeedbackForm = {
         bulletinId: state.announcementId,
@@ -120,8 +132,8 @@
           materials: state.attachmentList.map(item => item.name || item.fileName || item).join(',') 
         }),
         feedbackSource: 'manual', // 手动反馈
-        attachment: state.attachments ? JSON.stringify(state.attachments) : '',
-        attachmentInfo: state.attachments ? state.attachments.map(f => f.name).join(',') : '',
+        attachment: attachmentFileIds,
+        attachmentInfo: attachmentNames,
       };
 
       await submitFeedbackApi(feedbackData);
