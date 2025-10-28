@@ -670,11 +670,33 @@
                 type: obj.type,
               })),
             );
+
+            // 手动更新表单值，确保验证能正确识别
+            setTimeout(() => {
+              const currentValues = getFieldsValue();
+              if (currentValues.feedbackUsers && currentValues.feedbackUsers.length > 0) {
+                // 清除可能存在的验证错误
+                clearValidate(['feedbackUsers']);
+              }
+            }, 50);
           },
         };
       },
       ifShow: ({ values }) => values.needFeedback === 1 && values.feedbackScope === 'specific',
-      rules: [{ required: true, trigger: 'change', message: '请选择需反馈人员' }],
+      rules: [
+        {
+          required: true,
+          trigger: ['change', 'blur'],
+          message: '请选择需反馈人员',
+          // 添加自定义验证器，更宽松地验证值
+          validator: (_, value) => {
+            if (!value || (Array.isArray(value) && value.length === 0)) {
+              return Promise.reject('请选择需反馈人员');
+            }
+            return Promise.resolve();
+          },
+        },
+      ],
       colProps: { span: 24 },
     },
     {
