@@ -1410,30 +1410,42 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUsercurrentUser
         if (res.data.attachment && res.data.attachmentUrl) {
           // 单个附件对象
           const file = res.data.attachmentUrl;
+          
+          // 构建完整的文件路径：path + fileName
+          const fullPath = file.path && file.fileName 
+            ? `${file.path}${file.fileName}` 
+            : '';
+          
           attachments = [
             {
-              fileId: res.data.attachment, // 使用 attachment 字段作为 fileId
-              name: file.name || file.fileName || '未命名文件',
-              fileName: file.name || file.fileName,
-              fileExtension: (file.name || file.fileName || '').split('.').pop() || '',
-              fileSize: file.size || file.fileSize || 0,
+              fileId: res.data.attachment || file.id, // 使用 attachment 字段作为 fileId
+              name: file.originalFilename || file.fileName || '未命名文件',
+              fileName: file.originalFilename || file.fileName,
+              fileExtension: file.ext || '',
+              fileSize: file.size || 0,
               url: file.url || '',
-              filePath: file.filePath || '',
+              filePath: fullPath,
             },
           ];
           console.log('编辑回显 - 单个附件:', attachments[0]);
         } else if (res.data.attachmentList && Array.isArray(res.data.attachmentList) && res.data.attachmentList.length > 0) {
           // 兼容旧版本的数组格式，只取第一个
           const file = res.data.attachmentList[0];
+          
+          // 构建完整的文件路径
+          const fullPath = file.path && file.fileName 
+            ? `${file.path}${file.fileName}` 
+            : file.filePath || '';
+          
           attachments = [
             {
-              fileId: file.fileId,
-              name: file.name || file.fileName || '未命名文件',
-              fileName: file.name || file.fileName,
-              fileExtension: (file.name || file.fileName || '').split('.').pop() || '',
+              fileId: file.fileId || file.id,
+              name: file.originalFilename || file.name || file.fileName || '未命名文件',
+              fileName: file.originalFilename || file.name || file.fileName,
+              fileExtension: file.ext || (file.fileName || '').split('.').pop() || '',
               fileSize: file.size || file.fileSize || 0,
               url: file.url || '',
-              filePath: file.filePath || '',
+              filePath: fullPath,
             },
           ];
           console.log('编辑回显 - 数组附件:', attachments[0]);
