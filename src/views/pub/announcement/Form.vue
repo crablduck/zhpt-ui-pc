@@ -31,28 +31,6 @@
               <input ref="wordFileInput" type="file" accept=".doc,.docx" style="display: none" @change="handleWordFileChange" />
             </div>
           </template>
-          <template #attachmentUpload>
-            <div class="attachment-upload-wrapper">
-              <Upload
-                v-model:file-list="attachmentFileList"
-                :before-upload="handleAttachmentUpload"
-                @remove="handleAttachmentRemove"
-                :accept="'*'"
-                :multiple="false"
-                :max-count="1"
-                :disabled="uploadingAttachment"
-                :show-upload-list="{
-                  showRemoveIcon: true,
-                  showPreviewIcon: false,
-                }">
-                <Button type="primary" :loading="uploadingAttachment" :disabled="attachmentFileList.length >= 1">
-                  <PaperClipOutlined v-if="!uploadingAttachment" />
-                  {{ uploadingAttachment ? '上传中...' : '附件上传' }}
-                </Button>
-              </Upload>
-              <div class="upload-tip">支持所有类型文件，只能上传1个</div>
-            </div>
-          </template>
         </BasicForm>
       </div>
 
@@ -78,19 +56,16 @@
 
 <script lang="ts" setup>
   import { ref, unref, computed, onMounted } from 'vue';
-  import { Upload, Button } from 'ant-design-vue';
-  import { PaperClipOutlined } from '@ant-design/icons-vue';
   import { BasicPopup, usePopupInner } from '/@/components/Popup';
   import { BasicForm, useForm, FormSchema } from '/@/components/Form';
   import { Icon } from '/@/components/Icon';
   import { useModal } from '/@/components/Modal';
   import { getAnnouncementInfoApi, createAnnouncementApi, updateAnnouncementApi } from '../../../api/pub/announcement/announcement';
-  import { upload } from '/@/api/common';
+  import { docToHtml } from '/@/api/common';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useOrganizeStore } from '/@/store/modules/organize';
   import { useUserStore } from '/@/store/modules/user';
   import { useBaseStore } from '/@/store/modules/base';
-  import mammoth from 'mammoth';
   import Preview from './Preview.vue';
 
   const id = ref('');
@@ -100,9 +75,6 @@
   const pushUsersObjects = ref<any[]>([]); // 存储推送人员的完整对象信息
   const feedbackUsersObjects = ref<any[]>([]); // 存储反馈人员的完整对象信息
   const isAdvancedCollapsed = ref(false); // 高级配置面板折叠状态
-  const attachmentFileList = ref<any[]>([]); // 附件列表（用于 UI 显示）
-  const uploadedFileId = ref<string>(''); // 直接存储上传的 fileId
-  const uploadingAttachment = ref(false); // 附件上传状态
   const { createMessage } = useMessage();
   const organizeStore = useOrganizeStore();
   const userStore = useUserStore();
@@ -222,12 +194,23 @@
       defaultValue: 'forever',
       colProps: { span: 12 },
     },
-    // 附件相关（使用自定义上传）
+    // 附件上传（使用统一的 FileManager 组件）
     {
-      field: 'attachmentUpload',
+      field: 'attachments',
       label: '附件',
-      component: 'Input',
-      slot: 'attachmentUpload',
+      // @ts-ignore
+      component: 'FileManager',
+      componentProps: {
+        type: 'annex',
+        limit: 1,
+        maxSize: 50,
+        buttonText: '上传附件',
+        tipText: '支持所有类型文件，单个文件不超过50MB，只能上传1个',
+        enableOfficePreview: true,
+        showPreview: true,
+        showDownload: true,
+        showDelete: true,
+      },
       colProps: { span: 12 },
     },
     {
@@ -670,11 +653,33 @@
                 type: obj.type,
               })),
             );
+
+            // 手动更新表单值，确保验证能正确识别
+            setTimeout(() => {
+              const currentValues = getFieldsValue();
+              if (currentValues.feedbackUsers && currentValues.feedbackUsers.length > 0) {
+                // 清除可能存在的验证错误
+                clearValidate(['feedbackUsers']);
+              }
+            }, 50);
           },
         };
       },
       ifShow: ({ values }) => values.needFeedback === 1 && values.feedbackScope === 'specific',
-      rules: [{ required: true, trigger: 'change', message: '请选择需反馈人员' }],
+      rules: [
+        {
+          required: true,
+          trigger: ['change', 'blur'],
+          message: '请选择需反馈人员',
+          // 添加自定义验证器，更宽松地验证值
+          validator: (_, value) => {
+            if (!value || (Array.isArray(value) && value.length === 0)) {
+              return Promise.reject('请选择需反馈人员');
+            }
+            return Promise.resolve();
+          },
+        },
+      ],
       colProps: { span: 24 },
     },
     {
@@ -1172,71 +1177,6 @@
     wordFileInput.value?.click();
   }
 
-  // 附件上传处理
-  async function handleAttachmentUpload(file: File) {
-    // 如果已有附件，先清空（允许替换）
-    if (attachmentFileList.value.length >= 1) {
-      attachmentFileList.value = [];
-      uploadedFileId.value = '';
-      console.log('替换附件 - 清空现有附件');
-    }
-
-    uploadingAttachment.value = true;
-    try {
-      const res = await upload(file);
-
-      console.log('上传接口返回数据:', res.data);
-
-      if (!res.data) {
-        throw new Error('文件上传失败');
-      }
-
-      // 保存文件信息，包含 fileId 和其他完整信息
-      const fileInfo = {
-        uid: `${file.name}-${file.size}-${Date.now()}`,
-        name: res.data.originalName || file.name, // 使用返回的原始文件名
-        fileName: res.data.fileName || file.name,
-        originalName: res.data.originalName,
-        fileId: res.data.fileId, // 最重要的字段
-        filePath: res.data.filePath || '',
-        url: res.data.url || '',
-        size: file.size,
-        fileSize: file.size,
-        fileType: res.data.fileType || '',
-        contentType: res.data.contentType || file.type,
-        uploadTime: res.data.uploadTime,
-        status: 'done',
-      };
-
-      // 保存到列表用于 UI 显示
-      attachmentFileList.value.push(fileInfo);
-      // 直接保存 fileId 用于提交
-      uploadedFileId.value = res.data.fileId;
-
-      createMessage.success(`${file.name} 上传成功`);
-      console.log('附件上传成功，完整信息:', fileInfo);
-      console.log('已保存 fileId:', uploadedFileId.value);
-    } catch (error) {
-      console.error('附件上传失败:', error);
-      createMessage.error(`${file.name} 上传失败，请重试`);
-    } finally {
-      uploadingAttachment.value = false;
-    }
-
-    return false; // 阻止 Upload 组件的默认上传行为
-  }
-
-  // 附件删除处理
-  function handleAttachmentRemove(file: any) {
-    const index = attachmentFileList.value.findIndex(item => item.uid === file.uid);
-    if (index > -1) {
-      attachmentFileList.value.splice(index, 1);
-      uploadedFileId.value = ''; // 清空 fileId
-      createMessage.success('附件已删除');
-      console.log('附件已删除，fileId 已清空');
-    }
-    return true;
-  }
 
   // 处理Word导入的HTML，修复表格样式
   function processWordHtml(html: string): string {
@@ -1286,7 +1226,7 @@
   }
 
   // 处理Word文件选择
-  function handleWordFileChange(event: Event) {
+  async function handleWordFileChange(event: Event) {
     const target = event.target as HTMLInputElement;
     const file = target.files?.[0];
 
@@ -1305,96 +1245,86 @@
       return;
     }
 
-    // 使用mammoth.js解析Word文档
-    const reader = new FileReader();
-    reader.onload = function (loadEvent) {
-      const arrayBuffer = loadEvent.target?.result as ArrayBuffer;
+    try {
+      console.log('开始上传Word文档进行转换...');
+      
+      // 调用封装的API接口
+      const response = await docToHtml(file);
 
-      mammoth
-        .convertToHtml({ arrayBuffer: arrayBuffer })
-        .then(function (result: any) {
-          let html = result.value; // 转换后的HTML
+      console.log('Word转换API响应:', response);
 
-          // 处理HTML，修复表格和图片样式
-          html = processWordHtml(html);
+      if (!response || !response.msg) {
+        throw new Error('Word文档转换失败，服务器返回数据为空');
+      }
 
-          // 使用TinyMCE API插入内容到光标位置
-          if (editorInstance.value) {
-            try {
-              let insertSuccess = false;
+      let html = response.msg; // 获取转换后的HTML
 
-              // TinyMCE标准API - 使用selection.setContent插入内容
-              if (editorInstance.value.selection && typeof editorInstance.value.selection.setContent === 'function') {
-                editorInstance.value.selection.setContent(html);
-                insertSuccess = true;
-              }
-              // 备用方案 - 使用editorCommands
-              else if (editorInstance.value.editorCommands && typeof editorInstance.value.editorCommands.execCommand === 'function') {
-                editorInstance.value.editorCommands.execCommand('mceInsertContent', false, html);
-                insertSuccess = true;
-              }
-              // 最后的备用方案 - 直接设置内容
-              else if (typeof editorInstance.value.setContent === 'function') {
-                const currentContent = editorInstance.value.getContent() || '';
-                editorInstance.value.setContent(currentContent + html);
-                insertSuccess = true;
-              }
+      if (!html || typeof html !== 'string') {
+        throw new Error('Word文档转换失败，返回的HTML内容无效');
+      }
 
-              if (insertSuccess) {
-                // 手动触发表单字段更新
-                setTimeout(() => {
-                  try {
-                    const updatedContent = editorInstance.value.getContent();
-                    const updateFields: any = { content: updatedContent };
+      // 处理HTML，修复表格和图片样式
+      html = processWordHtml(html);
 
-                    // 如果标题为空，则使用文件名作为标题
-                    const currentValues = getFieldsValue();
-                    if (!currentValues.title || currentValues.title.trim() === '') {
-                      // 获取不含扩展名的文件名
-                      const fileName = file.name.replace(/\.(docx?|DOCX?)$/, '');
-                      updateFields.title = fileName;
-                      console.log('自动填充标题:', fileName);
-                    }
+      // 使用TinyMCE API插入内容到光标位置
+      if (editorInstance.value) {
+        try {
+          let insertSuccess = false;
 
-                    setFieldsValue(updateFields);
-                    console.log('表单字段已更新:', updateFields);
-                  } catch (error) {
-                    console.error('更新表单字段失败:', error);
-                  }
-                }, 100); // 延迟100ms确保编辑器内容已更新
-
-                createMessage.success('Word文档导入成功！');
-              } else {
-                console.error('无法找到插入内容的方法');
-                createMessage.error('编辑器API不可用，请刷新页面重试');
-              }
-            } catch (error: any) {
-              console.error('插入内容失败:', error);
-              createMessage.error('插入内容失败: ' + error.message);
-            }
+          // TinyMCE标准API - 使用selection.setContent插入内容
+          if (editorInstance.value.selection && typeof editorInstance.value.selection.setContent === 'function') {
+            editorInstance.value.selection.setContent(html);
+            insertSuccess = true;
+          }
+          // 备用方案 - 使用editorCommands
+          else if (editorInstance.value.editorCommands && typeof editorInstance.value.editorCommands.execCommand === 'function') {
+            editorInstance.value.editorCommands.execCommand('mceInsertContent', false, html);
+            insertSuccess = true;
+          }
+          // 最后的备用方案 - 直接设置内容
+          else if (typeof editorInstance.value.setContent === 'function') {
+            const currentContent = editorInstance.value.getContent() || '';
+            editorInstance.value.setContent(currentContent + html);
+            insertSuccess = true;
           }
 
-          // 显示警告信息（如果有的话）
-          if (result.messages && result.messages.length > 0) {
-            console.warn('Word导入警告:', result.messages);
-            result.messages.forEach((msg: any) => {
-              if (msg.type === 'warning') {
-                console.warn(msg.message);
+          if (insertSuccess) {
+            // 手动触发表单字段更新
+            setTimeout(() => {
+              try {
+                const updatedContent = editorInstance.value.getContent();
+                const updateFields: any = { content: updatedContent };
+
+                // 如果标题为空，则使用文件名作为标题
+                const currentValues = getFieldsValue();
+                if (!currentValues.title || currentValues.title.trim() === '') {
+                  // 获取不含扩展名的文件名
+                  const fileName = file.name.replace(/\.(docx?|DOCX?)$/, '');
+                  updateFields.title = fileName;
+                  console.log('自动填充标题:', fileName);
+                }
+
+                setFieldsValue(updateFields);
+                console.log('表单字段已更新:', updateFields);
+              } catch (error) {
+                console.error('更新表单字段失败:', error);
               }
-            });
+            }, 100); // 延迟100ms确保编辑器内容已更新
+
+            createMessage.success('Word文档导入成功！');
+          } else {
+            console.error('无法找到插入内容的方法');
+            createMessage.error('编辑器API不可用，请刷新页面重试');
           }
-        })
-        .catch(function (error: any) {
-          createMessage.error('Word文档解析失败: ' + error.message);
-          console.error('Word导入错误:', error);
-        });
-    };
-
-    reader.onerror = function () {
-      createMessage.error('文件读取失败，请重试');
-    };
-
-    reader.readAsArrayBuffer(file);
+        } catch (error: any) {
+          console.error('插入内容失败:', error);
+          createMessage.error('插入内容失败: ' + error.message);
+        }
+      }
+    } catch (error: any) {
+      console.error('Word文档转换失败:', error);
+      createMessage.error('Word文档转换失败: ' + (error.message || '未知错误'));
+    }
 
     // 清空文件输入
     target.value = '';
@@ -1404,8 +1334,6 @@
     resetFields();
     clearValidate();
     id.value = data.id;
-    attachmentFileList.value = []; // 清空附件列表
-    uploadedFileId.value = ''; // 清空 fileId（编辑时会重新设置）
 
     // 获取当前用户信息
     const currentUser = userStore.getUserInfo;
@@ -1476,47 +1404,49 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUsercurrentUser
           attachmentDownload: Number(res.data.isAttachmentDownload), // 是否允许附件下载
           attachment: res.data.attachment, // 附件 fileId
         };
-        setFieldsValue(formData);
 
-        // 设置附件（单个文件）
-        if (res.data.attachment) {
+        // 处理附件数据，转换为 FileManager 组件需要的格式
+        let attachments: any[] = [];
+        if (res.data.attachment && res.data.attachmentUrl) {
           // 单个附件对象
-          const file = res.data.attachment;
-          attachmentFileList.value = [
+          const file = res.data.attachmentUrl;
+          attachments = [
             {
-              uid: file.fileId || `${file.name}-${Date.now()}`,
+              fileId: res.data.attachment, // 使用 attachment 字段作为 fileId
               name: file.name || file.fileName || '未命名文件',
               fileName: file.name || file.fileName,
-              fileId: file.fileId,
-              url: file.url || '',
-              size: file.size || file.fileSize || 0,
+              fileExtension: (file.name || file.fileName || '').split('.').pop() || '',
               fileSize: file.size || file.fileSize || 0,
-              status: 'done',
+              url: file.url || '',
+              filePath: file.filePath || '',
             },
           ];
-          uploadedFileId.value = res.data.attachment; // 保存 fileId
-          console.log('编辑回显 - 单个附件:', file);
-          console.log('编辑回显 - uploadedFileId:', uploadedFileId.value);
+          console.log('编辑回显 - 单个附件:', attachments[0]);
         } else if (res.data.attachmentList && Array.isArray(res.data.attachmentList) && res.data.attachmentList.length > 0) {
           // 兼容旧版本的数组格式，只取第一个
           const file = res.data.attachmentList[0];
-          attachmentFileList.value = [
+          attachments = [
             {
-              uid: file.fileId || `${file.name}-${Date.now()}`,
+              fileId: file.fileId,
               name: file.name || file.fileName || '未命名文件',
               fileName: file.name || file.fileName,
-              fileId: file.fileId,
-              url: file.url || '',
-              size: file.size || file.fileSize || 0,
+              fileExtension: (file.name || file.fileName || '').split('.').pop() || '',
               fileSize: file.size || file.fileSize || 0,
-              status: 'done',
+              url: file.url || '',
+              filePath: file.filePath || '',
             },
           ];
-          uploadedFileId.value = file.fileId; // 保存 fileId
-          console.log('编辑回显 - 数组附件:', file);
-          console.log('编辑回显 - uploadedFileId:', uploadedFileId.value);
+          console.log('编辑回显 - 数组附件:', attachments[0]);
         } else {
           console.log('编辑回显 - 无附件数据');
+        }
+
+        // 将附件数据设置到表单中
+        setFieldsValue(formData);
+        
+        // 单独设置附件数据（因为 formData 类型中没有 attachments 字段）
+        if (attachments.length > 0) {
+          setFieldsValue({ attachments: attachments });
         }
 
         // 调试日志：显示处理后的表单数据
@@ -1602,6 +1532,12 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
       const deadlineValue = (values as any).deadline || 'forever';
       const deadlineText = deadlineOptions[deadlineValue] || deadlineValue;
 
+      // 从 FileManager 组件获取附件 fileId
+      let attachmentFileId = '';
+      if ((values as any).attachments && Array.isArray((values as any).attachments) && (values as any).attachments.length > 0) {
+        attachmentFileId = (values as any).attachments[0].fileId || '';
+      }
+
       // 构造预览数据，使用默认值填充空字段，字段名对应接口文档
       const previewData = {
         id: id.value || 'preview',
@@ -1615,7 +1551,7 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
         isTop: (values as any).isTop !== undefined ? (values as any).isTop : 0, // 直接使用数字值
         bulletinType: parseInt((values as any).type) || 2, // 接口文档中是bulletinType，数字类型
         range: (values as any).scope === 'all' ? 0 : (values as any).scope === 'department' ? 1 : 2, // 接口文档中是range，数字类型
-        attachment: uploadedFileId.value, // 附件 fileId
+        attachment: attachmentFileId, // 附件 fileId
       };
 
       console.log('构造的预览数据:', previewData);
@@ -1635,6 +1571,12 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
 
       // 获取表单当前值，不进行验证
       const values = getFieldsValue();
+
+      // 从 FileManager 组件获取附件 fileId
+      let attachmentFileId = '';
+      if ((values as any).attachments && Array.isArray((values as any).attachments) && (values as any).attachments.length > 0) {
+        attachmentFileId = (values as any).attachments[0].fileId || '';
+      }
 
       // 获取部门和用户名称
       const currentUser = userStore.getUserInfo;
@@ -1692,7 +1634,7 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
         flowStatus: 0, // 流程状态：0-草稿
         enabledMark: 1, // 启用标记
         description: (values as any).description || '', // 描述
-        attachment: uploadedFileId.value, // 附件 fileId
+        attachment: attachmentFileId, // 附件 fileId
         feedbackUsers: (values as any).needFeedback ? (values as any).feedbackUsers || [] : [], // 需要反馈的人员列表
       };
 
@@ -1725,6 +1667,13 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
       if (!values) return;
 
       changeOkLoading(true);
+
+      // 从 FileManager 组件获取附件 fileId
+      let attachmentFileId = '';
+      if (values.attachments && Array.isArray(values.attachments) && values.attachments.length > 0) {
+        attachmentFileId = values.attachments[0].fileId || '';
+      }
+
       // 获取部门和用户名称
       const currentUser = userStore.getUserInfo;
       let draftDeptName = '';
@@ -1827,7 +1776,7 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
             range: values.scope === 'all' ? 0 : values.scope === 'department' ? 1 : 2, // 可见范围
             flowStatus: 3, // 流程状态：4-审核通过（已发布）
             enabledMark: 1, // 启用标记
-            attachment: uploadedFileId.value, // 附件 fileId
+            attachment: attachmentFileId || '', // 附件 fileId
             feedbackUsers: values.needFeedback ? values.feedbackUsers || [] : [], // 需要反馈的人员列表
           },
         },
@@ -1911,8 +1860,7 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
       console.log('getFieldsValue() 返回的值:', values);
       console.log('基础表单值:', getBasicFieldsValue());
       console.log('高级表单值:', getAdvancedFieldsValue());
-      console.log('当前 uploadedFileId:', uploadedFileId.value);
-      console.log('当前 attachmentFileList:', attachmentFileList.value);
+      console.log('附件列表:', values.attachments);
       console.log('=== 调试信息结束 ===');
 
       if (!values) return;
@@ -1920,6 +1868,13 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
       changeOkLoading(true);
 
       console.log(values, 'valuesvalues');
+
+      // 从 FileManager 组件获取附件 fileId
+      let attachmentFileId = '';
+      if (values.attachments && Array.isArray(values.attachments) && values.attachments.length > 0) {
+        attachmentFileId = values.attachments[0].fileId || '';
+        console.log('获取到的附件 fileId:', attachmentFileId);
+      }
 
       // 获取部门和用户名称
       const currentUser = userStore.getUserInfo;
@@ -1965,7 +1920,7 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
         range: values.scope === 'all' ? 0 : values.scope === 'department' ? 1 : 2, // 可见范围
         messagePushScope: values.messagePush ? (values.pushScope === 'all' ? 0 : values.pushScope === 'department' ? 1 : 2) : 0, // 消息推送范围
         feedbackScope: values.needFeedback ? (values.feedbackScope === 'all' ? 0 : values.feedbackScope === 'department' ? 1 : 2) : 0, // 反馈范围
-        flowStatus: 0, // 流程状态：0-草稿，1-待审核，2-审核中，3-已发布
+        flowStatus: 3, // 流程状态：0-草稿，1-待审核，2-审核中，3-已发布
         visibleScopeConfig: getVisibleScopeConfig(),
         notifyScopeConfig: getNotifyScopeConfig(),
         feedbackScopeConfig: getFeedbackScopeConfig(),
@@ -1984,7 +1939,7 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
         isMessagePush: values.messagePush ? 1 : 0, // 是否发送短信
         enabledMark: 1, // 启用标记
         description: values.description || '', // 描述
-        attachment: uploadedFileId.value ? uploadedFileId.value : values.attachment, // 附件 fileId
+        attachment: attachmentFileId || values.attachment || '', // 附件 fileId
         isRequireFeedback: values.needFeedback ? 1 : 0, // 是否需要反馈
         isWatermark: values.watermark ? 1 : 0, // 是否水印
         isAttachmentDownload: values.attachmentDownload ? 1 : 0, // 是否允许附件下载
@@ -1993,7 +1948,7 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
 
       console.log('提交数据 - 完整格式:', submitData);
       console.log('提交数据 - attachment字段:', submitData.attachment);
-      console.log('提交数据 - uploadedFileId:', uploadedFileId.value);
+      console.log('提交数据 - attachmentFileId:', attachmentFileId);
       console.log('可见范围配置:', submitData.visibleScopeConfig);
       console.log('推送范围配置:', submitData.notifyScopeConfig);
       console.log('反馈范围配置:', submitData.feedbackScopeConfig);
@@ -2032,14 +1987,6 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
     .zhpt-popup-body {
       height: 100% !important;
       padding: 0 !important;
-    }
-  }
-
-  .attachment-upload-wrapper {
-    .upload-tip {
-      color: #999;
-      font-size: 12px;
-      margin-top: 8px;
     }
   }
 

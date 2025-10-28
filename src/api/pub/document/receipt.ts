@@ -201,6 +201,7 @@ enum Api {
   RevokeReceipt = '/api/oa/doc/receive',
   UpdateFlowStatus = '/api/oa/doc/receive/updateFlowStatus',
   GetFlowInfo = '/api/oa/doc/receive/flow',
+  GetDocNum = '/api/oa/doc/receive/getDocNum',
 }
 
 // 字段转换函数：后端数据转前端数据
@@ -358,5 +359,10 @@ export const updateFlowStatusApi = (data: any) => {
 
 export const getReceiptFlowInfoApi = (id: string) => {
   return defHttp.get<FlowInfo>({ url: `${Api.GetFlowInfo}/${id}` });
+};
+
+// 获取收文编号
+export const getReceiptDocNumApi = () => {
+  return defHttp.get<{ code: number; msg: string }>({ url: Api.GetDocNum });
 };
 

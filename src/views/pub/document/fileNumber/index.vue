@@ -20,10 +20,10 @@
             </Tag>
           </template>
           <template v-if="column.key === 'userYear'">
-            {{ record.userYear === '1' ? '是' : '否' }}
+            {{ String(record.userYear) === '1' ? '是' : '否' }}
           </template>
           <template v-if="column.key === 'meetingSummary'">
-            {{ record.meetingSummary === '1' ? '是' : '否' }}
+            {{ String(record.meetingSummary) === '1' ? '是' : '否' }}
           </template>
           <template v-if="column.key === 'action'">
             <TableAction :actions="getTableActions(record)" />
@@ -48,13 +48,16 @@
   import FileNumberForm from './FileNumberForm.vue';
   import type { FileNumberRecord } from './types';
   import { DOC_CLASS_TYPE_DICT_CODE, ENABLE_OR_DISABLE_DICT_CODE } from './types';
-  import { getFileNumberListApi, deleteFileNumberApi, toggleFileNumberStatusApi } from '/@/api/pub/document/fileNumber';
+  import { getFileNumberListApi, deleteFileNumberApi, updateFileNumberApi } from '/@/api/pub/document/fileNumber';
   import { useBaseStore } from '/@/store/modules/base';
+  import { getSelectedList } from '/@/api/permission/user';
+  import { useOrganizeStore } from '/@/store/modules/organize';
 
   defineOptions({ name: 'FileNumberManagement' });
 
-  const { createMessage, createConfirm } = useMessage();
+  const { createMessage } = useMessage();
   const baseStore = useBaseStore();
+  const organizeStore = useOrganizeStore();
 
   // 字典选项
   const docClassTypeOptions = ref<any[]>([]);
@@ -70,9 +73,25 @@
     { title: '流水号位数', dataIndex: 'flowSeqDigit', width: 100 },
     { title: '是否使用年度', dataIndex: 'userYear', width: 120 },
     { title: '是否会议纪要', dataIndex: 'meetingSummary', width: 120 },
-    { title: '创建人', dataIndex: 'creatorUserId', width: 120 },
+    { 
+      title: '创建人', 
+      dataIndex: 'creatorUserId', 
+      width: 120,
+      customRender: ({ record }) => {
+        // 优先显示通过API获取的用户名称，否则显示原始字段
+        return record.creatorUserName || record.creatorUserId || '-';
+      }
+    },
     { title: '创建时间', dataIndex: 'creatorTime', width: 180, format: 'date|YYYY-MM-DD HH:mm:ss' },
-    { title: '最后修改人', dataIndex: 'lastModifyUserId', width: 120 },
+    { 
+      title: '最后修改人', 
+      dataIndex: 'lastModifyUserId', 
+      width: 120,
+      customRender: ({ record }) => {
+        // 优先显示通过API获取的用户名称，否则显示原始字段
+        return record.lastModifyUserName || record.lastModifyUserId || '-';
+      }
+    },
     { title: '最后修改时间', dataIndex: 'lastModifyTime', width: 180, format: 'date|YYYY-MM-DD HH:mm:ss' },
     { title: '是否有效', dataIndex: 'status', key: 'status', width: 100, align: 'center' },
   ];
@@ -147,6 +166,78 @@
     tableSetting: { fullScreen: true },
     showIndexColumn: false,
     rowKey: 'id',
+    afterFetch: async (data) => {
+      // 收集所有需要查询的用户ID
+      const userIds = data
+        .filter(item => item.creatorUserId || item.lastModifyUserId)
+        .flatMap(item => [item.creatorUserId, item.lastModifyUserId])
+        .filter(Boolean)
+        .filter(id => id && typeof id === 'string');
+      
+      const uniqueUserIds = [...new Set(userIds)];
+      console.log('需要查询的用户ID:', uniqueUserIds);
+      
+      // 获取用户信息
+      let userMap = new Map();
+      if (uniqueUserIds.length > 0) {
+        try {
+          const userRes = await getSelectedList(uniqueUserIds);
+          if (userRes && userRes.data && userRes.data.list && Array.isArray(userRes.data.list)) {
+            userRes.data.list.forEach(user => {
+              // 只显示用户名，不显示账号
+              const displayName = user.fullName ? user.fullName.split('/')[0] : user.fullName;
+              userMap.set(user.id, displayName);
+            });
+          }
+        } catch (error) {
+          console.error('获取用户信息失败:', error);
+        }
+      }
+
+      // 收集所有需要查询的部门ID
+      const deptIds = data
+        .filter(item => item.deptId)
+        .map(item => item.deptId)
+        .filter(Boolean);
+      
+      const uniqueDeptIds = [...new Set(deptIds)];
+      console.log('需要查询的部门ID:', uniqueDeptIds);
+      
+      // 获取部门信息
+      let deptMap = new Map();
+      if (uniqueDeptIds.length > 0) {
+        try {
+          const orgList = await organizeStore.getOrganizeList();
+          orgList.forEach(org => {
+            if (org.type === 'department' && uniqueDeptIds.includes(org.id)) {
+              deptMap.set(org.id, org.fullName);
+            }
+          });
+        } catch (error) {
+          console.error('获取部门信息失败:', error);
+        }
+      }
+      
+      // 为每条记录添加用户名称和部门名称
+      data.forEach(item => {
+        // 设置创建人名称
+        if (item.creatorUserId && userMap.has(item.creatorUserId)) {
+          item.creatorUserName = userMap.get(item.creatorUserId);
+        }
+        
+        // 设置最后修改人名称
+        if (item.lastModifyUserId && userMap.has(item.lastModifyUserId)) {
+          item.lastModifyUserName = userMap.get(item.lastModifyUserId);
+        }
+        
+        // 设置部门名称（如果后端没有返回或为空）
+        if (item.deptId && (!item.deptName || item.deptName.trim() === '') && deptMap.has(item.deptId)) {
+          item.deptName = deptMap.get(item.deptId);
+        }
+      });
+      
+      return data;
+    },
     actionColumn: {
       width: 200,
       title: '操作',
@@ -168,8 +259,8 @@
   function getTableActions(record: FileNumberRecord): ActionItem[] {
     const actions: ActionItem[] = [
       {
-        label: record.status === 1 ? '禁用' : '启用',
-        color: record.status === 1 ? 'warning' : 'success',
+        label: String(record.status) === '1' ? '禁用' : '启用',
+        color: String(record.status) === '1' ? 'warning' : 'success',
         onClick: () => handleToggleStatus(record),
       },
       {
@@ -190,13 +281,13 @@
   }
 
   // 状态颜色映射
-  function getStatusColor(status: number): string {
-    return status === 1 ? 'green' : 'red';
+  function getStatusColor(status: number | string): string {
+    return String(status) === '1' ? 'green' : 'red';
   }
 
   // 状态文本映射
-  function getStatusText(status: number): string {
-    return status === 1 ? '启用' : '禁用';
+  function getStatusText(status: number | string): string {
+    return String(status) === '1' ? '启用' : '禁用';
   }
 
   // 新建文件字设置
@@ -217,8 +308,25 @@
   // 切换状态
   async function handleToggleStatus(record: FileNumberRecord) {
     try {
-      const newStatus = record.status === 1 ? 0 : 1;
-      await toggleFileNumberStatusApi(record.id, newStatus);
+      const newStatus = String(record.status) === '1' ? 0 : 1;
+      
+      // 构建完整的更新数据
+      const updateData = {
+        keyName: record.keyName,
+        docClassType: record.docClassType,
+        deptId: record.deptId,
+        status: newStatus,
+        userYear: record.userYear,
+        flowSeq: record.flowSeq,
+        flowSeqDigit: record.flowSeqDigit,
+        flowFormat: record.flowFormat,
+        meetingSummary: record.meetingSummary || '0',
+        deptName: record.deptName,
+        agencyUnit: record.agencyUnit,
+        keySort: record.keySort,
+      };
+      
+      await updateFileNumberApi(record.id, updateData);
       createMessage.success(`${newStatus === 1 ? '启用' : '禁用'}成功`);
       reload();
     } catch (error) {

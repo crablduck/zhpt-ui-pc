@@ -128,9 +128,9 @@
       ]);
       
       dictOptions.value = {
-        urgentOptions: urgentRes?.data?.list?.map((item: any) => ({ label: item.fullName, value: item.id })) || [],
-        securityOptions: securityRes?.data?.list?.map((item: any) => ({ label: item.fullName, value: item.id })) || [],
-        typeOptions: typeRes?.data?.list?.map((item: any) => ({ label: item.fullName, value: item.id })) || []
+        urgentOptions: urgentRes?.data?.list?.map((item: any) => ({ id: item.id, fullName: item.fullName })) || [],
+        securityOptions: securityRes?.data?.list?.map((item: any) => ({ id: item.id, fullName: item.fullName })) || [],
+        typeOptions: typeRes?.data?.list?.map((item: any) => ({ id: item.id, fullName: item.fullName })) || []
       };
       
       console.log('字典数据加载成功:', dictOptions.value);
@@ -156,8 +156,33 @@
           { title: '发起时间', dataIndex: 'startTime', width: 150, format: 'date|YYYY-MM-DD HH:mm:ss' },
           { title: '发起人员', dataIndex: 'userName', width: 120 },
           { title: '当前节点名称', dataIndex: 'nodeName', width: 120 },
-          { title: '当前运行节点', dataIndex: 'thisStep', width: 150 },
-          { title: '紧急程度', dataIndex: 'flowUrgent', width: 100, align: 'center' },
+          { 
+            title: '当前运行节点', 
+            dataIndex: 'thisStep', 
+            width: 150,
+            customRender: ({ text, record }) => {
+              // 检查是否有办理期限，如果有则添加【限时办结】标签
+              const hasTimeLimit = record.timeLimit || record.deadline || record.endTime;
+              if (hasTimeLimit) {
+                return `${text || '-'} <span style="color: #ff7f00; font-weight: bold;">【限时办结】</span>`;
+              }
+              return text || '-';
+            }
+          },
+          { 
+            title: '紧急程度', 
+            dataIndex: 'flowUrgent', 
+            width: 100, 
+            align: 'center',
+            customRender: ({ text }) => {
+              // 根据紧急程度进行标红显示
+              const urgentText = text || '';
+              if (urgentText.includes('特提') || urgentText.includes('特急') || urgentText.includes('加急')) {
+                return `<span style="color: #ff4d4f; font-weight: bold;">${urgentText}</span>`;
+              }
+              return urgentText;
+            }
+          },
           { title: '流程状态', dataIndex: 'status', width: 120, align: 'center' },
           { title: '接收时间', dataIndex: 'creatorTime', width: 150, format: 'date|YYYY-MM-DD HH:mm:ss' },
         ];
@@ -270,6 +295,7 @@
       colProps: { span: 6 },
       componentProps: {
         options: computed(() => dictOptions.value.urgentOptions),
+        fieldNames: { label: 'fullName', value: 'id' },
         placeholder: '请选择紧急程度'
       }
     },
@@ -280,6 +306,7 @@
       colProps: { span: 6 },
       componentProps: {
         options: computed(() => dictOptions.value.securityOptions),
+        fieldNames: { label: 'fullName', value: 'id' },
         placeholder: '请选择秘级'
       }
     },
@@ -290,6 +317,7 @@
       colProps: { span: 6 },
       componentProps: {
         options: computed(() => dictOptions.value.typeOptions),
+        fieldNames: { label: 'fullName', value: 'id' },
         placeholder: '请选择公文类型'
       }
     },
@@ -300,12 +328,13 @@
       colProps: { span: 6 },
       componentProps: {
         options: [
-          { label: '草稿', value: 0 },
-          { label: '提交', value: 1 },
-          { label: '审核', value: 2 },
-          { label: '不通过', value: 3 },
-          { label: '通过', value: 4 },
+          { id: 0, fullName: '草稿' },
+          { id: 1, fullName: '提交' },
+          { id: 2, fullName: '审核' },
+          { id: 3, fullName: '不通过' },
+          { id: 4, fullName: '通过' },
         ],
+        fieldNames: { label: 'fullName', value: 'id' },
         placeholder: '请选择流程状态'
       }
     },
@@ -316,9 +345,10 @@
       colProps: { span: 6 },
       componentProps: {
         options: [
-          { label: '已归档', value: 1 },
-          { label: '未归档', value: 2 },
+          { id: 1, fullName: '已归档' },
+          { id: 2, fullName: '未归档' },
         ],
+        fieldNames: { label: 'fullName', value: 'id' },
         placeholder: '请选择归档状态'
       }
     },
@@ -360,6 +390,13 @@
       width: 220,
       title: '操作',
       dataIndex: 'action',
+    },
+    pagination: {
+      current: 1,
+      pageSize: 10,
+      showSizeChanger: true,
+      showQuickJumper: true,
+      showTotal: (total, range) => `第 ${range[0]}-${range[1]} 条/总共 ${total} 条`,
     },
     afterFetch: (data) => {
       // 对待办、已办和我的发起列表进行字典转换

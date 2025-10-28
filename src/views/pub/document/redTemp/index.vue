@@ -16,7 +16,7 @@
           </template>
           <template v-if="column.key === 'status'">
             <Tag :color="getStatusColor(record.status)">
-              {{ record.status === 1 ? '启用' : '禁用' }}
+              {{ String(record.status) === '1' ? '启用' : '禁用' }}
             </Tag>
           </template>
           <template v-if="column.key === 'action'">
@@ -42,8 +42,9 @@
   import RedTempForm from './RedTempForm.vue';
   import type { RedTempRecord } from './types';
   import { DOC_CLASS_TYPE_DICT_CODE, ENABLE_OR_DISABLE_DICT_CODE } from './types';
-  import { getRedTempListApi, deleteRedTempApi, toggleRedTempStatusApi } from '/@/api/pub/document/redTemp';
+  import { getRedTempListApi, deleteRedTempApi, updateRedTempApi } from '/@/api/pub/document/redTemp';
   import { useBaseStore } from '/@/store/modules/base';
+  import { getSelectedList } from '/@/api/permission/user';
 
   defineOptions({ name: 'RedTempManagement' });
 
@@ -72,7 +73,11 @@
     { 
       title: '更新人', 
       dataIndex: 'lastModifyUserId', 
-      width: 120 
+      width: 120,
+      customRender: ({ record }) => {
+        // 优先显示通过API获取的用户名称，否则显示原始字段
+        return record.lastModifyUserName || record.lastModifyUserId || '-';
+      }
     },
     { 
       title: '更新时间', 
@@ -87,7 +92,7 @@
       width: 100, 
       align: 'center',
       customRender: ({ record }) => {
-        return record.status === 1 ? '启用' : '禁用';
+        return String(record.status) === '1' ? '启用' : '禁用';
       },
     },
   ];
@@ -162,6 +167,44 @@
     tableSetting: { fullScreen: true },
     showIndexColumn: false,
     rowKey: 'id',
+    afterFetch: async (data) => {
+      // 收集所有需要查询的用户ID
+      const userIds = data
+        .filter(item => item.lastModifyUserId)
+        .map(item => item.lastModifyUserId)
+        .filter(Boolean)
+        .filter(id => id && typeof id === 'string');
+      
+      const uniqueUserIds = [...new Set(userIds)];
+      console.log('需要查询的用户ID:', uniqueUserIds);
+      
+      // 获取用户信息
+      let userMap = new Map();
+      if (uniqueUserIds.length > 0) {
+        try {
+          const userRes = await getSelectedList(uniqueUserIds);
+          if (userRes && userRes.data && userRes.data.list && Array.isArray(userRes.data.list)) {
+            userRes.data.list.forEach(user => {
+              // 只显示用户名，不显示账号
+              const displayName = user.fullName ? user.fullName.split('/')[0] : user.fullName;
+              userMap.set(user.id, displayName);
+            });
+          }
+        } catch (error) {
+          console.error('获取用户信息失败:', error);
+        }
+      }
+      
+      // 为每条记录添加用户名称
+      data.forEach(item => {
+        // 设置最后修改人名称
+        if (item.lastModifyUserId && userMap.has(item.lastModifyUserId)) {
+          item.lastModifyUserName = userMap.get(item.lastModifyUserId);
+        }
+      });
+      
+      return data;
+    },
     actionColumn: {
       width: 200,
       title: '操作',
@@ -183,8 +226,8 @@
   function getTableActions(record: RedTempRecord): ActionItem[] {
     const actions: ActionItem[] = [
       {
-        label: record.status === 1 ? '禁用' : '启用',
-        color: record.status === 1 ? 'warning' : 'success',
+        label: String(record.status) === '1' ? '禁用' : '启用',
+        color: String(record.status) === '1' ? 'warning' : 'success',
         onClick: () => handleToggleStatus(record),
       },
       {
@@ -205,8 +248,8 @@
   }
 
   // 状态颜色映射
-  function getStatusColor(status: number): string {
-    return status === 1 ? 'green' : 'red';
+  function getStatusColor(status: number | string): string {
+    return String(status) === '1' ? 'green' : 'red';
   }
 
   // 新建红头模板
@@ -227,9 +270,17 @@
   // 切换状态
   async function handleToggleStatus(record: RedTempRecord) {
     try {
-      const newStatus = record.status === 1 ? 0 : 1;
+      const newStatus = String(record.status) === '1' ? 0 : 1;
       const statusText = newStatus === 1 ? '启用' : '禁用';
-      await toggleRedTempStatusApi(record.id, newStatus);
+      
+      // 构建完整的更新数据
+      const updateData = {
+        headerName: record.headerName,
+        docClassType: record.docClassType,
+        status: newStatus,
+      };
+      
+      await updateRedTempApi(record.id, updateData);
       createMessage.success(`${statusText}成功`);
       reload();
     } catch (error) {

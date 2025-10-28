@@ -80,7 +80,7 @@ export class FoxitOffice {
   /**
    * 禁用/启用自动保存
    */
-  public setAutoSave(disabled: boolean): void {
+  public setDisableAutoSave(disabled: boolean): void {
     this.fxapi?.CallFrameAPI('disableAutoSave', { disable: disabled });
   }
 

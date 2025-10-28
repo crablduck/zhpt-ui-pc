@@ -74,6 +74,7 @@ import { ZhptText } from '/@/components/Zhpt/Text';
 import { ZhptTreeSelect } from '/@/components/Zhpt/TreeSelect';
 import { ZhptUploadFile, ZhptUploadImg, ZhptUploadImgSingle, ZhptUploadBtn } from '/@/components/Zhpt/Upload';
 import { Tinymce } from '/@/components/Tinymce/index';
+import { FileManager } from '/@/components/FileManager';
 import { ZhptNumberRange } from '/@/components/Zhpt/NumberRange';
 import { ZhptRelationFormAttr } from '/@/components/Zhpt/RelationFormAttr';
 import { ZhptPopupSelect, ZhptPopupTableSelect } from '/@/components/Zhpt/PopupSelect';
@@ -174,6 +175,7 @@ export function registerGlobComp(app: App) {
     .use(ZhptUploadImg)
     .use(ZhptUploadImgSingle)
     .use(ZhptUploadBtn)
+    .use(FileManager)
     .use(ZhptLocation)
     .use(ZhptIframe);
 }

@@ -67,6 +67,7 @@
   import { useLocale } from '/@/locales/useLocale';
   import { useAppStore } from '/@/store/modules/app';
   import { useDebounceFn } from '@vueuse/core';
+  import { upload } from '/@/api/common';
 
   const tinymceProps = {
     options: {
@@ -175,9 +176,57 @@
           skin: skinName.value,
           skin_url: publicPath + 'resource/tinymce/skins/ui/' + skinName.value,
           content_css: publicPath + 'resource/tinymce/skins/ui/' + skinName.value + '/content.min.css',
+          
           ...options,
+          
+          // 图片上传配置（放在 options 之后，确保不被覆盖）
+          // 使用回调函数模式，而不是 Promise 模式
+          images_upload_handler: (blobInfo: any, success: (url: string) => void, failure: (message: string) => void) => {
+            const file = blobInfo.blob();
+            const filename = blobInfo.filename();
+            console.log('TinyMCE 图片上传开始:', filename, file);
+            
+            // 调用上传 API
+            upload(file)
+              .then(res => {
+                console.log('TinyMCE 图片上传响应:', res);
+                
+                if (res.data && res.data.filePath && res.data.fileName) {
+                  // 拼接完整的文件路径：filePath + fileName
+                  const fullPath = res.data.filePath + res.data.fileName;
+                  // 使用 /fileupload 代理来显示图片
+                  const imageUrl = `/fileupload/${fullPath}`;
+                  console.log('TinyMCE 返回图片URL:', imageUrl);
+                  
+                  // 调用 success 回调，TinyMCE 会自动替换 blob URL
+                  success(imageUrl);
+                } else {
+                  console.error('TinyMCE 图片上传失败：缺少必要字段', res.data);
+                  failure('图片上传失败：服务器返回数据异常');
+                }
+              })
+              .catch(error => {
+                console.error('TinyMCE 图片上传失败:', error);
+                failure('图片上传失败：' + (error.message || '未知错误'));
+              });
+          },
+          // 自动上传粘贴的图片
+          automatic_uploads: true,
+          // 图片上传超时时间
+          images_upload_timeout: 60000,
           setup: (editor: Editor) => {
             editorRef.value = editor;
+            
+            // 执行用户自定义的 setup 函数（如果有）
+            if (options && options.setup) {
+              options.setup(editor);
+            }
+            
+            // 监听图片上传完成事件（用于调试）
+            editor.on('UploadComplete', () => {
+              console.log('TinyMCE 所有图片上传完成');
+            });
+            
             editor.on('init', e => initSetup(e));
           },
           deprecation_warnings: false,

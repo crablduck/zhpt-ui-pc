@@ -8,7 +8,7 @@ import {
 } from './dispatchMock';
 
 // 是否使用Mock数据 (开发阶段使用，后续对接真实API时改为false)
-const USE_MOCK = true;
+const USE_MOCK = false;
 
 export interface DispatchItem {
   id: string;
@@ -72,12 +72,12 @@ export interface FlowInfo {
 }
 
 enum Api {
-  GetDispatchList = '/api/dispatch/list',
-  GetDispatchInfo = '/api/dispatch/info',
-  CreateDispatch = '/api/dispatch',
-  UpdateDispatch = '/api/dispatch',
-  DeleteDispatch = '/api/dispatch',
-  ArchiveDispatch = '/api/dispatch/archive',
+  GetDispatchList = '/api/oa/doc/dispath/list',
+  GetDispatchInfo = '/api/oa/doc/dispath/info',
+  CreateDispatch = '/api/oa/doc/dispath',
+  UpdateDispatch = '/api/oa/doc/dispath',
+  DeleteDispatch = '/api/oa/doc/dispath',
+  ArchiveDispatch = '/api/oa/doc/dispath/archive',
   GetFlowInfo = '/api/dispatch/flow',
 }
 
