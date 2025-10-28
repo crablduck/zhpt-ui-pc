@@ -131,6 +131,7 @@ export type ComponentType =
   | 'TreeSelect'
   | 'UploadFile'
   | 'UploadImg'
+  | 'FileManager'
   | 'UploadImgSingle'
   | 'RelationForm'
   | 'RelationFormAttr'

@@ -69,6 +69,7 @@ import {
   ZhptIframe,
   ZhptFlowSelector,
 } from '/@/components/Zhpt';
+import { FileManager } from '/@/components/FileManager';
 
 const componentMap = new Map<ComponentType, Component>();
 
@@ -124,6 +125,7 @@ componentMap.set('TreeSelect', ZhptTreeSelect);
 componentMap.set('UploadFile', ZhptUploadFile);
 componentMap.set('UploadImg', ZhptUploadImg);
 componentMap.set('UploadImgSingle', ZhptUploadImgSingle);
+componentMap.set('FileManager', FileManager);
 componentMap.set('BillRule', ZhptInput);
 componentMap.set('ModifyUser', ZhptInput);
 componentMap.set('ModifyTime', ZhptInput);

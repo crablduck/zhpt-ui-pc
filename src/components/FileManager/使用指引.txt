@@ -1,0 +1,127 @@
+================================================================================
+                    FileManager - 统一文件管理组件
+================================================================================
+
+📦 组件位置: src/components/FileManager/
+
+🎯 快速开始 (2 步即可):
+
+1️⃣ 在模板中使用:
+   <FileManager v-model="fileList" />
+
+2️⃣ 定义数据:
+   const fileList = ref<FileItem[]>([]);
+
+================================================================================
+
+💡 5 种常见用法:
+
+1. 基础用法 (默认配置):
+   <FileManager v-model="fileList" />
+
+2. 表单中使用:
+   {
+     field: 'attachments',
+     label: '附件',
+     component: 'FileManager',
+     componentProps: {
+       type: 'annex',
+       limit: 5,
+       maxSize: 10,
+       buttonText: '上传附件',
+     },
+   }
+
+3. 限制文件类型:
+   <FileManager
+     v-model="fileList"
+     accept=".doc,.docx,.xls,.xlsx,.pdf"
+     tipText="仅支持 Word、Excel、PDF 格式"
+   />
+
+4. 简洁模式 (只读展示):
+   <FileManager
+     v-model="fileList"
+     simple
+     :showUploadButton="false"
+   />
+
+5. 禁用 Office 预览 (使用浏览器下载):
+   <FileManager
+     v-model="fileList"
+     :enableOfficePreview="false"
+   />
+
+================================================================================
+
+📋 常用配置:
+
+  • type              - 业务类型 (默认: 'annex')
+  • limit             - 文件数量限制 (默认: 0，不限制)
+  • maxSize           - 单个文件大小限制 MB (默认: 10)
+  • accept            - 允许的文件类型 (如: '.doc,.pdf')
+  • buttonText        - 上传按钮文字 (默认: '上传文件')
+  • tipText           - 提示文本
+  • showUploadButton  - 是否显示上传按钮 (默认: true)
+  • showPreview       - 是否显示预览按钮 (默认: true)
+  • showDownload      - 是否显示下载按钮 (默认: true)
+  • showDelete        - 是否显示删除按钮 (默认: true)
+  • enableOfficePreview - 是否启用 Office 预览 (默认: true)
+  • disabled          - 是否禁用 (默认: false)
+  • simple            - 简洁模式 (默认: false)
+
+================================================================================
+
+🎯 支持的预览类型:
+
+  ✅ 图片      - png, jpg, jpeg, gif, bmp, webp, svg
+  ✅ Office    - doc, docx, xls, xlsx, ppt, pptx (使用 Foxit)
+  ✅ PDF       - pdf (使用 Foxit 或浏览器)
+  ❌ 视频/音频 - 不支持预览，仅支持下载
+  ❌ 压缩包    - 不支持预览，仅支持下载
+
+================================================================================
+
+📖 文件数据格式:
+
+  interface FileItem {
+    fileId: string;           // 文件ID (必须)
+    name: string;             // 文件名 (必须)
+    fileExtension?: string;   // 文件扩展名 (如: 'docx')
+    fileSize?: number;        // 文件大小 (字节)
+    url?: string;             // 文件URL
+    filePath?: string;        // 文件路径
+  }
+
+================================================================================
+
+🔧 实例方法:
+
+  fileManagerRef.value?.upload()        // 触发上传
+  fileManagerRef.value?.getFileList()   // 获取文件列表
+
+================================================================================
+
+📢 事件监听:
+
+  @change="handleChange"       // 文件列表变化
+  @preview="handlePreview"     // 预览文件
+  @download="handleDownload"   // 下载文件
+  @delete="handleDelete"       // 删除文件
+
+================================================================================
+
+💡 使用建议:
+
+  1. 在表单中使用时，推荐使用 BasicForm 的 schema 配置
+  2. 根据业务需求设置 accept 和 maxSize，提高用户体验
+  3. 如果不需要 Office 预览，设置 enableOfficePreview: false
+  4. 简洁模式适合只读展示场景
+  5. 文件预览依赖 FoxitDocEditor 组件，确保已正确配置
+
+================================================================================
+
+📖 完整文档: src/components/FileManager/README.md
+
+================================================================================
+
