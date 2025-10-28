@@ -139,7 +139,7 @@ export function createRedTempApi(data: DocHeaderCrForm) {
  * 3. 获取红头模板详情
  */
 export function getRedTempDetailApi(id: string) {
-  return defHttp.get<DocHeaderInfoVO>({
+  return defHttp.get<{ data: DocHeaderInfoVO }>({
     url: `${Api.Detail}/${id}`,
   });
 }

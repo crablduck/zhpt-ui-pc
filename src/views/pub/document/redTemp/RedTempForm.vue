@@ -133,7 +133,7 @@
         
         // 调用详情接口
         const respond = await getRedTempDetailApi(data.record.id);
-        const detailData = respond.data;
+        const detailData = respond?.data;
         
         if (detailData) {
           currentRecord.value = detailData;
@@ -206,8 +206,6 @@
         formData.attachId = attachmentList.value[0].fileId;
       }
 
-      console.log('提交的表单数据:', formData);
-
       setModalProps({ confirmLoading: true });
 
       if (isEdit.value && currentRecord.value) {
@@ -239,14 +237,12 @@
       // 加载应用范围字典
       const typeList = await baseStore.getDictionaryData(DOC_CLASS_TYPE_DICT_CODE);
       docClassTypeOptions.value = Array.isArray(typeList) ? typeList : [];
-      console.log('[红头模板表单] 应用范围字典加载成功:', docClassTypeOptions.value);
 
       // 加载是否有效字典
       const statusList = await baseStore.getDictionaryData(ENABLE_OR_DISABLE_DICT_CODE);
       enableOrDisableOptions.value = Array.isArray(statusList) ? statusList : [];
-      console.log('[红头模板表单] 是否有效字典加载成功:', enableOrDisableOptions.value);
     } catch (error) {
-      console.error('[红头模板表单] 字典加载失败:', error);
+      console.error('字典加载失败:', error);
     }
   }
 </script>
