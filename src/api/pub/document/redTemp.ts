@@ -44,8 +44,9 @@ export interface DocHeaderListParams {
 export interface DocHeaderCrForm {
   headerName: string; // 红头模板名称
   docClassType: string; // 应用范围
-  status: number; // 状态：0-禁用, 1-启用
+  status: number | string; // 状态：0-禁用, 1-启用
   footerType?: string; // 底纹类型
+  attachId?: string; // 附件ID
 }
 
 /**
@@ -54,8 +55,9 @@ export interface DocHeaderCrForm {
 export interface DocHeaderUpForm {
   headerName: string;
   docClassType: string;
-  status: number;
+  status: number | string;
   footerType?: string;
+  attachId?: string; // 附件ID
 }
 
 // ==================== 响应类型 ====================
@@ -82,8 +84,22 @@ export interface DocHeaderInfoVO {
   id: string;
   headerName: string;
   docClassType: string;
-  status: number;
+  status: number | string;
   footerType: string;
+  attachId?: string; // 附件ID
+  attachmentObj?: {
+    id: string;
+    fileName: string;
+    originalFilename: string;
+    path: string;
+    ext: string;
+    size: number;
+    displayFileSize: string;
+    contentType: string;
+    documentFile: boolean;
+    imageFile: boolean;
+    videoFile: boolean;
+  };
   creatorUserId: string;
   creatorTime: string;
   lastModifyUserId: string;

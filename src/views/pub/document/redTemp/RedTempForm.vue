@@ -45,7 +45,7 @@
   import { useMessage } from '/@/hooks/web/useMessage';
   import type { RedTempRecord } from './types';
   import { DOC_CLASS_TYPE_DICT_CODE, ENABLE_OR_DISABLE_DICT_CODE } from './types';
-  import { createRedTempApi, updateRedTempApi } from '/@/api/pub/document/redTemp';
+  import { createRedTempApi, updateRedTempApi, getRedTempDetailApi } from '/@/api/pub/document/redTemp';
   import { useBaseStore } from '/@/store/modules/base';
 
   const emit = defineEmits(['refresh', 'register']);
@@ -126,26 +126,46 @@
       okButtonProps: { disabled: isView.value },
     });
 
-    if (data?.record) {
-      await nextTick();
-      setFieldsValue({
-        headerName: data.record.headerName,
-        docClassType: data.record.docClassType,
-        status: data.record.status,
-      });
+    // 如果是编辑或查看模式，调用详情接口获取完整数据
+    if (data?.record?.id) {
+      try {
+        setModalProps({ loading: true });
+        
+        // 调用详情接口
+        const respond = await getRedTempDetailApi(data.record.id);
+        const detailData = respond.data;
+        
+        if (detailData) {
+          currentRecord.value = detailData;
+          
+          await nextTick();
+          
+          // 设置表单值
+          setFieldsValue({
+            headerName: detailData.headerName,
+            docClassType: detailData.docClassType,
+            status: detailData.status,
+          });
 
-      // 如果有附件信息（attachId），构建 FileManager 需要的数据格式
-      if (data.record.attachId) {
-        // 注意：这里需要根据实际的后端返回数据结构来构建
-        // 如果后端返回了完整的附件对象，直接使用；否则只能显示基本信息
-        attachmentList.value = [{
-          fileId: data.record.attachId,
-          name: data.record.attachName || '红头模板文件',
-          fileName: data.record.attachName || '红头模板文件',
-          fileExtension: (data.record.attachName || '').split('.').pop()?.toLowerCase() || 'docx',
-          filePath: data.record.attachPath || '',
-          url: '',
-        }];
+          // 如果有附件对象，构建 FileManager 需要的数据格式
+          if (detailData.attachmentObj) {
+            const attachment = detailData.attachmentObj;
+            attachmentList.value = [{
+              fileId: attachment.id,
+              name: attachment.originalFilename || attachment.fileName,
+              fileName: attachment.originalFilename || attachment.fileName,
+              fileExtension: attachment.ext?.toLowerCase() || '',
+              fileSize: attachment.size,
+              filePath: attachment.path ? `${attachment.path}${attachment.fileName}` : '',
+              url: '',
+            }];
+          }
+        }
+      } catch (error) {
+        console.error('获取详情失败:', error);
+        createMessage.error('获取详情失败');
+      } finally {
+        setModalProps({ loading: false });
       }
     } else {
       // 新建时的默认值
