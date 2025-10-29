@@ -17,33 +17,58 @@
 
         <a-col :span="8">
           <a-form-item label="密级" name="securityLevel">
-            <a-select v-model:value="dataForm.securityLevel" placeholder="请选择密级" :options="securityOptions" />
+            <a-select
+              v-model:value="dataForm.securityLevel"
+              placeholder="请选择密级"
+              :options="securityOptions"
+              :field-names="{ label: 'fullName', value: 'enCode' }"
+            />
           </a-form-item>
         </a-col>
 
         <!-- 第二行：公开属性和发往 -->
         <a-col :span="8">
           <a-form-item label="公开属性" name="publicAttribute">
-            <a-select v-model:value="dataForm.publicAttribute" placeholder="请选择公开属性" :options="publicAttributeOptions" />
+            <a-select
+              v-model:value="dataForm.publicAttribute"
+              placeholder="请选择公开属性"
+              :options="publicAttributeOptions"
+              :field-names="{ label: 'fullName', value: 'enCode' }"
+            />
           </a-form-item>
         </a-col>
 
         <a-col :span="8">
           <a-form-item label="发往" name="sendTo">
-            <a-select v-model:value="dataForm.sendTo" placeholder="请选择发往" :options="sendToOptions" />
+            <a-select
+              v-model:value="dataForm.sendTo"
+              placeholder="请选择发往"
+              :options="sendToOptions"
+              :field-names="{ label: 'fullName', value: 'enCode' }"
+            />
           </a-form-item>
         </a-col>
 
         <a-col :span="8">
           <a-form-item label="文种" name="docType">
-            <a-select v-model:value="dataForm.docType" placeholder="请选择文种" :options="docTypeOptions" />
+            <a-select
+              v-model:value="dataForm.docType"
+              placeholder="请选择文种"
+              :options="docTypeOptions"
+              :field-names="{ label: 'fullName', value: 'enCode' }"
+            />
           </a-form-item>
         </a-col>
 
         <!-- 第三行：公文类型和拟稿信息 -->
         <a-col :span="8">
           <a-form-item label="公文类型" name="docCategory">
-            <a-select v-model:value="dataForm.docCategory" placeholder="请选择公文类型" :options="docCategoryOptions" />
+            <a-select
+              v-model:value="dataForm.docCategory"
+              placeholder="请选择公文类型"
+              :options="docCategoryOptions"
+              :field-names="{ label: 'fullName', value: 'enCode' }"
+            />
           </a-form-item>
         </a-col>
 
@@ -175,7 +200,12 @@
 
         <a-col :span="8">
           <a-form-item label="存档期限" name="archivePeriod">
-            <a-input v-model:value="dataForm.archivePeriod" placeholder="请输入存档期限" />
+            <a-select
+              v-model:value="dataForm.archivePeriod"
+              placeholder="请选择存档期限"
+              :options="archivePeriodOptions"
+              :field-names="{ label: 'fullName', value: 'enCode' }"
+            />
           </a-form-item>
         </a-col>
 
@@ -225,6 +255,7 @@
   import { Icon } from '/@/components/Icon';
   import { ArchiveDirectorySelectModal } from '/@/components/ArchiveDirectorySelect';
   import { useModal } from '/@/components/Modal';
+  import { getDictionaryDataSelector } from '/@/api/systemData/dictionary';
 
   interface State {
     dataForm: any;
@@ -256,41 +287,12 @@
     { label: '特提', value: '特提' },
   ]);
 
-  const securityOptions = ref([
-    { label: '无', value: '无' },
-    { label: '内部', value: '内部' },
-    { label: '秘密', value: '秘密' },
-    { label: '机密', value: '机密' },
-  ]);
-
-  const publicAttributeOptions = ref([
-    { label: '无', value: '无' },
-    { label: '主动公开', value: '主动公开' },
-    { label: '依申请公开', value: '依申请公开' },
-    { label: '不予公开', value: '不予公开' },
-  ]);
-
-  const sendToOptions = ref([
-    { label: '院内', value: '院内' },
-    { label: '院外', value: '院外' },
-  ]);
-
-  const docTypeOptions = ref([
-    { label: '通知', value: '通知' },
-    { label: '通报', value: '通报' },
-    { label: '决定', value: '决定' },
-    { label: '公告', value: '公告' },
-    { label: '通告', value: '通告' },
-    { label: '意见', value: '意见' },
-    { label: '函', value: '函' },
-    { label: '会议纪要', value: '会议纪要' },
-  ]);
-
-  const docCategoryOptions = ref([
-    { label: '行政发文', value: '行政发文' },
-    { label: '党委发文', value: '党委发文' },
-    { label: '其他', value: '其他' },
-  ]);
+  const securityOptions = ref<any[]>([]); // 密级 - OaDocSecurity
+  const publicAttributeOptions = ref<any[]>([]); // 公开属性 - OaDocOpenProperty
+  const sendToOptions = ref<any[]>([]); // 发往 - OaDocOutDoc
+  const docTypeOptions = ref<any[]>([]); // 文种 - OaDocType
+  const docCategoryOptions = ref<any[]>([]); // 公文类型 - OaDocClass
+  const archivePeriodOptions = ref<any[]>([]); // 存档期限 - ArchiveDeadline
 
   const state = reactive<State>({
     dataForm: {
@@ -464,7 +466,43 @@
     }
   }
 
+  // 加载字典数据
+  async function loadDictData() {
+    try {
+      const [securityRes, publicAttrRes, sendToRes, docTypeRes, docCategoryRes, archivePeriodRes] = await Promise.all([
+        getDictionaryDataSelector('OaDocSecurity'),
+        getDictionaryDataSelector('OaDocOpenProperty'),
+        getDictionaryDataSelector('OaDocOutDoc'),
+        getDictionaryDataSelector('OaDocType'),
+        getDictionaryDataSelector('OaDocClass'),
+        getDictionaryDataSelector('ArchiveDeadline'),
+      ]);
+
+      // 密级选项（从字典获取）
+      securityOptions.value = securityRes?.data?.list || [];
+
+      // 公开属性选项（从字典获取）
+      publicAttributeOptions.value = publicAttrRes?.data?.list || [];
+
+      // 发往选项（从字典获取）
+      sendToOptions.value = sendToRes?.data?.list || [];
+
+      // 文种选项（从字典获取）
+      docTypeOptions.value = docTypeRes?.data?.list || [];
+
+      // 公文类型选项（从字典获取）
+      docCategoryOptions.value = docCategoryRes?.data?.list || [];
+
+      // 存档期限选项（从字典获取）
+      archivePeriodOptions.value = archivePeriodRes?.data?.list || [];
+    } catch (error) {
+      console.error('加载字典数据失败:', error);
+    }
+  }
+
   onMounted(() => {
+    // 加载字典数据
+    loadDictData();
     // 初始化表单
     init();
   });
