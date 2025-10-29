@@ -711,17 +711,59 @@
   :deep(.announcement-preview-modal) {
     .ant-modal-body {
       padding: 0 !important;
-      max-height: calc(100vh - 250px);
       overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+  }
+
+  :deep(.announcement-preview-modal:not(.fullscreen-modal)) {
+    .ant-modal-body {
+      max-height: calc(100vh - 250px);
+    }
+
+    .announcement-preview {
+      max-height: calc(100vh - 250px);
+      min-height: 500px;
+    }
+  }
+
+  :deep(.fullscreen-modal.announcement-preview-modal) {
+    .ant-modal-body {
+      max-height: none;
+    }
+
+    .announcement-preview {
+      max-height: none;
+      min-height: 0;
+      height: 100%;
+    }
+
+    .fixed-header {
+      padding: 20px 32px 0;
+
+      .meta-info {
+        padding: 12px 0 16px;
+        gap: 20px;
+      }
+    }
+
+    .scrollable-content {
+      padding: 20px 32px 16px;
+    }
+
+    .fixed-footer {
+      padding: 16px 32px;
     }
   }
 
   .announcement-preview {
+    flex: 1;
     display: flex;
     flex-direction: column;
-    height: calc(100vh - 250px);
-    max-height: 750px;
-    min-height: 500px;
+    min-height: 0;
+    height: 100%;
 
     // 固定头部区域
     .fixed-header {
@@ -769,6 +811,7 @@
     // 可滚动内容区域
     .scrollable-content {
       flex: 1;
+      min-height: 0;
       overflow-y: auto;
       padding: 30px 40px;
       
