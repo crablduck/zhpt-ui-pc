@@ -54,16 +54,25 @@
 
   const [registerModal, { setModalProps, closeModal }] = useModalInner(() => {
     // 重置状态
-    uploadFileList.value = [];
-    uploadedFiles.value = [];
+    resetUploader();
   });
 
+  // 重置上传器状态
+  function resetUploader() {
+    uploadFileList.value = [];
+    uploadedFiles.value = [];
+  }
+
   function open() {
+    // 打开前先重置状态
+    resetUploader();
     setModalProps({ visible: true });
   }
 
   function close() {
     closeModal();
+    // 关闭后也重置状态，确保下次打开时是全新的
+    resetUploader();
   }
 
   function beforeUpload(file: File) {
@@ -164,6 +173,7 @@
   defineExpose({
     open,
     close,
+    resetUploader, // 暴露重置方法，允许外部主动重置
   });
 </script>
 

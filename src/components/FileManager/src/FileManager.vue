@@ -344,6 +344,12 @@
 
     fileList.value.splice(index, 1);
     updateValue();
+    
+    // 确保上传器状态与文件列表同步
+    // 如果上传器引用存在，重置其状态
+    if (uploaderRef.value && typeof uploaderRef.value.resetUploader === 'function') {
+      uploaderRef.value.resetUploader();
+    }
   }
 
   function handleFoxitSave(data: any) {
