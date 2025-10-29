@@ -9,6 +9,9 @@ export default {
     previewModel: '功能預覽',
     onlineDev: '在線開發',
   },
+  pub: {
+    mail: '電子郵箱',
+  },
   onlineDev: '在線開發',
   'onlineDev-webDesign': '功能設計',
   'onlineDev-appDesign': '移動設計',

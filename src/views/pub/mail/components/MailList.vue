@@ -1,0 +1,236 @@
+<template>
+  <div class="mail-list">
+    <div class="mail-header">
+      <span class="mail-title">{{ title }}</span>
+    </div>
+    <div class="search-box">
+      <a-input v-model:value="searchValue" placeholder="请输入关键词" allow-clear @change="handleSearch">
+        <template #suffix>
+          <Icon icon="ant-design:search-outlined" class="search-icon" :size="22" />
+        </template>
+      </a-input>
+      <a-button type="text" class="filter-btn" @click="handleShowFilter">
+        <Icon icon="ant-design:filter-outlined" :size="22" />
+      </a-button>
+    </div>
+    <div class="mail-content">
+      <div v-for="mail in filteredMailList" :key="mail.id" :class="['mail-item', { active: mail.id === selectedMailId }]" @click="handleSelectMail(mail)">
+        <div class="mail-icon">
+          <Icon icon="ant-design:mail-outlined" :size="22" />
+        </div>
+        <div class="mail-info">
+          <div class="mail-sender"> 【{{ mail.senderDept }}】{{ mail.senderName }} </div>
+          <div class="mail-subject">{{ mail.subject }}</div>
+          <div class="mail-date">{{ formatDate(mail.sendTime) }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script lang="ts" setup>
+  import { ref, computed, onMounted } from 'vue';
+  import { Icon } from '/@/components/Icon';
+  import { getMailList, type MailItem } from '/@/api/pub/mail';
+
+  interface Props {
+    title?: string;
+    autoSelectFirst?: boolean;
+  }
+
+  const props = withDefaults(defineProps<Props>(), {
+    title: '邮件列表',
+    autoSelectFirst: false,
+  });
+
+  const emit = defineEmits<{
+    select: [mail: MailItem];
+  }>();
+
+  const mailList = ref<MailItem[]>([]);
+  const searchValue = ref<string>('');
+  const selectedMailId = ref<string>('');
+
+  const filteredMailList = computed(() => {
+    if (!searchValue.value.trim()) {
+      return mailList.value;
+    }
+    const keyword = searchValue.value.toLowerCase();
+    return mailList.value.filter(
+      mail =>
+        mail.subject.toLowerCase().includes(keyword) || mail.senderName.toLowerCase().includes(keyword) || mail.senderDept.toLowerCase().includes(keyword),
+    );
+  });
+
+  const formatDate = (dateStr: string) => {
+    if (!dateStr) return '';
+    // 将日期字符串转换为标准格式
+    const formattedStr = dateStr.replace(/(\d{4})-(\d{1,2})-(\d{1,2})/, (match, year, month, day) => {
+      return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+    });
+    const date = new Date(formattedStr);
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const mailDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+
+    if (mailDate.getTime() === today.getTime()) {
+      // 今天显示时间
+      return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+    } else if (mailDate.getTime() === today.getTime() - 86400000) {
+      // 昨天
+      return '昨天';
+    } else if (now.getTime() - date.getTime() < 7 * 86400000) {
+      // 一周内显示星期
+      return date.toLocaleDateString('zh-CN', { weekday: 'short' });
+    } else {
+      // 超过一周显示日期
+      const month = (date.getMonth() + 1).toString().padStart(2, '0');
+      const day = date.getDate().toString().padStart(2, '0');
+      return `${date.getFullYear()}/${month}/${day}`;
+    }
+  };
+
+  const handleSearch = () => {
+    // 搜索逻辑已在 computed 中实现
+  };
+
+  const handleShowFilter = () => {
+    // TODO: 显示筛选器
+    console.log('显示筛选器');
+  };
+
+  const handleSelectMail = (mail: MailItem) => {
+    selectedMailId.value = mail.id;
+    emit('select', mail);
+  };
+
+  const loadMailList = async () => {
+    try {
+      const res = await getMailList();
+      if (res.data) {
+        mailList.value = res.data.list || [];
+        // 自动选择第一项
+        if (props.autoSelectFirst && mailList.value.length > 0) {
+          handleSelectMail(mailList.value[0]);
+        }
+      }
+    } catch (error) {
+      console.error('加载邮件列表失败:', error);
+    }
+  };
+
+  onMounted(() => {
+    loadMailList();
+  });
+</script>
+
+<style lang="less" scoped>
+  .mail-list {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: #fff;
+    border-radius: 6px;
+    overflow: hidden;
+
+    .mail-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background: #fff;
+      border-bottom: 1px solid #f0f0f0;
+
+      .mail-title {
+        font-size: 16px;
+        font-weight: 500;
+        color: #262626;
+      }
+    }
+
+    .search-box {
+      padding: 12px 16px;
+      border-bottom: 1px solid #f0f0f0;
+      background: #fff;
+      display: flex;
+      gap: 8px;
+
+      .ant-input {
+        flex: 1;
+        border-radius: 6px;
+        border: 1px solid #d9d9d9;
+        padding: 8px 12px;
+        font-size: 14px;
+      }
+
+      .search-icon {
+        color: #bfbfbf;
+      }
+
+      .filter-btn {
+        padding: 4px 8px;
+        color: #595959;
+      }
+    }
+
+    .mail-content {
+      flex: 1;
+      overflow: auto;
+      padding: 8px 0;
+      background: #fff;
+    }
+
+    .mail-item {
+      display: flex;
+      padding: 12px 16px;
+      cursor: pointer;
+      transition: background-color 0.2s;
+      border-bottom: 1px solid #f5f5f5;
+
+      &:hover {
+        background-color: #fafafa;
+      }
+
+      &.active {
+        background-color: #e6f7ff;
+        border-left: 3px solid #1890ff;
+      }
+
+      .mail-icon {
+        margin-right: 12px;
+        color: #1890ff;
+        display: flex;
+        align-items: center;
+      }
+
+      .mail-info {
+        flex: 1;
+        min-width: 0;
+
+        .mail-sender {
+          font-size: 12px;
+          color: #8c8c8c;
+          margin-bottom: 4px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .mail-subject {
+          font-size: 14px;
+          color: #262626;
+          font-weight: 500;
+          margin-bottom: 4px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .mail-date {
+          font-size: 12px;
+          color: #bfbfbf;
+        }
+      }
+    }
+  }
+</style>

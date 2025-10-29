@@ -163,5 +163,15 @@ export const COMMON_ROUTE: AppRouteRecordRaw = {
         icon: 'icon-zhpt icon-zhpt-knowledge',
       },
     },
+    {
+      path: '/pub/mail',
+      component: () => import('/@/views/pub/mail/index.vue'),
+      name: 'pubMail',
+      meta: {
+        title: 'routes.pub.mail',
+        defaultTitle: '电子邮箱',
+        icon: 'icon-zhpt icon-zhpt-emailExample',
+      },
+    },
   ],
 };

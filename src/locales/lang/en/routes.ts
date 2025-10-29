@@ -8,6 +8,9 @@ export default {
     emailDetail: 'Email Detail',
     previewModel: 'Model Preview',
   },
+  pub: {
+    mail: 'Email',
+  },
   onlineDev: 'OnlineDev',
   'onlineDev-webDesign': 'WebDesign',
   'onlineDev-appDesign': 'APPDesign',
