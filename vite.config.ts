@@ -30,10 +30,15 @@ export default ({ command, mode }: ConfigEnv): UserConfig => {
   const { VITE_PORT, VITE_PUBLIC_PATH, VITE_PROXY, VITE_DROP_CONSOLE } = viteEnv;
 
   const isBuild = command === 'build';
+  const isProduction = mode === 'production';
 
   return {
     base: VITE_PUBLIC_PATH,
     root,
+    
+    // ✅ 启用缓存目录
+    cacheDir: 'node_modules/.vite',
+    
     resolve: {
       alias: [
         {
@@ -77,27 +82,84 @@ export default ({ command, mode }: ConfigEnv): UserConfig => {
       target: 'es2015',
       cssTarget: 'chrome80',
       outDir: OUTPUT_DIR,
-      minify: 'terser',
-      terserOptions: {
-        compress: {
-          keep_infinity: true,
-          // Used to delete console in production environment
-          drop_console: VITE_DROP_CONSOLE,
-          drop_debugger: true,
-        },
-      },
+      
+      // ✅ 【核心优化】使用 esbuild 压缩（比 terser 快 20-40 倍）
+      // 如果需要更高的压缩率，可以改回 'terser'
+      minify: 'esbuild',
+      
+      // ✅ 如果使用 terser，使用简化配置
+      // minify: 'terser',
+      // terserOptions: {
+      //   compress: {
+      //     drop_console: VITE_DROP_CONSOLE,
+      //     drop_debugger: true,
+      //   },
+      // },
+      
+      // ✅ 【核心优化】生产环境关闭 sourcemap
+      sourcemap: !isProduction,
+      
       // Turning off reportCompressedSize display can slightly reduce packaging time
       reportCompressedSize: false,
+      
       chunkSizeWarningLimit: 2000,
+      
       rollupOptions: {
         input: {
           index: pathResolve('index.html'),
         },
+        
+        // ✅ 启用缓存
+        cache: true,
+        
         // 静态资源分类打包
         output: {
           chunkFileNames: 'static/js/[name]-[hash].js',
           entryFileNames: 'static/js/[name]-[hash].js',
           assetFileNames: 'static/[ext]/[name]-[hash].[ext]',
+          
+          // ✅ 【核心优化】手动代码分割策略
+          manualChunks: (id) => {
+            // node_modules 依赖分包
+            if (id.includes('node_modules')) {
+              // 大型依赖单独打包
+              if (id.includes('monaco-editor')) {
+                return 'monaco-editor';
+              }
+              if (id.includes('echarts')) {
+                return 'echarts';
+              }
+              if (id.includes('ant-design-vue')) {
+                return 'ant-design-vue';
+              }
+              if (id.includes('@ant-design/icons-vue')) {
+                return 'ant-design-icons';
+              }
+              if (id.includes('lodash-es')) {
+                return 'lodash';
+              }
+              if (id.includes('dayjs')) {
+                return 'dayjs';
+              }
+              if (id.includes('axios')) {
+                return 'axios';
+              }
+              if (id.includes('@logicflow')) {
+                return 'logicflow';
+              }
+              if (id.includes('tinymce')) {
+                return 'tinymce';
+              }
+              if (id.includes('cropperjs')) {
+                return 'cropper';
+              }
+              if (id.includes('codemirror')) {
+                return 'codemirror';
+              }
+              // 其他 node_modules 依赖统一打包
+              return 'vendor';
+            }
+          },
         },
       },
     },
@@ -125,18 +187,29 @@ export default ({ command, mode }: ConfigEnv): UserConfig => {
       },
       // @iconify/iconify: The dependency is dynamically and virtually loaded by @purge-icons/generated, so it needs to be specified explicitly
       include: [
+        // ✅ 基础依赖
         '@vue/runtime-core',
         '@vue/shared',
         '@iconify/iconify',
+        
+        // ✅ UI 组件库
         'ant-design-vue/es/locale/zh_CN',
         'ant-design-vue/es/locale/zh_TW',
         'ant-design-vue/es/locale/en_US',
-        `monaco-editor/esm/vs/language/json/json.worker`,
-        `monaco-editor/esm/vs/language/css/css.worker`,
-        `monaco-editor/esm/vs/language/html/html.worker`,
-        `monaco-editor/esm/vs/language/typescript/ts.worker`,
-        `monaco-editor/esm/vs/editor/editor.worker`,
+        
+        // ✅ Monaco Editor
+        'monaco-editor/esm/vs/language/json/json.worker',
+        'monaco-editor/esm/vs/language/css/css.worker',
+        'monaco-editor/esm/vs/language/html/html.worker',
+        'monaco-editor/esm/vs/language/typescript/ts.worker',
+        'monaco-editor/esm/vs/editor/editor.worker',
+        
+        // ✅ 常用工具库
+        'lodash-es',
+        'dayjs',
+        'axios',
       ],
     },
   };
 };
+
