@@ -10,89 +10,114 @@
         </a-col>
 
         <a-col :span="8">
-          <a-form-item label="缓急程度" name="urgency">
-            <a-select v-model:value="dataForm.urgency" placeholder="请选择缓急程度" :options="urgencyOptions" />
+          <a-form-item label="缓急程度" name="docUrgent">
+            <a-select v-model:value="dataForm.docUrgent" placeholder="请选择缓急程度" :options="urgencyOptions" />
           </a-form-item>
         </a-col>
 
         <a-col :span="8">
-          <a-form-item label="密级" name="securityLevel">
-            <a-select v-model:value="dataForm.securityLevel" placeholder="请选择密级" :options="securityOptions" />
+          <a-form-item label="密级" name="docSecurity">
+            <a-select
+              v-model:value="dataForm.docSecurity"
+              placeholder="请选择密级"
+              :options="securityOptions"
+              :field-names="{ label: 'fullName', value: 'enCode' }"
+            />
           </a-form-item>
         </a-col>
 
         <!-- 第二行：公开属性和发往 -->
         <a-col :span="8">
-          <a-form-item label="公开属性" name="publicAttribute">
-            <a-select v-model:value="dataForm.publicAttribute" placeholder="请选择公开属性" :options="publicAttributeOptions" />
+          <a-form-item label="公开属性" name="openProperty">
+            <a-select
+              v-model:value="dataForm.openProperty"
+              placeholder="请选择公开属性"
+              :options="publicAttributeOptions"
+              :field-names="{ label: 'fullName', value: 'enCode' }"
+            />
           </a-form-item>
         </a-col>
 
         <a-col :span="8">
-          <a-form-item label="发往" name="sendTo">
-            <a-select v-model:value="dataForm.sendTo" placeholder="请选择发往" :options="sendToOptions" />
+          <a-form-item label="发往" name="outDoc">
+            <a-select
+              v-model:value="dataForm.outDoc"
+              placeholder="请选择发往"
+              :options="sendToOptions"
+              :field-names="{ label: 'fullName', value: 'enCode' }"
+            />
           </a-form-item>
         </a-col>
 
         <a-col :span="8">
           <a-form-item label="文种" name="docType">
-            <a-select v-model:value="dataForm.docType" placeholder="请选择文种" :options="docTypeOptions" />
+            <a-select
+              v-model:value="dataForm.docType"
+              placeholder="请选择文种"
+              :options="docTypeOptions"
+              :field-names="{ label: 'fullName', value: 'enCode' }"
+            />
           </a-form-item>
         </a-col>
 
         <!-- 第三行：公文类型和拟稿信息 -->
         <a-col :span="8">
-          <a-form-item label="公文类型" name="docCategory">
-            <a-select v-model:value="dataForm.docCategory" placeholder="请选择公文类型" :options="docCategoryOptions" />
+          <a-form-item label="公文类型" name="docClassType">
+            <a-select
+              v-model:value="dataForm.docClassType"
+              placeholder="请选择公文类型"
+              :options="docCategoryOptions"
+              :field-names="{ label: 'fullName', value: 'enCode' }"
+            />
           </a-form-item>
         </a-col>
 
         <a-col :span="8">
-          <a-form-item label="拟稿部门" name="draftDept">
+          <a-form-item label="拟稿部门" name="docDept">
             <zhpt-dep-select 
-              v-model:value="dataForm.draftDept" 
+              v-model:value="dataForm.docDept" 
               placeholder="请选择拟稿部门"
               @change="handleDraftDeptChange" />
           </a-form-item>
         </a-col>
 
         <a-col :span="8">
-          <a-form-item label="拟稿人" name="draftUser">
-            <a-input v-model:value="dataForm.draftUser" placeholder="自动获取当前用户" disabled />
+          <a-form-item label="拟稿人" name="docUserName">
+            <a-input v-model:value="dataForm.docUserName" placeholder="自动获取当前用户" disabled />
           </a-form-item>
         </a-col>
 
         <!-- 第四行：时间信息 -->
         <a-col :span="8">
-          <a-form-item label="拟稿日期" name="draftDate">
-            <zhpt-date-picker v-model:value="dataForm.draftDate" format="YYYY-MM-DD HH:mm:ss" placeholder="请选择拟稿日期" />
+          <a-form-item label="拟稿日期" name="docTime">
+            <zhpt-date-picker v-model:value="dataForm.docTime" format="YYYY-MM-DD HH:mm:ss" placeholder="请选择拟稿日期" />
           </a-form-item>
         </a-col>
 
         <a-col :span="8">
-          <a-form-item label="办理期限" name="handleDeadline">
-            <zhpt-date-picker v-model:value="dataForm.handleDeadline" format="YYYY-MM-DD HH:mm:ss" placeholder="请选择办理期限" />
+          <a-form-item label="办理期限" name="docDuetime">
+            <zhpt-date-picker v-model:value="dataForm.docDuetime" format="YYYY-MM-DD HH:mm:ss" placeholder="请选择办理期限" />
           </a-form-item>
         </a-col>
 
         <!-- 公文内容区域 -->
         <a-col :span="24">
           <div class="content-section">
-            <div class="section-title">公文内容</div>
+            <div class="section-docTitle">公文内容</div>
 
             <!-- 标题 -->
-            <a-form-item label="标题" name="title">
-              <a-input v-model:value="dataForm.title" placeholder="请输入公文标题" />
+            <a-form-item label="标题" name="docTitle">
+              <a-input v-model:value="dataForm.docTitle" placeholder="请输入公文标题" />
             </a-form-item>
 
             <!-- 主送 -->
-            <a-form-item label="主送" name="mainSend">
-              <a-input v-model:value="dataForm.mainSend" placeholder="请输入主送单位" />
+            <a-form-item label="主送" name="docSendto">
+              <a-input v-model:value="dataForm.docSendto" placeholder="请输入主送单位" />
             </a-form-item>
 
             <!-- 抄送 -->
-            <a-form-item label="抄送" name="copySend">
-              <a-input v-model:value="dataForm.copySend" placeholder="请输入抄送单位" />
+            <a-form-item label="抄送" name="docCopyto">
+              <a-input v-model:value="dataForm.docCopyto" placeholder="请输入抄送单位" />
             </a-form-item>
 
             <a-form-item label="正文">
@@ -129,7 +154,7 @@
 
         <!-- 参阅文件 -->
         <a-col :span="24">
-          <a-form-item label="参阅文件" name="referenceFile">
+          <a-form-item label="参阅文件" name="seeMaterials">
             <FileManager
               v-model:value="referenceFileList"
               type="annex"
@@ -149,40 +174,45 @@
 
         <!-- 第五行：联系信息 -->
         <a-col :span="8">
-          <a-form-item label="联系电话" name="contactPhone">
-            <a-input v-model:value="dataForm.contactPhone" placeholder="请输入联系电话" />
+          <a-form-item label="联系电话" name="linkPhone">
+            <a-input v-model:value="dataForm.linkPhone" placeholder="请输入联系电话" />
           </a-form-item>
         </a-col>
 
         <a-col :span="8">
-          <a-form-item label="打印份数" name="printCopies">
-            <a-input-number v-model:value="dataForm.printCopies" placeholder="请输入打印份数" :min="0" style="width: 100%" />
+          <a-form-item label="打印份数" name="docPrintnum">
+            <a-input-number v-model:value="dataForm.docPrintnum" placeholder="请输入打印份数" :min="0" style="width: 100%" />
           </a-form-item>
         </a-col>
 
         <a-col :span="8">
-          <a-form-item label="总页数" name="totalPages">
-            <a-input-number v-model:value="dataForm.totalPages" placeholder="请输入总页数" :min="0" style="width: 100%" />
+          <a-form-item label="总页数" name="docTotalnum">
+            <a-input-number v-model:value="dataForm.docTotalnum" placeholder="请输入总页数" :min="0" style="width: 100%" />
           </a-form-item>
         </a-col>
 
         <!-- 第六行：存档信息 -->
         <a-col :span="8">
-          <a-form-item label="存档情况" name="archiveStatus">
-            <a-input v-model:value="dataForm.archiveStatus" placeholder="请输入存档情况" />
+          <a-form-item label="存档情况" name="bakStatus">
+            <a-input v-model:value="dataForm.bakStatus" placeholder="请输入存档情况" />
           </a-form-item>
         </a-col>
 
         <a-col :span="8">
-          <a-form-item label="存档期限" name="archivePeriod">
-            <a-input v-model:value="dataForm.archivePeriod" placeholder="请输入存档期限" />
+          <a-form-item label="存档期限" name="docKeepperiod">
+            <a-select
+              v-model:value="dataForm.docKeepperiod"
+              placeholder="请选择存档期限"
+              :options="archivePeriodOptions"
+              :field-names="{ label: 'fullName', value: 'enCode' }"
+            />
           </a-form-item>
         </a-col>
 
         <a-col :span="8">
-          <a-form-item label="存档目录" name="archiveDirectory">
+          <a-form-item label="存档目录" name="catagoryName">
             <a-input
-              v-model:value="dataForm.archiveDirectory"
+              v-model:value="dataForm.catagoryName"
               placeholder="请选择存档目录"
               readonly
               @click="handleSelectArchiveDirectory"
@@ -225,6 +255,7 @@
   import { Icon } from '/@/components/Icon';
   import { ArchiveDirectorySelectModal } from '/@/components/ArchiveDirectorySelect';
   import { useModal } from '/@/components/Modal';
+  import { getDictionaryDataSelector } from '/@/api/systemData/dictionary';
 
   interface State {
     dataForm: any;
@@ -256,41 +287,12 @@
     { label: '特提', value: '特提' },
   ]);
 
-  const securityOptions = ref([
-    { label: '无', value: '无' },
-    { label: '内部', value: '内部' },
-    { label: '秘密', value: '秘密' },
-    { label: '机密', value: '机密' },
-  ]);
-
-  const publicAttributeOptions = ref([
-    { label: '无', value: '无' },
-    { label: '主动公开', value: '主动公开' },
-    { label: '依申请公开', value: '依申请公开' },
-    { label: '不予公开', value: '不予公开' },
-  ]);
-
-  const sendToOptions = ref([
-    { label: '院内', value: '院内' },
-    { label: '院外', value: '院外' },
-  ]);
-
-  const docTypeOptions = ref([
-    { label: '通知', value: '通知' },
-    { label: '通报', value: '通报' },
-    { label: '决定', value: '决定' },
-    { label: '公告', value: '公告' },
-    { label: '通告', value: '通告' },
-    { label: '意见', value: '意见' },
-    { label: '函', value: '函' },
-    { label: '会议纪要', value: '会议纪要' },
-  ]);
-
-  const docCategoryOptions = ref([
-    { label: '行政发文', value: '行政发文' },
-    { label: '党委发文', value: '党委发文' },
-    { label: '其他', value: '其他' },
-  ]);
+  const securityOptions = ref<any[]>([]); // 密级 - OaDocSecurity
+  const publicAttributeOptions = ref<any[]>([]); // 公开属性 - OaDocOpenProperty
+  const sendToOptions = ref<any[]>([]); // 发往 - OaDocOutDoc
+  const docTypeOptions = ref<any[]>([]); // 文种 - OaDocType
+  const docCategoryOptions = ref<any[]>([]); // 公文类型 - OaDocClass
+  const archivePeriodOptions = ref<any[]>([]); // 存档期限 - ArchiveDeadline
 
   const state = reactive<State>({
     dataForm: {
@@ -300,40 +302,40 @@
       flowTitle: '',
       flowUrgent: 1,
       docNo: '',
-      urgency: undefined,
-      securityLevel: undefined,
-      publicAttribute: undefined,
-      sendTo: undefined,
+      docUrgent: undefined,
+      docSecurity: undefined,
+      openProperty: undefined,
+      outDoc: undefined,
       docType: undefined,
-      docCategory: undefined,
-      draftDept: undefined,
-      draftDeptName: '', // 部门名称，用于显示和书签
-      draftUser: '',
-      draftDate: undefined,
-      handleDeadline: undefined,
-      title: '',
-      mainSend: '',
-      copySend: '',
+      docClassType: undefined,
+      docDept: undefined,
+      docDeptName: '', // 部门名称，用于显示和书签
+      docUserName: '',
+      docTime: undefined,
+      docDuetime: undefined,
+      docTitle: '',
+      docSendto: '',
+      docCopyto: '',
       content: '',
       contentFilePath: '',
-      contactPhone: '',
-      printCopies: undefined,
-      totalPages: undefined,
-      archiveStatus: '',
-      archivePeriod: '',
-      archiveDirectory: '',
+      linkPhone: '',
+      docPrintnum: undefined,
+      docTotalnum: undefined,
+      bakStatus: '',
+      docKeepperiod: '',
+      catagoryName: '',
       remark: '',
       flowStatus: 0,
       flowStatusName: '',
     },
     dataRule: {
       docNo: [{ required: true, message: '文号不能为空', trigger: 'blur' }],
-      urgency: [{ required: true, message: '缓急程度不能为空', trigger: 'change' }],
+      docUrgent: [{ required: true, message: '缓急程度不能为空', trigger: 'change' }],
       docType: [{ required: true, message: '文种不能为空', trigger: 'change' }],
-      docCategory: [{ required: true, message: '公文类型不能为空', trigger: 'change' }],
-      draftDept: [{ required: true, message: '拟稿部门不能为空', trigger: 'change' }],
-      draftUser: [{ required: true, message: '拟稿人不能为空', trigger: 'blur' }],
-      title: [{ required: true, message: '标题不能为空', trigger: 'blur' }],
+      docClassType: [{ required: true, message: '公文类型不能为空', trigger: 'change' }],
+      docDept: [{ required: true, message: '拟稿部门不能为空', trigger: 'change' }],
+      docUserName: [{ required: true, message: '拟稿人不能为空', trigger: 'blur' }],
+      docTitle: [{ required: true, message: '标题不能为空', trigger: 'blur' }],
       content: [{ required: true, message: '正文台账不能为空', trigger: 'blur' }],
     },
     billEnCode: 'WF_DispatchNo',
@@ -367,7 +369,8 @@
   // 归档目录选择回调
   function handleArchiveDirectorySelect(data: any) {
     archiveDirectoryId.value = data.id;
-    state.dataForm.archiveDirectory = data.path;
+    state.dataForm.catagoryId = data.id;
+    state.dataForm.catagoryName = data.path;
   }
 
   defineExpose({ dataFormSubmit });
@@ -377,11 +380,11 @@
     if (!userInfo) return;
     
     // 初始化基本信息
-    state.dataForm.draftUser = userInfo.userName;
-    state.dataForm.draftUserId = userInfo.userId;
-    state.dataForm.draftDept = userInfo.organizeId; // 使用组织ID
-    state.dataForm.draftDeptName = userInfo.organizeName; // 使用组织名称
-    state.dataForm.draftDate = +new Date();
+    state.dataForm.docUserName = userInfo.userName;
+    state.dataForm.docUser = userInfo.userId;
+    state.dataForm.docDept = userInfo.organizeId; // 使用组织ID
+    state.dataForm.docDeptName = userInfo.organizeName; // 使用组织名称
+    state.dataForm.docTime = +new Date();
     state.dataForm.flowTitle = userInfo.userName + '的发文起草';
     
     // 确保文件列表初始化
@@ -395,9 +398,9 @@
 
   // 处理拟稿部门变化
   function handleDraftDeptChange(value: any, option: any) {
-    state.dataForm.draftDept = value;
+    state.dataForm.docDept = value;
     // zhpt-dep-select 返回的 option 包含 label (部门名称)
-    state.dataForm.draftDeptName = option?.label || '';
+    state.dataForm.docDeptName = option?.label || '';
   }
 
   // 处理正文编辑点击
@@ -409,7 +412,7 @@
       mode: isNewDocument ? 'draft' : 'edit', // 根据是否有文档路径决定模式
       filePath: isNewDocument ? 'TemplateFile/doc/template_suwell.docx' : state.dataForm.contentFilePath,
       createNewFile: isNewDocument, // 只有新建时才设置为 true
-      name: state.dataForm.title ? `${state.dataForm.title}.docx` : '发文正文.docx',
+      name: state.dataForm.docTitle ? `${state.dataForm.docTitle}.docx` : '发文正文.docx',
       watermark: {
         text: '发文正文',
         enabled: true,
@@ -432,20 +435,20 @@
           console.log('正在设置文档初始内容...');
           
           // 设置表单数据到文档书签（如果文档模板中有对应书签）
-          if (state.dataForm.title) {
-            foxitEditorRef.value?.setBookmarkValue('title', state.dataForm.title);
+          if (state.dataForm.docTitle) {
+            foxitEditorRef.value?.setBookmarkValue('docTitle', state.dataForm.docTitle);
           }
-          if (state.dataForm.draftDeptName) {
-            foxitEditorRef.value?.setBookmarkValue('draftDept', state.dataForm.draftDeptName);
+          if (state.dataForm.docDeptName) {
+            foxitEditorRef.value?.setBookmarkValue('docDept', state.dataForm.docDeptName);
           }
-          if (state.dataForm.draftUser) {
-            foxitEditorRef.value?.setBookmarkValue('draftUser', state.dataForm.draftUser);
+          if (state.dataForm.docUserName) {
+            foxitEditorRef.value?.setBookmarkValue('docUserName', state.dataForm.docUserName);
           }
-          if (state.dataForm.mainSend) {
-            foxitEditorRef.value?.setBookmarkValue('mainSend', state.dataForm.mainSend);
+          if (state.dataForm.docSendto) {
+            foxitEditorRef.value?.setBookmarkValue('docSendto', state.dataForm.docSendto);
           }
-          if (state.dataForm.copySend) {
-            foxitEditorRef.value?.setBookmarkValue('copySend', state.dataForm.copySend);
+          if (state.dataForm.docCopyto) {
+            foxitEditorRef.value?.setBookmarkValue('docCopyto', state.dataForm.docCopyto);
           }
         }
       } else {
@@ -464,7 +467,43 @@
     }
   }
 
+  // 加载字典数据
+  async function loadDictData() {
+    try {
+      const [securityRes, publicAttrRes, sendToRes, docTypeRes, docCategoryRes, archivePeriodRes] = await Promise.all([
+        getDictionaryDataSelector('OaDocSecurity'),
+        getDictionaryDataSelector('OaDocOpenProperty'),
+        getDictionaryDataSelector('OaDocOutDoc'),
+        getDictionaryDataSelector('OaDocType'),
+        getDictionaryDataSelector('OaDocClass'),
+        getDictionaryDataSelector('ArchiveDeadline'),
+      ]);
+
+      // 密级选项（从字典获取）
+      securityOptions.value = securityRes?.data?.list || [];
+
+      // 公开属性选项（从字典获取）
+      publicAttributeOptions.value = publicAttrRes?.data?.list || [];
+
+      // 发往选项（从字典获取）
+      sendToOptions.value = sendToRes?.data?.list || [];
+
+      // 文种选项（从字典获取）
+      docTypeOptions.value = docTypeRes?.data?.list || [];
+
+      // 公文类型选项（从字典获取）
+      docCategoryOptions.value = docCategoryRes?.data?.list || [];
+
+      // 存档期限选项（从字典获取）
+      archivePeriodOptions.value = archivePeriodRes?.data?.list || [];
+    } catch (error) {
+      console.error('加载字典数据失败:', error);
+    }
+  }
+
   onMounted(() => {
+    // 加载字典数据
+    loadDictData();
     // 初始化表单
     init();
   });
@@ -486,7 +525,7 @@
       border-radius: 6px;
       margin-bottom: 16px;
 
-      .section-title {
+      .section-docTitle {
         font-size: 16px;
         font-weight: 600;
         margin-bottom: 16px;

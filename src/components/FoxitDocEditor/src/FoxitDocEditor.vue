@@ -37,6 +37,9 @@
           <!-- 下载按钮 -->
           <a-button v-if="showDownloadButton" @click="handleDownload"> 下载 </a-button>
 
+          <!-- 测试下载按钮（postMessage方式） -->
+          <a-button v-if="showDownloadButton" type="dashed" @click="handleTestDownload"> 测试下载 </a-button>
+
           <!-- 自定义按钮插槽 -->
           <slot name="toolbar" :save="handleSave" :download="handleDownload" :cancel="handleCancel" :editor="getEditorInstance()" :docInfo="getDocumentInfo()">
           </slot>
@@ -54,7 +57,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { computed, ref, unref } from 'vue';
+  import { computed, ref, unref, onMounted, onBeforeUnmount } from 'vue';
   import { Modal as AModal } from 'ant-design-vue';
   import ModalClose from '/@/components/Modal/src/components/ModalClose.vue';
   import { useMessage } from '/@/hooks/web/useMessage';
@@ -99,6 +102,7 @@
     ready: [editor: any];
     error: [error: any];
     taohong: [type: 'client' | 'server', config: TaohongConfig];
+    aiContinue: [data: any];
   }>();
 
   // Hooks
@@ -161,6 +165,93 @@
     return props.showTrackChange;
   });
 
+  /**
+   * 在光标位置插入内容或替换选中内容
+   * @param content 要插入的内容
+   * @param mode 模式：'insert' 插入内容，'replace' 替换选中内容
+   */
+  function addContent(content: string, mode: 'insert' | 'replace' = 'insert') {
+    try {
+      const currentDocId = unref(docId);
+      if (!currentDocId) {
+        throw new Error('编辑器未初始化');
+      }
+
+      const fxapi = (window as any).getFrameAPI(currentDocId);
+      if (!fxapi) {
+        throw new Error('无法获取编辑器API');
+      }
+
+      if (mode === 'replace') {
+        // 替换选中内容
+        // 使用 CallFrameAPI 调用 replaceSelectedText 方法
+        // fxapi.CallFrameAPI('replaceSelectedText', content, function(res: any) {
+        //   console.log('[FoxitDocEditor] 替换选中内容结果:', res);
+        //   if (res && res.success !== false) {
+        //     createMessage.success('已替换选中内容');
+        //   }
+        // });
+        fxapi.CallFrameAPI('AddContent', { content });
+        console.log('[FoxitDocEditor] 正在替换选中内容...');
+      } else {
+        // 在光标位置插入内容
+        fxapi.CallFrameAPI('AddContent', { content });
+        console.log('[FoxitDocEditor] 已插入内容');
+      }
+    } catch (error) {
+      console.error('操作内容失败:', error);
+      createMessage.error(mode === 'replace' ? '替换内容失败' : '插入内容失败');
+    }
+  }
+
+  /**
+   * 设置 AI Continue 事件监听器
+   */
+  function setupAIContinueListener() {
+    try {
+      const currentDocId = unref(docId);
+      if (!currentDocId) {
+        console.warn('[FoxitDocEditor] 编辑器未初始化，无法设置 AI Continue 监听器');
+        return;
+      }
+
+      const fxapi = (window as any).getFrameAPI(currentDocId);
+      if (!fxapi) {
+        console.warn('[FoxitDocEditor] 无法获取编辑器API，无法设置 AI Continue 监听器');
+        return;
+      }
+
+      // 添加 ai-continue 事件监听器
+      fxapi.AddActionEventListener('ai-continue', function(data: any) {
+        console.info('[FoxitDocEditor] ai-continue 事件触发:', data);
+        
+        // 触发组件的自定义事件，将数据传递给父组件
+        emit('aiContinue', data);
+        
+        // 通过全局自定义事件通知智能助手打开并设置内容
+        // data 应该包含 content 字段
+        const content = data?.content || '';
+        if (content) {
+          // 使用 replace 模式，因为是要替换选中的内容
+          const event = new CustomEvent('ai-assistant-open', {
+            detail: {
+              content,
+              mode: 'replace',
+            },
+          });
+          window.dispatchEvent(event);
+          console.log('[FoxitDocEditor] 已发送打开 AI 助手事件，内容:', content);
+        } else {
+          console.warn('[FoxitDocEditor] ai-continue 事件数据中没有 content');
+        }
+      });
+
+      console.log('[FoxitDocEditor] AI Continue 事件监听器设置成功');
+    } catch (error) {
+      console.error('[FoxitDocEditor] 设置 AI Continue 监听器失败:', error);
+    }
+  }
+
   // 对外暴露的方法
   defineExpose({
     open: openEditor,
@@ -172,6 +263,8 @@
     getBookmarks,
     setBookmarkValues,
     setBookmarkValue,
+    addContent,
+    setupAIContinueListener,
   });
 
   /**
@@ -182,6 +275,9 @@
 
     try {
       await initEditor(editorConfig, instance => {
+        // 设置 AI Continue 事件监听器
+        setupAIContinueListener();
+        
         emit('ready', instance);
         if (onReady) {
           onReady(instance);
@@ -287,6 +383,37 @@
   }
 
   /**
+   * 测试下载（使用 postMessage 方式）
+   */
+  function handleTestDownload(): void {
+    const currentDocId = unref(docId);
+    if (!currentDocId) {
+      createMessage.warning('文档未加载');
+      return;
+    }
+
+    sendMessage('download', null);
+    createMessage.info('已发送下载指令到 iframe');
+  }
+
+  /**
+   * 发送消息到 iframe
+   */
+  function sendMessage(type: string, content: any): void {
+    const iframeElement = document.getElementById(unref(iframeId)) as HTMLIFrameElement;
+    if (!iframeElement || !iframeElement.contentWindow) {
+      createMessage.error('iframe 未加载');
+      return;
+    }
+
+    const data = {
+      type: type,
+      content: content,
+    };
+    iframeElement.contentWindow.postMessage(data, '*');
+  }
+
+  /**
    * 关闭编辑器
    */
   function handleCancel(): void {
@@ -307,6 +434,74 @@
     };
     return modeMap[mode || 'view'] || '文档操作';
   }
+
+  /**
+   * 处理接收到的 iframe 消息
+   */
+  function handleMessage(event: MessageEvent): void {
+    const type = event.data?.type;
+    if (!type) {
+      return;
+    }
+
+    switch (type) {
+      case 'saveCode':
+        // 获取保存状态码
+        const saveCode = event.data.content;
+        console.log('[FoxitDocEditor] saveCode ===>', saveCode);
+        if (saveCode === 0 || saveCode === '0') {
+          createMessage.success('保存成功');
+        } else {
+          createMessage.error(`保存失败，状态码: ${saveCode}`);
+        }
+        break;
+
+      case 'DocumentLoaded':
+        // 文档加载完成
+        const status = event.data.content;
+        console.log('[FoxitDocEditor] DocumentLoaded, status ===>', status);
+        createMessage.success('文档加载完成');
+        break;
+
+      case 'downloadSuccess':
+        // 下载成功
+        console.log('[FoxitDocEditor] 下载成功');
+        createMessage.success('下载成功');
+        break;
+
+      case 'downloadFailed':
+        // 下载失败
+        console.log('[FoxitDocEditor] 下载失败');
+        createMessage.error('下载失败');
+        break;
+
+      default:
+        console.log('[FoxitDocEditor] 收到未处理的消息类型:', type, event.data);
+        break;
+    }
+  }
+
+  // 组件挂载时添加消息监听
+  // 监听来自AI助手的插入内容事件
+  function handleAIInsertContent(event: CustomEvent) {
+    const { content, mode } = event.detail || {};
+    if (content && unref(visible)) {
+      // 只有在编辑器打开时才响应
+      // mode 可以是 'insert' 或 'replace'
+      addContent(content, mode || 'insert');
+    }
+  }
+
+  onMounted(() => {
+    window.addEventListener('message', handleMessage, false);
+    window.addEventListener('ai-insert-content', handleAIInsertContent as EventListener);
+  });
+
+  // 组件卸载时移除消息监听
+  onBeforeUnmount(() => {
+    window.removeEventListener('message', handleMessage, false);
+    window.removeEventListener('ai-insert-content', handleAIInsertContent as EventListener);
+  });
 </script>
 
 <style lang="less">

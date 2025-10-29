@@ -14,7 +14,7 @@
 
       <!-- 文件上传/预览 -->
       <div class="upload-wrapper">
-        <div class="upload-label">红头模板：<span class="required" v-if="!isView">*</span></div>
+        <div class="upload-label">模板文件：<span class="required" v-if="!isView">*</span></div>
         <div class="upload-container">
           <FileManager
             v-model:value="attachmentList"
@@ -43,8 +43,8 @@
   import { BasicForm, useForm, FormSchema } from '/@/components/Form';
   import { FileManager } from '/@/components/FileManager';
   import { useMessage } from '/@/hooks/web/useMessage';
-  import type { RedTempRecord } from './types';
-  import { DOC_CLASS_TYPE_DICT_CODE, ENABLE_OR_DISABLE_DICT_CODE } from './types';
+  import type { TemplateRecord } from './types';
+  import { DOC_CLASS_TYPE_DICT_CODE, ENABLE_OR_DISABLE_DICT_CODE, TEMPLATE_TYPE_DICT_CODE } from './types';
   import { createRedTempApi, updateRedTempApi, getRedTempDetailApi } from '/@/api/pub/document/redTemp';
   import { useBaseStore } from '/@/store/modules/base';
 
@@ -56,8 +56,10 @@
   const isEdit = ref(false);
   const isView = ref(false);
   const attachmentList = ref<any[]>([]); // 使用 FileManager 的附件列表
-  const currentRecord = ref<RedTempRecord | null>(null);
+  const currentRecord = ref<TemplateRecord | null>(null);
 
+  // 模板类型选项（从字典获取）
+  const templateTypeOptions = ref<any[]>([]);
   // 应用范围选项（从字典获取）
   const docClassTypeOptions = ref<any[]>([]);
   // 是否有效选项（从字典获取）
@@ -67,14 +69,27 @@
   const formSchema: FormSchema[] = [
     {
       field: 'headerName',
-      label: '红头模板名称',
+      label: '模板名称',
       component: 'Input',
       required: true,
       colProps: { span: 24 },
       componentProps: {
-        placeholder: '请输入红头模板名称',
+        placeholder: '请输入模板名称',
         disabled: computed(() => isView.value),
       },
+    },
+    {
+      field: 'tempType',
+      label: '模板类型',
+      component: 'Select',
+      required: true,
+      colProps: { span: 24 },
+      componentProps: computed(() => ({
+        placeholder: '请选择模板类型',
+        options: templateTypeOptions.value,
+        fieldNames: { label: 'fullName', value: 'enCode' },
+        disabled: isView.value,
+      })),
     },
     {
       field: 'docClassType',
@@ -136,13 +151,14 @@
         const detailData = respond?.data;
         
         if (detailData) {
-          currentRecord.value = detailData;
+          currentRecord.value = detailData as unknown as TemplateRecord;
           
           await nextTick();
           
           // 设置表单值
           setFieldsValue({
             headerName: detailData.headerName,
+            tempType: detailData.tempType || '1', // 默认为红头模板
             docClassType: detailData.docClassType,
             status: detailData.status,
           });
@@ -197,6 +213,7 @@
       // 构建提交数据
       const formData: any = {
         headerName: values.headerName,
+        tempType: values.tempType,
         docClassType: values.docClassType,
         status: values.status,
       };
@@ -234,6 +251,10 @@
   // 加载字典数据
   async function loadDictionaryData() {
     try {
+      // 加载模板类型字典
+      const templateTypeList = await baseStore.getDictionaryData(TEMPLATE_TYPE_DICT_CODE);
+      templateTypeOptions.value = Array.isArray(templateTypeList) ? templateTypeList : [];
+
       // 加载应用范围字典
       const typeList = await baseStore.getDictionaryData(DOC_CLASS_TYPE_DICT_CODE);
       docClassTypeOptions.value = Array.isArray(typeList) ? typeList : [];

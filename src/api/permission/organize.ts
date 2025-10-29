@@ -78,6 +78,10 @@ export function getDepartmentSelector(id = '0') {
 export function getDepartmentSelectorByAuth(id = '0') {
   return defHttp.get({ url: Api.DepartmentPrefix + `/SelectorByAuth/${id || '0'}` });
 }
+// 获取所有部门树形结构
+export function getAllDepartmentTree() {
+  return defHttp.get({ url: Api.DepartmentPrefix + '/All' });
+}
 // 新建组织/公司
 export function createDepartment(data) {
   return defHttp.post({ url: Api.DepartmentPrefix, data });

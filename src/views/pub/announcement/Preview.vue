@@ -8,75 +8,86 @@
     :showOkBtn="false"
     :showCancelBtn="false"
     :canFullscreen="true"
-    :closeFunc="handleBeforeClose">
+    :closeFunc="handleBeforeClose"
+    wrapClassName="announcement-preview-modal">
     <div class="announcement-preview">
-      <!-- 红头标题 -->
-      <h1 class="announcement-title">{{ state.title }}</h1>
+      <!-- 固定头部区域 -->
+      <div class="fixed-header">
+        <!-- 红头标题 -->
+        <h1 class="announcement-title">{{ state.title }}</h1>
 
-      <!-- 元数据信息 -->
-      <div class="meta-info">
-        <div class="meta-item">
-          <span class="meta-label">发布人：</span>
-          <span class="meta-value">{{ state.publisher }}</span>
-        </div>
-        <div class="meta-item">
-          <span class="meta-label">发布处室：</span>
-          <span class="meta-value">{{ state.department }}</span>
-        </div>
-        <div class="meta-item">
-          <span class="meta-label">浏览次数：</span>
-          <span class="meta-value">{{ state.viewCount }} 次</span>
-        </div>
-        <div class="meta-item">
-          <span class="meta-label">发布时间：</span>
-          <span class="meta-value">{{ state.publishTime }}</span>
-        </div>
-        <div class="meta-item">
-          <span class="meta-label">截止期限：</span>
-          <span class="meta-value">{{ state.deadline || '无' }}</span>
+        <!-- 元数据信息 -->
+        <div class="meta-info">
+          <div class="meta-item">
+            <span class="meta-label">发布人：</span>
+            <span class="meta-value">{{ state.publisher }}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">发布处室：</span>
+            <span class="meta-value">{{ state.department }}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">浏览次数：</span>
+            <span class="meta-value">{{ state.viewCount }} 次</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">发布时间：</span>
+            <span class="meta-value">{{ state.publishTime }}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">截止期限：</span>
+            <span class="meta-value">{{ state.deadline || '无' }}</span>
+          </div>
         </div>
       </div>
 
-      <!-- 公告内容 -->
-      <div class="announcement-content" v-html="state.content"></div>
+      <!-- 可滚动内容区域 -->
+      <div class="scrollable-content">
+        <!-- 公告内容 -->
+        <div class="announcement-content" v-html="state.content"></div>
 
-      <!-- 附件下载区域 -->
-      <div class="attachment-section" v-if="state.attachment && state.attachmentDownload">
-        <div class="attachment-title">
-          <Icon icon="ant-design:paper-clip-outlined" />
-          <span>附件下载</span>
-        </div>
-        <div class="attachment-item">
-          <div class="attachment-info">
-            <Icon icon="ant-design:file-outlined" class="file-icon" />
-            <span class="attachment-name">{{ state.attachmentName || '附件' }}</span>
+        <!-- 附件下载区域 -->
+        <div class="attachment-section" v-if="state.attachment && state.attachmentDownload">
+          <div class="attachment-title">
+            <Icon icon="ant-design:paper-clip-outlined" />
+            <span>附件下载</span>
           </div>
-          <a-button type="primary" size="small" @click="handleDownloadAttachment" :loading="downloading">
-            <Icon icon="ant-design:download-outlined" />
-            下载
-          </a-button>
+          <div class="attachment-item">
+            <div class="attachment-info">
+              <Icon icon="ant-design:file-outlined" class="file-icon" />
+              <span class="attachment-name">{{ state.attachmentName || '附件' }}</span>
+            </div>
+            <a-button type="primary" size="small" @click="handleDownloadAttachment" :loading="downloading">
+              <Icon icon="ant-design:download-outlined" />
+              下载
+            </a-button>
+          </div>
         </div>
       </div>
 
-      <!-- 底部操作栏 -->
-      <div class="footer-actions">
-        <div class="left-actions">
-          <div v-if="state.hasPrev" class="nav-item">
-            <a-button type="link" style="padding: 0" @click="handlePrev">
-              <span style="color: #ff0000">上一篇：</span>
-              <span style="color: #1890ff">{{ state.prevTitle || '加载中...' }}</span>
-            </a-button>
+      <!-- 固定底部操作栏 -->
+      <div class="fixed-footer">
+        <div class="footer-actions">
+          <div class="left-actions">
+            <div v-if="state.hasPrev" class="nav-item">
+              <a-button type="link" style="padding: 0" @click="handlePrev">
+                <span style="color: #ff0000">上一篇：</span>
+                <span style="color: #1890ff">{{ state.prevTitle || '加载中...' }}</span>
+              </a-button>
+            </div>
+            <div v-if="state.hasNext" class="nav-item">
+              <a-button type="link" style="padding: 0" @click="handleNext">
+                <span style="color: #ff0000">下一篇：</span>
+                <span style="color: #1890ff">{{ state.nextTitle || '加载中...' }}</span>
+              </a-button>
+            </div>
           </div>
-          <div v-if="state.hasNext" class="nav-item">
-            <a-button type="link" style="padding: 0" @click="handleNext">
-              <span style="color: #ff0000">下一篇：</span>
-              <span style="color: #1890ff">{{ state.nextTitle || '加载中...' }}</span>
+          <div class="right-actions">
+            <a-button v-if="showFeedbackButton" @click="handleFeedback" type="primary" style="margin-right: 10px">
+              {{ feedbackButtonText }}
             </a-button>
+            <a-button @click="handlePrint" style="margin-right: 10px">打印</a-button>
           </div>
-        </div>
-        <div class="right-actions">
-          <a-button @click="handleFeedback" type="primary" style="margin-right: 10px">反馈</a-button>
-          <a-button @click="handlePrint" style="margin-right: 10px">打印</a-button>
         </div>
       </div>
     </div>
@@ -85,7 +96,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { reactive, ref } from 'vue';
+  import { reactive, ref, computed } from 'vue';
   import { BasicModal, useModalInner, useModal } from '/@/components/Modal';
   import { Icon } from '/@/components/Icon';
   import { getAnnouncementInfoApi, recordViewLogApi, getCurrentUserFeedbackApi } from '../../../api/pub/announcement/announcement';
@@ -119,8 +130,9 @@
     hasNext: boolean;
     nextTitle: string;
     nextId: string;
-    hasFeedback: boolean; // 是否已反馈
-    needFeedback: boolean; // 是否需要反馈
+    isRequireFeedback: boolean; // 当前公告是否需要反馈
+    userNeedFeedback: boolean; // 当前用户是否需要反馈
+    hasFeedback: boolean; // 当前用户是否已反馈（0-否，1-是）
     type: string; // 公告类型
     scope: string; // 公告范围
     isTop: boolean; // 是否置顶
@@ -147,8 +159,9 @@
     hasNext: false,
     nextTitle: '',
     nextId: '',
-    hasFeedback: false, // 是否已反馈
-    needFeedback: false, // 是否需要反馈
+    isRequireFeedback: false, // 当前公告是否需要反馈
+    userNeedFeedback: false, // 当前用户是否需要反馈
+    hasFeedback: false, // 当前用户是否已反馈（0-否，1-是）
     type: '', // 公告类型
     scope: '', // 公告范围
     isTop: false, // 是否置顶
@@ -162,6 +175,17 @@
 
   // 标记是否已经提示过反馈，避免重复弹出
   let hasFeedbackPrompted = false;
+
+  // 计算属性：是否显示反馈按钮
+  const showFeedbackButton = computed(() => {
+    // 公告需要反馈 且 当前用户需要反馈 时显示
+    return state.isRequireFeedback && state.userNeedFeedback;
+  });
+
+  // 计算属性：反馈按钮文字
+  const feedbackButtonText = computed(() => {
+    return state.hasFeedback ? '修改反馈' : '反馈';
+  });
 
   const [registerModal, { setModalProps, closeModal }] = useModalInner(async data => {
     setModalProps({ loading: true });
@@ -241,8 +265,9 @@
           hasNext: false,
           nextTitle: '',
           nextId: '',
-          hasFeedback: false,
-          needFeedback: previewData.needFeedback === '1' || previewData.needFeedback === true,
+          isRequireFeedback: previewData.isRequireFeedback === 1 || previewData.isRequireFeedback === '1' || previewData.isRequireFeedback === true,
+          userNeedFeedback: previewData.userNeedFeedback === 1 || previewData.userNeedFeedback === '1' || previewData.userNeedFeedback === true,
+          hasFeedback: previewData.hasFeedback === 1 || previewData.hasFeedback === '1' || previewData.hasFeedback === true,
           type: previewData.bulletinType?.toString() || previewData.type || '', // 兼容bulletinType和type
           scope: getRangeScope(previewData.range) || previewData.scope || '', // 将数字range转换为scope
           isTop: previewData.isTop === 1 || previewData.isTop === '1' || previewData.isTop === true,
@@ -297,8 +322,9 @@
             hasNext: navigationInfo.hasNext || resData.hasNext || false,
             nextTitle: navigationInfo.nextTitle || resData.nextTitle || '',
             nextId: navigationInfo.nextId || resData.nextId || '',
-            hasFeedback: resData.hasFeedback || false,
-            needFeedback: resData.isRequireFeedback == 1, // 根据feedbackRequiredCount判断是否需要反馈
+            isRequireFeedback: resData.isRequireFeedback === 1 || resData.isRequireFeedback === '1' || resData.isRequireFeedback === true,
+            userNeedFeedback: resData.userNeedFeedback === 1 || resData.userNeedFeedback === '1' || resData.userNeedFeedback === true,
+            hasFeedback: resData.hasFeedback === 1 || resData.hasFeedback === '1' || resData.hasFeedback === true,
             type: resData.bulletinTypeName || '', // 公告类型名称
             scope: getRangeScope(resData.range), // 将数字range转换为scope
             isTop: resData.isTop === 1, // 是否置顶
@@ -455,15 +481,14 @@
   function handleFeedbackSuccess() {
     // 更新反馈状态
     state.hasFeedback = true;
-    state.needFeedback = false;
     // 重置提示标记
     hasFeedbackPrompted = false;
   }
 
   // 关闭前判断是否需要反馈
   async function handleBeforeClose() {
-    // 如果需要反馈且未反馈，并且还没有提示过，则弹出反馈弹窗
-    if (state.needFeedback && !state.hasFeedback && !hasFeedbackPrompted) {
+    // 公告需要反馈 且 当前用户需要反馈 且 用户未反馈，并且还没有提示过，则弹出反馈弹窗
+    if (state.isRequireFeedback && state.userNeedFeedback && !state.hasFeedback && !hasFeedbackPrompted) {
       // 标记已经提示过
       hasFeedbackPrompted = true;
 
@@ -682,40 +707,142 @@
 </script>
 
 <style lang="less" scoped>
-  .announcement-preview {
-    padding: 30px 40px;
+  // 全局样式：移除模态框内容区域的默认 padding
+  :deep(.announcement-preview-modal) {
+    .ant-modal-body {
+      padding: 0 !important;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+  }
 
-    .announcement-title {
-      text-align: center;
-      color: #ff0000;
-      font-size: 26px;
-      font-weight: bold;
-      line-height: 1.6;
-      margin-bottom: 0;
-      padding-bottom: 20px;
-      border-bottom: 3px solid #ff0000;
+  :deep(.announcement-preview-modal:not(.fullscreen-modal)) {
+    .ant-modal-body {
+      max-height: calc(100vh - 250px);
     }
 
-    .meta-info {
-      display: flex;
-      align-items: center;
-      gap: 30px;
-      padding: 15px 0 20px;
-      font-size: 14px;
-      color: #333;
+    .announcement-preview {
+      max-height: calc(100vh - 250px);
+      min-height: 500px;
+    }
+  }
 
-      .meta-item {
-        display: inline-flex;
-        white-space: nowrap;
+  :deep(.fullscreen-modal.announcement-preview-modal) {
+    .ant-modal-body {
+      max-height: none;
+    }
 
-        .meta-label {
-          color: #333;
-        }
+    .announcement-preview {
+      max-height: none;
+      min-height: 0;
+      height: 100%;
+    }
 
-        .meta-value {
-          color: #333;
+    .fixed-header {
+      padding: 20px 32px 0;
+
+      .meta-info {
+        padding: 12px 0 16px;
+        gap: 20px;
+      }
+    }
+
+    .scrollable-content {
+      padding: 20px 32px 16px;
+    }
+
+    .fixed-footer {
+      padding: 16px 32px;
+    }
+  }
+
+  .announcement-preview {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+
+    // 固定头部区域
+    .fixed-header {
+      flex-shrink: 0;
+      padding: 30px 40px 0;
+      background: #fff;
+      border-bottom: 1px solid #f0f0f0;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      z-index: 1;
+
+      .announcement-title {
+        text-align: center;
+        color: #ff0000;
+        font-size: 26px;
+        font-weight: bold;
+        line-height: 1.6;
+        margin-bottom: 0;
+        padding-bottom: 20px;
+        border-bottom: 3px solid #ff0000;
+      }
+
+      .meta-info {
+        display: flex;
+        align-items: center;
+        gap: 30px;
+        padding: 15px 0 20px;
+        font-size: 14px;
+        color: #333;
+
+        .meta-item {
+          display: inline-flex;
+          white-space: nowrap;
+
+          .meta-label {
+            color: #333;
+          }
+
+          .meta-value {
+            color: #333;
+          }
         }
       }
+    }
+
+    // 可滚动内容区域
+    .scrollable-content {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 30px 40px;
+      
+      // 自定义滚动条样式
+      &::-webkit-scrollbar {
+        width: 8px;
+      }
+
+      &::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 4px;
+      }
+
+      &::-webkit-scrollbar-thumb {
+        background: #888;
+        border-radius: 4px;
+        
+        &:hover {
+          background: #555;
+        }
+      }
+    }
+
+    // 固定底部操作栏
+    .fixed-footer {
+      flex-shrink: 0;
+      padding: 20px 40px;
+      background: #fff;
+      border-top: 1px solid #f0f0f0;
+      box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.06);
+      z-index: 1;
     }
 
     .announcement-content {
@@ -825,9 +952,6 @@
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      margin-top: 30px;
-      padding-top: 20px;
-      border-top: 1px solid #e8e8e8;
 
       .left-actions {
         flex: 1;

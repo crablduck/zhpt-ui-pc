@@ -1145,6 +1145,14 @@
     const parser = new DOMParser();
     const doc = parser.parseFromString(html, 'text/html');
 
+    // 移除所有锚点（<a> 标签），保留其内部文本内容
+    const anchors = doc.querySelectorAll('a');
+    anchors.forEach(anchor => {
+      // 创建文本节点替换锚点
+      const textNode = document.createTextNode(anchor.textContent || '');
+      anchor.parentNode?.replaceChild(textNode, anchor);
+    });
+
     // 处理表格
     const tables = doc.querySelectorAll('table');
     tables.forEach(table => {
@@ -1156,32 +1164,32 @@
       table.setAttribute('cellpadding', '5');
       table.setAttribute('cellspacing', '0');
 
-      // 处理表格单元格
-      const cells = table.querySelectorAll('td, th');
-      cells.forEach(cell => {
-        if (!cell.getAttribute('style')?.includes('border')) {
-          const currentStyle = cell.getAttribute('style') || '';
-          cell.setAttribute('style', currentStyle + '; border: 1px solid #ddd; padding: 8px;');
-        }
-      });
+    //   // 处理表格单元格
+    //   const cells = table.querySelectorAll('td, th');
+    //   cells.forEach(cell => {
+    //     if (!cell.getAttribute('style')?.includes('border')) {
+    //       const currentStyle = cell.getAttribute('style') || '';
+    //       cell.setAttribute('style', currentStyle + '; border: 1px solid #ddd; padding: 8px;');
+    //     }
+    //   });
 
-      // 处理表头
-      const ths = table.querySelectorAll('th');
-      ths.forEach(th => {
-        const currentStyle = th.getAttribute('style') || '';
-        if (!currentStyle.includes('background')) {
-          th.setAttribute('style', currentStyle + '; background-color: #f5f5f5; font-weight: bold;');
-        }
-      });
-    });
+    //   // 处理表头
+    //   const ths = table.querySelectorAll('th');
+    //   ths.forEach(th => {
+    //     const currentStyle = th.getAttribute('style') || '';
+    //     if (!currentStyle.includes('background')) {
+    //       th.setAttribute('style', currentStyle + '; background-color: #f5f5f5; font-weight: bold;');
+    //     }
+    //   });
+    // });
 
-    // 处理图片 - 限制最大宽度
-    const images = doc.querySelectorAll('img');
-    images.forEach(img => {
-      const currentStyle = img.getAttribute('style') || '';
-      if (!currentStyle.includes('max-width')) {
-        img.setAttribute('style', currentStyle + '; max-width: 100%; height: auto;');
-      }
+    // // 处理图片 - 限制最大宽度
+    // const images = doc.querySelectorAll('img');
+    // images.forEach(img => {
+    //   const currentStyle = img.getAttribute('style') || '';
+    //   if (!currentStyle.includes('max-width')) {
+    //     img.setAttribute('style', currentStyle + '; max-width: 100%; height: auto;');
+    //   }
     });
 
     return doc.body.innerHTML;

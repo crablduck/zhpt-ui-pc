@@ -9,6 +9,9 @@
         <LayoutContent />
       </Layout>
     </Layout>
+    
+    <!-- 全局智能助理 -->
+    <AIAssistant />
   </Layout>
 </template>
 
@@ -21,6 +24,7 @@
   import LayoutContent from './content/index.vue';
   import LayoutSideBar from './sider/index.vue';
   import LayoutMultipleHeader from './header/MultipleHeader.vue';
+  import AIAssistant from '/@/components/AIAssistant';
 
   import { useHeaderSetting } from '/@/hooks/setting/useHeaderSetting';
   import { useMenuSetting } from '/@/hooks/setting/useMenuSetting';
@@ -38,6 +42,7 @@
       LayoutContent,
       LayoutSideBar,
       LayoutMultipleHeader,
+      AIAssistant,
       Layout,
     },
     setup() {
