@@ -83,7 +83,9 @@
             </div>
           </div>
           <div class="right-actions">
-            <a-button @click="handleFeedback" type="primary" style="margin-right: 10px">反馈</a-button>
+            <a-button v-if="showFeedbackButton" @click="handleFeedback" type="primary" style="margin-right: 10px">
+              {{ feedbackButtonText }}
+            </a-button>
             <a-button @click="handlePrint" style="margin-right: 10px">打印</a-button>
           </div>
         </div>
@@ -94,7 +96,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { reactive, ref } from 'vue';
+  import { reactive, ref, computed } from 'vue';
   import { BasicModal, useModalInner, useModal } from '/@/components/Modal';
   import { Icon } from '/@/components/Icon';
   import { getAnnouncementInfoApi, recordViewLogApi, getCurrentUserFeedbackApi } from '../../../api/pub/announcement/announcement';
@@ -128,8 +130,9 @@
     hasNext: boolean;
     nextTitle: string;
     nextId: string;
-    hasFeedback: boolean; // 是否已反馈
-    needFeedback: boolean; // 是否需要反馈
+    isRequireFeedback: boolean; // 当前公告是否需要反馈
+    userNeedFeedback: boolean; // 当前用户是否需要反馈
+    hasFeedback: boolean; // 当前用户是否已反馈（0-否，1-是）
     type: string; // 公告类型
     scope: string; // 公告范围
     isTop: boolean; // 是否置顶
@@ -156,8 +159,9 @@
     hasNext: false,
     nextTitle: '',
     nextId: '',
-    hasFeedback: false, // 是否已反馈
-    needFeedback: false, // 是否需要反馈
+    isRequireFeedback: false, // 当前公告是否需要反馈
+    userNeedFeedback: false, // 当前用户是否需要反馈
+    hasFeedback: false, // 当前用户是否已反馈（0-否，1-是）
     type: '', // 公告类型
     scope: '', // 公告范围
     isTop: false, // 是否置顶
@@ -171,6 +175,17 @@
 
   // 标记是否已经提示过反馈，避免重复弹出
   let hasFeedbackPrompted = false;
+
+  // 计算属性：是否显示反馈按钮
+  const showFeedbackButton = computed(() => {
+    // 公告需要反馈 且 当前用户需要反馈 时显示
+    return state.isRequireFeedback && state.userNeedFeedback;
+  });
+
+  // 计算属性：反馈按钮文字
+  const feedbackButtonText = computed(() => {
+    return state.hasFeedback ? '修改反馈' : '反馈';
+  });
 
   const [registerModal, { setModalProps, closeModal }] = useModalInner(async data => {
     setModalProps({ loading: true });
@@ -250,8 +265,9 @@
           hasNext: false,
           nextTitle: '',
           nextId: '',
-          hasFeedback: false,
-          needFeedback: previewData.needFeedback === '1' || previewData.needFeedback === true,
+          isRequireFeedback: previewData.isRequireFeedback === 1 || previewData.isRequireFeedback === '1' || previewData.isRequireFeedback === true,
+          userNeedFeedback: previewData.userNeedFeedback === 1 || previewData.userNeedFeedback === '1' || previewData.userNeedFeedback === true,
+          hasFeedback: previewData.hasFeedback === 1 || previewData.hasFeedback === '1' || previewData.hasFeedback === true,
           type: previewData.bulletinType?.toString() || previewData.type || '', // 兼容bulletinType和type
           scope: getRangeScope(previewData.range) || previewData.scope || '', // 将数字range转换为scope
           isTop: previewData.isTop === 1 || previewData.isTop === '1' || previewData.isTop === true,
@@ -306,8 +322,9 @@
             hasNext: navigationInfo.hasNext || resData.hasNext || false,
             nextTitle: navigationInfo.nextTitle || resData.nextTitle || '',
             nextId: navigationInfo.nextId || resData.nextId || '',
-            hasFeedback: resData.hasFeedback || false,
-            needFeedback: resData.isRequireFeedback == 1, // 根据feedbackRequiredCount判断是否需要反馈
+            isRequireFeedback: resData.isRequireFeedback === 1 || resData.isRequireFeedback === '1' || resData.isRequireFeedback === true,
+            userNeedFeedback: resData.userNeedFeedback === 1 || resData.userNeedFeedback === '1' || resData.userNeedFeedback === true,
+            hasFeedback: resData.hasFeedback === 1 || resData.hasFeedback === '1' || resData.hasFeedback === true,
             type: resData.bulletinTypeName || '', // 公告类型名称
             scope: getRangeScope(resData.range), // 将数字range转换为scope
             isTop: resData.isTop === 1, // 是否置顶
@@ -464,15 +481,14 @@
   function handleFeedbackSuccess() {
     // 更新反馈状态
     state.hasFeedback = true;
-    state.needFeedback = false;
     // 重置提示标记
     hasFeedbackPrompted = false;
   }
 
   // 关闭前判断是否需要反馈
   async function handleBeforeClose() {
-    // 如果需要反馈且未反馈，并且还没有提示过，则弹出反馈弹窗
-    if (state.needFeedback && !state.hasFeedback && !hasFeedbackPrompted) {
+    // 公告需要反馈 且 当前用户需要反馈 且 用户未反馈，并且还没有提示过，则弹出反馈弹窗
+    if (state.isRequireFeedback && state.userNeedFeedback && !state.hasFeedback && !hasFeedbackPrompted) {
       // 标记已经提示过
       hasFeedbackPrompted = true;
 
