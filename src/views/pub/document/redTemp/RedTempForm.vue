@@ -14,7 +14,7 @@
 
       <!-- 文件上传/预览 -->
       <div class="upload-wrapper">
-        <div class="upload-label">红头模板：<span class="required" v-if="!isView">*</span></div>
+        <div class="upload-label">模板文件：<span class="required" v-if="!isView">*</span></div>
         <div class="upload-container">
           <FileManager
             v-model:value="attachmentList"
@@ -43,8 +43,8 @@
   import { BasicForm, useForm, FormSchema } from '/@/components/Form';
   import { FileManager } from '/@/components/FileManager';
   import { useMessage } from '/@/hooks/web/useMessage';
-  import type { RedTempRecord } from './types';
-  import { DOC_CLASS_TYPE_DICT_CODE, ENABLE_OR_DISABLE_DICT_CODE } from './types';
+  import type { TemplateRecord } from './types';
+  import { DOC_CLASS_TYPE_DICT_CODE, ENABLE_OR_DISABLE_DICT_CODE, TEMPLATE_TYPE_OPTIONS } from './types';
   import { createRedTempApi, updateRedTempApi, getRedTempDetailApi } from '/@/api/pub/document/redTemp';
   import { useBaseStore } from '/@/store/modules/base';
 
@@ -56,7 +56,7 @@
   const isEdit = ref(false);
   const isView = ref(false);
   const attachmentList = ref<any[]>([]); // 使用 FileManager 的附件列表
-  const currentRecord = ref<RedTempRecord | null>(null);
+  const currentRecord = ref<TemplateRecord | null>(null);
 
   // 应用范围选项（从字典获取）
   const docClassTypeOptions = ref<any[]>([]);
@@ -67,14 +67,27 @@
   const formSchema: FormSchema[] = [
     {
       field: 'headerName',
-      label: '红头模板名称',
+      label: '模板名称',
       component: 'Input',
       required: true,
       colProps: { span: 24 },
       componentProps: {
-        placeholder: '请输入红头模板名称',
+        placeholder: '请输入模板名称',
         disabled: computed(() => isView.value),
       },
+    },
+    {
+      field: 'templateType',
+      label: '模板类型',
+      component: 'Select',
+      required: true,
+      colProps: { span: 24 },
+      componentProps: computed(() => ({
+        placeholder: '请选择模板类型',
+        options: TEMPLATE_TYPE_OPTIONS,
+        fieldNames: { label: 'label', value: 'value' },
+        disabled: isView.value,
+      })),
     },
     {
       field: 'docClassType',
@@ -136,13 +149,14 @@
         const detailData = respond?.data;
         
         if (detailData) {
-          currentRecord.value = detailData;
+          currentRecord.value = detailData as TemplateRecord;
           
           await nextTick();
           
           // 设置表单值
           setFieldsValue({
             headerName: detailData.headerName,
+            templateType: detailData.templateType || '1', // 默认为红头模板
             docClassType: detailData.docClassType,
             status: detailData.status,
           });
@@ -197,6 +211,7 @@
       // 构建提交数据
       const formData: any = {
         headerName: values.headerName,
+        templateType: values.templateType,
         docClassType: values.docClassType,
         status: values.status,
       };

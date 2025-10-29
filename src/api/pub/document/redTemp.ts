@@ -1,5 +1,5 @@
 /**
- * 红头模板管理 API
+ * 模板配置管理 API（红头模板 + 正文模板）
  * 基于接口文档：/api/oa/doc/header/*
  */
 
@@ -26,7 +26,8 @@ export interface DocHeaderListParams {
   sidx?: string;
   currentPage?: number;
   id?: string;
-  headerName?: string; // 红头模板名称
+  headerName?: string; // 模板名称
+  templateType?: string; // 模板类型：1-红头模板, 2-正文模板
   docClassType?: string; // 应用范围：行政,党委,行政办公室
   status?: number; // 状态：0-禁用, 1-启用
   footerType?: string; // 底纹类型
@@ -39,10 +40,11 @@ export interface DocHeaderListParams {
 }
 
 /**
- * 创建红头模板表单
+ * 创建模板表单
  */
 export interface DocHeaderCrForm {
-  headerName: string; // 红头模板名称
+  headerName: string; // 模板名称
+  templateType: string; // 模板类型：1-红头模板, 2-正文模板
   docClassType: string; // 应用范围
   status: number | string; // 状态：0-禁用, 1-启用
   footerType?: string; // 底纹类型
@@ -50,10 +52,11 @@ export interface DocHeaderCrForm {
 }
 
 /**
- * 更新红头模板表单
+ * 更新模板表单
  */
 export interface DocHeaderUpForm {
   headerName: string;
+  templateType: string; // 模板类型：1-红头模板, 2-正文模板
   docClassType: string;
   status: number | string;
   footerType?: string;
@@ -67,7 +70,8 @@ export interface DocHeaderUpForm {
  */
 export interface DocHeaderListVO {
   id: string;
-  headerName: string; // 红头模板名称
+  headerName: string; // 模板名称
+  templateType: string; // 模板类型：1-红头模板, 2-正文模板
   docClassType: string; // 应用范围
   status: number; // 状态
   footerType: string; // 底纹类型
@@ -83,6 +87,7 @@ export interface DocHeaderListVO {
 export interface DocHeaderInfoVO {
   id: string;
   headerName: string;
+  templateType: string; // 模板类型：1-红头模板, 2-正文模板
   docClassType: string;
   status: number | string;
   footerType: string;
@@ -109,7 +114,7 @@ export interface DocHeaderInfoVO {
 // ==================== API 函数 ====================
 
 /**
- * 1. 分页查询红头模板列表
+ * 1. 分页查询模板列表
  */
 export function getRedTempListApi(params: DocHeaderListParams) {
   return defHttp.get<{
@@ -126,7 +131,7 @@ export function getRedTempListApi(params: DocHeaderListParams) {
 }
 
 /**
- * 2. 创建红头模板
+ * 2. 创建模板
  */
 export function createRedTempApi(data: DocHeaderCrForm) {
   return defHttp.post({
@@ -136,7 +141,7 @@ export function createRedTempApi(data: DocHeaderCrForm) {
 }
 
 /**
- * 3. 获取红头模板详情
+ * 3. 获取模板详情
  */
 export function getRedTempDetailApi(id: string) {
   return defHttp.get<{ data: DocHeaderInfoVO }>({
@@ -145,7 +150,7 @@ export function getRedTempDetailApi(id: string) {
 }
 
 /**
- * 4. 更新红头模板
+ * 4. 更新模板
  */
 export function updateRedTempApi(id: string, data: DocHeaderUpForm) {
   return defHttp.put({
@@ -155,7 +160,7 @@ export function updateRedTempApi(id: string, data: DocHeaderUpForm) {
   }
 
 /**
- * 5. 删除红头模板
+ * 5. 删除模板
  */
 export function deleteRedTempApi(id: string) {
   return defHttp.delete({

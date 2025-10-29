@@ -8,75 +8,84 @@
     :showOkBtn="false"
     :showCancelBtn="false"
     :canFullscreen="true"
-    :closeFunc="handleBeforeClose">
+    :closeFunc="handleBeforeClose"
+    wrapClassName="announcement-preview-modal">
     <div class="announcement-preview">
-      <!-- 红头标题 -->
-      <h1 class="announcement-title">{{ state.title }}</h1>
+      <!-- 固定头部区域 -->
+      <div class="fixed-header">
+        <!-- 红头标题 -->
+        <h1 class="announcement-title">{{ state.title }}</h1>
 
-      <!-- 元数据信息 -->
-      <div class="meta-info">
-        <div class="meta-item">
-          <span class="meta-label">发布人：</span>
-          <span class="meta-value">{{ state.publisher }}</span>
-        </div>
-        <div class="meta-item">
-          <span class="meta-label">发布处室：</span>
-          <span class="meta-value">{{ state.department }}</span>
-        </div>
-        <div class="meta-item">
-          <span class="meta-label">浏览次数：</span>
-          <span class="meta-value">{{ state.viewCount }} 次</span>
-        </div>
-        <div class="meta-item">
-          <span class="meta-label">发布时间：</span>
-          <span class="meta-value">{{ state.publishTime }}</span>
-        </div>
-        <div class="meta-item">
-          <span class="meta-label">截止期限：</span>
-          <span class="meta-value">{{ state.deadline || '无' }}</span>
+        <!-- 元数据信息 -->
+        <div class="meta-info">
+          <div class="meta-item">
+            <span class="meta-label">发布人：</span>
+            <span class="meta-value">{{ state.publisher }}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">发布处室：</span>
+            <span class="meta-value">{{ state.department }}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">浏览次数：</span>
+            <span class="meta-value">{{ state.viewCount }} 次</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">发布时间：</span>
+            <span class="meta-value">{{ state.publishTime }}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">截止期限：</span>
+            <span class="meta-value">{{ state.deadline || '无' }}</span>
+          </div>
         </div>
       </div>
 
-      <!-- 公告内容 -->
-      <div class="announcement-content" v-html="state.content"></div>
+      <!-- 可滚动内容区域 -->
+      <div class="scrollable-content">
+        <!-- 公告内容 -->
+        <div class="announcement-content" v-html="state.content"></div>
 
-      <!-- 附件下载区域 -->
-      <div class="attachment-section" v-if="state.attachment && state.attachmentDownload">
-        <div class="attachment-title">
-          <Icon icon="ant-design:paper-clip-outlined" />
-          <span>附件下载</span>
-        </div>
-        <div class="attachment-item">
-          <div class="attachment-info">
-            <Icon icon="ant-design:file-outlined" class="file-icon" />
-            <span class="attachment-name">{{ state.attachmentName || '附件' }}</span>
+        <!-- 附件下载区域 -->
+        <div class="attachment-section" v-if="state.attachment && state.attachmentDownload">
+          <div class="attachment-title">
+            <Icon icon="ant-design:paper-clip-outlined" />
+            <span>附件下载</span>
           </div>
-          <a-button type="primary" size="small" @click="handleDownloadAttachment" :loading="downloading">
-            <Icon icon="ant-design:download-outlined" />
-            下载
-          </a-button>
+          <div class="attachment-item">
+            <div class="attachment-info">
+              <Icon icon="ant-design:file-outlined" class="file-icon" />
+              <span class="attachment-name">{{ state.attachmentName || '附件' }}</span>
+            </div>
+            <a-button type="primary" size="small" @click="handleDownloadAttachment" :loading="downloading">
+              <Icon icon="ant-design:download-outlined" />
+              下载
+            </a-button>
+          </div>
         </div>
       </div>
 
-      <!-- 底部操作栏 -->
-      <div class="footer-actions">
-        <div class="left-actions">
-          <div v-if="state.hasPrev" class="nav-item">
-            <a-button type="link" style="padding: 0" @click="handlePrev">
-              <span style="color: #ff0000">上一篇：</span>
-              <span style="color: #1890ff">{{ state.prevTitle || '加载中...' }}</span>
-            </a-button>
+      <!-- 固定底部操作栏 -->
+      <div class="fixed-footer">
+        <div class="footer-actions">
+          <div class="left-actions">
+            <div v-if="state.hasPrev" class="nav-item">
+              <a-button type="link" style="padding: 0" @click="handlePrev">
+                <span style="color: #ff0000">上一篇：</span>
+                <span style="color: #1890ff">{{ state.prevTitle || '加载中...' }}</span>
+              </a-button>
+            </div>
+            <div v-if="state.hasNext" class="nav-item">
+              <a-button type="link" style="padding: 0" @click="handleNext">
+                <span style="color: #ff0000">下一篇：</span>
+                <span style="color: #1890ff">{{ state.nextTitle || '加载中...' }}</span>
+              </a-button>
+            </div>
           </div>
-          <div v-if="state.hasNext" class="nav-item">
-            <a-button type="link" style="padding: 0" @click="handleNext">
-              <span style="color: #ff0000">下一篇：</span>
-              <span style="color: #1890ff">{{ state.nextTitle || '加载中...' }}</span>
-            </a-button>
+          <div class="right-actions">
+            <a-button @click="handleFeedback" type="primary" style="margin-right: 10px">反馈</a-button>
+            <a-button @click="handlePrint" style="margin-right: 10px">打印</a-button>
           </div>
-        </div>
-        <div class="right-actions">
-          <a-button @click="handleFeedback" type="primary" style="margin-right: 10px">反馈</a-button>
-          <a-button @click="handlePrint" style="margin-right: 10px">打印</a-button>
         </div>
       </div>
     </div>
@@ -682,40 +691,99 @@
 </script>
 
 <style lang="less" scoped>
-  .announcement-preview {
-    padding: 30px 40px;
-
-    .announcement-title {
-      text-align: center;
-      color: #ff0000;
-      font-size: 26px;
-      font-weight: bold;
-      line-height: 1.6;
-      margin-bottom: 0;
-      padding-bottom: 20px;
-      border-bottom: 3px solid #ff0000;
+  // 全局样式：移除模态框内容区域的默认 padding
+  :deep(.announcement-preview-modal) {
+    .ant-modal-body {
+      padding: 0 !important;
+      max-height: calc(100vh - 250px);
+      overflow: hidden;
     }
+  }
 
-    .meta-info {
-      display: flex;
-      align-items: center;
-      gap: 30px;
-      padding: 15px 0 20px;
-      font-size: 14px;
-      color: #333;
+  .announcement-preview {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 250px);
+    max-height: 750px;
+    min-height: 500px;
 
-      .meta-item {
-        display: inline-flex;
-        white-space: nowrap;
+    // 固定头部区域
+    .fixed-header {
+      flex-shrink: 0;
+      padding: 30px 40px 0;
+      background: #fff;
+      border-bottom: 1px solid #f0f0f0;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      z-index: 1;
 
-        .meta-label {
-          color: #333;
-        }
+      .announcement-title {
+        text-align: center;
+        color: #ff0000;
+        font-size: 26px;
+        font-weight: bold;
+        line-height: 1.6;
+        margin-bottom: 0;
+        padding-bottom: 20px;
+        border-bottom: 3px solid #ff0000;
+      }
 
-        .meta-value {
-          color: #333;
+      .meta-info {
+        display: flex;
+        align-items: center;
+        gap: 30px;
+        padding: 15px 0 20px;
+        font-size: 14px;
+        color: #333;
+
+        .meta-item {
+          display: inline-flex;
+          white-space: nowrap;
+
+          .meta-label {
+            color: #333;
+          }
+
+          .meta-value {
+            color: #333;
+          }
         }
       }
+    }
+
+    // 可滚动内容区域
+    .scrollable-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 30px 40px;
+      
+      // 自定义滚动条样式
+      &::-webkit-scrollbar {
+        width: 8px;
+      }
+
+      &::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 4px;
+      }
+
+      &::-webkit-scrollbar-thumb {
+        background: #888;
+        border-radius: 4px;
+        
+        &:hover {
+          background: #555;
+        }
+      }
+    }
+
+    // 固定底部操作栏
+    .fixed-footer {
+      flex-shrink: 0;
+      padding: 20px 40px;
+      background: #fff;
+      border-top: 1px solid #f0f0f0;
+      box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.06);
+      z-index: 1;
     }
 
     .announcement-content {
@@ -825,9 +893,6 @@
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      margin-top: 30px;
-      padding-top: 20px;
-      border-top: 1px solid #e8e8e8;
 
       .left-actions {
         flex: 1;

@@ -37,6 +37,9 @@
           <!-- 下载按钮 -->
           <a-button v-if="showDownloadButton" @click="handleDownload"> 下载 </a-button>
 
+          <!-- 测试下载按钮（postMessage方式） -->
+          <a-button v-if="showDownloadButton" type="dashed" @click="handleTestDownload"> 测试下载 </a-button>
+
           <!-- 自定义按钮插槽 -->
           <slot name="toolbar" :save="handleSave" :download="handleDownload" :cancel="handleCancel" :editor="getEditorInstance()" :docInfo="getDocumentInfo()">
           </slot>
@@ -54,7 +57,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { computed, ref, unref } from 'vue';
+  import { computed, ref, unref, onMounted, onBeforeUnmount } from 'vue';
   import { Modal as AModal } from 'ant-design-vue';
   import ModalClose from '/@/components/Modal/src/components/ModalClose.vue';
   import { useMessage } from '/@/hooks/web/useMessage';
@@ -287,6 +290,37 @@
   }
 
   /**
+   * 测试下载（使用 postMessage 方式）
+   */
+  function handleTestDownload(): void {
+    const currentDocId = unref(docId);
+    if (!currentDocId) {
+      createMessage.warning('文档未加载');
+      return;
+    }
+
+    sendMessage('download', null);
+    createMessage.info('已发送下载指令到 iframe');
+  }
+
+  /**
+   * 发送消息到 iframe
+   */
+  function sendMessage(type: string, content: any): void {
+    const iframeElement = document.getElementById(unref(iframeId)) as HTMLIFrameElement;
+    if (!iframeElement || !iframeElement.contentWindow) {
+      createMessage.error('iframe 未加载');
+      return;
+    }
+
+    const data = {
+      type: type,
+      content: content,
+    };
+    iframeElement.contentWindow.postMessage(data, '*');
+  }
+
+  /**
    * 关闭编辑器
    */
   function handleCancel(): void {
@@ -307,6 +341,62 @@
     };
     return modeMap[mode || 'view'] || '文档操作';
   }
+
+  /**
+   * 处理接收到的 iframe 消息
+   */
+  function handleMessage(event: MessageEvent): void {
+    const type = event.data?.type;
+    if (!type) {
+      return;
+    }
+
+    switch (type) {
+      case 'saveCode':
+        // 获取保存状态码
+        const saveCode = event.data.content;
+        console.log('[FoxitDocEditor] saveCode ===>', saveCode);
+        if (saveCode === 0 || saveCode === '0') {
+          createMessage.success('保存成功');
+        } else {
+          createMessage.error(`保存失败，状态码: ${saveCode}`);
+        }
+        break;
+
+      case 'DocumentLoaded':
+        // 文档加载完成
+        const status = event.data.content;
+        console.log('[FoxitDocEditor] DocumentLoaded, status ===>', status);
+        createMessage.success('文档加载完成');
+        break;
+
+      case 'downloadSuccess':
+        // 下载成功
+        console.log('[FoxitDocEditor] 下载成功');
+        createMessage.success('下载成功');
+        break;
+
+      case 'downloadFailed':
+        // 下载失败
+        console.log('[FoxitDocEditor] 下载失败');
+        createMessage.error('下载失败');
+        break;
+
+      default:
+        console.log('[FoxitDocEditor] 收到未处理的消息类型:', type, event.data);
+        break;
+    }
+  }
+
+  // 组件挂载时添加消息监听
+  onMounted(() => {
+    window.addEventListener('message', handleMessage, false);
+  });
+
+  // 组件卸载时移除消息监听
+  onBeforeUnmount(() => {
+    window.removeEventListener('message', handleMessage, false);
+  });
 </script>
 
 <style lang="less">

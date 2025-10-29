@@ -26,7 +26,7 @@
       </BasicTable>
     </div>
 
-    <!-- 红头模板编辑弹窗 -->
+    <!-- 模板配置编辑弹窗 -->
     <RedTempForm @register="registerRedTempForm" @refresh="reload" />
   </div>
 </template>
@@ -40,13 +40,13 @@
   import { useModal } from '/@/components/Modal';
   import { useMessage } from '/@/hooks/web/useMessage';
   import RedTempForm from './RedTempForm.vue';
-  import type { RedTempRecord } from './types';
-  import { DOC_CLASS_TYPE_DICT_CODE, ENABLE_OR_DISABLE_DICT_CODE } from './types';
+  import type { TemplateRecord } from './types';
+  import { DOC_CLASS_TYPE_DICT_CODE, ENABLE_OR_DISABLE_DICT_CODE, TEMPLATE_TYPE_OPTIONS } from './types';
   import { getRedTempListApi, deleteRedTempApi, updateRedTempApi } from '/@/api/pub/document/redTemp';
   import { useBaseStore } from '/@/store/modules/base';
   import { getSelectedList } from '/@/api/permission/user';
 
-  defineOptions({ name: 'RedTempManagement' });
+  defineOptions({ name: 'TemplateConfigManagement' });
 
   const { createMessage } = useMessage();
   const baseStore = useBaseStore();
@@ -59,16 +59,25 @@
   // 表格列配置
   const columns: BasicColumn[] = [
     { 
-      title: '应用范围', 
-      dataIndex: 'docClassType', 
-      width: 120 
-    },
-    { 
-      title: '名称', 
+      title: '模板名称', 
       dataIndex: 'headerName', 
       key: 'headerName', 
       ellipsis: true, 
       width: 200 
+    },
+    { 
+      title: '模板类型', 
+      dataIndex: 'templateType', 
+      width: 120,
+      customRender: ({ record }) => {
+        const option = TEMPLATE_TYPE_OPTIONS.find(opt => opt.value === record.templateType);
+        return option?.label || '-';
+      }
+    },
+    { 
+      title: '应用范围', 
+      dataIndex: 'docClassType', 
+      width: 120 
     },
     { 
       title: '更新人', 
@@ -100,6 +109,27 @@
   // 搜索表单配置
   const searchFormSchema: FormSchema[] = [
     {
+      field: 'headerName',
+      label: '模板名称',
+      component: 'Input',
+      colProps: { span: 6 },
+      componentProps: {
+        placeholder: '请输入模板名称',
+      },
+    },
+    {
+      field: 'templateType',
+      label: '模板类型',
+      component: 'Select',
+      colProps: { span: 6 },
+      componentProps: {
+        placeholder: '请选择模板类型',
+        allowClear: true,
+        options: TEMPLATE_TYPE_OPTIONS,
+        fieldNames: { label: 'label', value: 'value' },
+      },
+    },
+    {
       field: 'docClassType',
       label: '应用范围',
       component: 'Select',
@@ -110,15 +140,6 @@
         options: docClassTypeOptions.value,
         fieldNames: { label: 'fullName', value: 'enCode' },
       })),
-    },
-    {
-      field: 'headerName',
-      label: '名称',
-      component: 'Input',
-      colProps: { span: 6 },
-      componentProps: {
-        placeholder: '请输入模板名称',
-      },
     },
     {
       field: 'lastModifyUserName',
@@ -223,7 +244,7 @@
   const [registerRedTempForm, { openModal: openRedTempFormModal }] = useModal();
 
   // 获取表格操作按钮
-  function getTableActions(record: RedTempRecord): ActionItem[] {
+  function getTableActions(record: TemplateRecord): ActionItem[] {
     const actions: ActionItem[] = [
       {
         label: String(record.status) === '1' ? '禁用' : '启用',
@@ -252,23 +273,23 @@
     return String(status) === '1' ? 'green' : 'red';
   }
 
-  // 新建红头模板
+  // 新建模板
   function handleAdd() {
     openRedTempFormModal(true, { isEdit: false });
   }
 
-  // 编辑红头模板
-  function handleEdit(record: RedTempRecord) {
+  // 编辑模板
+  function handleEdit(record: TemplateRecord) {
     openRedTempFormModal(true, { isEdit: true, record });
   }
 
-  // 查看红头模板
-  function handleView(record: RedTempRecord) {
+  // 查看模板
+  function handleView(record: TemplateRecord) {
     openRedTempFormModal(true, { isEdit: false, record, isView: true });
   }
 
   // 切换状态
-  async function handleToggleStatus(record: RedTempRecord) {
+  async function handleToggleStatus(record: TemplateRecord) {
     try {
       const newStatus = String(record.status) === '1' ? 0 : 1;
       const statusText = newStatus === 1 ? '启用' : '禁用';
@@ -276,6 +297,7 @@
       // 构建完整的更新数据
       const updateData = {
         headerName: record.headerName,
+        templateType: record.templateType,
         docClassType: record.docClassType,
         status: newStatus,
       };
@@ -289,8 +311,8 @@
     }
   }
 
-  // 删除红头模板
-  async function handleDelete(record: RedTempRecord) {
+  // 删除模板
+  async function handleDelete(record: TemplateRecord) {
     try {
       await deleteRedTempApi(record.id);
       createMessage.success('删除成功');
@@ -307,14 +329,12 @@
       // 加载应用范围字典
       const typeList = await baseStore.getDictionaryData(DOC_CLASS_TYPE_DICT_CODE);
       docClassTypeOptions.value = Array.isArray(typeList) ? typeList : [];
-      console.log('[红头模板] 应用范围字典加载成功:', docClassTypeOptions.value);
       
       // 加载是否有效字典
       const statusList = await baseStore.getDictionaryData(ENABLE_OR_DISABLE_DICT_CODE);
       enableOrDisableOptions.value = Array.isArray(statusList) ? statusList : [];
-      console.log('[红头模板] 是否有效字典加载成功:', enableOrDisableOptions.value);
     } catch (error) {
-      console.error('[红头模板] 字典加载失败:', error);
+      console.error('字典加载失败:', error);
     }
   }
 
