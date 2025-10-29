@@ -1145,6 +1145,14 @@
     const parser = new DOMParser();
     const doc = parser.parseFromString(html, 'text/html');
 
+    // 移除所有锚点（<a> 标签），保留其内部文本内容
+    const anchors = doc.querySelectorAll('a');
+    anchors.forEach(anchor => {
+      // 创建文本节点替换锚点
+      const textNode = document.createTextNode(anchor.textContent || '');
+      anchor.parentNode?.replaceChild(textNode, anchor);
+    });
+
     // 处理表格
     const tables = doc.querySelectorAll('table');
     tables.forEach(table => {
