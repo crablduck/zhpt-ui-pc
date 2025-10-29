@@ -10,14 +10,14 @@
         </a-col>
 
         <a-col :span="8">
-          <a-form-item label="缓急程度" name="urgency">
-            <a-select v-model:value="dataForm.urgency" placeholder="请选择缓急程度" :options="urgencyOptions" />
+          <a-form-item label="缓急程度" name="docUrgent">
+            <a-select v-model:value="dataForm.docUrgent" placeholder="请选择缓急程度" :options="urgencyOptions" />
           </a-form-item>
         </a-col>
 
         <a-col :span="8">
-          <a-form-item label="密级" name="securityLevel">
-            <a-select v-model:value="dataForm.securityLevel" placeholder="请选择密级" :options="securityOptions" />
+          <a-form-item label="密级" name="docSecurity">
+            <a-select v-model:value="dataForm.docSecurity" placeholder="请选择密级" :options="securityOptions" />
           </a-form-item>
         </a-col>
 
@@ -29,8 +29,8 @@
         </a-col>
 
         <a-col :span="8">
-          <a-form-item label="文件字号" name="docUnit">
-            <a-input v-model:value="dataForm.docUnit" placeholder="请输入文件字号" />
+          <a-form-item label="文件字号" name="docNo">
+            <a-input v-model:value="dataForm.docNo" placeholder="请输入文件字号" />
           </a-form-item>
         </a-col>
 
@@ -42,21 +42,21 @@
         </a-col>
 
         <a-col :span="8">
-          <a-form-item label="收文时间" name="receiveDate">
-            <zhpt-date-picker v-model:value="dataForm.receiveDate" format="YYYY-MM-DD HH:mm:ss" placeholder="请选择收文时间" />
+          <a-form-item label="收文时间" name="docReceivetime">
+            <zhpt-date-picker v-model:value="dataForm.docReceivetime" format="YYYY-MM-DD HH:mm:ss" placeholder="请选择收文时间" />
           </a-form-item>
         </a-col>
 
         <!-- 第四行：登记信息 -->
         <a-col :span="8">
-          <a-form-item label="登记人" name="registrar">
-            <a-input v-model:value="dataForm.registrar" placeholder="自动获取当前用户" disabled />
+          <a-form-item label="登记人" name="docUser">
+            <a-input v-model:value="dataForm.docUser" placeholder="自动获取当前用户" disabled />
           </a-form-item>
         </a-col>
 
         <a-col :span="8">
-          <a-form-item label="办理期限" name="handleDeadline">
-            <zhpt-date-picker v-model:value="dataForm.handleDeadline" format="YYYY-MM-DD HH:mm:ss" placeholder="请选择办理期限" />
+          <a-form-item label="办理期限" name="docDuetime">
+            <zhpt-date-picker v-model:value="dataForm.docDuetime" format="YYYY-MM-DD HH:mm:ss" placeholder="请选择办理期限" />
           </a-form-item>
         </a-col>
 
@@ -84,8 +84,8 @@
 
         <!-- 第六行：公文信息 -->
         <a-col :span="8">
-          <a-form-item label="公文类型" name="docCategory">
-            <a-select v-model:value="dataForm.docCategory" placeholder="请选择公文类型" :options="docCategoryOptions" />
+          <a-form-item label="公文类型" name="docClass">
+            <a-select v-model:value="dataForm.docClass" placeholder="请选择公文类型" :options="docCategoryOptions" />
           </a-form-item>
         </a-col>
 
@@ -96,8 +96,8 @@
         </a-col>
 
         <a-col :span="8">
-          <a-form-item label="页数" name="pageCount">
-            <a-input-number v-model:value="dataForm.pageCount" placeholder="请输入页数" :min="0" style="width: 100%" />
+          <a-form-item label="页数" name="docTotalnum">
+            <a-input-number v-model:value="dataForm.docTotalnum" placeholder="请输入页数" :min="0" style="width: 100%" />
           </a-form-item>
         </a-col>
 
@@ -119,7 +119,7 @@
 
         <!-- 正文上传 -->
         <a-col :span="24">
-          <a-form-item label="正文" name="content">
+          <a-form-item label="正文" name="mainDoc">
             <FileManager
               v-model:value="contentFileList"
               type="annex"
@@ -159,8 +159,8 @@
         </a-col>
 
         <a-col :span="8">
-          <a-form-item label="是否存档" name="isArchived">
-            <a-radio-group v-model:value="dataForm.isArchived">
+          <a-form-item label="是否存档" name="bakStatus">
+            <a-radio-group v-model:value="dataForm.bakStatus">
               <a-radio :value="1">是</a-radio>
               <a-radio :value="2">否</a-radio>
             </a-radio-group>
@@ -168,9 +168,9 @@
         </a-col>
         
         <a-col :span="8">
-          <a-form-item label="保管期限" name="retentionPeriod">
+          <a-form-item label="保管期限" name="docKeepperiod">
             <a-select
-              v-model:value="dataForm.retentionPeriod"
+              v-model:value="dataForm.docKeepperiod"
               placeholder="请选择保管期限"
               :options="retentionPeriodOptions"
               :field-names="{ label: 'fullName', value: 'enCode' }"
@@ -179,9 +179,9 @@
         </a-col>
 
         <a-col :span="8">
-          <a-form-item label="归档年度" name="archiveDegree">
+          <a-form-item label="归档年度" name="ArchiveYear">
             <a-select
-              v-model:value="dataForm.archiveDegree"
+              v-model:value="dataForm.ArchiveYear"
               placeholder="请选择归档年度"
               :options="archiveYearOptions"
               :field-names="{ label: 'fullName', value: 'enCode' }"
@@ -191,9 +191,9 @@
 
         <!-- 第八行：归档详细信息 -->
         <a-col :span="8">
-          <a-form-item label="所属分类" name="category">
+          <a-form-item label="所属分类" name="docCatagory">
             <a-select
-              v-model:value="dataForm.category"
+              v-model:value="dataForm.docCatagory"
               placeholder="请选择所属分类"
               :options="categoryOptions"
               :field-names="{ label: 'fullName', value: 'enCode' }"
@@ -202,15 +202,15 @@
         </a-col>
 
         <a-col :span="8">
-          <a-form-item label="件号" name="archiveNo">
-            <a-input v-model:value="dataForm.archiveNo" placeholder="自动生成" disabled />
+          <a-form-item label="件号" name="fondsId">
+            <a-input v-model:value="dataForm.fondsId" placeholder="自动生成" disabled />
           </a-form-item>
         </a-col>
 
         <a-col :span="8">
-          <a-form-item label="存档目录" name="archivePath">
+          <a-form-item label="存档目录" name="docArchiveDirectory">
             <a-input
-              v-model:value="dataForm.archivePath"
+              v-model:value="dataForm.docArchiveDirectory"
               placeholder="请选择存档目录"
               readonly
               @click="handleSelectArchiveDirectory"
@@ -281,33 +281,33 @@
       flowTitle: '',
       flowUrgent: 1,
       docNo: '',
-      urgency: undefined,
-      securityLevel: undefined,
+      docUrgent: undefined,
+      docSecurity: undefined,
       docFromCompany: '',
-      docUnit: '',
+      docNo: '',
       docType: undefined,
-      receiveDate: undefined,
-      registrar: '',
-      handleDeadline: undefined,
+      docReceivetime: undefined,
+      docUser: '',
+      docDuetime: undefined,
       docIdentifier: '办件',
       zbDept: undefined,
       xbDept: undefined,
-      docCategory: undefined,
+      docClass: undefined,
       docCopies: undefined,
-      pageCount: undefined,
-      isArchived: 2,
+      docTotalnum: undefined,
+      bakStatus: 2,
       docTitle: '',
       remark: '',
-      retentionPeriod: undefined,
-      archiveDegree: undefined,
-      category: undefined,
-      archiveNo: '',
-      archivePath: '',
+      docKeepperiod: undefined,
+      ArchiveYear: undefined,
+      docCatagory: undefined,
+      fondsId: '',
+      docArchiveDirectory: '',
       flowStatus: 0,
     },
     dataRule: {
       docNo: [{ required: true, message: '收文编号不能为空', trigger: 'blur' }],
-      urgency: [{ required: true, message: '缓急程度不能为空', trigger: 'change' }],
+      docUrgent: [{ required: true, message: '缓急程度不能为空', trigger: 'change' }],
       docFromCompany: [{ required: true, message: '来文单位不能为空', trigger: 'blur' }],
       docType: [{ required: true, message: '文种不能为空', trigger: 'change' }],
       docTitle: [{ required: true, message: '来文标题不能为空', trigger: 'blur' }],
@@ -345,7 +345,7 @@
   // 归档目录选择回调
   function handleArchiveDirectorySelect(data: any) {
     archiveDirectoryId.value = data.id;
-    state.dataForm.archivePath = data.path;
+    state.dataForm.docArchiveDirectory = data.path;
   }
 
   defineExpose({ dataFormSubmit });
@@ -361,7 +361,7 @@
     
     // 处理文件列表
     if (state.contentFileList && state.contentFileList.length > 0) {
-      formData.content = state.contentFileList[0].fileId;
+      formData.mainDoc = state.contentFileList[0].fileId;
       formData.contentFilePath = state.contentFileList[0].filePath;
     }
     
@@ -437,9 +437,9 @@
     }
     
     // 处理正文文件回显
-    if (formData.content && formData.contentFilePath) {
+    if (formData.mainDoc && formData.contentFilePath) {
       state.contentFileList = [{
-        fileId: formData.content,
+        fileId: formData.mainDoc,
         filePath: formData.contentFilePath,
         fileName: formData.contentFilePath.split('/').pop() || '正文文件',
         fileExtension: formData.contentFilePath.split('.').pop() || '',
@@ -464,8 +464,8 @@
     if (!userInfo) return;
 
     // 初始化基本信息
-    state.dataForm.registrar = userInfo.userName;
-    state.dataForm.receiveDate = +new Date();
+    state.dataForm.docUser = userInfo.userName;
+    state.dataForm.docReceivetime = +new Date();
     state.dataForm.flowTitle = userInfo.userName + '的收文登记';
 
     // 如果是新建收文（没有id），则获取收文编号
@@ -489,20 +489,20 @@
    * 保管期限如果是永久则为00
    */
   function generateArchiveNo() {
-    const { archiveDegree, retentionPeriod, category } = state.dataForm;
+    const { ArchiveYear, docKeepperiod, docCatagory } = state.dataForm;
     
     // 如果任一必需字段为空，则不生成
-    if (!archiveDegree || !retentionPeriod || !category) {
-      state.dataForm.archiveNo = '';
+    if (!ArchiveYear || !docKeepperiod || !docCatagory) {
+      state.dataForm.fondsId = '';
       return;
     }
 
     // 获取年度（取后两位）
-    const year = archiveDegree.toString().slice(-2);
+    const year = ArchiveYear.toString().slice(-2);
 
     // 获取保管期限代码
     let periodCode = '';
-    const retentionOption = retentionPeriodOptions.value.find(opt => opt.enCode === retentionPeriod);
+    const retentionOption = retentionPeriodOptions.value.find(opt => opt.enCode === docKeepperiod);
     if (retentionOption) {
       const periodText = retentionOption.fullName;
       // 如果是永久，则为00
@@ -516,15 +516,15 @@
     }
 
     // 获取所属分类代码
-    const categoryCode = category.toString().padStart(2, '0');
+    const categoryCode = docCatagory.toString().padStart(2, '0');
 
     // 生成件号
-    state.dataForm.archiveNo = `${year}-${periodCode}-${categoryCode}`;
+    state.dataForm.fondsId = `${year}-${periodCode}-${categoryCode}`;
   }
 
   // 监听归档相关字段变化，自动生成件号
   watch(
-    () => [state.dataForm.archiveDegree, state.dataForm.retentionPeriod, state.dataForm.category],
+    () => [state.dataForm.ArchiveYear, state.dataForm.docKeepperiod, state.dataForm.docCatagory],
     () => {
       generateArchiveNo();
     },
