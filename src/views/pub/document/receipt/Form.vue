@@ -194,11 +194,23 @@
 
         <a-col :span="8">
           <a-form-item label="存档目录" name="archivePath">
-            <a-input v-model:value="dataForm.archivePath" placeholder="请输入存档目录" />
+            <a-input
+              v-model:value="dataForm.archivePath"
+              placeholder="请选择存档目录"
+              readonly
+              @click="handleSelectArchiveDirectory"
+              :disabled="config.disabled">
+              <template #suffix>
+                <span class="select-icon" v-if="!config.disabled">...</span>
+              </template>
+            </a-input>
           </a-form-item>
         </a-col>
       </a-row>
     </a-form>
+
+    <!-- 归档目录选择弹窗 -->
+    <ArchiveDirectorySelectModal @register="registerArchiveDirectoryModal" @select="handleArchiveDirectorySelect" />
   </div>
 </template>
 
@@ -208,6 +220,8 @@
   import { getDictionaryDataSelector } from '/@/api/systemData/dictionary';
   import { getReceiptDocNumApi } from '/@/api/pub/document/receipt';
   import { FileManager } from '/@/components/FileManager';
+  import { ArchiveDirectorySelectModal } from '/@/components/ArchiveDirectorySelect';
+  import { useModal } from '/@/components/Modal';
   import type { FormInstance } from 'ant-design-vue';
 
   interface State {
@@ -296,6 +310,25 @@
     formRef,
     selfInit,
   });
+
+  // 归档目录选择
+  const [registerArchiveDirectoryModal, { openModal: openArchiveDirectoryModal }] = useModal();
+  const archiveDirectoryId = ref(''); // 存储选中的归档目录ID
+
+  // 打开归档目录选择弹窗
+  function handleSelectArchiveDirectory() {
+    if (props.config.disabled) return;
+    openArchiveDirectoryModal(true, {
+      type: 'RECEIVE', // 收文类型
+      selectedId: archiveDirectoryId.value,
+    });
+  }
+
+  // 归档目录选择回调
+  function handleArchiveDirectorySelect(data: any) {
+    archiveDirectoryId.value = data.id;
+    state.dataForm.archivePath = data.path;
+  }
 
   defineExpose({ dataFormSubmit });
 
@@ -422,6 +455,12 @@
 
     :deep(.ant-input-number) {
       width: 100%;
+    }
+
+    .select-icon {
+      color: rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+      user-select: none;
     }
   }
 </style>
