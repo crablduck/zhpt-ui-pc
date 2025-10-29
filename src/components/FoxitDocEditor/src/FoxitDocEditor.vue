@@ -102,6 +102,7 @@
     ready: [editor: any];
     error: [error: any];
     taohong: [type: 'client' | 'server', config: TaohongConfig];
+    aiContinue: [data: any];
   }>();
 
   // Hooks
@@ -187,6 +188,36 @@
     }
   }
 
+  /**
+   * 设置 AI Continue 事件监听器
+   */
+  function setupAIContinueListener() {
+    try {
+      const currentDocId = unref(docId);
+      if (!currentDocId) {
+        console.warn('[FoxitDocEditor] 编辑器未初始化，无法设置 AI Continue 监听器');
+        return;
+      }
+
+      const fxapi = (window as any).getFrameAPI(currentDocId);
+      if (!fxapi) {
+        console.warn('[FoxitDocEditor] 无法获取编辑器API，无法设置 AI Continue 监听器');
+        return;
+      }
+
+      // 添加 ai-continue 事件监听器
+      fxapi.AddActionEventListener('ai-continue', function(data: any) {
+        console.info('[FoxitDocEditor] ai-continue 事件触发:', data);
+        // 触发组件的自定义事件，将数据传递给父组件
+        emit('aiContinue', data);
+      });
+
+      console.log('[FoxitDocEditor] AI Continue 事件监听器设置成功');
+    } catch (error) {
+      console.error('[FoxitDocEditor] 设置 AI Continue 监听器失败:', error);
+    }
+  }
+
   // 对外暴露的方法
   defineExpose({
     open: openEditor,
@@ -199,6 +230,7 @@
     setBookmarkValues,
     setBookmarkValue,
     addContent,
+    setupAIContinueListener,
   });
 
   /**
@@ -209,6 +241,9 @@
 
     try {
       await initEditor(editorConfig, instance => {
+        // 设置 AI Continue 事件监听器
+        setupAIContinueListener();
+        
         emit('ready', instance);
         if (onReady) {
           onReady(instance);
