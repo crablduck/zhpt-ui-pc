@@ -22,7 +22,7 @@ export const TEMPLATE_TYPE_OPTIONS = [
 export interface TemplateRecord {
   id: string;
   headerName: string; // 后端字段：模板名称
-  templateType: string; // 后端字段：模板类型 (1-红头模板, 2-正文模板)
+  tempType: string; // 后端字段：模板类型 (1-红头模板, 2-正文模板)
   docClassType: string; // 后端字段：应用范围
   status: number | string; // 后端字段：状态 (0-禁用, 1-启用)
   creatorUserId: string; // 后端字段：创建人ID
@@ -32,7 +32,7 @@ export interface TemplateRecord {
   
   // 前端展示用字段（由后端字段映射）
   name?: string; // 映射自 headerName
-  templateTypeText?: string; // 映射自 templateType (1 → 红头模板, 2 → 正文模板)
+  tempTypeText?: string; // 映射自 tempType (1 → 红头模板, 2 → 正文模板)
   scope?: string; // 映射自 docClassType
   statusText?: '启用' | '禁用'; // 映射自 status (0 → 禁用, 1 → 启用)
   updater?: string; // 映射自 lastModifyUserId
@@ -46,7 +46,7 @@ export interface TemplateRecord {
  */
 export interface TemplateFormData {
   headerName: string; // 模板名称
-  templateType: string; // 模板类型：1-红头模板, 2-正文模板
+  tempType: string; // 模板类型：1-红头模板, 2-正文模板
   docClassType: string; // 应用范围
   status: number; // 状态：0-禁用, 1-启用
 }
@@ -56,7 +56,7 @@ export interface TemplateFormData {
  */
 export interface SearchFormData {
   headerName?: string; // 模板名称
-  templateType?: string; // 模板类型
+  tempType?: string; // 模板类型
   docClassType?: string; // 应用范围
   lastModifyUserName?: string; // 更新人
   startTime?: string; // 开始时间

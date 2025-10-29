@@ -27,7 +27,7 @@ export interface DocHeaderListParams {
   currentPage?: number;
   id?: string;
   headerName?: string; // 模板名称
-  templateType?: string; // 模板类型：1-红头模板, 2-正文模板
+  tempType?: string; // 模板类型：1-红头模板, 2-正文模板
   docClassType?: string; // 应用范围：行政,党委,行政办公室
   status?: number; // 状态：0-禁用, 1-启用
   footerType?: string; // 底纹类型
@@ -44,7 +44,7 @@ export interface DocHeaderListParams {
  */
 export interface DocHeaderCrForm {
   headerName: string; // 模板名称
-  templateType: string; // 模板类型：1-红头模板, 2-正文模板
+  tempType: string; // 模板类型：1-红头模板, 2-正文模板
   docClassType: string; // 应用范围
   status: number | string; // 状态：0-禁用, 1-启用
   footerType?: string; // 底纹类型
@@ -56,7 +56,7 @@ export interface DocHeaderCrForm {
  */
 export interface DocHeaderUpForm {
   headerName: string;
-  templateType: string; // 模板类型：1-红头模板, 2-正文模板
+  tempType: string; // 模板类型：1-红头模板, 2-正文模板
   docClassType: string;
   status: number | string;
   footerType?: string;
@@ -71,7 +71,7 @@ export interface DocHeaderUpForm {
 export interface DocHeaderListVO {
   id: string;
   headerName: string; // 模板名称
-  templateType: string; // 模板类型：1-红头模板, 2-正文模板
+  tempType: string; // 模板类型：1-红头模板, 2-正文模板
   docClassType: string; // 应用范围
   status: number; // 状态
   footerType: string; // 底纹类型
@@ -87,7 +87,7 @@ export interface DocHeaderListVO {
 export interface DocHeaderInfoVO {
   id: string;
   headerName: string;
-  templateType: string; // 模板类型：1-红头模板, 2-正文模板
+  tempType: string; // 模板类型：1-红头模板, 2-正文模板
   docClassType: string;
   status: number | string;
   footerType: string;

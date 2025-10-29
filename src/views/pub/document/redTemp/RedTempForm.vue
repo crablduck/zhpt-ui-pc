@@ -77,7 +77,7 @@
       },
     },
     {
-      field: 'templateType',
+      field: 'tempType',
       label: '模板类型',
       component: 'Select',
       required: true,
@@ -149,14 +149,14 @@
         const detailData = respond?.data;
         
         if (detailData) {
-          currentRecord.value = detailData as TemplateRecord;
+          currentRecord.value = detailData as unknown as TemplateRecord;
           
           await nextTick();
           
           // 设置表单值
           setFieldsValue({
             headerName: detailData.headerName,
-            templateType: detailData.templateType || '1', // 默认为红头模板
+            tempType: detailData.tempType || '1', // 默认为红头模板
             docClassType: detailData.docClassType,
             status: detailData.status,
           });
@@ -211,7 +211,7 @@
       // 构建提交数据
       const formData: any = {
         headerName: values.headerName,
-        templateType: values.templateType,
+        tempType: values.tempType,
         docClassType: values.docClassType,
         status: values.status,
       };

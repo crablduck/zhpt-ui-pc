@@ -67,10 +67,10 @@
     },
     { 
       title: '模板类型', 
-      dataIndex: 'templateType', 
+      dataIndex: 'tempType', 
       width: 120,
       customRender: ({ record }) => {
-        const option = TEMPLATE_TYPE_OPTIONS.find(opt => opt.value === record.templateType);
+        const option = TEMPLATE_TYPE_OPTIONS.find(opt => opt.value === record.tempType);
         return option?.label || '-';
       }
     },
@@ -118,7 +118,7 @@
       },
     },
     {
-      field: 'templateType',
+      field: 'tempType',
       label: '模板类型',
       component: 'Select',
       colProps: { span: 6 },
@@ -297,7 +297,7 @@
       // 构建完整的更新数据
       const updateData = {
         headerName: record.headerName,
-        templateType: record.templateType,
+        tempType: record.tempType,
         docClassType: record.docClassType,
         status: newStatus,
       };
