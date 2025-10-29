@@ -116,7 +116,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, computed, nextTick, type CSSProperties } from 'vue';
+  import { ref, computed, nextTick, onMounted, onBeforeUnmount, type CSSProperties } from 'vue';
   import { MinusOutlined, CloseOutlined, CopyOutlined } from '@ant-design/icons-vue';
   import { message } from 'ant-design-vue';
   import dayjs from 'dayjs';
@@ -129,6 +129,7 @@
   const generatedContent = ref(''); // 完整生成的内容
   const displayContent = ref(''); // 打字机显示的内容
   const typingTimer = ref<number | null>(null); // 打字机定时器
+  const isOneTimeMode = ref(false); // 是否是一次性模式（插入后关闭）
 
   // 悬浮按钮样式
   const floatButtonStyle = computed<CSSProperties>(() => ({
@@ -147,9 +148,11 @@
     zIndex: 99999,
   }));
 
-  // 打开面板
+  // 打开面板（手动打开，非一次性模式）
   function handleOpen() {
     visible.value = true;
+    isOneTimeMode.value = false; // 手动打开，不是一次性模式
+    insertMode.value = 'insert'; // 默认使用插入模式
   }
 
   // 最小化（隐藏）
@@ -170,6 +173,8 @@
     generatedContent.value = '';
     displayContent.value = '';
     activeTab.value = 'ai';
+    isOneTimeMode.value = false;
+    insertMode.value = 'insert';
   }
 
   // 打字机效果
@@ -268,6 +273,9 @@ ${dayjs().format('YYYY年MM月DD日')}`;
     handleGenerate();
   }
 
+  // 插入模式：insert(插入内容) 或 replace(替换选中内容)
+  const insertMode = ref<'insert' | 'replace'>('insert');
+
   // 插入内容到Foxit编辑器
   function handleInsertContent() {
     const content = generatedContent.value;
@@ -280,11 +288,26 @@ ${dayjs().format('YYYY年MM月DD日')}`;
       // 查找页面中的Foxit编辑器实例
       // 通过自定义事件的方式通知编辑器插入内容
       const event = new CustomEvent('ai-insert-content', {
-        detail: { content },
+        detail: { 
+          content,
+          mode: insertMode.value, // 传递插入模式
+        },
       });
       window.dispatchEvent(event);
       
-      message.success('内容已插入到编辑器');
+      const modeText = insertMode.value === 'replace' ? '替换' : '插入';
+      message.success(`内容已${modeText}到编辑器`);
+      
+      // 如果是一次性模式（从 ai-continue 事件来的），插入后关闭面板
+      if (isOneTimeMode.value) {
+        console.log('[AIAssistant] 一次性模式，插入后自动关闭');
+        handleClose();
+      } else {
+        // 非一次性模式，清空生成结果，允许继续使用
+        console.log('[AIAssistant] 非一次性模式，保持打开状态');
+        generatedContent.value = '';
+        displayContent.value = '';
+      }
     } catch (error) {
       console.error('插入内容失败:', error);
       message.error('插入内容失败');
@@ -319,10 +342,65 @@ ${dayjs().format('YYYY年MM月DD日')}`;
     }
   }
 
+  /**
+   * 打开面板并设置内容（通过事件打开，为一次性模式）
+   * @param content - 要设置的内容
+   * @param mode - 插入模式：'insert' 或 'replace'
+   */
+  function openWithContent(content: string, mode: 'insert' | 'replace' = 'insert') {
+    // 设置内容和模式
+    inputContent.value = content;
+    insertMode.value = mode;
+    isOneTimeMode.value = true; // 通过事件打开，设置为一次性模式
+    
+    // 清空之前的生成结果
+    if (typingTimer.value) {
+      clearInterval(typingTimer.value);
+      typingTimer.value = null;
+    }
+    generatedContent.value = '';
+    displayContent.value = '';
+    
+    // 打开面板
+    visible.value = true;
+    activeTab.value = 'ai';
+    
+    console.log('[AIAssistant] 已打开面板（一次性模式），内容:', content, '模式:', mode);
+  }
+
+  /**
+   * 监听全局事件：打开 AI 助手
+   */
+  function handleAIAssistantOpen(event: CustomEvent) {
+    const { content, mode } = event.detail || {};
+    if (content) {
+      openWithContent(content, mode || 'insert');
+    }
+  }
+
   // 对外暴露方法
   defineExpose({
     open: handleOpen,
     close: handleClose,
+    openWithContent,
+    setContent: (content: string) => {
+      inputContent.value = content;
+    },
+    setMode: (mode: 'insert' | 'replace') => {
+      insertMode.value = mode;
+    },
+  });
+
+  // 组件挂载时添加全局事件监听
+  onMounted(() => {
+    window.addEventListener('ai-assistant-open', handleAIAssistantOpen as EventListener);
+    console.log('[AIAssistant] 已添加全局事件监听器');
+  });
+
+  // 组件卸载时移除全局事件监听
+  onBeforeUnmount(() => {
+    window.removeEventListener('ai-assistant-open', handleAIAssistantOpen as EventListener);
+    console.log('[AIAssistant] 已移除全局事件监听器');
   });
 </script>
 

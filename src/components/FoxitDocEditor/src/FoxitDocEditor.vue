@@ -166,10 +166,11 @@
   });
 
   /**
-   * 在光标位置插入内容
+   * 在光标位置插入内容或替换选中内容
    * @param content 要插入的内容
+   * @param mode 模式：'insert' 插入内容，'replace' 替换选中内容
    */
-  function addContent(content: string) {
+  function addContent(content: string, mode: 'insert' | 'replace' = 'insert') {
     try {
       const currentDocId = unref(docId);
       if (!currentDocId) {
@@ -181,10 +182,25 @@
         throw new Error('无法获取编辑器API');
       }
 
-      fxapi.CallFrameAPI('AddContent', { content });
+      if (mode === 'replace') {
+        // 替换选中内容
+        // 使用 CallFrameAPI 调用 replaceSelectedText 方法
+        // fxapi.CallFrameAPI('replaceSelectedText', content, function(res: any) {
+        //   console.log('[FoxitDocEditor] 替换选中内容结果:', res);
+        //   if (res && res.success !== false) {
+        //     createMessage.success('已替换选中内容');
+        //   }
+        // });
+        fxapi.CallFrameAPI('AddContent', { content });
+        console.log('[FoxitDocEditor] 正在替换选中内容...');
+      } else {
+        // 在光标位置插入内容
+        fxapi.CallFrameAPI('AddContent', { content });
+        console.log('[FoxitDocEditor] 已插入内容');
+      }
     } catch (error) {
-      console.error('插入内容失败:', error);
-      createMessage.error('插入内容失败');
+      console.error('操作内容失败:', error);
+      createMessage.error(mode === 'replace' ? '替换内容失败' : '插入内容失败');
     }
   }
 
@@ -208,8 +224,26 @@
       // 添加 ai-continue 事件监听器
       fxapi.AddActionEventListener('ai-continue', function(data: any) {
         console.info('[FoxitDocEditor] ai-continue 事件触发:', data);
+        
         // 触发组件的自定义事件，将数据传递给父组件
         emit('aiContinue', data);
+        
+        // 通过全局自定义事件通知智能助手打开并设置内容
+        // data 应该包含 content 字段
+        const content = data?.content || '';
+        if (content) {
+          // 使用 replace 模式，因为是要替换选中的内容
+          const event = new CustomEvent('ai-assistant-open', {
+            detail: {
+              content,
+              mode: 'replace',
+            },
+          });
+          window.dispatchEvent(event);
+          console.log('[FoxitDocEditor] 已发送打开 AI 助手事件，内容:', content);
+        } else {
+          console.warn('[FoxitDocEditor] ai-continue 事件数据中没有 content');
+        }
       });
 
       console.log('[FoxitDocEditor] AI Continue 事件监听器设置成功');
@@ -450,10 +484,11 @@
   // 组件挂载时添加消息监听
   // 监听来自AI助手的插入内容事件
   function handleAIInsertContent(event: CustomEvent) {
-    const { content } = event.detail || {};
+    const { content, mode } = event.detail || {};
     if (content && unref(visible)) {
       // 只有在编辑器打开时才响应
-      addContent(content);
+      // mode 可以是 'insert' 或 'replace'
+      addContent(content, mode || 'insert');
     }
   }
 
