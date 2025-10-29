@@ -169,26 +169,41 @@
         
         <a-col :span="8">
           <a-form-item label="保管期限" name="retentionPeriod">
-            <a-select v-model:value="dataForm.retentionPeriod" placeholder="请选择保管期限" :options="retentionPeriodOptions" />
+            <a-select
+              v-model:value="dataForm.retentionPeriod"
+              placeholder="请选择保管期限"
+              :options="retentionPeriodOptions"
+              :field-names="{ label: 'fullName', value: 'enCode' }"
+            />
           </a-form-item>
         </a-col>
 
         <a-col :span="8">
           <a-form-item label="归档年度" name="archiveDegree">
-            <a-select v-model:value="dataForm.archiveDegree" placeholder="请选择归档年度" :options="archiveYearOptions" />
+            <a-select
+              v-model:value="dataForm.archiveDegree"
+              placeholder="请选择归档年度"
+              :options="archiveYearOptions"
+              :field-names="{ label: 'fullName', value: 'enCode' }"
+            />
           </a-form-item>
         </a-col>
 
         <!-- 第八行：归档详细信息 -->
         <a-col :span="8">
           <a-form-item label="所属分类" name="category">
-            <a-input v-model:value="dataForm.category" placeholder="请输入所属分类" />
+            <a-select
+              v-model:value="dataForm.category"
+              placeholder="请选择所属分类"
+              :options="categoryOptions"
+              :field-names="{ label: 'fullName', value: 'enCode' }"
+            />
           </a-form-item>
         </a-col>
 
         <a-col :span="8">
           <a-form-item label="件号" name="archiveNo">
-            <a-input v-model:value="dataForm.archiveNo" placeholder="请输入件号" />
+            <a-input v-model:value="dataForm.archiveNo" placeholder="自动生成" disabled />
           </a-form-item>
         </a-col>
 
@@ -215,7 +230,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { reactive, toRefs, onMounted, ref, unref } from 'vue';
+  import { reactive, toRefs, onMounted, ref, unref, watch } from 'vue';
   import { useFlowForm } from '/@/views/workFlow/workFlowForm/hooks/useFlowForm';
   import { getDictionaryDataSelector } from '/@/api/systemData/dictionary';
   import { getReceiptDocNumApi } from '/@/api/pub/document/receipt';
@@ -254,8 +269,9 @@
           { label: '党委发文', value: '党委发文' },
           { label: '行政办公室', value: '行政办公室' },
   ]);
-  const retentionPeriodOptions = ref<any[]>([]);
-  const archiveYearOptions = ref<any[]>([]);
+  const retentionPeriodOptions = ref<any[]>([]); // 保管期限 - OaDocKeepperiod
+  const archiveYearOptions = ref<any[]>([]); // 归档年度 - OaDocArchiveYear
+  const categoryOptions = ref<any[]>([]); // 所属分类 - OaDocCatagory
 
   const state = reactive<State>({
     dataForm: {
@@ -360,10 +376,13 @@
   // 加载字典数据
   async function loadDictData() {
     try {
-      const [urgentRes, securityRes, typeRes] = await Promise.all([
+      const [urgentRes, securityRes, typeRes, retentionRes, archiveYearRes, categoryRes] = await Promise.all([
         getDictionaryDataSelector('OADocUrgent'),
         getDictionaryDataSelector('OaDocSecurity'),
         getDictionaryDataSelector('OaDocType'),
+        getDictionaryDataSelector('OaDocKeepperiod'),
+        getDictionaryDataSelector('OaDocArchiveYear'),
+        getDictionaryDataSelector('OaDocCatagory'),
       ]);
 
       urgencyOptions.value =
@@ -384,21 +403,14 @@
           value: item.id,
         })) || [];
 
-      // 设置保管期限选项
-      retentionPeriodOptions.value = [
-        { label: '永久', value: '永久' },
-        { label: '30年', value: '30年' },
-        { label: '10年', value: '10年' },
-        { label: '3年', value: '3年' },
-      ];
+      // 保管期限选项（从字典获取）
+      retentionPeriodOptions.value = retentionRes?.data?.list || [];
 
-      // 生成归档年度选项
-          const currentYear = new Date().getFullYear();
-      archiveYearOptions.value = [];
-          for (let i = 0; i < 10; i++) {
-            const year = (currentYear - i).toString();
-        archiveYearOptions.value.push({ label: year, value: year });
-      }
+      // 归档年度选项（从字典获取）
+      archiveYearOptions.value = archiveYearRes?.data?.list || [];
+
+      // 所属分类选项（从字典获取）
+      categoryOptions.value = categoryRes?.data?.list || [];
     } catch (error) {
       console.error('加载字典数据失败:', error);
     }
@@ -469,6 +481,55 @@
       state.attachmentFileList = [];
     }
   }
+
+  /**
+   * 生成件号
+   * 规则：年度-保管期限-所属分类
+   * 例如：24-30-04
+   * 保管期限如果是永久则为00
+   */
+  function generateArchiveNo() {
+    const { archiveDegree, retentionPeriod, category } = state.dataForm;
+    
+    // 如果任一必需字段为空，则不生成
+    if (!archiveDegree || !retentionPeriod || !category) {
+      state.dataForm.archiveNo = '';
+      return;
+    }
+
+    // 获取年度（取后两位）
+    const year = archiveDegree.toString().slice(-2);
+
+    // 获取保管期限代码
+    let periodCode = '';
+    const retentionOption = retentionPeriodOptions.value.find(opt => opt.enCode === retentionPeriod);
+    if (retentionOption) {
+      const periodText = retentionOption.fullName;
+      // 如果是永久，则为00
+      if (periodText.includes('永久') || periodText.includes('无限')) {
+        periodCode = '00';
+      } else {
+        // 提取数字部分，如"30年"提取"30"
+        const match = periodText.match(/\d+/);
+        periodCode = match ? match[0].padStart(2, '0') : '00';
+      }
+    }
+
+    // 获取所属分类代码
+    const categoryCode = category.toString().padStart(2, '0');
+
+    // 生成件号
+    state.dataForm.archiveNo = `${year}-${periodCode}-${categoryCode}`;
+  }
+
+  // 监听归档相关字段变化，自动生成件号
+  watch(
+    () => [state.dataForm.archiveDegree, state.dataForm.retentionPeriod, state.dataForm.category],
+    () => {
+      generateArchiveNo();
+    },
+    { deep: true }
+  );
 
   onMounted(() => {
     // 加载字典数据
