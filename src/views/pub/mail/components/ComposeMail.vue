@@ -23,7 +23,8 @@
               :show-search="true"
               @search="handleRecipientSearch"
               :loading="recipientLoading"
-              style="width: 100%"></a-select>
+              style="width: 100%"
+              @popupScroll="handleRecipientScroll"></a-select>
             <div class="icon-group">
               <Icon icon="ant-design:plus-outlined" class="add-icon" />
               <Icon icon="ant-design:delete-outlined" class="delete-icon" />
@@ -130,6 +131,13 @@
   const recipientLoading = ref(false);
   const searchTimer = ref<number | null>(null);
   const initialUserOptions = ref<any[]>([]); // 存储初始的用户列表
+  const recipientKeyword = ref<string>(''); // 当前搜索关键词
+  const recipientPagination = ref({
+    currentPage: 1,
+    pageSize: 15,
+    total: 0,
+  });
+  const recipientHasMore = ref(true); // 是否还有更多数据
 
   const formData = reactive({
     recipients: [] as string[],
@@ -148,14 +156,45 @@
   };
 
   // 加载用户列表
-  const loadUserList = async (keyword?: string) => {
+  const loadUserList = async (keyword?: string, reset: boolean = false) => {
+    // 如果是重置，清空当前选项和重置页码
+    if (reset) {
+      recipientOptions.value = [];
+      recipientPagination.value.currentPage = 1;
+      recipientKeyword.value = keyword || '';
+    }
+
     recipientLoading.value = true;
     try {
-      const response = await getUserList(keyword ? { keyword } : {});
+      const response = await getUserList({
+        keyword: keyword || recipientKeyword.value,
+        currentPage: recipientPagination.value.currentPage,
+        pageSize: recipientPagination.value.pageSize,
+      });
+
       const userOptions = response.data.list.map(user => ({
-        label: user.realName,
+        label: user.realName + '(' + user.account + '##' + user.organize + ')',
         value: user.id,
       }));
+
+      // 如果是重置，直接赋值；否则追加
+      if (reset) {
+        recipientOptions.value = userOptions;
+      } else {
+        recipientOptions.value = [...recipientOptions.value, ...userOptions];
+      }
+
+      // 更新分页信息
+      recipientPagination.value = {
+        ...recipientPagination.value,
+        currentPage: response.data.pagination.currentPage,
+        pageSize: response.data.pagination.pageSize,
+        total: response.data.pagination.total,
+      };
+
+      // 判断是否还有更多数据
+      recipientHasMore.value = recipientOptions.value.length < response.data.pagination.total;
+
       return userOptions;
     } catch (error) {
       console.error('获取用户列表失败:', error);
@@ -163,6 +202,23 @@
       return [];
     } finally {
       recipientLoading.value = false;
+    }
+  };
+
+  // 加载更多用户
+  const loadMoreUsers = async () => {
+    if (!recipientHasMore.value || recipientLoading.value) return;
+
+    recipientPagination.value.currentPage++;
+    await loadUserList();
+  };
+
+  // 处理下拉框滚动
+  const handleRecipientScroll = (e: any) => {
+    const { target } = e;
+    if (target.scrollTop + target.offsetHeight >= target.scrollHeight - 10) {
+      // 滚动到底部，加载更多
+      loadMoreUsers();
     }
   };
 
@@ -175,12 +231,14 @@
     // 设置防抖，延迟 500ms 执行搜索
     searchTimer.value = setTimeout(async () => {
       if (!value.trim()) {
-        // 如果搜索为空，显示初始数据
-        recipientOptions.value = initialUserOptions.value;
+        // 如果搜索为空，重置并加载初始数据
+        recipientOptions.value = [];
+        recipientPagination.value.currentPage = 1;
+        await loadUserList('', true);
+        initialUserOptions.value = [...recipientOptions.value];
       } else {
-        // 根据关键词搜索
-        const searchOptions = await loadUserList(value);
-        recipientOptions.value = searchOptions;
+        // 根据关键词搜索，重置页码
+        await loadUserList(value, true);
       }
     }, 500) as any;
   };
@@ -217,9 +275,8 @@
 
   // 组件挂载时加载初始用户列表
   onMounted(async () => {
-    const options = await loadUserList();
-    initialUserOptions.value = options;
-    recipientOptions.value = options;
+    await loadUserList('', true);
+    initialUserOptions.value = [...recipientOptions.value];
   });
 
   // 组件卸载前清理定时器

@@ -160,7 +160,7 @@
               :customRow="getCustomRowProps">
               <template #bodyCell="{ column, record }">
                 <template v-if="column.key === 'name'">
-                  <div class="table-name-cell">
+                  <div class="table-name-cell" @dblclick="handleItemDoubleClick(record)">
                     <Icon :icon="getItemIcon(record)" :class="['table-icon', getItemIconClass(record)]" />
                     <span>{{ record.name }}</span>
                   </div>

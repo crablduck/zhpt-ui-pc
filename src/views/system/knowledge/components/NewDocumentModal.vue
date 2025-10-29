@@ -74,7 +74,7 @@
   import { Icon } from '/@/components/Icon';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useUserStore } from '/@/store/modules/user';
-  import mammoth from 'mammoth';
+  import { docToHtml } from '/@/api/common';
   import Editor from '/@/components/Tinymce/src/Editor.vue';
   import { uploadFile, createDocument, type CreateDocumentParams } from '/@/api/extend/knowledge';
 
@@ -105,6 +105,7 @@
   const publishUserId = ref('');
   const publishDept = ref('');
   const publishDeptId = ref('');
+  const docTypeValue = ref('DEPT'); // 实际使用的 docType 值
 
   // 上传文件的完整信息
   const uploadedFileInfo = ref<any>(null);
@@ -123,12 +124,20 @@
   });
 
   // 打开弹窗
-  function open(params?: { deptId?: string; deptName?: string; parentId?: string; currentPath?: string }) {
+  function open(params?: { deptId?: string; deptName?: string; parentId?: string; currentPath?: string; docType?: string }) {
     // 设置当前参数
     deptId.value = params?.deptId || props.deptId || '';
     deptName.value = params?.deptName || props.deptName || '';
     parentId.value = params?.parentId || props.parentId || '0';
     currentDirectoryPath.value = params?.currentPath || props.currentPath || (deptName.value ? deptName.value + '知识库' : '知识库');
+    docTypeValue.value = params?.docType || props.docType || 'DEPT'; // 接收 docType 参数
+
+    console.log('[新建文档] 接收到的参数:', {
+      deptId: deptId.value,
+      deptName: deptName.value,
+      parentId: parentId.value,
+      docType: docTypeValue.value,
+    });
 
     // 获取当前登录用户信息
     const currentUser = userInfo.value;
@@ -206,7 +215,7 @@
         content: content || '',
         deptId: deptId.value,
         parentId: parentId.value,
-        docType: props.docType || 'DEPT', // 文档类型(DEPT-科室资料库,TOPIC-专题信息库)
+        docType: docTypeValue.value, // 使用 open 方法接收的 docType
         objType: 'DOC', // 对象类型
         publishUser: publishUser.value,
         publishUserId: publishUserId.value,
@@ -220,6 +229,8 @@
         filetype: uploadedFileInfo.value?.filetype,
         fileTitle: uploadedFileInfo.value.fileName,
       };
+
+      console.log('[新建文档] 提交参数:', { ...params, content: '(已省略内容)' });
 
       // 4. 调用API创建文档
       await createDocument(params);
@@ -275,7 +286,7 @@
   }
 
   // 处理Word文件选择
-  function handleWordFileChange(event: Event) {
+  async function handleWordFileChange(event: Event) {
     const target = event.target as HTMLInputElement;
     const file = target.files?.[0];
 
@@ -294,88 +305,78 @@
       return;
     }
 
-    // 使用mammoth.js解析Word文档
-    const reader = new FileReader();
-    reader.onload = function (loadEvent) {
-      const arrayBuffer = loadEvent.target?.result as ArrayBuffer;
+    try {
+      console.log('开始上传Word文档进行转换...');
 
-      mammoth
-        .convertToHtml({ arrayBuffer: arrayBuffer })
-        .then(function (result: any) {
-          let html = result.value; // 转换后的HTML
+      // 调用封装的API接口
+      const response = await docToHtml(file);
 
-          // 处理HTML，修复表格和图片样式
-          html = processWordHtml(html);
+      console.log('Word转换API响应:', response);
 
-          // 使用编辑器API插入内容
-          if (documentEditorInstance.value) {
-            try {
-              let insertSuccess = false;
+      if (!response || !response.msg) {
+        throw new Error('Word文档转换失败，服务器返回数据为空');
+      }
 
-              // TinyMCE标准API - 使用selection.setContent插入内容
-              if (documentEditorInstance.value.selection && typeof documentEditorInstance.value.selection.setContent === 'function') {
-                documentEditorInstance.value.selection.setContent(html);
-                insertSuccess = true;
-              }
-              // 备用方案 - 使用editorCommands
-              else if (documentEditorInstance.value.editorCommands && typeof documentEditorInstance.value.editorCommands.execCommand === 'function') {
-                documentEditorInstance.value.editorCommands.execCommand('mceInsertContent', false, html);
-                insertSuccess = true;
-              }
-              // 最后的备用方案 - 直接设置内容
-              else if (typeof documentEditorInstance.value.setContent === 'function') {
-                const currentContent = documentEditorInstance.value.getContent() || '';
-                documentEditorInstance.value.setContent(currentContent + html);
-                insertSuccess = true;
-              }
+      let html = response.msg; // 获取转换后的HTML
 
-              if (insertSuccess) {
-                // 手动触发表单字段更新
-                setTimeout(() => {
-                  try {
-                    const updatedContent = documentEditorInstance.value.getContent();
-                    formData.value.content = updatedContent;
-                    console.log('表单content字段已更新:', updatedContent);
-                  } catch (error) {
-                    console.error('更新表单字段失败:', error);
-                  }
-                }, 100); // 延迟100ms确保编辑器内容已更新
+      if (!html || typeof html !== 'string') {
+        throw new Error('Word文档转换失败，返回的HTML内容无效');
+      }
 
-                createMessage.success('Word文档导入成功！');
-              } else {
-                console.error('无法找到插入内容的方法');
-                createMessage.error('编辑器API不可用，请刷新页面重试');
-              }
-            } catch (error: any) {
-              console.error('插入内容失败:', error);
-              createMessage.error('插入内容失败: ' + error.message);
-            }
+      // 处理HTML，修复表格和图片样式
+      html = processWordHtml(html);
+
+      // 使用编辑器API插入内容
+      if (documentEditorInstance.value) {
+        try {
+          let insertSuccess = false;
+
+          // TinyMCE标准API - 使用selection.setContent插入内容
+          if (documentEditorInstance.value.selection && typeof documentEditorInstance.value.selection.setContent === 'function') {
+            documentEditorInstance.value.selection.setContent(html);
+            insertSuccess = true;
+          }
+          // 备用方案 - 使用editorCommands
+          else if (documentEditorInstance.value.editorCommands && typeof documentEditorInstance.value.editorCommands.execCommand === 'function') {
+            documentEditorInstance.value.editorCommands.execCommand('mceInsertContent', false, html);
+            insertSuccess = true;
+          }
+          // 最后的备用方案 - 直接设置内容
+          else if (typeof documentEditorInstance.value.setContent === 'function') {
+            const currentContent = documentEditorInstance.value.getContent() || '';
+            documentEditorInstance.value.setContent(currentContent + html);
+            insertSuccess = true;
           }
 
-          // 显示警告信息（如果有的话）
-          if (result.messages && result.messages.length > 0) {
-            console.warn('Word导入警告:', result.messages);
-            result.messages.forEach((msg: any) => {
-              if (msg.type === 'warning') {
-                console.warn(msg.message);
+          if (insertSuccess) {
+            // 手动触发表单字段更新
+            setTimeout(() => {
+              try {
+                const updatedContent = documentEditorInstance.value.getContent();
+                formData.value.content = updatedContent;
+                console.log('表单content字段已更新:', updatedContent);
+              } catch (error) {
+                console.error('更新表单字段失败:', error);
               }
-            });
+            }, 100);
+
+            createMessage.success('Word文档导入成功！');
+          } else {
+            console.error('无法找到插入内容的方法');
+            createMessage.error('编辑器API不可用，请刷新页面重试');
           }
-        })
-        .catch(function (error: any) {
-          createMessage.error('Word文档解析失败: ' + error.message);
-          console.error('Word导入错误:', error);
-        });
-    };
-
-    reader.onerror = function () {
-      createMessage.error('文件读取失败，请重试');
-    };
-
-    reader.readAsArrayBuffer(file);
-
-    // 清空文件输入
-    target.value = '';
+        } catch (error: any) {
+          console.error('插入内容失败:', error);
+          createMessage.error('插入内容失败: ' + error.message);
+        }
+      }
+    } catch (error: any) {
+      console.error('Word导入错误:', error);
+      createMessage.error('Word文档导入失败: ' + (error.message || '未知错误'));
+    } finally {
+      // 清空文件输入
+      target.value = '';
+    }
   }
 
   // 处理Word导入的HTML，修复表格样式

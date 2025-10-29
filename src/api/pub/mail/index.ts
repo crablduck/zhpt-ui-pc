@@ -103,11 +103,18 @@ export interface UserItem {
 // 获取用户列表查询参数
 export interface UserListQuery {
   keyword?: string;
+  currentPage?: number;
+  pageSize?: number;
 }
 
 // 获取用户列表响应
 export interface UserListResponse {
   list: UserItem[];
+  pagination: {
+    currentPage: number;
+    pageSize: number;
+    total: number;
+  };
 }
 
 // 获取用户列表

@@ -68,12 +68,13 @@
             </div>
           </a-form-item>
           <a-form-item label="协同办公">
-            <a-radio-group v-model:value="formData.collaborative">
+            <a-radio-group v-model:value="formData.collaborative" :disabled="!isCollaborativeEnabled">
               <a-radio value="1">开启</a-radio>
               <a-radio value="0">关闭</a-radio>
             </a-radio-group>
+            <span v-if="!isCollaborativeEnabled" class="text-gray-500 text-sm ml-2">(当前文件格式不支持协同办公)</span>
           </a-form-item>
-          <a-form-item label="协同办公人员">
+          <a-form-item label="协同办公人员" v-if="formData.collaborative === '1'">
             <a-radio-group v-model:value="formData.collaborativeAuthType">
               <a-radio value="ALL">全院</a-radio>
               <a-radio value="DEPT">本科室</a-radio>
@@ -82,7 +83,7 @@
               <a-radio value="PRIVATE">私人群组</a-radio>
             </a-radio-group>
           </a-form-item>
-          <a-form-item label="特定人员" v-if="formData.collaborativeAuthType !== 'ALL'" required>
+          <a-form-item label="特定人员" v-if="formData.collaborative === '1' && formData.collaborativeAuthType !== 'ALL'" required>
             <div class="user-select-wrapper">
               <a-button @click="openUserSelectModal('collaborative')" class="user-select-btn"> 选择特定人员 </a-button>
               <div class="user-tags" v-if="collaborativeUsers.length > 0">
@@ -137,6 +138,12 @@
   const currentFileId = ref('');
   const currentDocType = ref('DEPT');
 
+  // 协同办公是否可用
+  const isCollaborativeEnabled = ref(true);
+
+  // 支持协同办公的文件格式
+  const collaborativeFormats = ['doc', 'docx', 'xlsx', 'xls', 'pptx', 'ppt', 'wps', 'et'];
+
   // 用户选择弹窗
   const [registerUsersSelect, { openModal: openUsersSelectModal }] = useModal();
   const currentSelectType = ref('');
@@ -160,16 +167,23 @@
       if (res.data) {
         const detail = res.data;
 
+        // 检查文件格式是否支持协同办公
+        checkCollaborativeSupport(detail.fileName);
+
         // 填充表单数据
         Object.assign(formData, {
           fileName: detail.fileName || '',
           description: detail.description || '',
-          enabled: detail.enabled || '1',
+          enabled: String(detail.enabled || '1'),
           docEditAuthType: detail.docEditAuthType || 'ALL',
           docViewAuthType: detail.docViewAuthType || 'ALL',
-          collaborative: detail.collaborative || '0',
+          // 如果文件格式不支持协同办公，强制设为关闭
+          collaborative: isCollaborativeEnabled.value ? String(detail.collaborative || '0') : '0',
           collaborativeAuthType: detail.collaborativeAuthType || 'ALL',
         });
+
+        console.log('[文件设置] 是否支持协同办公:', isCollaborativeEnabled.value);
+        console.log('[文件设置] 协同办公状态:', formData.collaborative);
 
         // 加载用户详细信息
         await loadUserDetails(detail);
@@ -177,6 +191,36 @@
     } catch (error) {
       console.error('获取文件详情失败:', error);
       createMessage.error('获取文件详情失败');
+    }
+  }
+
+  // 检查文件格式是否支持协同办公
+  function checkCollaborativeSupport(fileName: string) {
+    if (!fileName) {
+      isCollaborativeEnabled.value = false;
+      console.log('[协同办公检查] 文件名为空，禁用协同办公');
+      return;
+    }
+
+    // 提取文件扩展名（最后一个点后面的部分）
+    const lastDotIndex = fileName.lastIndexOf('.');
+    if (lastDotIndex === -1) {
+      // 没有扩展名
+      isCollaborativeEnabled.value = false;
+      console.log('[协同办公检查] 文件无扩展名，禁用协同办公');
+      return;
+    }
+
+    const fileExtension = fileName.substring(lastDotIndex + 1).toLowerCase();
+    console.log('[协同办公检查] 文件名:', fileName, '扩展名:', fileExtension);
+
+    // 检查是否在支持的格式列表中
+    if (collaborativeFormats.includes(fileExtension)) {
+      isCollaborativeEnabled.value = true;
+      console.log('[协同办公检查] 文件格式支持协同办公');
+    } else {
+      isCollaborativeEnabled.value = false;
+      console.log('[协同办公检查] 文件格式不支持协同办公，支持的格式:', collaborativeFormats);
     }
   }
 
@@ -392,5 +436,17 @@
 
   .text-red-500 {
     color: #ef4444;
+  }
+
+  .text-gray-500 {
+    color: #6b7280;
+  }
+
+  .text-sm {
+    font-size: 0.875rem;
+  }
+
+  .ml-2 {
+    margin-left: 0.5rem;
   }
 </style>
