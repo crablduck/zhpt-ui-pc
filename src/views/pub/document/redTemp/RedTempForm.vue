@@ -44,7 +44,7 @@
   import { FileManager } from '/@/components/FileManager';
   import { useMessage } from '/@/hooks/web/useMessage';
   import type { TemplateRecord } from './types';
-  import { DOC_CLASS_TYPE_DICT_CODE, ENABLE_OR_DISABLE_DICT_CODE, TEMPLATE_TYPE_OPTIONS } from './types';
+  import { DOC_CLASS_TYPE_DICT_CODE, ENABLE_OR_DISABLE_DICT_CODE, TEMPLATE_TYPE_DICT_CODE } from './types';
   import { createRedTempApi, updateRedTempApi, getRedTempDetailApi } from '/@/api/pub/document/redTemp';
   import { useBaseStore } from '/@/store/modules/base';
 
@@ -58,6 +58,8 @@
   const attachmentList = ref<any[]>([]); // 使用 FileManager 的附件列表
   const currentRecord = ref<TemplateRecord | null>(null);
 
+  // 模板类型选项（从字典获取）
+  const templateTypeOptions = ref<any[]>([]);
   // 应用范围选项（从字典获取）
   const docClassTypeOptions = ref<any[]>([]);
   // 是否有效选项（从字典获取）
@@ -84,8 +86,8 @@
       colProps: { span: 24 },
       componentProps: computed(() => ({
         placeholder: '请选择模板类型',
-        options: TEMPLATE_TYPE_OPTIONS,
-        fieldNames: { label: 'label', value: 'value' },
+        options: templateTypeOptions.value,
+        fieldNames: { label: 'fullName', value: 'enCode' },
         disabled: isView.value,
       })),
     },
@@ -249,6 +251,10 @@
   // 加载字典数据
   async function loadDictionaryData() {
     try {
+      // 加载模板类型字典
+      const templateTypeList = await baseStore.getDictionaryData(TEMPLATE_TYPE_DICT_CODE);
+      templateTypeOptions.value = Array.isArray(templateTypeList) ? templateTypeList : [];
+
       // 加载应用范围字典
       const typeList = await baseStore.getDictionaryData(DOC_CLASS_TYPE_DICT_CODE);
       docClassTypeOptions.value = Array.isArray(typeList) ? typeList : [];

@@ -164,6 +164,29 @@
     return props.showTrackChange;
   });
 
+  /**
+   * 在光标位置插入内容
+   * @param content 要插入的内容
+   */
+  function addContent(content: string) {
+    try {
+      const currentDocId = unref(docId);
+      if (!currentDocId) {
+        throw new Error('编辑器未初始化');
+      }
+
+      const fxapi = (window as any).getFrameAPI(currentDocId);
+      if (!fxapi) {
+        throw new Error('无法获取编辑器API');
+      }
+
+      fxapi.CallFrameAPI('AddContent', { content });
+    } catch (error) {
+      console.error('插入内容失败:', error);
+      createMessage.error('插入内容失败');
+    }
+  }
+
   // 对外暴露的方法
   defineExpose({
     open: openEditor,
@@ -175,6 +198,7 @@
     getBookmarks,
     setBookmarkValues,
     setBookmarkValue,
+    addContent,
   });
 
   /**
@@ -389,13 +413,24 @@
   }
 
   // 组件挂载时添加消息监听
+  // 监听来自AI助手的插入内容事件
+  function handleAIInsertContent(event: CustomEvent) {
+    const { content } = event.detail || {};
+    if (content && unref(visible)) {
+      // 只有在编辑器打开时才响应
+      addContent(content);
+    }
+  }
+
   onMounted(() => {
     window.addEventListener('message', handleMessage, false);
+    window.addEventListener('ai-insert-content', handleAIInsertContent as EventListener);
   });
 
   // 组件卸载时移除消息监听
   onBeforeUnmount(() => {
     window.removeEventListener('message', handleMessage, false);
+    window.removeEventListener('ai-insert-content', handleAIInsertContent as EventListener);
   });
 </script>
 

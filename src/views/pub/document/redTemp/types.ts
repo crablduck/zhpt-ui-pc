@@ -1,20 +1,9 @@
 // 模板配置相关类型定义
 
 /**
- * 模板类型枚举
+ * 模板类型字典编码
  */
-export enum TemplateType {
-  RedHeader = '1', // 红头模板
-  Content = '2', // 正文模板
-}
-
-/**
- * 模板类型选项
- */
-export const TEMPLATE_TYPE_OPTIONS = [
-  { label: '红头模板', value: TemplateType.RedHeader },
-  { label: '正文模板', value: TemplateType.Content },
-];
+export const TEMPLATE_TYPE_DICT_CODE = 'OaDocTempType';
 
 /**
  * 前端展示数据类型（从后端数据转换而来）

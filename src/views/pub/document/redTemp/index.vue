@@ -41,7 +41,7 @@
   import { useMessage } from '/@/hooks/web/useMessage';
   import RedTempForm from './RedTempForm.vue';
   import type { TemplateRecord } from './types';
-  import { DOC_CLASS_TYPE_DICT_CODE, ENABLE_OR_DISABLE_DICT_CODE, TEMPLATE_TYPE_OPTIONS } from './types';
+  import { DOC_CLASS_TYPE_DICT_CODE, ENABLE_OR_DISABLE_DICT_CODE, TEMPLATE_TYPE_DICT_CODE } from './types';
   import { getRedTempListApi, deleteRedTempApi, updateRedTempApi } from '/@/api/pub/document/redTemp';
   import { useBaseStore } from '/@/store/modules/base';
   import { getSelectedList } from '/@/api/permission/user';
@@ -51,6 +51,8 @@
   const { createMessage } = useMessage();
   const baseStore = useBaseStore();
 
+  // 模板类型选项（从字典获取）
+  const templateTypeOptions = ref<any[]>([]);
   // 应用范围选项（从字典获取）
   const docClassTypeOptions = ref<any[]>([]);
   // 是否有效选项（从字典获取）
@@ -70,8 +72,8 @@
       dataIndex: 'tempType', 
       width: 120,
       customRender: ({ record }) => {
-        const option = TEMPLATE_TYPE_OPTIONS.find(opt => opt.value === record.tempType);
-        return option?.label || '-';
+        const option = templateTypeOptions.value.find(opt => opt.itemValue === record.tempType);
+        return option?.itemText || '-';
       }
     },
     { 
@@ -122,12 +124,12 @@
       label: '模板类型',
       component: 'Select',
       colProps: { span: 6 },
-      componentProps: {
+      componentProps: computed(() => ({
         placeholder: '请选择模板类型',
         allowClear: true,
-        options: TEMPLATE_TYPE_OPTIONS,
-        fieldNames: { label: 'label', value: 'value' },
-      },
+        options: templateTypeOptions.value,
+        fieldNames: { label: 'fullName', value: 'enCode' },
+      })),
     },
     {
       field: 'docClassType',
@@ -326,6 +328,10 @@
   // 加载字典数据
   async function loadDictionaryData() {
     try {
+      // 加载模板类型字典
+      const templateTypeList = await baseStore.getDictionaryData(TEMPLATE_TYPE_DICT_CODE);
+      templateTypeOptions.value = Array.isArray(templateTypeList) ? templateTypeList : [];
+
       // 加载应用范围字典
       const typeList = await baseStore.getDictionaryData(DOC_CLASS_TYPE_DICT_CODE);
       docClassTypeOptions.value = Array.isArray(typeList) ? typeList : [];

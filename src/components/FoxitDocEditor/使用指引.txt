@@ -38,6 +38,7 @@
   editorRef.value?.save()                          // 保存文档
   editorRef.value?.close()                         // 关闭编辑器
   editorRef.value?.setBookmarkValue(name, value)   // 设置书签
+  editorRef.value?.addContent(content)             // 在光标位置插入内容
   editorRef.value?.getEditor()                     // 获取编辑器实例
 
 ================================================================================
