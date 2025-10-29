@@ -9,6 +9,9 @@ export default {
     previewModel: '功能预览',
     onlineDev: '在线开发',
   },
+  pub: {
+    mail: '电子邮箱',
+  },
   onlineDev: '在线开发',
   'onlineDev-webDesign': '功能设计',
   'onlineDev-appDesign': '移动设计',
