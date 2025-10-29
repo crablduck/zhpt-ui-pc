@@ -425,37 +425,30 @@
         let availableUsers: any[] = [];
         let availableUserIds: any[] = [];
 
-        if (pushScope === 'department' || (pushScope === 'specific' && scope === 'department')) {
+        // 1. 公告范围是本科室，推送范围只能是本科室或特定人群（从本科室选）
+        if (scope === 'department') {
           modalTitle = '选择本科室推送人员';
           scopeTitle = '本科室人员';
-          // 从store中获取本科室人员ID列表（异步）
           availableUsers = [];
-          availableUserIds = []; // 先设为空，让组件异步获取
-        } else if (pushScope === 'specific' && scope === 'specific' && specificUsers.length > 0) {
+          availableUserIds = [];
+        }
+        // 2. 公告范围是特定人群，推送范围是特定人群（从公告范围人员中选）
+        else if (pushScope === 'specific' && scope === 'specific' && specificUsers.length > 0) {
           modalTitle = '从公告人员中选择推送人员';
           scopeTitle = '公告范围人员';
-          // 直接传递用户对象信息，而不是让组件异步获取
           availableUsers = specificUsersObjects.value || [];
           availableUserIds = [];
-        } else {
-          // 全院范围时，如果有已选用户，传递给组件用于显示
+        }
+        // 3. 全院范围
+        else {
           modalTitle = '选择需推送人员';
           scopeTitle = '全院人员';
-          // 如果 pushUsersObjects 有数据，说明是编辑回显，需要传递这些对象
           availableUsers = pushUsersObjects.value.length > 0 ? pushUsersObjects.value : [];
-          availableUserIds = []; // 让组件异步获取全院用户
+          availableUserIds = [];
         }
 
-        const isDepartmentScope = pushScope === 'department' || (pushScope === 'specific' && scope === 'department');
-        const isAllUsersScope = pushScope === 'all' || (pushScope === 'specific' && scope === 'all');
-
-        console.log('pushUsers componentProps 配置:', {
-          pushScope,
-          modalTitle,
-          scopeTitle,
-          availableUsers: availableUsers.length,
-          pushUsersObjects: pushUsersObjects.value.length,
-        });
+        const isDepartmentScope = scope === 'department' || pushScope === 'department';
+        const isAllUsersScope = scope === 'all' || pushScope === 'all';
 
         return {
           modalTitle,
@@ -469,17 +462,6 @@
           onChange: (ids: string[], selectedObjects: any[]) => {
             // 存储推送人员的完整对象信息
             pushUsersObjects.value = selectedObjects || [];
-            console.log('pushUsers onChange - IDs:', ids);
-            console.log('pushUsers onChange - Objects:', selectedObjects);
-            console.log(
-              'pushUsers onChange - Objects structure:',
-              selectedObjects?.map(obj => ({
-                id: obj.id,
-                fullName: obj.fullName,
-                userName: obj.userName,
-                type: obj.type,
-              })),
-            );
 
             // 手动更新表单值，确保验证能正确识别
             setTimeout(() => {
@@ -596,39 +578,30 @@
         let availableUsers: any[] = [];
         let availableUserIds: any[] = [];
 
-        if (feedbackScope === 'department' || (feedbackScope === 'specific' && scope === 'department')) {
+        // 1. 公告范围是本科室，反馈范围只能是本科室或特定人群（从本科室选）
+        if (scope === 'department') {
           modalTitle = '选择本科室反馈人员';
           scopeTitle = '本科室人员';
-          // 从store中获取本科室人员ID列表（异步）
           availableUsers = [];
-          availableUserIds = []; // 先设为空，让组件异步获取
-        } else if (feedbackScope === 'specific' && scope === 'specific' && specificUsers.length > 0) {
+          availableUserIds = [];
+        }
+        // 2. 公告范围是特定人群，反馈范围是特定人群（从公告范围人员中选）
+        else if (feedbackScope === 'specific' && scope === 'specific' && specificUsers.length > 0) {
           modalTitle = '从公告人员中选择反馈人员';
           scopeTitle = '公告范围人员';
-          console.log('Form.vue feedback specificUsers:', specificUsers);
-          console.log('Form.vue feedback specificUsersObjects:', specificUsersObjects.value);
-          // 直接传递用户对象信息，而不是让组件异步获取
           availableUsers = specificUsersObjects.value || [];
           availableUserIds = [];
-        } else {
-          // 全院范围时，如果有已选用户，传递给组件用于显示
+        }
+        // 3. 全院范围
+        else {
           modalTitle = '选择需反馈人员';
           scopeTitle = '全院人员';
-          // 如果 feedbackUsersObjects 有数据，说明是编辑回显，需要传递这些对象
           availableUsers = feedbackUsersObjects.value.length > 0 ? feedbackUsersObjects.value : [];
-          availableUserIds = []; // 让组件异步获取全院用户
+          availableUserIds = [];
         }
 
-        const isDepartmentScope = feedbackScope === 'department' || (feedbackScope === 'specific' && scope === 'department');
-        const isAllUsersScope = feedbackScope === 'all' || (feedbackScope === 'specific' && scope === 'all');
-
-        console.log('feedbackUsers componentProps 配置:', {
-          feedbackScope,
-          modalTitle,
-          scopeTitle,
-          availableUsers: availableUsers.length,
-          feedbackUsersObjects: feedbackUsersObjects.value.length,
-        });
+        const isDepartmentScope = scope === 'department' || feedbackScope === 'department';
+        const isAllUsersScope = scope === 'all' || feedbackScope === 'all';
 
         return {
           modalTitle,
@@ -642,17 +615,6 @@
           onChange: (ids: string[], selectedObjects: any[]) => {
             // 存储反馈人员的完整对象信息
             feedbackUsersObjects.value = selectedObjects || [];
-            console.log('feedbackUsers onChange - IDs:', ids);
-            console.log('feedbackUsers onChange - Objects:', selectedObjects);
-            console.log(
-              'feedbackUsers onChange - Objects structure:',
-              selectedObjects?.map(obj => ({
-                id: obj.id,
-                fullName: obj.fullName,
-                userName: obj.userName,
-                type: obj.type,
-              })),
-            );
 
             // 手动更新表单值，确保验证能正确识别
             setTimeout(() => {
@@ -1410,30 +1372,42 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUsercurrentUser
         if (res.data.attachment && res.data.attachmentUrl) {
           // 单个附件对象
           const file = res.data.attachmentUrl;
+          
+          // 构建完整的文件路径：path + fileName
+          const fullPath = file.path && file.fileName 
+            ? `${file.path}${file.fileName}` 
+            : '';
+          
           attachments = [
             {
-              fileId: res.data.attachment, // 使用 attachment 字段作为 fileId
-              name: file.name || file.fileName || '未命名文件',
-              fileName: file.name || file.fileName,
-              fileExtension: (file.name || file.fileName || '').split('.').pop() || '',
-              fileSize: file.size || file.fileSize || 0,
+              fileId: res.data.attachment || file.id, // 使用 attachment 字段作为 fileId
+              name: file.originalFilename || file.fileName || '未命名文件',
+              fileName: file.originalFilename || file.fileName,
+              fileExtension: file.ext || '',
+              fileSize: file.size || 0,
               url: file.url || '',
-              filePath: file.filePath || '',
+              filePath: fullPath,
             },
           ];
           console.log('编辑回显 - 单个附件:', attachments[0]);
         } else if (res.data.attachmentList && Array.isArray(res.data.attachmentList) && res.data.attachmentList.length > 0) {
           // 兼容旧版本的数组格式，只取第一个
           const file = res.data.attachmentList[0];
+          
+          // 构建完整的文件路径
+          const fullPath = file.path && file.fileName 
+            ? `${file.path}${file.fileName}` 
+            : file.filePath || '';
+          
           attachments = [
             {
-              fileId: file.fileId,
-              name: file.name || file.fileName || '未命名文件',
-              fileName: file.name || file.fileName,
-              fileExtension: (file.name || file.fileName || '').split('.').pop() || '',
+              fileId: file.fileId || file.id,
+              name: file.originalFilename || file.name || file.fileName || '未命名文件',
+              fileName: file.originalFilename || file.name || file.fileName,
+              fileExtension: file.ext || (file.fileName || '').split('.').pop() || '',
               fileSize: file.size || file.fileSize || 0,
               url: file.url || '',
-              filePath: file.filePath || '',
+              filePath: fullPath,
             },
           ];
           console.log('编辑回显 - 数组附件:', attachments[0]);

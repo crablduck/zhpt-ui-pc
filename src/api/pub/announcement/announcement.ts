@@ -123,6 +123,14 @@ export function batchRemindUsersApi(bulletinId: string, userIds: string[]) {
   });
 }
 
+// 6.获取当前用户的反馈信息
+export function getCurrentUserFeedbackApi(bulletinId: string, userId: string) {
+  return defHttp.get({
+    url: Api.Prefix + `/feedback/getCurrentUserFeedback/${bulletinId}`,
+    params: { userId },
+  });
+}
+
 // ==================== 类型定义 ====================
 
 // 公告反馈表单类型
@@ -131,6 +139,8 @@ export interface BulletinFeedbackForm {
   bulletinId: string;
   receiverId: string;
   receiverName: string;
+  feedbackUserId?: string;     // 反馈人ID（当前用户的userId）
+  feedbackUserName?: string;   // 反馈人姓名（当前用户的userName）
   feedbackContent?: string;
   feedbackMaterials?: string;
   feedbackSource?: string; // manual(手动)/popup(弹窗)/reminder(提醒)

@@ -49,7 +49,10 @@
 
         <a-col :span="8">
           <a-form-item label="拟稿部门" name="draftDept">
-            <a-select v-model:value="dataForm.draftDept" placeholder="请选择拟稿部门" :options="draftDeptOptions" />
+            <zhpt-dep-select 
+              v-model:value="dataForm.draftDept" 
+              placeholder="请选择拟稿部门"
+              @change="handleDraftDeptChange" />
           </a-form-item>
         </a-col>
 
@@ -107,14 +110,40 @@
         <!-- 附件 -->
         <a-col :span="24">
           <a-form-item label="附件" name="attachment">
-            <zhpt-upload-file v-model:value="attachmentFileList" :maxCount="10" helpText="格式要求:支持所有类型文件" />
+            <FileManager
+              v-model:value="attachmentFileList"
+              type="annex"
+              :limit="10"
+              :maxSize="50"
+              buttonText="上传附件"
+              tipText="支持所有类型文件，单个文件不超过50MB，最多上传10个"
+              :showPreview="true"
+              :showDownload="true"
+              :showDelete="!config.disabled"
+              :showUploadButton="!config.disabled"
+              :enableOfficePreview="true"
+              :disabled="config.disabled"
+            />
           </a-form-item>
         </a-col>
 
         <!-- 参阅文件 -->
         <a-col :span="24">
           <a-form-item label="参阅文件" name="referenceFile">
-            <zhpt-upload-file v-model:value="referenceFileList" :maxCount="10" helpText="格式要求:支持所有类型文件" />
+            <FileManager
+              v-model:value="referenceFileList"
+              type="annex"
+              :limit="10"
+              :maxSize="50"
+              buttonText="上传参阅文件"
+              tipText="支持所有类型文件，单个文件不超过50MB，最多上传10个"
+              :showPreview="true"
+              :showDownload="true"
+              :showDelete="!config.disabled"
+              :showUploadButton="!config.disabled"
+              :enableOfficePreview="true"
+              :disabled="config.disabled"
+            />
           </a-form-item>
         </a-col>
 
@@ -152,7 +181,16 @@
 
         <a-col :span="8">
           <a-form-item label="存档目录" name="archiveDirectory">
-            <a-input v-model:value="dataForm.archiveDirectory" placeholder="请输入存档目录" />
+            <a-input
+              v-model:value="dataForm.archiveDirectory"
+              placeholder="请选择存档目录"
+              readonly
+              @click="handleSelectArchiveDirectory"
+              :disabled="config.disabled">
+              <template #suffix>
+                <span class="select-icon" v-if="!config.disabled">...</span>
+              </template>
+            </a-input>
           </a-form-item>
         </a-col>
 
@@ -171,6 +209,9 @@
       @save="handleDocumentSave"
       @error="(error) => console.error('Foxit 编辑器错误:', error)"
     />
+
+    <!-- 归档目录选择弹窗 -->
+    <ArchiveDirectorySelectModal @register="registerArchiveDirectoryModal" @select="handleArchiveDirectorySelect" />
   </div>
 </template>
 
@@ -180,7 +221,10 @@
   import type { FormInstance } from 'ant-design-vue';
   import { FoxitDocEditor } from '/@/components/FoxitDocEditor';
   import type { FoxitEditorConfig } from '/@/components/FoxitDocEditor';
+  import { FileManager } from '/@/components/FileManager';
   import { Icon } from '/@/components/Icon';
+  import { ArchiveDirectorySelectModal } from '/@/components/ArchiveDirectorySelect';
+  import { useModal } from '/@/components/Modal';
 
   interface State {
     dataForm: any;
@@ -248,12 +292,6 @@
     { label: '其他', value: '其他' },
   ]);
 
-  const draftDeptOptions = ref([
-    { label: '信息部', value: '信息部' },
-    { label: '办公室', value: '办公室' },
-    { label: '人事部', value: '人事部' },
-  ]);
-
   const state = reactive<State>({
     dataForm: {
       flowId: '',
@@ -269,6 +307,7 @@
       docType: undefined,
       docCategory: undefined,
       draftDept: undefined,
+      draftDeptName: '', // 部门名称，用于显示和书签
       draftUser: '',
       draftDate: undefined,
       handleDeadline: undefined,
@@ -312,6 +351,25 @@
     selfInit,
   });
 
+  // 归档目录选择
+  const [registerArchiveDirectoryModal, { openModal: openArchiveDirectoryModal }] = useModal();
+  const archiveDirectoryId = ref(''); // 存储选中的归档目录ID
+
+  // 打开归档目录选择弹窗
+  function handleSelectArchiveDirectory() {
+    if (props.config.disabled) return;
+    openArchiveDirectoryModal(true, {
+      type: 'DISPATCH', // 发文类型
+      selectedId: archiveDirectoryId.value,
+    });
+  }
+
+  // 归档目录选择回调
+  function handleArchiveDirectorySelect(data: any) {
+    archiveDirectoryId.value = data.id;
+    state.dataForm.archiveDirectory = data.path;
+  }
+
   defineExpose({ dataFormSubmit });
 
   function selfInit() {
@@ -320,7 +378,9 @@
     
     // 初始化基本信息
     state.dataForm.draftUser = userInfo.userName;
-    state.dataForm.draftDept = userInfo.organizeName;
+    state.dataForm.draftUserId = userInfo.userId;
+    state.dataForm.draftDept = userInfo.organizeId; // 使用组织ID
+    state.dataForm.draftDeptName = userInfo.organizeName; // 使用组织名称
     state.dataForm.draftDate = +new Date();
     state.dataForm.flowTitle = userInfo.userName + '的发文起草';
     
@@ -331,6 +391,13 @@
     if (!state.referenceFileList) {
       state.referenceFileList = [];
     }
+  }
+
+  // 处理拟稿部门变化
+  function handleDraftDeptChange(value: any, option: any) {
+    state.dataForm.draftDept = value;
+    // zhpt-dep-select 返回的 option 包含 label (部门名称)
+    state.dataForm.draftDeptName = option?.label || '';
   }
 
   // 处理正文编辑点击
@@ -368,8 +435,8 @@
           if (state.dataForm.title) {
             foxitEditorRef.value?.setBookmarkValue('title', state.dataForm.title);
           }
-          if (state.dataForm.draftDept) {
-            foxitEditorRef.value?.setBookmarkValue('draftDept', state.dataForm.draftDept);
+          if (state.dataForm.draftDeptName) {
+            foxitEditorRef.value?.setBookmarkValue('draftDept', state.dataForm.draftDeptName);
           }
           if (state.dataForm.draftUser) {
             foxitEditorRef.value?.setBookmarkValue('draftUser', state.dataForm.draftUser);
@@ -429,6 +496,12 @@
       :deep(.ant-form-item) {
         margin-bottom: 12px;
       }
+    }
+
+    .select-icon {
+      color: rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+      user-select: none;
     }
   }
 </style>

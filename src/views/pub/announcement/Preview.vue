@@ -88,15 +88,17 @@
   import { reactive, ref } from 'vue';
   import { BasicModal, useModalInner, useModal } from '/@/components/Modal';
   import { Icon } from '/@/components/Icon';
-  import { getAnnouncementInfoApi, recordViewLogApi } from '../../../api/pub/announcement/announcement';
+  import { getAnnouncementInfoApi, recordViewLogApi, getCurrentUserFeedbackApi } from '../../../api/pub/announcement/announcement';
   import { getSelectedList } from '/@/api/permission/user';
   import { useMessage } from '/@/hooks/web/useMessage';
+  import { useUserStore } from '/@/store/modules/user';
   import Feedback from './Feedback.vue';
   import { download } from '/@/api/common';
   defineOptions({ name: 'AnnouncementPreview' });
   const emit = defineEmits(['register', 'prev', 'next']);
 
   const { createMessage } = useMessage();
+  const userStore = useUserStore();
   const [registerFeedback, { openModal: openFeedbackModal }] = useModal();
 
   // 下载状态
@@ -123,6 +125,8 @@
     scope: string; // 公告范围
     isTop: boolean; // 是否置顶
     attachment: string; // 附件fileId
+    userId: string; // 发布人ID
+    draftUser: string; // 发布人姓名
     attachmentName: string; // 附件名称
     attachmentDownload: boolean; // 是否允许下载
     attachmentUrl: any; // 附件对象
@@ -149,6 +153,8 @@
     scope: '', // 公告范围
     isTop: false, // 是否置顶
     attachment: '', // 附件fileId
+    userId: '', // 发布人ID
+    draftUser: '', // 发布人姓名
     attachmentName: '', // 附件名称
     attachmentDownload: false, // 是否允许下载
     attachmentUrl: {}, //附件对象
@@ -241,9 +247,11 @@
           scope: getRangeScope(previewData.range) || previewData.scope || '', // 将数字range转换为scope
           isTop: previewData.isTop === 1 || previewData.isTop === '1' || previewData.isTop === true,
           attachment: previewData.attachment || '', // 附件fileId
-            attachmentName: previewData.attachmentUrl?.fileName || '附件', // 附件名称
+          attachmentName: previewData.attachmentUrl?.fileName || '附件', // 附件名称
           attachmentDownload: previewData.isAttachmentDownload === 1 || previewData.isAttachmentDownload === '1' || previewData.isAttachmentDownload === true,
           attachmentUrl: previewData.attachmentUrl || {},
+          userId: previewData.userId || '', // 发布人ID
+          draftUser: previewData.draftUser || '', // 发布人姓名
         });
         setModalProps({ loading: false });
         return;
@@ -298,6 +306,8 @@
             attachmentName: resData.attachmentUrl?.fileName || resData.attachmentFileName || '附件', // 附件名称
             attachmentDownload: resData.isAttachmentDownload === 1, // 是否允许下载
             attachmentUrl: resData.attachmentUrl || {},
+            userId: resData.userId || '', // 发布人ID
+            draftUser: resData.draftUser || '', // 发布人姓名
           });
 
           console.log('最终设置的导航状态:', {
@@ -392,11 +402,53 @@
   }
 
   // 反馈
-  function handleFeedback() {
-    openFeedbackModal(true, {
-      id: state.id,
-      title: state.title,
-    });
+  async function handleFeedback() {
+    try {
+      // 获取当前用户信息
+      const currentUser = userStore.getUserInfo;
+      const currentUserId = currentUser.userId;
+
+      // 查询当前用户是否已有反馈记录
+      const feedbackRes = await getCurrentUserFeedbackApi(state.id, currentUserId);
+      
+      let feedbackData: any = {
+        id: state.id,
+        title: state.title,
+        userId: state.userId,
+        draftUser: state.draftUser,
+      };
+
+      // 如果有反馈记录，则回填数据
+      if (feedbackRes && feedbackRes.data) {
+        const existingFeedback = feedbackRes.data;
+        feedbackData = {
+          ...feedbackData,
+          // 反馈记录ID
+          feedbackId: existingFeedback.id,
+          // 反馈内容
+          feedbackContent: existingFeedback.feedbackContent || '',
+          // 附件信息
+          attachmentList: existingFeedback.attachmentInfo ? [{
+            fileId: existingFeedback.attachment,
+            fileName: existingFeedback.attachmentInfo.originalFilename || existingFeedback.attachmentInfo.fileName,
+            fileExtension: existingFeedback.attachmentInfo.ext,
+            fileSize: existingFeedback.attachmentInfo.size,
+            filePath: `${existingFeedback.attachmentInfo.path}${existingFeedback.attachmentInfo.fileName}`,
+          }] : [],
+        };
+      }
+
+      openFeedbackModal(true, feedbackData);
+    } catch (error) {
+      console.error('获取反馈信息失败:', error);
+      // 如果获取失败，仍然打开反馈弹窗，但不回填数据
+      openFeedbackModal(true, {
+        id: state.id,
+        title: state.title,
+        userId: state.userId,
+        draftUser: state.draftUser,
+      });
+    }
   }
 
   // 反馈成功回调
@@ -416,11 +468,53 @@
       hasFeedbackPrompted = true;
 
       // 使用setTimeout确保弹窗能正常显示
-      setTimeout(() => {
-        openFeedbackModal(true, {
-          id: state.id,
-          title: state.title,
-        });
+      setTimeout(async () => {
+        try {
+          // 获取当前用户信息
+          const currentUser = userStore.getUserInfo;
+          const currentUserId = currentUser.userId;
+
+          // 查询当前用户是否已有反馈记录
+          const feedbackRes = await getCurrentUserFeedbackApi(state.id, currentUserId);
+          
+          let feedbackData: any = {
+            id: state.id,
+            title: state.title,
+            userId: state.userId,
+            draftUser: state.draftUser,
+          };
+
+          // 如果有反馈记录，则回填数据
+          if (feedbackRes && feedbackRes.data) {
+            const existingFeedback = feedbackRes.data;
+            feedbackData = {
+              ...feedbackData,
+              // 反馈记录ID
+              feedbackId: existingFeedback.id,
+              // 反馈内容
+              feedbackContent: existingFeedback.feedbackContent || '',
+              // 附件信息
+              attachmentList: existingFeedback.attachmentInfo ? [{
+                fileId: existingFeedback.attachment,
+                fileName: existingFeedback.attachmentInfo.originalFilename || existingFeedback.attachmentInfo.fileName,
+                fileExtension: existingFeedback.attachmentInfo.ext,
+                fileSize: existingFeedback.attachmentInfo.size,
+                filePath: `${existingFeedback.attachmentInfo.path}${existingFeedback.attachmentInfo.fileName}`,
+              }] : [],
+            };
+          }
+
+          openFeedbackModal(true, feedbackData);
+        } catch (error) {
+          console.error('获取反馈信息失败:', error);
+          // 如果获取失败，仍然打开反馈弹窗，但不回填数据
+          openFeedbackModal(true, {
+            id: state.id,
+            title: state.title,
+            userId: state.userId,
+            draftUser: state.draftUser,
+          });
+        }
       }, 100);
       return false; // 阻止关闭
     }

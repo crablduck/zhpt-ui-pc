@@ -737,24 +737,28 @@
 
   // 跟踪反馈
   function handleTrackFeedback() {
+    console.log('[index.vue] handleTrackFeedback 被调用');
+    
     if (!hasSelected.value) {
       createMessage.warning('请先选择要跟踪反馈的记录');
       return;
     }
     // 获取选中的行数据
     const selectedRows = getSelectRows();
+    console.log('[index.vue] 选中的行数据:', selectedRows);
+    
     if (selectedRows && selectedRows.length > 0) {
-      console.log('打开跟踪反馈弹窗，选中的数据:', selectedRows[0]);
-      console.log('传递的参数:', {
-        id: selectedRowKey.value,
-        title: selectedRows[0].subject || '公告'
-      });
-      
-      // 打开跟踪反馈弹窗
-      openTrackFeedbackModal(true, {
+      const modalData = {
         id: selectedRowKey.value,
         title: selectedRows[0].subject || '公告', // 根据接口文档使用subject字段
-      });
+      };
+      
+      console.log('[index.vue] 准备打开跟踪反馈弹窗，参数:', modalData);
+      
+      // 打开跟踪反馈弹窗
+      openTrackFeedbackModal(true, modalData);
+      
+      console.log('[index.vue] openTrackFeedbackModal 已调用');
     }
   }
 

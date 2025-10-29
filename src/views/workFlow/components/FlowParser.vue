@@ -93,11 +93,7 @@
             <RecordSummary :id="config.id" :summaryType="state.summaryType" ref="recordSummaryRef" />
           </a-tab-pane>
           <a-tab-pane key="5" tab="办理单" v-if="config.opType != '-1' || (config.opType == '-1' && config.status == 7)">
-            <ProcessingForm 
-              :config="config" 
-              :flowTaskInfo="state.flowTaskInfo" 
-              :flowFormInfo="state.flowFormInfo"
-              v-if="state.activeKey == '5'" />
+            <ProcessingForm :config="config" :flowTaskInfo="state.flowTaskInfo" :flowFormInfo="state.flowFormInfo" v-if="state.activeKey == '5'" />
           </a-tab-pane>
         </a-tabs>
       </div>
@@ -114,6 +110,9 @@
   <SubFlowParser @register="registerSubFlowParser" />
   <PrintSelect @register="registerPrintSelect" @change="handleShowBrowse" />
   <PrintBrowse @register="registerPrintBrowse" />
+  <FileNumberModal @register="registerFileNumber" @confirm="fileNumberReceiver" />
+  <CirculationModal @register="registerCirculation" @confirm="circulationReceiver" />
+  <ArchiveModal @register="registerArchive" @confirm="archiveReceiver" />
 </template>
 <script lang="ts" setup>
   import { computed, reactive, toRefs, watch, defineAsyncComponent, markRaw, ref } from 'vue';
@@ -159,6 +158,9 @@
   import PrintSelect from '/@/components/PrintDesign/printSelect/index.vue';
   import PrintBrowse from '/@/components/PrintDesign/printBrowse/index.vue';
   import FormExtraPanel from '/@/components/FormExtraPanel/index.vue';
+  import FileNumberModal from './modal/FileNumberModal.vue';
+  import CirculationModal from './modal/CirculationModal.vue';
+  import ArchiveModal from './modal/ArchiveModal.vue';
 
   interface State {
     config: any;
@@ -205,6 +207,9 @@
   const [registerSubFlowParser, { openPopup: openSubFlowParserPopup }] = usePopup();
   const [registerPrintSelect, { openModal: openPrintSelect }] = useModal();
   const [registerPrintBrowse, { openModal: openPrintBrowse }] = useModal();
+  const [registerFileNumber, { openModal: openFileNumberModal, closeModal: closeFileNumberModal, setModalProps: setFileNumberModalProps }] = useModal();
+  const [registerCirculation, { openModal: openCirculationModal, closeModal: closeCirculationModal, setModalProps: setCirculationModalProps }] = useModal();
+  const [registerArchive, { openModal: openArchiveModal, closeModal: closeArchiveModal, setModalProps: setArchiveModalProps }] = useModal();
 
   const flowUrgentList = [
     { id: 1, fullName: '普通' },
@@ -385,6 +390,16 @@
     if (opType != 4 && config.id && properties.hasPrintBtn && properties.printId?.length) {
       list.push({ id: 'print', fullName: properties.printBtnText || '打印' });
     }
+    if (opType == 1 || opType == 4) {
+      // 文件编号按钮 - 在待办事宜和流程监控时显示
+      list.push({ id: 'fileNumber', fullName: properties.fileNumberBtnText || '文件编号' });
+      // 套红按钮 - 在待办事宜和流程监控时显示
+      list.push({ id: 'redTemplate', fullName: properties.redTemplateBtnText || '套红' });
+      // 传阅按钮 - 在待办事宜和流程监控时显示
+      list.push({ id: 'circulation', fullName: properties.circulationBtnText || '传阅' });
+      // 归档按钮 - 在待办事宜和流程监控时显示
+      list.push({ id: 'archive', fullName: properties.archiveBtnText || '归档' });
+    }
     if (opType == 1) {
       if (properties.hasTransferBtn) list.push({ id: 'transfer', fullName: properties.transferBtnText || '转审' });
       if (properties.hasSaveBtn) list.push({ id: 'saveAudit', fullName: properties.saveBtnText || '暂存' });
@@ -411,7 +426,7 @@
     state.formData.flowId = state.config.flowId;
     state.formData.id = state.config.id;
     state.eventType = eventType;
-    
+
     if (eventType === 'save' || eventType === 'submit') {
       return submitOrSave();
     }
@@ -600,9 +615,9 @@
       ...state.approvalData,
       ...state.formData,
     };
-    
+
     const approvalMethod = state.eventType === 'freeApprover' ? freeApprover : state.eventType === 'audit' ? audit : reject;
-    
+
     state.allBtnDisabled = true;
     approvalMethod(state.config.taskId, query)
       .then(res => {
@@ -761,6 +776,10 @@
     }
     if (key == 'restore') return handleRestore();
     if (key == 'print') return handlePrint();
+    if (key == 'fileNumber') return handleFileNumber();
+    if (key == 'redTemplate') return handleRedTemplate();
+    if (key == 'circulation') return handleCirculation();
+    if (key == 'archive') return handleArchive();
     eventLauncher(key);
   }
   function handlePrint() {
@@ -770,6 +789,102 @@
   }
   function handleShowBrowse(id) {
     openPrintBrowse(true, { id, formId: state.config.id });
+  }
+  // 文件编号
+  function handleFileNumber() {
+    // 打开文件编号弹窗，可以传递初始数据
+    openFileNumberModal(true, {
+      docType: '',
+      year: new Date().getFullYear().toString(),
+      serialNumber: '',
+      docNumber: '',
+    });
+  }
+  // 文件编号弹窗确认
+  function fileNumberReceiver(data) {
+    setFileNumberModalProps({ confirmLoading: true });
+
+    // 这里可以调用 API 保存文件编号
+    // 示例：调用保存文件编号的接口
+    // saveFileNumberApi(state.config.id, data)
+    //   .then(res => {
+    //     createMessage.success(res.msg || '文件编号设置成功');
+    //     closeFileNumberModal();
+    //     setFileNumberModalProps({ confirmLoading: false });
+    //     // 可以选择刷新页面或更新表单数据
+    //     // handleClose(true);
+    //   })
+    //   .catch(() => {
+    //     setFileNumberModalProps({ confirmLoading: false });
+    //   });
+
+    // 临时处理：直接显示成功消息
+    console.log('文件编号数据:', data);
+    createMessage.success('文件编号设置成功');
+    closeFileNumberModal();
+    setFileNumberModalProps({ confirmLoading: false });
+  }
+  // 套红
+  function handleRedTemplate() {
+    createMessage.warning('套红功能正在开发中，敬请期待...');
+  }
+  // 传阅
+  function handleCirculation() {
+    openCirculationModal(true, {
+      userList: [],
+      needFeedback: false,
+    });
+  }
+  // 传阅弹窗确认
+  function circulationReceiver(data) {
+    setCirculationModalProps({ confirmLoading: true });
+
+    // TODO: 调用传阅 API
+    // circulationApi(state.config.id, data)
+    //   .then(res => {
+    //     createMessage.success(res.msg || '传阅成功');
+    //     closeCirculationModal();
+    //     setCirculationModalProps({ confirmLoading: false });
+    //   })
+    //   .catch(() => {
+    //     setCirculationModalProps({ confirmLoading: false });
+    //   });
+
+    // 临时处理：直接显示成功消息
+    console.log('传阅数据:', data);
+    createMessage.success('传阅成功');
+    closeCirculationModal();
+    setCirculationModalProps({ confirmLoading: false });
+  }
+  // 归档
+  function handleArchive() {
+    openArchiveModal(true, {
+      isArchive: true,
+      archiveDirectory: '',
+      archivePeriod: '',
+      flowKey: state.config.flowKey || state.config.flowId || '',
+    });
+  }
+  // 归档弹窗确认
+  function archiveReceiver(data) {
+    setArchiveModalProps({ confirmLoading: true });
+
+    // TODO: 调用归档 API
+    // archiveApi(state.config.id, data)
+    //   .then(res => {
+    //     createMessage.success(res.msg || '归档成功');
+    //     closeArchiveModal();
+    //     setArchiveModalProps({ confirmLoading: false });
+    //   })
+    //   .catch(() => {
+    //     setArchiveModalProps({ confirmLoading: false });
+    //   });
+
+    // 临时处理：直接显示成功消息
+    console.log('归档数据:', data);
+    createMessage.success('归档成功');
+    closeArchiveModal();
+    setArchiveModalProps({ confirmLoading: false });
   }
   // 流程监控查看各节点表单详情
   function viewNodeDetail(data) {
