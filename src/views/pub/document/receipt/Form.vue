@@ -309,6 +309,8 @@
     emit,
     formRef,
     selfInit,
+    selfGetInfo,
+    beforeSubmit,
   });
 
   // 归档目录选择
@@ -331,6 +333,29 @@
   }
 
   defineExpose({ dataFormSubmit });
+
+  // 提交前处理数据
+  function beforeSubmit() {
+    const formData = { ...state.dataForm };
+    
+    // 将协办科室数组转换为逗号分割的字符串
+    if (formData.xbDept && Array.isArray(formData.xbDept)) {
+      formData.xbDept = formData.xbDept.join(',');
+    }
+    
+    // 处理文件列表
+    if (state.contentFileList && state.contentFileList.length > 0) {
+      formData.content = state.contentFileList[0].fileId;
+      formData.contentFilePath = state.contentFileList[0].filePath;
+    }
+    
+    if (state.attachmentFileList && state.attachmentFileList.length > 0) {
+      formData.attachment = state.attachmentFileList.map(file => file.fileId).join(',');
+      formData.attachmentPath = state.attachmentFileList.map(file => file.filePath).join(',');
+    }
+    
+    return formData;
+  }
 
   // 加载字典数据
   async function loadDictData() {
@@ -368,10 +393,10 @@
       ];
 
       // 生成归档年度选项
-      const currentYear = new Date().getFullYear();
+          const currentYear = new Date().getFullYear();
       archiveYearOptions.value = [];
-      for (let i = 0; i < 10; i++) {
-        const year = (currentYear - i).toString();
+          for (let i = 0; i < 10; i++) {
+            const year = (currentYear - i).toString();
         archiveYearOptions.value.push({ label: year, value: year });
       }
     } catch (error) {
@@ -389,6 +414,36 @@
       }
     } catch (error) {
       console.error('获取收文编号失败:', error);
+    }
+  }
+
+  // 编辑回显时处理数据
+  function selfGetInfo(formData: any) {
+    // 将协办科室字符串转换为数组
+    if (formData.xbDept && typeof formData.xbDept === 'string') {
+      state.dataForm.xbDept = formData.xbDept.split(',').filter(item => item);
+    }
+    
+    // 处理正文文件回显
+    if (formData.content && formData.contentFilePath) {
+      state.contentFileList = [{
+        fileId: formData.content,
+        filePath: formData.contentFilePath,
+        fileName: formData.contentFilePath.split('/').pop() || '正文文件',
+        fileExtension: formData.contentFilePath.split('.').pop() || '',
+      }];
+    }
+    
+    // 处理附件文件回显
+    if (formData.attachment && formData.attachmentPath) {
+      const attachmentIds = formData.attachment.split(',');
+      const attachmentPaths = formData.attachmentPath.split(',');
+      state.attachmentFileList = attachmentIds.map((id, index) => ({
+        fileId: id,
+        filePath: attachmentPaths[index] || '',
+        fileName: (attachmentPaths[index] || '').split('/').pop() || `附件${index + 1}`,
+        fileExtension: (attachmentPaths[index] || '').split('.').pop() || '',
+      }));
     }
   }
 
