@@ -1,14 +1,4 @@
 import { defHttp } from '/@/utils/http/axios';
-import { 
-  mockReceiptList, 
-  mockReceiptFlowInfoMap, 
-  generateId, 
-  getCurrentTime, 
-  mockDelay 
-} from './receiptMock';
-
-// 是否使用Mock数据 (开发阶段使用，后续对接真实API时改为false)
-const USE_MOCK = false;
 
 // 后端接口数据模型 (与接口文档完全对应)
 export interface DocReceiveListVO {
@@ -205,17 +195,17 @@ enum Api {
 }
 
 // 字段转换函数：后端数据转前端数据
-function transformBackendToFrontend(data: DocReceiveListVO): ReceiptItem {
+function transformBackendToFrontend(data: any): ReceiptItem {
   return {
     id: data.id,
-    docNo: data.docNumber,                    // 收文编号
+    docNo: data.docNumber || data.docNo,      // 收文编号（兼容两种字段名）
     title: data.docTitle,                     // 公文标题
     urgency: data.docUrgent,                  // 缓急程度
     securityLevel: data.docSecurity,          // 密级
-    senderUnit: data.docFromcompany,          // 来文单位
-    senderUnitContact: data.docFromcompanyContract, // 来文单位联系人
+    senderUnit: data.docFromCompany || data.docFromcompany, // 来文单位（兼容大小写）
+    senderUnitContact: data.docFromCompanyContact || data.docFromcompanyContract, // 来文单位联系人
     docUnit: data.docNo,                      // 文件字号
-    docType: data.docType,                    // 文种
+    docType: data.docType,                    // 文种（保持原始ID，在前端转换）
     receiveDate: data.docReceivetime,         // 收文时间
     registrar: data.docUser,                  // 登记人
     registrarDept: data.docDept,              // 登记部门
@@ -289,32 +279,20 @@ function transformFrontendToBackend(data: Partial<ReceiptItem>): DocReceiveCrFor
 
 // 导出的API函数（使用真实接口）
 export const getReceiptListApi = (params: ReceiptQuery) => {
-  return defHttp.get<{ list: DocReceiveListVO[]; pagination: { currentPage: number; pageSize: number; total: number } }>({ 
+  return defHttp.get<{ list: any[]; pagination: { currentPage: number; pageSize: number; total: number } }>({ 
     url: Api.GetReceiptList, 
     params 
-  }).then(res => {
-    // 转换后端数据为前端数据
-    if (res && res.data && res.data.list) {
-      return {
-        ...res,
-        data: {
-          list: res.data.list.map(transformBackendToFrontend),
-          total: res.data.pagination.total
-        }
-      };
-    }
-    return res;
   });
 };
 
 export const getReceiptInfoApi = (id: string) => {
-  return defHttp.get<DocReceiveListVO>({ url: `${Api.GetReceiptInfo}/${id}` })
+  return defHttp.get<any>({ url: `${Api.GetReceiptInfo}/${id}` })
     .then(res => {
       // 转换后端数据为前端数据
       if (res && res.data) {
         return {
           ...res,
-          data: transformBackendToFrontend(res.data as any)
+          data: transformBackendToFrontend(res.data)
         };
       }
       return res;

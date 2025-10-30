@@ -216,22 +216,22 @@
       default:
         // 收文管理（默认）的列配置
         return [
-          { title: '收文编号', dataIndex: 'docNo', width: 100 },
-          { title: '公文标题', dataIndex: 'title', ellipsis: true, width: 220 },
+          { title: '收文编号', dataIndex: 'docNumber', width: 100 },
+          { title: '公文标题', dataIndex: 'docTitle', ellipsis: true, width: 220 },
           { 
             title: '收文时间', 
-            dataIndex: 'receiveDate', 
+            dataIndex: 'docReceivetime', 
             width: 160,
             customRender: ({ text }) => {
               if (!text) return '-';
               return text;
             }
           },
-          { title: '来文单位', dataIndex: 'senderUnit', width: 150 },
-          { title: '文字号', dataIndex: 'docUnit', width: 140 },
+          { title: '来文单位', dataIndex: 'docFromCompany', width: 150 },
+          { title: '文字号', dataIndex: 'docNo', width: 140 },
           { 
             title: '紧急程度', 
-            dataIndex: 'urgency', 
+            dataIndex: 'docUrgent', 
             width: 90,
             customRender: ({ text }) => text || '-'
           },
@@ -258,15 +258,23 @@
           },
           { 
             title: '文档状态', 
-            dataIndex: 'taskStatus', 
+            dataIndex: 'bjStatus', 
             width: 90,
-            customRender: ({ text }) => text || '-'
+            customRender: ({ text }) => {
+              const statusMap = {
+                1: '已办结',
+                2: '未办结'
+              };
+              return statusMap[text] || '-';
+            }
           },
           { 
             title: '是否归档', 
-            dataIndex: 'archived', 
+            dataIndex: 'bakStatus', 
             width: 90,
-            customRender: ({ text }) => text ? '已归档' : '未归档'
+            customRender: ({ text }) => {
+              return text === 1 ? '已归档' : '未归档';
+            }
           },
         ];
     }
@@ -418,6 +426,32 @@
           return record;
         });
       }
+      
+      // 对收文管理列表进行字典转换
+      if (activeTab.value === 'published') {
+        return data.map(record => {
+          // 公文类型转换（docType 是 ID，需要转换为名称）
+          if (record.docType) {
+            const typeOption = dictOptions.value.typeOptions.find(opt => opt.id === record.docType);
+            record.docType = typeOption?.fullName || record.docType;
+          }
+          
+          // 紧急程度转换
+          if (record.docUrgent) {
+            const urgentOption = dictOptions.value.urgentOptions.find(opt => opt.id === record.docUrgent);
+            record.docUrgent = urgentOption?.fullName || record.docUrgent;
+          }
+          
+          // 密级转换
+          if (record.docSecurity) {
+            const securityOption = dictOptions.value.securityOptions.find(opt => opt.id === record.docSecurity);
+            record.docSecurity = securityOption?.fullName || record.docSecurity;
+          }
+          
+          return record;
+        });
+      }
+      
       return data;
     },
   });
