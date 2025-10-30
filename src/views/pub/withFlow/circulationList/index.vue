@@ -26,20 +26,22 @@
 <script lang="ts" setup>
   import { ref, reactive, computed, onMounted } from 'vue';
   import { BasicTable, useTable, TableAction } from '/@/components/Table';
-  import { BasicModal, useModal } from '/@/components/Modal';
+  import { useModal } from '/@/components/Modal';
   import { usePopup } from '/@/components/Popup';
   import { useMessage } from '/@/hooks/web/useMessage';
+  import { useUserStore } from '/@/store/modules/user';
   import { 
     getCirculationListApi,
     submitFeedbackApi,
     getFlowTemplateListApi 
   } from '/@/api/pub/withFlow/circulationList';
   import FlowParser from '/@/views/workFlow/components/FlowParser.vue';
-  import FeedbackModal from './FeedbackModal.vue';
+  import { FeedbackModal } from '/@/components/CommonModal';
 
   defineOptions({ name: 'CirculationList' });
 
   const { createMessage } = useMessage();
+  const userStore = useUserStore();
   const activeTab = ref('pending');
   const flowTemplateOptions = ref<any[]>([]);
   const [registerFlowParser, { openPopup: openFlowParser }] = usePopup();
@@ -233,16 +235,32 @@
   // 反馈
   function handleFeedback(record: any) {
     openFeedbackModal(true, {
-      circulationId: record.id,
-      flowTitle: record.flowTitle,
-      circulationOpinion: record.circulationOpinion,
+      bizId: record.id,
+      bizTitle: record.flowTitle,
+      initiator: record.initiator,
+      receiverId: record.initiatorId,
+      receiverName: record.initiator,
     });
   }
 
   // 反馈确认
   async function handleFeedbackConfirm(data: any) {
     try {
-      await submitFeedbackApi(data);
+      const userInfo = userStore.getUserInfo;
+      
+      // 构造反馈数据
+      const feedbackData = {
+        circulationId: data.bizId,
+        receiverId: data.receiverId,
+        receiverName: data.receiverName,
+        feedbackUserId: userInfo.userId || '',
+        feedbackUserName: userInfo.userName || '',
+        feedbackContent: data.feedbackContent,
+        attachment: data.attachment || '',
+        attachmentInfo: data.attachmentInfo || '',
+      };
+      
+      await submitFeedbackApi(feedbackData);
       createMessage.success('反馈成功');
       reload();
     } catch (error) {

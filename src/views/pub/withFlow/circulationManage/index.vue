@@ -36,15 +36,11 @@
     </BasicModal>
     
     <!-- 反馈记录弹窗 -->
-    <BasicModal
+    <TrackFeedbackModal
       @register="registerFeedbackModal"
-      title="反馈记录"
-      :width="800"
-      :canFullscreen="false"
-      :showOkBtn="false"
-      cancelText="关闭">
-      <BasicTable @register="registerFeedbackRecordTable" />
-    </BasicModal>
+      bizTitleLabel="流程标题"
+      :showUnfeedback="false"
+      :getFeedbackListApi="getFeedbackRecordApi" />
     
     <!-- 流程详情 -->
     <FlowParser @register="registerFlowParser" @reload="reload" />
@@ -64,12 +60,14 @@
     getFlowTemplateListApi 
   } from '/@/api/pub/withFlow/circulation';
   import FlowParser from '/@/views/workFlow/components/FlowParser.vue';
+  import { TrackFeedbackModal } from '/@/components/CommonModal';
 
   defineOptions({ name: 'CirculationManage' });
 
   const { createMessage } = useMessage();
   const flowTemplateOptions = ref<any[]>([]);
   const [registerFlowParser, { openPopup: openFlowParser }] = usePopup();
+  const [registerFeedbackModal, { openModal: openFeedbackModal }] = useModal();
 
   // 表格列配置
   const columns = [
@@ -201,40 +199,6 @@
     pagination: false,
   });
 
-  // 反馈记录表格列
-  const feedbackRecordColumns = [
-    {
-      title: '反馈人',
-      dataIndex: 'userName',
-      width: 120,
-    },
-    {
-      title: '所属部门',
-      dataIndex: 'departmentName',
-      width: 150,
-    },
-    {
-      title: '反馈时间',
-      dataIndex: 'feedbackTime',
-      width: 180,
-    },
-    {
-      title: '反馈意见',
-      dataIndex: 'feedbackOpinion',
-      width: 300,
-    },
-  ];
-
-  // 注册反馈记录弹窗和表格
-  const [registerFeedbackModal, { openModal: openFeedbackModal }] = useModal();
-  const [registerFeedbackRecordTable, { setTableData: setFeedbackRecordData }] = useTable({
-    columns: feedbackRecordColumns,
-    showIndexColumn: true,
-    rowKey: 'id',
-    bordered: true,
-    pagination: false,
-  });
-
   // 加载流程模板列表
   async function loadFlowTemplateList() {
     try {
@@ -271,15 +235,11 @@
   }
 
   // 反馈记录
-  async function handleFeedbackRecord(record: any) {
-    try {
-      const res = await getFeedbackRecordApi(record.id);
-      setFeedbackRecordData(res.data || []);
-      openFeedbackModal();
-    } catch (error) {
-      console.error('加载反馈记录失败:', error);
-      createMessage.error('加载反馈记录失败');
-    }
+  function handleFeedbackRecord(record: any) {
+    openFeedbackModal(true, {
+      bizId: record.id,
+      bizTitle: record.flowTitle,
+    });
   }
 
   onMounted(() => {

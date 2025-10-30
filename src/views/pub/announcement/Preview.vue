@@ -91,7 +91,7 @@
         </div>
       </div>
     </div>
-    <Feedback @register="registerFeedback" @success="handleFeedbackSuccess" />
+    <FeedbackModal @register="registerFeedback" @confirm="handleFeedbackConfirm" />
   </BasicModal>
 </template>
 
@@ -99,11 +99,11 @@
   import { reactive, ref, computed } from 'vue';
   import { BasicModal, useModalInner, useModal } from '/@/components/Modal';
   import { Icon } from '/@/components/Icon';
-  import { getAnnouncementInfoApi, recordViewLogApi, getCurrentUserFeedbackApi } from '../../../api/pub/announcement/announcement';
+  import { getAnnouncementInfoApi, recordViewLogApi, getCurrentUserFeedbackApi, submitFeedbackApi, type BulletinFeedbackForm } from '../../../api/pub/announcement/announcement';
   import { getSelectedList } from '/@/api/permission/user';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useUserStore } from '/@/store/modules/user';
-  import Feedback from './Feedback.vue';
+  import { FeedbackModal } from '/@/components/CommonModal';
   import { download } from '/@/api/common';
   defineOptions({ name: 'AnnouncementPreview' });
   const emit = defineEmits(['register', 'prev', 'next']);
@@ -430,7 +430,6 @@
   // 反馈
   async function handleFeedback() {
     try {
-      // 获取当前用户信息
       const currentUser = userStore.getUserInfo;
       const currentUserId = currentUser.userId;
 
@@ -438,10 +437,12 @@
       const feedbackRes = await getCurrentUserFeedbackApi(state.id, currentUserId);
       
       let feedbackData: any = {
-        id: state.id,
-        title: state.title,
+        bizId: state.id,
+        bizTitle: state.title,
         userId: state.userId,
         draftUser: state.draftUser,
+        receiverId: state.userId,
+        receiverName: state.draftUser,
       };
 
       // 如果有反馈记录，则回填数据
@@ -449,13 +450,11 @@
         const existingFeedback = feedbackRes.data;
         feedbackData = {
           ...feedbackData,
-          // 反馈记录ID
           feedbackId: existingFeedback.id,
-          // 反馈内容
           feedbackContent: existingFeedback.feedbackContent || '',
-          // 附件信息
-          attachmentList: existingFeedback.attachmentInfo ? [{
+          attachments: existingFeedback.attachmentInfo ? [{
             fileId: existingFeedback.attachment,
+            name: existingFeedback.attachmentInfo.originalFilename || existingFeedback.attachmentInfo.fileName,
             fileName: existingFeedback.attachmentInfo.originalFilename || existingFeedback.attachmentInfo.fileName,
             fileExtension: existingFeedback.attachmentInfo.ext,
             fileSize: existingFeedback.attachmentInfo.size,
@@ -467,22 +466,51 @@
       openFeedbackModal(true, feedbackData);
     } catch (error) {
       console.error('获取反馈信息失败:', error);
-      // 如果获取失败，仍然打开反馈弹窗，但不回填数据
       openFeedbackModal(true, {
-        id: state.id,
-        title: state.title,
+        bizId: state.id,
+        bizTitle: state.title,
         userId: state.userId,
         draftUser: state.draftUser,
+        receiverId: state.userId,
+        receiverName: state.draftUser,
       });
     }
   }
 
-  // 反馈成功回调
-  function handleFeedbackSuccess() {
-    // 更新反馈状态
-    state.hasFeedback = true;
-    // 重置提示标记
-    hasFeedbackPrompted = false;
+  // 反馈确认回调
+  async function handleFeedbackConfirm(data: any) {
+    try {
+      const userInfo = userStore.getUserInfo;
+
+      // 构造反馈数据
+      const feedbackData: BulletinFeedbackForm = {
+        bulletinId: data.bizId,
+        receiverId: data.receiverId,
+        receiverName: data.receiverName,
+        feedbackUserId: userInfo.userId || '',
+        feedbackUserName: userInfo.userName || '',
+        feedbackContent: data.feedbackContent,
+        feedbackMaterials: '',
+        feedbackSource: 'manual',
+        attachment: data.attachment || '',
+        attachmentInfo: data.attachmentInfo || '',
+      };
+
+      // 如果有反馈ID，表示是更新已有反馈
+      if (data.feedbackId) {
+        feedbackData.id = data.feedbackId;
+      }
+
+      await submitFeedbackApi(feedbackData);
+      createMessage.success('反馈提交成功');
+      
+      // 更新反馈状态
+      state.hasFeedback = true;
+      // 重置提示标记
+      hasFeedbackPrompted = false;
+    } catch (error) {
+      createMessage.error('反馈提交失败');
+    }
   }
 
   // 关闭前判断是否需要反馈
@@ -494,52 +522,7 @@
 
       // 使用setTimeout确保弹窗能正常显示
       setTimeout(async () => {
-        try {
-          // 获取当前用户信息
-          const currentUser = userStore.getUserInfo;
-          const currentUserId = currentUser.userId;
-
-          // 查询当前用户是否已有反馈记录
-          const feedbackRes = await getCurrentUserFeedbackApi(state.id, currentUserId);
-          
-          let feedbackData: any = {
-            id: state.id,
-            title: state.title,
-            userId: state.userId,
-            draftUser: state.draftUser,
-          };
-
-          // 如果有反馈记录，则回填数据
-          if (feedbackRes && feedbackRes.data) {
-            const existingFeedback = feedbackRes.data;
-            feedbackData = {
-              ...feedbackData,
-              // 反馈记录ID
-              feedbackId: existingFeedback.id,
-              // 反馈内容
-              feedbackContent: existingFeedback.feedbackContent || '',
-              // 附件信息
-              attachmentList: existingFeedback.attachmentInfo ? [{
-                fileId: existingFeedback.attachment,
-                fileName: existingFeedback.attachmentInfo.originalFilename || existingFeedback.attachmentInfo.fileName,
-                fileExtension: existingFeedback.attachmentInfo.ext,
-                fileSize: existingFeedback.attachmentInfo.size,
-                filePath: `${existingFeedback.attachmentInfo.path}${existingFeedback.attachmentInfo.fileName}`,
-              }] : [],
-            };
-          }
-
-          openFeedbackModal(true, feedbackData);
-        } catch (error) {
-          console.error('获取反馈信息失败:', error);
-          // 如果获取失败，仍然打开反馈弹窗，但不回填数据
-          openFeedbackModal(true, {
-            id: state.id,
-            title: state.title,
-            userId: state.userId,
-            draftUser: state.draftUser,
-          });
-        }
+        handleFeedback();
       }, 100);
       return false; // 阻止关闭
     }

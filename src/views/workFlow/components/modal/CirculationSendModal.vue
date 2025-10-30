@@ -100,7 +100,7 @@
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { CloseOutlined } from '@ant-design/icons-vue';
   import { useMessage } from '/@/hooks/web/useMessage';
-  import ZhptUsersSelect from '/@/components/Zhpt/ZhptUsersSelect.vue';
+  import { ZhptUsersSelect } from '/@/components/Zhpt/Organize';
   import dayjs from 'dayjs';
 
   defineOptions({ name: 'CirculationSendModal' });

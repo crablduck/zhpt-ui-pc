@@ -1,18 +1,10 @@
-import { withInstall } from '/@/utils';
-import interfaceModal from './src/InterfaceModal.vue';
-import billRuleModal from './src/BillRuleModal.vue';
-import selectModal from './src/SelectModal.vue';
-import previewModal from './src/PreviewModal.vue';
-import exportModal from './src/ExportModal.vue';
-import importModal from './src/ImportModal.vue';
-import superQueryModal from './src/SuperQueryModal.vue';
-import selectFlowModal from './src/SelectFlowModal.vue';
-
-export const InterfaceModal = withInstall(interfaceModal);
-export const BillRuleModal = withInstall(billRuleModal);
-export const SelectModal = withInstall(selectModal);
-export const PreviewModal = withInstall(previewModal);
-export const ExportModal = withInstall(exportModal);
-export const ImportModal = withInstall(importModal);
-export const SuperQueryModal = withInstall(superQueryModal);
-export const SelectFlowModal = withInstall(selectFlowModal);
+export { default as BillRuleModal } from './src/BillRuleModal.vue';
+export { default as ExportModal } from './src/ExportModal.vue';
+export { default as ImportModal } from './src/ImportModal.vue';
+export { default as InterfaceModal } from './src/InterfaceModal.vue';
+export { default as PreviewModal } from './src/PreviewModal.vue';
+export { default as SelectFlowModal } from './src/SelectFlowModal.vue';
+export { default as SelectModal } from './src/SelectModal.vue';
+export { default as SuperQueryModal } from './src/SuperQueryModal.vue';
+export { default as FeedbackModal } from './FeedbackModal/index.vue';
+export { default as TrackFeedbackModal } from './TrackFeedbackModal/index.vue';
