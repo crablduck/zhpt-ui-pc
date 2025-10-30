@@ -28,11 +28,11 @@
 
       <a-form-item label="归档期限" name="archivePeriod">
         <a-select v-model:value="formState.archivePeriod" placeholder="请选择归档期限">
-          <a-select-option value="permanent">永久制</a-select-option>
-          <a-select-option value="30years">30年</a-select-option>
-          <a-select-option value="10years">10年</a-select-option>
-          <a-select-option value="5years">5年</a-select-option>
-          <a-select-option value="3years">3年</a-select-option>
+          <a-select-option value="0">永久制</a-select-option>
+          <a-select-option value="30">30年</a-select-option>
+          <a-select-option value="10">10年</a-select-option>
+          <a-select-option value="5">5年</a-select-option>
+          <a-select-option value="3">3年</a-select-option>
         </a-select>
       </a-form-item>
     </a-form>

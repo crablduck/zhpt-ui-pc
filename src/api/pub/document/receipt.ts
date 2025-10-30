@@ -315,9 +315,17 @@ export const deleteReceiptApi = (id: string) => {
   return defHttp.delete({ url: `${Api.DeleteReceipt}/${id}` });
 };
 
-export const archiveReceiptApi = (ids: string[]) => {
-  // TODO: 根据实际接口实现归档功能
-  return defHttp.post({ url: Api.UpdateReceipt, data: { ids } });
+export const archiveReceiptApi = (data: { 
+  docId: string; 
+  directoryName: string;
+  archiveDocFrom: { 
+    docArchiveDirectory: string; 
+    docKeepperiod: string; 
+    bakStatus: number 
+  } 
+}) => {
+  // 收文归档使用相同格式的归档接口
+  return defHttp.post({ url: '/api/oa/doc/receive/archive', data });
 };
 
 // 提交审批

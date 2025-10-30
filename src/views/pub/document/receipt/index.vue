@@ -725,10 +725,16 @@
       return;
     }
     
+    // 只支持单个归档
+    if (selectedRowKeys.value.length > 1) {
+      createMessage.warning('只支持单个归档，请选择一条数据');
+      return;
+    }
+    
     // 打开归档弹窗，传递流程类型为收文
     openArchiveModal(true, {
       flowKey: 'receipt',
-      selectedCount: selectedRowKeys.value.length,
+      docId: selectedRowKeys.value[0],
     });
   }
 
@@ -737,10 +743,15 @@
     try {
       setArchiveModalProps({ confirmLoading: true });
       
-      // 调用归档API，传递归档信息
+      // 单个归档：调用归档API
       await archiveReceiptApi({
-        ids: selectedRowKeys.value,
-        ...archiveData,
+        docId: selectedRowKeys.value[0],
+        directoryName: archiveData.archiveDirectory || '',  // 归档目录名称
+        archiveDocFrom: {
+          docArchiveDirectory: archiveData.archiveDirectoryId || '',
+          docKeepperiod: archiveData.archivePeriod || '',
+          bakStatus: archiveData.isArchive ? 1 : 2
+        }
       });
       
       createMessage.success('归档成功');
@@ -755,6 +766,7 @@
     } catch (error) {
       createMessage.error('归档失败');
       setArchiveModalProps({ confirmLoading: false });
+      console.error('归档失败:', error);
     }
   }
 
