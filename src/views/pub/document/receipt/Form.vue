@@ -4,8 +4,8 @@
       <a-row :gutter="16">
         <!-- 第一行：基本信息 -->
         <a-col :span="8">
-          <a-form-item label="收文编号" name="docNo">
-            <a-input v-model:value="dataForm.docNo" placeholder="请输入收文编号" />
+          <a-form-item label="收文编号" name="docNumber">
+            <a-input v-model:value="dataForm.docNumber" placeholder="请输入收文编号" />
           </a-form-item>
         </a-col>
 
@@ -280,7 +280,7 @@
       billNo: '',
       flowTitle: '',
       flowUrgent: 1,
-      docNo: '',
+      docNumber: '',
       docUrgent: undefined,
       docSecurity: undefined,
       docFromCompany: '',
@@ -306,7 +306,7 @@
       flowStatus: 0,
     },
     dataRule: {
-      docNo: [{ required: true, message: '收文编号不能为空', trigger: 'blur' }],
+      docNumber: [{ required: true, message: '收文编号不能为空', trigger: 'blur' }],
       docUrgent: [{ required: true, message: '缓急程度不能为空', trigger: 'change' }],
       docFromCompany: [{ required: true, message: '来文单位不能为空', trigger: 'blur' }],
       docType: [{ required: true, message: '文种不能为空', trigger: 'change' }],
@@ -421,7 +421,7 @@
     try {
       const res = await getReceiptDocNumApi();
       if (res && res.code === 200) {
-        state.dataForm.docNo = res.msg;
+        state.dataForm.docNumber = res.msg;
         console.log('获取收文编号成功:', res.msg);
       }
     } catch (error) {
