@@ -44,6 +44,7 @@
     </div>
     <View @register="registerView" />
     <FlowParser @register="registerFlowParser" @reload="reload" />
+    <ArchiveModal @register="registerArchiveModal" @confirm="handleArchiveConfirm" />
   </div>
 </template>
 
@@ -52,14 +53,16 @@
   import { BasicTable, useTable, TableAction, BasicColumn, ActionItem } from '/@/components/Table';
   import { FormSchema } from '/@/components/Form';
   import { usePopup } from '/@/components/Popup';
+  import { useModal } from '/@/components/Modal';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useDefineSetting } from '/@/hooks/setting/useDefineSetting';
   import { getDictionaryDataSelector } from '../../../../api/systemData/dictionary';
   import { getDispatchListApi, deleteDispatchApi, archiveDispatchApi } from '../../../../api/pub/document/dispatch';
   import { getFlowBeforeList } from '/@/api/workFlow/flowBefore';
-  import { getFlowLaunchList } from '/@/api/workFlow/flowLaunch';
+  import { getFlowLaunchList, delFlowLaunch } from '/@/api/workFlow/flowLaunch';
   import View from './View.vue';
   import FlowParser from '/@/views/workFlow/components/FlowParser.vue';
+  import ArchiveModal from '/@/views/workFlow/components/modal/ArchiveModal.vue';
 
   defineOptions({ name: 'DispatchManagement' });
 
@@ -68,6 +71,7 @@
   
   const [registerView, { openPopup: openViewPopup }] = usePopup();
   const [registerFlowParser, { openPopup: openFlowParser }] = usePopup();
+  const [registerArchiveModal, { openModal: openArchiveModal, setModalProps: setArchiveModalProps }] = useModal();
 
   // 发文管理流程ID（需要从系统配置中获取，这里先硬编码）
   const DISPATCH_FLOW_ID = ref('752498763624363781');
@@ -293,17 +297,17 @@
         placeholder: '请选择秘级'
       }
     },
-    { 
-      field: 'docType', 
-      label: '公文类型', 
-      component: 'Select', 
-      colProps: { span: 6 },
-      componentProps: {
-        options: computed(() => dictOptions.value.typeOptions),
-        fieldNames: { label: 'fullName', value: 'id' },
-        placeholder: '请选择公文类型'
-      }
-    },
+    // { 
+    //   field: 'docType', 
+    //   label: '公文类型', 
+    //   component: 'Select', 
+    //   colProps: { span: 6 },
+    //   componentProps: {
+    //     options: computed(() => dictOptions.value.typeOptions),
+    //     fieldNames: { label: 'fullName', value: 'id' },
+    //     placeholder: '请选择公文类型'
+    //   }
+    // },
     { 
       field: 'status', 
       label: '公文状态', 
@@ -549,13 +553,13 @@
   // 处理"我的发起"删除
   async function handleMyDraftDelete(record) {
     try {
-      // 这里需要调用删除流程实例的 API
-      // 暂时使用原有的删除方法，后续可根据实际情况调整
-      await deleteDispatchApi(record.id);
+      // 调用流程删除 API
+      await delFlowLaunch(record.id);
       createMessage.success('删除成功');
       reload();
     } catch (error) {
       createMessage.error('删除失败');
+      console.error('删除流程失败:', error);
     }
   }
 
@@ -580,14 +584,54 @@
     }
   }
   
-  async function handleArchive() {
+  function handleArchive() {
+    if (!hasSelected.value) {
+      createMessage.warning('请先选择要归档的数据');
+      return;
+    }
+    
+    // 只支持单个归档
+    if (selectedRowKeys.value.length > 1) {
+      createMessage.warning('只支持单个归档，请选择一条数据');
+      return;
+    }
+    
+    // 打开归档弹窗，传递流程类型为发文
+    openArchiveModal(true, {
+      flowKey: 'dispatch',
+      docId: selectedRowKeys.value[0],
+    });
+  }
+
+  // 处理归档确认
+  async function handleArchiveConfirm(archiveData: any) {
     try {
-      await archiveDispatchApi(selectedRowKeys.value);
+      setArchiveModalProps({ confirmLoading: true });
+      
+      // 单个归档：调用归档API
+      await archiveDispatchApi({
+        docId: selectedRowKeys.value[0],
+        directoryName: archiveData.archiveDirectory || '',  // 归档目录名称
+        archiveDocFrom: {
+          docArchiveDirectory: archiveData.archiveDirectoryId || '',
+          docKeepperiod: archiveData.archivePeriod || '',
+          bakStatus: archiveData.isArchive ? 1 : 2
+        }
+      });
+      
       createMessage.success('归档成功');
       setSelectedRowKeys([]);
+      setArchiveModalProps({ confirmLoading: false });
+      
+      // 关闭弹窗
+      setArchiveModalProps({ visible: false });
+      
+      // 重新加载列表
       reload();
     } catch (error) {
       createMessage.error('归档失败');
+      setArchiveModalProps({ confirmLoading: false });
+      console.error('归档失败:', error);
     }
   }
 

@@ -6,13 +6,15 @@
 
 ## 特性
 
-- ✅ 全局悬浮按钮，点击展开/收起
-- ✅ 渐变紫色主题风格
-- ✅ 支持多标签页（AI帮我写、AI模板、合辑、翻译）
-- ✅ 当前实现了"AI帮我写"功能的静态界面
+- ✅ 全局悬浮按钮，点击展开/收起，支持自由拖拽
+- ✅ 医疗行业主题风格，#3772FF 蓝色系
+- ✅ 支持多标签页（AI帮我写、模板库等）
+- ✅ 集成真实 AI API，实时生成内容
+- ✅ 打字机效果展示生成结果
 - ✅ 可最小化和关闭
 - ✅ 响应式设计
-- ✅ 优雅的动画效果
+- ✅ 优雅的动画效果和过渡
+- ✅ 与 Foxit 编辑器联动，支持内容插入/替换
 
 ## 组件结构
 
@@ -117,36 +119,67 @@ function closeAssistant() {
 
 ## 样式定制
 
-### 主题色
+### 医疗行业主题色
 
-组件使用渐变紫色主题：
+组件采用清新的医疗行业配色方案：
 
 ```less
-// 主渐变色
-background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+// 主题色定义
+@medical-primary: #3772FF;           // 主色 - 医疗蓝
+@medical-primary-light: #5B8FFF;     // 浅色
+@medical-primary-dark: #2059E0;      // 深色
+@medical-secondary: #00D9C0;         // 辅助色 - 青绿色
+@medical-bg: #F8FAFB;               // 背景色
+@medical-border: #E5EAF0;           // 边框色
+@medical-text-primary: #2C3E50;     // 主文本
+@medical-text-secondary: #64748B;   // 次要文本
+@medical-success: #10B981;          // 成功色
+@medical-shadow: rgba(55, 114, 255, 0.15); // 阴影色
 ```
 
-### 修改主题色
+### 设计理念
 
-在 `AIAssistant.vue` 中搜索并替换颜色值：
+**医疗行业风格特点：**
+1. **清爽简洁**：使用大量留白，降低视觉压力
+2. **专业可信**：采用医疗蓝作为主色，传递专业感
+3. **柔和圆润**：圆角设计，避免尖锐元素
+4. **层次分明**：使用渐变和阴影营造层次感
+5. **易于识别**：清晰的视觉层级和色彩对比
+
+### 关键设计元素
 
 ```less
-// 悬浮按钮
+// 1. 悬浮按钮 - 圆润有活力
 .ai-float-button {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  // 改为你的颜色
+  background: linear-gradient(135deg, @medical-primary 0%, @medical-primary-light 100%);
+  border-radius: 28px;
+  box-shadow: 0 4px 16px @medical-shadow;
+  border: 2px solid rgba(255, 255, 255, 0.3);
 }
 
-// 头部
-.ai-header {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  // 改为你的颜色
+// 2. 面板设计 - 卡片式布局
+.ai-panel {
+  border-radius: 16px;
+  box-shadow: 0 12px 48px rgba(55, 114, 255, 0.12);
+  border: 1px solid @medical-border;
 }
 
-// 激活标签和按钮
-&.active {
-  color: #667eea; // 改为你的颜色
-  border-bottom-color: #667eea; // 改为你的颜色
+// 3. 输入框 - 柔和边框
+.ai-textarea {
+  border-radius: 12px;
+  border: 2px solid @medical-border;
+  
+  &:focus {
+    border-color: @medical-primary;
+    box-shadow: 0 0 0 4px rgba(55, 114, 255, 0.08);
+  }
+}
+
+// 4. 按钮 - 渐变立体感
+.ant-btn-primary {
+  background: linear-gradient(135deg, @medical-primary 0%, @medical-primary-light 100%);
+  box-shadow: 0 4px 12px rgba(55, 114, 255, 0.2);
+  border-radius: 12px;
 }
 ```
 

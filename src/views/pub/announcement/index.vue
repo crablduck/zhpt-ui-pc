@@ -44,7 +44,14 @@
     <Preview @register="registerPreview" @prev="handlePreviewPrev" @next="handlePreviewNext" />
     <TopManage @register="registerTopManage" @success="reload" />
     <FloatingModal @register="registerFloating" @success="reload" />
-    <TrackFeedback @register="registerTrackFeedback" />
+    <TrackFeedbackModal 
+      @register="registerTrackFeedback" 
+      bizTitleLabel="公告标题"
+      :showUnfeedback="true"
+      :getFeedbackListApi="getBulletinFeedbackListApi"
+      :getUnfeedbackListApi="getUnfeedbackUsersApi"
+      :remindSingleApi="remindSingleUserApi"
+      :batchRemindApi="batchRemindUsersApi" />
   </div>
 </template>
 
@@ -59,7 +66,9 @@
   import { useRoute } from 'vue-router';
   import { 
     getAnnouncementListApi,
-    deleteAnnouncementApi
+    deleteAnnouncementApi,
+    getBulletinConfigByCodeApi,
+    type BulletinConfig
   } from '../../../api/pub/announcement/announcement';
   import { getSelectedList } from '/@/api/permission/user';
   import { useBaseStore } from '/@/store/modules/base';
@@ -68,8 +77,14 @@
   import Preview from './Preview.vue';
   import TopManage from './TopManage.vue';
   import FloatingModal from './FloatingModal.vue';
-  import TrackFeedback from './TrackFeedback.vue';
   import AnnouncementOrgTree from '/@/components/Zhpt/Organize/src/AnnouncementOrgTree.vue';
+  import { TrackFeedbackModal } from '/@/components/CommonModal';
+  import { 
+    getBulletinFeedbackListApi,
+    getUnfeedbackUsersApi,
+    remindSingleUserApi,
+    batchRemindUsersApi,
+  } from '../../../api/pub/announcement/announcement';
 
   defineOptions({ name: 'system-announcement' });
   
@@ -81,8 +96,12 @@
   const route = useRoute();
   const baseStore = useBaseStore();
 
-  // 获取URL参数anID
+  // 获取URL参数anID和modCode
   const anID = computed(() => route.query.anID as string || '0');
+  const modCode = computed(() => route.query.modCode as string || '');
+  
+  // 公告配置
+  const bulletinConfig = ref<BulletinConfig | null>(null);
 
   // 加载字典数据
   async function getDictionaryData() {
@@ -153,7 +172,25 @@
     }
   }
 
+  // 加载公告配置
+  async function loadBulletinConfig() {
+    if (modCode.value) {
+      try {
+        const res = await getBulletinConfigByCodeApi(modCode.value);
+        if (res && res.data) {
+          bulletinConfig.value = res.data;
+          console.log('[公告配置] 已加载:', bulletinConfig.value);
+        }
+      } catch (error) {
+        console.error('[公告配置] 加载失败:', error);
+      }
+    }
+  }
+
   onMounted(() => {
+    // 加载公告配置
+    loadBulletinConfig();
+    
     // 延迟执行，等待表单渲染完成
     setTimeout(() => {
       getDictionaryData();
@@ -660,11 +697,17 @@
 
   // 新增/编辑
   function handleAdd() {
-    openFormPopup(true, { id: '' });
+    openFormPopup(true, { 
+      id: '', 
+      bulletinConfig: bulletinConfig.value 
+    });
   }
 
   function handleEdit(id: string) {
-    openFormPopup(true, { id });
+    openFormPopup(true, { 
+      id, 
+      bulletinConfig: bulletinConfig.value 
+    });
   }
 
   // 删除
@@ -737,28 +780,17 @@
 
   // 跟踪反馈
   function handleTrackFeedback() {
-    console.log('[index.vue] handleTrackFeedback 被调用');
-    
     if (!hasSelected.value) {
       createMessage.warning('请先选择要跟踪反馈的记录');
       return;
     }
-    // 获取选中的行数据
-    const selectedRows = getSelectRows();
-    console.log('[index.vue] 选中的行数据:', selectedRows);
     
+    const selectedRows = getSelectRows();
     if (selectedRows && selectedRows.length > 0) {
-      const modalData = {
-        id: selectedRowKey.value,
-        title: selectedRows[0].subject || '公告', // 根据接口文档使用subject字段
-      };
-      
-      console.log('[index.vue] 准备打开跟踪反馈弹窗，参数:', modalData);
-      
-      // 打开跟踪反馈弹窗
-      openTrackFeedbackModal(true, modalData);
-      
-      console.log('[index.vue] openTrackFeedbackModal 已调用');
+      openTrackFeedbackModal(true, {
+        bizId: selectedRowKey.value,
+        bizTitle: selectedRows[0].subject || selectedRows[0].title || '公告',
+      });
     }
   }
 

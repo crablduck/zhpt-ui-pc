@@ -355,11 +355,19 @@ export const deleteDispatchApi = (id: string) => {
   return defHttp.delete({ url: `${Api.DeleteDispatch}/${id}` });
 };
 
-export const archiveDispatchApi = (ids: string[]) => {
+export const archiveDispatchApi = (data: { 
+  docId: string; 
+  directoryName: string;
+  archiveDocFrom: { 
+    docArchiveDirectory: string; 
+    docKeepperiod: string; 
+    bakStatus: number 
+  } 
+}) => {
   if (USE_MOCK) {
-    return mockApiImplementations.archiveDispatch(ids);
+    return mockApiImplementations.archiveDispatch([data.docId]);
   }
-  return defHttp.post({ url: Api.ArchiveDispatch, data: { ids } });
+  return defHttp.post({ url: Api.ArchiveDispatch, data });
 };
 
 export const getDispatchFlowInfoApi = (id: string) => {

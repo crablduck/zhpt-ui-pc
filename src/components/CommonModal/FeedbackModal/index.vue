@@ -1,5 +1,11 @@
 <template>
-  <BasicModal v-bind="$attrs" @register="registerModal" title="反馈" :width="700" :showOkBtn="false" :showCancelBtn="false">
+  <BasicModal 
+    v-bind="$attrs" 
+    @register="registerModal" 
+    title="反馈" 
+    :width="700" 
+    :showOkBtn="false" 
+    :showCancelBtn="false">
     <div class="feedback-container">
       <!-- 接收人 -->
       <div class="feedback-item">
@@ -7,7 +13,7 @@
         <span class="value">{{ state.receiver }}</span>
       </div>
 
-      <!-- 反馈材料 -->
+      <!-- 反馈材料(可选) -->
       <div class="feedback-item" v-if="state.attachmentList && state.attachmentList.length > 0">
         <span class="label">反馈材料：</span>
         <div class="material-content">
@@ -23,7 +29,13 @@
       <!-- 反馈信息 -->
       <div class="feedback-item">
         <span class="label required">反馈信息：</span>
-        <a-textarea v-model:value="state.feedbackContent" :rows="6" placeholder="请输入反馈信息" style="width: 100%" />
+        <a-textarea 
+          v-model:value="state.feedbackContent" 
+          :rows="6" 
+          placeholder="请输入反馈信息" 
+          :maxlength="500"
+          show-count
+          style="width: 100%" />
       </div>
 
       <!-- 附件 -->
@@ -35,7 +47,7 @@
             v-model:value="state.attachments"
             type="annex"
             :limit="5"
-            :maxSize="10"
+            :maxSize="20"
             accept=".doc,.docx,.pdf,.xlsx,.xls,.jpg,.png"
             buttonText="上传附件"
             tipText="支持 Word、PDF、Excel、图片格式，单个文件不超过20MB，最多上传5个"
@@ -61,114 +73,90 @@
   import { Icon } from '/@/components/Icon';
   import { FileManager } from '/@/components/FileManager';
   import { useMessage } from '/@/hooks/web/useMessage';
-  import { useUserStore } from '/@/store/modules/user';
-  import { submitFeedbackApi, type BulletinFeedbackForm } from '../../../api/pub/announcement/announcement';
 
-  defineOptions({ name: 'AnnouncementFeedback' });
+  defineOptions({ name: 'CommonFeedbackModal' });
 
   const { createMessage } = useMessage();
-  const userStore = useUserStore();
-  const emit = defineEmits(['register', 'success']);
+  const emit = defineEmits(['register', 'confirm']);
 
   interface State {
-    announcementId: string;
-    announcementTitle: string;
-    receiver: string;
+    bizId: string; // 业务ID(公告ID、传阅ID等)
+    bizTitle: string; // 业务标题
+    receiver: string; // 接收人
     receiverId: string;
     receiverName: string;
     attachmentList: any[]; // 反馈材料列表
     feedbackContent: string;
     attachments: any[]; // 用户上传的附件
-    feedbackMaterials: string;
     feedbackId?: string; // 反馈记录ID，用于更新已有反馈
   }
 
   const state = reactive<State>({
-    announcementId: '',
-    announcementTitle: '',
-    receiver: '系统管理员',
+    bizId: '',
+    bizTitle: '',
+    receiver: '',
     receiverId: '',
-    receiverName: '系统管理员',
-    attachmentList: [], // 反馈材料列表
+    receiverName: '',
+    attachmentList: [],
     feedbackContent: '',
-    attachments: [], // 用户上传的附件
-    feedbackMaterials: '',
+    attachments: [],
     feedbackId: undefined,
   });
 
   const [registerModal, { closeModal }] = useModalInner(data => {
     // 重置表单
-    state.announcementId = data.id || '';
-    state.announcementTitle = data.title || '';
-    state.feedbackId = data.feedbackId; // 如果有，表示编辑已有反馈
-    state.attachmentList = []; // 清空反馈材料
-    state.feedbackContent = data.feedbackContent || ''; // 回填反馈内容
-    state.attachments = data.attachmentList || []; // 回填附件列表
-
-    // 设置接收人信息（公告发布人）
-    state.receiverId = data.userId || '';
-    state.receiverName = data.draftUser || '';
-    state.receiver = data.draftUser || '系统管理员';
+    state.bizId = data.bizId || data.id || '';
+    state.bizTitle = data.bizTitle || data.title || '';
+    state.feedbackId = data.feedbackId;
+    state.attachmentList = data.attachmentList || [];
+    state.feedbackContent = data.feedbackContent || '';
+    state.attachments = data.attachments || [];
+    
+    // 设置接收人信息
+    state.receiverId = data.userId || data.receiverId || '';
+    state.receiverName = data.draftUser || data.receiverName || data.initiator || '';
+    state.receiver = data.draftUser || data.receiverName || data.initiator || '系统管理员';
   });
 
   // 提交反馈
-  async function handleSubmit() {
+  function handleSubmit() {
     if (!state.feedbackContent.trim()) {
       createMessage.warning('请输入反馈信息');
       return;
     }
 
-    try {
-      const userInfo = userStore.getUserInfo;
+    // 从 FileManager 组件获取附件的 fileId 列表
+    const attachmentFileIds =
+      state.attachments && Array.isArray(state.attachments)
+        ? state.attachments
+            .map(file => file.fileId)
+            .filter(Boolean)
+            .join(',')
+        : '';
 
-      // 从 FileManager 组件获取附件的 fileId 列表
-      const attachmentFileIds =
-        state.attachments && Array.isArray(state.attachments)
-          ? state.attachments
-              .map(file => file.fileId)
-              .filter(Boolean)
-              .join(',')
-          : '';
+    // 获取附件名称列表
+    const attachmentNames =
+      state.attachments && Array.isArray(state.attachments)
+        ? state.attachments
+            .map(file => file.name || file.fileName)
+            .filter(Boolean)
+            .join(',')
+        : '';
 
-      // 获取附件名称列表
-      const attachmentNames =
-        state.attachments && Array.isArray(state.attachments)
-          ? state.attachments
-              .map(file => file.name || file.fileName)
-              .filter(Boolean)
-              .join(',')
-          : '';
+    // 构造反馈数据
+    const feedbackData = {
+      bizId: state.bizId,
+      feedbackId: state.feedbackId,
+      receiverId: state.receiverId,
+      receiverName: state.receiverName,
+      feedbackContent: state.feedbackContent,
+      attachment: attachmentFileIds,
+      attachmentInfo: attachmentNames,
+      attachments: state.attachments,
+    };
 
-      // 构造反馈数据
-      const feedbackData: BulletinFeedbackForm = {
-        bulletinId: state.announcementId,
-        receiverId: state.receiverId, // 接收人ID（公告发布人的userId）
-        receiverName: state.receiverName, // 接收人姓名（公告发布人的draftUser）
-        feedbackUserId: userInfo.userId || '', // 反馈人ID（当前用户的userId）
-        feedbackUserName: userInfo.userName || '', // 反馈人姓名（当前用户的userName）
-        feedbackContent: state.feedbackContent,
-        feedbackMaterials:
-          state.feedbackMaterials ||
-          JSON.stringify({
-            materials: state.attachmentList.map(item => item.name || item.fileName || item).join(','),
-          }),
-        feedbackSource: 'manual', // 手动反馈
-        attachment: attachmentFileIds,
-        attachmentInfo: attachmentNames,
-      };
-
-      // 如果有反馈ID，表示是更新已有反馈
-      if (state.feedbackId) {
-        feedbackData.id = state.feedbackId;
-      }
-
-      await submitFeedbackApi(feedbackData);
-      createMessage.success('反馈提交成功');
-      emit('success'); // 触发成功事件
-      closeModal();
-    } catch (error) {
-      createMessage.error('反馈提交失败');
-    }
+    emit('confirm', feedbackData);
+    closeModal();
   }
 
   // 下载反馈材料
@@ -178,11 +166,9 @@
       let fileName = '';
 
       if (typeof material === 'string') {
-        // 如果是字符串，直接作为文件名和下载链接
         fileName = material;
         downloadUrl = material;
       } else if (material && typeof material === 'object') {
-        // 如果是对象，提取 name 和 url
         fileName = material.name || material.fileName || '反馈材料';
         downloadUrl = material.url || material.downloadUrl || material.path || material.name;
       }
@@ -192,13 +178,10 @@
         return;
       }
 
-      // 创建下载链接
       const link = document.createElement('a');
       link.href = downloadUrl;
       link.download = fileName;
       link.target = '_blank';
-
-      // 触发下载
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -272,23 +255,6 @@
           }
         }
       }
-
-      .attachment-list {
-        flex: 1;
-
-        .attachment-item {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          padding: 5px 0;
-          color: #666;
-          font-size: 14px;
-
-          :deep(.anticon) {
-            color: #3772ff;
-          }
-        }
-      }
     }
 
     .footer-btns {
@@ -305,3 +271,4 @@
     }
   }
 </style>
+

@@ -72,6 +72,13 @@ export default ({ command, mode }: ConfigEnv): UserConfig => {
           ws: true,
           rewrite: (path) => path.replace(/^\/fileupload/, '/fileupload'),
         },
+        // 添加Ai服务代理
+        '/AiApi': {
+          target: 'http://172.16.1.228:10045',
+          changeOrigin: true,
+          ws: true,
+          rewrite: (path) => path.replace(/^\/AiApi/, ''),
+        },
       },
       open: true, //vite项目启动时自动打开浏览器
     },

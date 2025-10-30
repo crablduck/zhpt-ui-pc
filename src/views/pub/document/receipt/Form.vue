@@ -4,8 +4,8 @@
       <a-row :gutter="16">
         <!-- 第一行：基本信息 -->
         <a-col :span="8">
-          <a-form-item label="收文编号" name="docNo">
-            <a-input v-model:value="dataForm.docNo" placeholder="请输入收文编号" />
+          <a-form-item label="收文编号" name="docNumber">
+            <a-input v-model:value="dataForm.docNumber" placeholder="请输入收文编号" />
           </a-form-item>
         </a-col>
 
@@ -179,9 +179,9 @@
         </a-col>
 
         <a-col :span="8">
-          <a-form-item label="归档年度" name="ArchiveYear">
+          <a-form-item label="归档年度" name="archiveYear">
             <a-select
-              v-model:value="dataForm.ArchiveYear"
+              v-model:value="dataForm.archiveYear"
               placeholder="请选择归档年度"
               :options="archiveYearOptions"
               :field-names="{ label: 'fullName', value: 'enCode' }"
@@ -280,7 +280,7 @@
       billNo: '',
       flowTitle: '',
       flowUrgent: 1,
-      docNo: '',
+      docNumber: '',
       docUrgent: undefined,
       docSecurity: undefined,
       docFromCompany: '',
@@ -299,14 +299,14 @@
       docTitle: '',
       remark: '',
       docKeepperiod: undefined,
-      ArchiveYear: undefined,
+      archiveYear: undefined,
       docCatagory: undefined,
       fondsId: '',
       docArchiveDirectory: '',
       flowStatus: 0,
     },
     dataRule: {
-      docNo: [{ required: true, message: '收文编号不能为空', trigger: 'blur' }],
+      docNumber: [{ required: true, message: '收文编号不能为空', trigger: 'blur' }],
       docUrgent: [{ required: true, message: '缓急程度不能为空', trigger: 'change' }],
       docFromCompany: [{ required: true, message: '来文单位不能为空', trigger: 'blur' }],
       docType: [{ required: true, message: '文种不能为空', trigger: 'change' }],
@@ -421,7 +421,7 @@
     try {
       const res = await getReceiptDocNumApi();
       if (res && res.code === 200) {
-        state.dataForm.docNo = res.msg;
+        state.dataForm.docNumber = res.msg;
         console.log('获取收文编号成功:', res.msg);
       }
     } catch (error) {
@@ -489,16 +489,16 @@
    * 保管期限如果是永久则为00
    */
   function generateArchiveNo() {
-    const { ArchiveYear, docKeepperiod, docCatagory } = state.dataForm;
+    const { archiveYear, docKeepperiod, docCatagory } = state.dataForm;
     
     // 如果任一必需字段为空，则不生成
-    if (!ArchiveYear || !docKeepperiod || !docCatagory) {
+    if (!archiveYear || !docKeepperiod || !docCatagory) {
       state.dataForm.fondsId = '';
       return;
     }
 
     // 获取年度（取后两位）
-    const year = ArchiveYear.toString().slice(-2);
+    const year = archiveYear.toString().slice(-2);
 
     // 获取保管期限代码
     let periodCode = '';
@@ -524,7 +524,7 @@
 
   // 监听归档相关字段变化，自动生成件号
   watch(
-    () => [state.dataForm.ArchiveYear, state.dataForm.docKeepperiod, state.dataForm.docCatagory],
+    () => [state.dataForm.archiveYear, state.dataForm.docKeepperiod, state.dataForm.docCatagory],
     () => {
       generateArchiveNo();
     },

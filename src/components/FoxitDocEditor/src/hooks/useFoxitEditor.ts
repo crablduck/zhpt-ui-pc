@@ -4,7 +4,7 @@
 
 import { ref, unref, nextTick, markRaw } from 'vue';
 import { FoxitOffice } from '../utils/FoxitOffice';
-import { preview, edit } from '/@/api/example/foxit';
+import { preview, edit, editById } from '/@/api/example/foxit';
 import { useMessage } from '/@/hooks/web/useMessage';
 import type {
   FoxitEditorConfig,
@@ -67,30 +67,46 @@ export function useFoxitEditor() {
     loading.value = true;
 
     try {
-      const params: FoxitInitParams = {
-        filePath: config.filePath,
-        bizType: config.bizType,
-        createNewFile: config.createNewFile,
-        optType: config.mode,
-        name: config.name,
-      };
-
       let apiResponse: FoxitApiResponse;
 
-      // 根据模式调用不同的 API
-      if (config.mode === 'view') {
-        const res = await preview({
-          filePath: params.filePath,
-          bizType: params.bizType,
-        });
-        apiResponse = res.data;
+      // 如果直接提供了 URL，跳过 API 调用
+      if (config.url) {
+        apiResponse = {
+          docId: config.fileId || config.filePath || `doc_${Date.now()}`,
+          editorUrl: config.url || '',
+          filePath: config.filePath || '',
+        };
       } else {
-        const res = await edit({
-          filePath: params.filePath,
-          bizType: params.bizType,
-          createNewFile: params.createNewFile,
-        });
-        apiResponse = res.data;
+        const params: FoxitInitParams = {
+          filePath: config.filePath || '',
+          bizType: config.bizType,
+          createNewFile: config.createNewFile,
+          optType: config.mode,
+          name: config.name,
+        };
+
+        // 根据模式调用不同的 API
+        if (config.mode === 'view') {
+          const res = await preview({
+            filePath: params.filePath,
+            bizType: params.bizType,
+          });
+          apiResponse = res.data;
+        } else if (config.mode === 'editById') {
+          const res = await editById({
+            fileId: config.fileId,
+            bizType: config.bizType,
+            createNewFile: config.createNewFile,
+          });
+          apiResponse = res.data;
+        } else {
+          const res = await edit({
+            filePath: params.filePath,
+            bizType: params.bizType,
+            createNewFile: params.createNewFile,
+          });
+          apiResponse = res.data;
+        }
       }
 
       if (!apiResponse) {
@@ -107,14 +123,19 @@ export function useFoxitEditor() {
         originalFilePath.value = config.originalFilePath;
       } else if (!config.createNewFile) {
         // 如果不是创建新文件，当前路径就是原始路径
-        originalFilePath.value = config.filePath;
+        originalFilePath.value = config.filePath || '';
       } else {
         // 创建新文件时，原始路径就是模板路径
-        originalFilePath.value = config.filePath;
+        originalFilePath.value = config.filePath || '';
       }
       
       // 先显示模态框，让 iframe 开始加载
       visible.value = true;
+      
+      // 广播编辑器打开状态
+      window.dispatchEvent(new CustomEvent('foxit-editor-status', {
+        detail: { status: 'opened' }
+      }));
 
       // 等待 DOM 更新
       await nextTick();
@@ -203,18 +224,31 @@ export function useFoxitEditor() {
           instance.saveVersion(function(data) {
             const info = data.content.body.info;
             if (info.status) {
-              console.log('内容是否变更:', info.unchanged);
-              if(!info.unchanged && info.downUrl) {
+              console.log('[FoxitEditor] 保存结果:', {
+                unchanged: info.unchanged,
+                downUrl: info.downUrl,
+                currentFilePath: filePath.value
+              });
+              
+              // 无论内容是否变更，都要返回结果
+              if (info.downUrl) {
                 filePath.value = info.downUrl;
-                const result: SaveResult = {
-                  filePath: info.downUrl,
-                  docId: currentDocId,
-                  success: true,
-                  downUrl: info.downUrl,
-                };
-                resolve(result);
               }
-              createMessage.success('保存成功');
+              
+              const result: SaveResult = {
+                filePath: filePath.value || info.downUrl,
+                docId: currentDocId,
+                success: true,
+                downUrl: info.downUrl,
+              };
+              
+              if (info.unchanged) {
+                createMessage.info('文档无变更');
+              } else {
+                createMessage.success('保存成功');
+              }
+              
+              resolve(result);
             } else {
               const error: FoxitError = {
                 type: 'save',
@@ -256,6 +290,12 @@ export function useFoxitEditor() {
    */
   const closeEditor = (): void => {
     visible.value = false;
+    
+    // 广播编辑器关闭状态
+    window.dispatchEvent(new CustomEvent('foxit-editor-status', {
+      detail: { status: 'closed' }
+    }));
+    
     // 延迟清理，确保动画完成
     setTimeout(() => {
       editorInstance.value?.destroy();

@@ -1,14 +1,4 @@
 import { defHttp } from '/@/utils/http/axios';
-import { 
-  mockReceiptList, 
-  mockReceiptFlowInfoMap, 
-  generateId, 
-  getCurrentTime, 
-  mockDelay 
-} from './receiptMock';
-
-// 是否使用Mock数据 (开发阶段使用，后续对接真实API时改为false)
-const USE_MOCK = false;
 
 // 后端接口数据模型 (与接口文档完全对应)
 export interface DocReceiveListVO {
@@ -48,7 +38,7 @@ export interface DocReceiveListVO {
   docCatagory: string;              // 公文分类（所属分类）
   bjStatus: number;                 // 办结状态：1：表示完结，2表示没有完结
   fondsId: string;                  // 件号
-  ArchiveYear: string;              // 归档年度
+  archiveYear: string;              // 归档年度
   docArchiveDirectory: string;      // 文档存档目录
 }
 
@@ -80,7 +70,7 @@ export interface ReceiptItem {
   attachment?: string;        // 附件 -> attachment
   isArchived?: number;        // 是否存档 -> bakStatus
   retentionPeriod?: string;   // 保管期限 -> docKeepperiod
-  archiveDegree?: string;     // 归档年度 -> ArchiveYear
+  archiveDegree?: string;     // 归档年度 -> archiveYear
   category?: string;          // 所属分类 -> docCatagory
   archiveNo?: string;         // 件号 -> fondsId
   archivePath?: string;       // 存档目录 -> docArchiveDirectory
@@ -168,7 +158,7 @@ export interface DocReceiveCrForm {
   accomplishTiming?: string;  // 完成时限
   docDept?: string;           // 登记部门
   fondsId?: string;           // 全宗号
-  ArchiveYear?: string;       // 归档年度
+  archiveYear?: string;       // 归档年度
   docArchiveDirectory?: string; // 文档存档目录
 }
 
@@ -205,17 +195,17 @@ enum Api {
 }
 
 // 字段转换函数：后端数据转前端数据
-function transformBackendToFrontend(data: DocReceiveListVO): ReceiptItem {
+function transformBackendToFrontend(data: any): ReceiptItem {
   return {
     id: data.id,
-    docNo: data.docNumber,                    // 收文编号
+    docNo: data.docNumber || data.docNo,      // 收文编号（兼容两种字段名）
     title: data.docTitle,                     // 公文标题
     urgency: data.docUrgent,                  // 缓急程度
     securityLevel: data.docSecurity,          // 密级
-    senderUnit: data.docFromcompany,          // 来文单位
-    senderUnitContact: data.docFromcompanyContract, // 来文单位联系人
+    senderUnit: data.docFromCompany || data.docFromcompany, // 来文单位（兼容大小写）
+    senderUnitContact: data.docFromCompanyContact || data.docFromcompanyContract, // 来文单位联系人
     docUnit: data.docNo,                      // 文件字号
-    docType: data.docType,                    // 文种
+    docType: data.docType,                    // 文种（保持原始ID，在前端转换）
     receiveDate: data.docReceivetime,         // 收文时间
     registrar: data.docUser,                  // 登记人
     registrarDept: data.docDept,              // 登记部门
@@ -232,7 +222,7 @@ function transformBackendToFrontend(data: DocReceiveListVO): ReceiptItem {
     attachment: data.attachment,              // 附件
     isArchived: data.bakStatus,               // 是否存档
     retentionPeriod: data.docKeepperiod,      // 保管期限
-    archiveDegree: data.ArchiveYear,          // 归档年度
+    archiveDegree: data.archiveYear,          // 归档年度
     category: data.docCatagory,               // 所属分类
     archiveNo: data.fondsId,                  // 件号
     archivePath: data.docArchiveDirectory,    // 存档目录
@@ -282,39 +272,27 @@ function transformFrontendToBackend(data: Partial<ReceiptItem>): DocReceiveCrFor
     accomplishTiming: data.accomplishTiming,  // 完成时限
     docDept: data.registrarDept,              // 登记部门
     fondsId: data.archiveNo,                  // 全宗号
-    ArchiveYear: data.archiveDegree,          // 归档年度
+    archiveYear: data.archiveDegree,          // 归档年度
     docArchiveDirectory: data.archivePath,    // 文档存档目录
   };
 }
 
 // 导出的API函数（使用真实接口）
 export const getReceiptListApi = (params: ReceiptQuery) => {
-  return defHttp.get<{ list: DocReceiveListVO[]; pagination: { currentPage: number; pageSize: number; total: number } }>({ 
+  return defHttp.get<{ list: any[]; pagination: { currentPage: number; pageSize: number; total: number } }>({ 
     url: Api.GetReceiptList, 
     params 
-  }).then(res => {
-    // 转换后端数据为前端数据
-    if (res && res.data && res.data.list) {
-      return {
-        ...res,
-        data: {
-          list: res.data.list.map(transformBackendToFrontend),
-          total: res.data.pagination.total
-        }
-      };
-    }
-    return res;
   });
 };
 
 export const getReceiptInfoApi = (id: string) => {
-  return defHttp.get<DocReceiveListVO>({ url: `${Api.GetReceiptInfo}/${id}` })
+  return defHttp.get<any>({ url: `${Api.GetReceiptInfo}/${id}` })
     .then(res => {
       // 转换后端数据为前端数据
       if (res && res.data) {
         return {
           ...res,
-          data: transformBackendToFrontend(res.data as any)
+          data: transformBackendToFrontend(res.data)
         };
       }
       return res;
@@ -337,9 +315,17 @@ export const deleteReceiptApi = (id: string) => {
   return defHttp.delete({ url: `${Api.DeleteReceipt}/${id}` });
 };
 
-export const archiveReceiptApi = (ids: string[]) => {
-  // TODO: 根据实际接口实现归档功能
-  return defHttp.post({ url: Api.UpdateReceipt, data: { ids } });
+export const archiveReceiptApi = (data: { 
+  docId: string; 
+  directoryName: string;
+  archiveDocFrom: { 
+    docArchiveDirectory: string; 
+    docKeepperiod: string; 
+    bakStatus: number 
+  } 
+}) => {
+  // 收文归档使用相同格式的归档接口
+  return defHttp.post({ url: '/api/oa/doc/receive/archive', data });
 };
 
 // 提交审批

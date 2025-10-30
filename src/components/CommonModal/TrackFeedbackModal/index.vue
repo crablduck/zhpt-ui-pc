@@ -1,5 +1,11 @@
 <template>
-  <BasicModal v-bind="$attrs" @register="registerModal" title="反馈列表" :width="800" :showOkBtn="false" :showCancelBtn="false">
+  <BasicModal 
+    v-bind="$attrs" 
+    @register="registerModal" 
+    title="反馈记录" 
+    :width="900" 
+    :showOkBtn="false" 
+    :showCancelBtn="false">
     <div class="track-feedback-container">
       <div class="tabs-wrapper">
         <a-tabs default-active-key="feedback" @change="handleTabChange">
@@ -7,23 +13,21 @@
             <BasicTable @register="registerFeedbackTable">
               <template #tableTitle>
                 <div class="table-header">
-                  <span class="announcement-title">公告标题：{{ announcementTitle }}</span>
+                  <span class="biz-title">{{ bizTitleLabel }}：{{ bizTitle }}</span>
                 </div>
               </template>
             </BasicTable>
           </a-tab-pane>
-          <a-tab-pane key="unfeedback" tab="未反馈人员">
+          <a-tab-pane key="unfeedback" tab="未反馈人员" v-if="showUnfeedback">
             <div class="unfeedback-header">
               <a-button type="primary" @click="handleBatchRemind"> 群发提醒 </a-button>
             </div>
-            <BasicTable @register="registerUnfeedbackTable"> </BasicTable>
+            <BasicTable @register="registerUnfeedbackTable" />
           </a-tab-pane>
         </a-tabs>
       </div>
       <div class="footer-btns">
-        <a-button @click="handleClose">
-          关闭
-        </a-button>
+        <a-button @click="handleClose">关闭</a-button>
       </div>
     </div>
   </BasicModal>
@@ -36,12 +40,11 @@
     :showOkBtn="false"
     :showCancelBtn="false"
     :destroyOnClose="true"
-    :maskClosable="true"
-  >
+    :maskClosable="true">
     <div class="feedback-detail">
       <div class="detail-item">
-        <span class="label">接收人：</span>
-        <span class="value">{{ feedbackDetailData.receiverName || '-' }}</span>
+        <span class="label">反馈人：</span>
+        <span class="value">{{ feedbackDetailData.feedbackUserName || '-' }}</span>
       </div>
       
       <div class="detail-item">
@@ -51,32 +54,24 @@
         </div>
       </div>
       
-        <div class="detail-item" v-if="feedbackDetailData.attachments && feedbackDetailData.attachments.length > 0">
-          <span class="label">附件信息：</span>
-          <div class="attachment-info">
-            <FileManager
-              :value="feedbackDetailData.attachments"
-              :showUploadButton="false"
-              :showDelete="false"
-              :showPreview="true"
-              :showDownload="true"
-              :enableOfficePreview="true"
-              simple
-            />
-          </div>
+      <div class="detail-item" v-if="feedbackDetailData.attachments && feedbackDetailData.attachments.length > 0">
+        <span class="label">附件信息：</span>
+        <div class="attachment-info">
+          <FileManager
+            :value="feedbackDetailData.attachments"
+            :showUploadButton="false"
+            :showDelete="false"
+            :showPreview="true"
+            :showDownload="true"
+            :enableOfficePreview="true"
+            simple />
         </div>
+      </div>
       
       <div class="detail-item">
         <span class="label">反馈时间：</span>
         <span class="value">{{ feedbackDetailData.formattedTime || '-' }}</span>
       </div>
-      
-      <!-- <div class="detail-item">
-        <span class="label">确认状态：</span>
-        <span class="value" :style="{ color: feedbackDetailData.confirmed === 1 ? '#52c41a' : '#999' }">
-          {{ feedbackDetailData.confirmed === 1 ? '已确认' : '未确认' }}
-        </span>
-      </div> -->
     </div>
     
     <template #footer>
@@ -89,49 +84,58 @@
   import { ref, h, nextTick } from 'vue';
   import { BasicModal, useModalInner, useModal } from '/@/components/Modal';
   import { BasicTable, useTable } from '/@/components/Table';
-  // import { Icon } from '/@/components/Icon';
   import { Button } from 'ant-design-vue';
   import { FileManager } from '/@/components/FileManager';
   import { useMessage } from '/@/hooks/web/useMessage';
-  import { 
-    getBulletinFeedbackListApi, 
-    getUnfeedbackUsersApi, 
-    remindSingleUserApi,
-    batchRemindUsersApi,
-    // type BulletinFeedbackQuery,
-    // type BulletinUnFeedbackVo
-  } from '../../../api/pub/announcement/announcement';
 
+  defineOptions({ name: 'CommonTrackFeedbackModal' });
 
-  defineOptions({ name: 'AnnouncementTrackFeedback' });
+  const props = defineProps({
+    // 业务类型标题标签(默认"公告标题")
+    bizTitleLabel: {
+      type: String,
+      default: '标题',
+    },
+    // 是否显示未反馈人员Tab
+    showUnfeedback: {
+      type: Boolean,
+      default: true,
+    },
+    // 获取反馈列表API
+    getFeedbackListApi: {
+      type: Function,
+      required: true,
+    },
+    // 获取未反馈人员列表API
+    getUnfeedbackListApi: {
+      type: Function,
+      required: false,
+    },
+    // 单个提醒API
+    remindSingleApi: {
+      type: Function,
+      required: false,
+    },
+    // 批量提醒API
+    batchRemindApi: {
+      type: Function,
+      required: false,
+    },
+  });
 
   const { createMessage } = useMessage();
 
-  // 公告ID
-  const announcementId = ref<string>('');
-  // 公告标题
-  const announcementTitle = ref<string>('');
-  // 反馈详情数据
+  const bizId = ref<string>('');
+  const bizTitle = ref<string>('');
   const feedbackDetailData = ref<any>({});
 
   // 反馈列表表格
   const [registerFeedbackTable, { reload: reloadFeedbackTable }] = useTable({
-    api: getBulletinFeedbackListApi,
-    beforeFetch: () => {
-      // 返回公告ID作为API参数
-      return announcementId.value;
-    },
+    api: props.getFeedbackListApi,
+    beforeFetch: () => bizId.value,
     afterFetch: (data) => {
-      // 如果data是数组，直接返回
-      if (Array.isArray(data)) {
-        return data;
-      }
-      
-      // 如果data有data字段且是数组，返回data.data
-      if (data && data.data && Array.isArray(data.data)) {
-        return data.data;
-      }
-      
+      if (Array.isArray(data)) return data;
+      if (data && data.data && Array.isArray(data.data)) return data.data;
       return [];
     },
     showTableSetting: false,
@@ -143,33 +147,17 @@
       showTotal: (total: number) => `共 ${total} 条数据`,
     },
     rowKey: 'id',
-    immediate: false, // 不立即加载数据，等待手动触发
-    customRow: (record) => {
-      return {
-        onClick: () => {
-          handleShowFeedbackDetail(record);
-        },
-        style: { cursor: 'pointer' }
-      };
-    },
+    immediate: false,
+    customRow: (record) => ({
+      onClick: () => handleShowFeedbackDetail(record),
+      style: { cursor: 'pointer' },
+    }),
     columns: [
       {
-        title: '确认',
-        dataIndex: 'confirmed',
-        width: 60,
-        align: 'center',
-        customRender: ({ record }) => {
-          if (record.confirmed === 1) {
-            return h('span', { style: { color: '#52c41a' } }, '已确认');
-          }
-          // 只显示状态，不添加点击事件
-          return h('span', { style: { color: '#999' } }, '✔');
-        },
-      },
-      {
-        title: '接收人',
-        dataIndex: 'receiverName', // 根据接口文档使用receiverName
+        title: '反馈人',
+        dataIndex: 'feedbackUserName',
         width: 120,
+        customRender: ({ record }) => record.feedbackUserName || record.userName || '-',
       },
       {
         title: '反馈内容',
@@ -177,36 +165,26 @@
         ellipsis: true,
       },
       {
-        title: '反馈人',
-        dataIndex: 'feedbackUserName', // 根据接口文档使用feedbackUserName
-        width: 100,
-        customRender: ({ record }) => {
-          // 处理feedbackUserName为null的情况
-          return record.feedbackUserName || record.receiverName || '-';
-        },
-      },
-      {
         title: '反馈时间',
         dataIndex: 'feedbackTime',
-        width: 150,
+        width: 180,
         customRender: ({ record }) => {
-          // 处理feedbackTime数组格式 [2025, 10, 17, 13, 38, 24]
           if (record.feedbackTime && Array.isArray(record.feedbackTime)) {
             const [year, month, day, hour, minute, second] = record.feedbackTime;
             return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')} ${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}:${String(second).padStart(2, '0')}`;
           }
           return record.feedbackTime || '-';
         },
-      }
+      },
     ],
   });
 
   // 未反馈人员表格
   const [registerUnfeedbackTable, { reload: reloadUnfeedbackTable, getSelectRows }] = useTable({
     api: async (params) => {
+      if (!props.getUnfeedbackListApi) return { items: [], total: 0 };
       const { currentPage = 1, pageSize = 10 } = params || {};
-      const res = await getUnfeedbackUsersApi(announcementId.value, { currentPage, pageSize });
-      return res;
+      return await props.getUnfeedbackListApi(bizId.value, { currentPage, pageSize });
     },
     useSearchForm: false,
     showTableSetting: false,
@@ -216,31 +194,28 @@
       showSizeChanger: true,
       showTotal: (total: number) => `共 ${total} 条数据`,
     },
-    rowKey: 'userId', // 根据接口文档使用userId作为rowKey
-    immediate: false, // 不立即加载数据，等待手动触发
+    rowKey: 'userId',
+    immediate: false,
     rowSelection: {
       type: 'checkbox',
     },
     columns: [
       {
         title: '姓名',
-        dataIndex: 'realName', // 根据接口文档使用realName
+        dataIndex: 'realName',
         width: 120,
+        customRender: ({ record }) => record.realName || record.userName || '-',
       },
       {
         title: '工号',
-        dataIndex: 'staffNumber', // 根据接口文档使用staffNumber
+        dataIndex: 'staffNumber',
         width: 150,
-        customRender: ({ record }) => {
-          return record.staffNumber || '-';
-        },
+        customRender: ({ record }) => record.staffNumber || record.userAccount || '-',
       },
       {
         title: '联系方式',
-        dataIndex: 'mobilePhone', // 根据接口文档使用mobilePhone
-        customRender: ({ record }) => {
-          return record.mobilePhone || '-';
-        },
+        dataIndex: 'mobilePhone',
+        customRender: ({ record }) => record.mobilePhone || record.phone || '-',
       },
       {
         title: '操作',
@@ -253,31 +228,18 @@
   });
 
   const [registerModal, { closeModal }] = useModalInner(data => {
-    console.log('[TrackFeedback] useModalInner 回调触发, data:', data);
+    bizId.value = data.bizId || data.id || '';
+    bizTitle.value = data.bizTitle || data.title || '';
     
-    // 重置表单
-    announcementId.value = data.id || '';
-    announcementTitle.value = data.title || '';
-    
-    console.log('[TrackFeedback] 设置数据:', { 
-      announcementId: announcementId.value, 
-      announcementTitle: announcementTitle.value 
-    });
-    
-    // 使用 nextTick 确保表格已注册完成后再刷新数据
     nextTick(() => {
-      console.log('[TrackFeedback] 开始加载反馈数据');
       reloadFeedbackTable();
     });
   });
 
-  // 反馈详情弹窗注册 - 使用 useModal 而不是 useModalInner
   const [registerFeedbackDetailModal, { closeModal: closeFeedbackDetailModal, openModal: openFeedbackDetailModal }] = useModal();
-
 
   // 切换标签页
   function handleTabChange(activeKey: string) {
-    // 使用nextTick确保表格组件已渲染完成再刷新数据
     nextTick(() => {
       if (activeKey === 'feedback') {
         reloadFeedbackTable();
@@ -291,12 +253,9 @@
   function parseAttachments(record): any[] {
     let attachments: any[] = [];
     
-    // 从 attachment 字段解析（优先，这个是新格式，包含 fileId）
     if (record.attachment && record.attachment !== '[]' && record.attachment !== '') {
       try {
-        // 如果是字符串，尝试解析
         if (typeof record.attachment === 'string') {
-          // 可能是逗号分隔的 fileId 列表
           const fileIds = record.attachment.split(',').filter(Boolean);
           const fileNames = record.attachmentInfo ? record.attachmentInfo.split(',').filter(Boolean) : [];
           
@@ -309,59 +268,22 @@
               name: fileName.trim(),
               fileName: fileName.trim(),
               fileExtension: fileExtension.toLowerCase(),
-              filePath: '', // 反馈的附件可能没有完整路径
-              url: '', // 下载会使用 fileId
+              filePath: '',
+              url: '',
             });
           });
-        }
-        // 如果已经是数组
-        else if (Array.isArray(record.attachment)) {
-          attachments = record.attachment.map(item => {
-            if (typeof item === 'object' && item.fileId) {
-              // 已经是标准格式
-              return item;
-            }
-            // 简单对象，尝试转换
-            return {
-              fileId: item.fileId || item.id || '',
-              name: item.name || item.fileName || '附件',
-              fileName: item.name || item.fileName || '附件',
-              fileExtension: (item.fileExtension || item.ext || '').toLowerCase(),
-              filePath: item.filePath || item.path || '',
-              url: item.url || '',
-            };
-          });
+        } else if (Array.isArray(record.attachment)) {
+          attachments = record.attachment.map(item => ({
+            fileId: item.fileId || item.id || '',
+            name: item.name || item.fileName || '附件',
+            fileName: item.name || item.fileName || '附件',
+            fileExtension: (item.fileExtension || item.ext || '').toLowerCase(),
+            filePath: item.filePath || item.path || '',
+            url: item.url || '',
+          }));
         }
       } catch (error) {
         console.error('解析附件信息失败:', error);
-      }
-    }
-    
-    // 如果没有解析到附件，尝试从 feedbackMaterials 解析（旧数据兼容）
-    if (attachments.length === 0 && record.feedbackMaterials && record.feedbackMaterials !== '{}') {
-      try {
-        const materials = JSON.parse(record.feedbackMaterials);
-        if (materials.materials) {
-          const materialNames = typeof materials.materials === 'string' 
-            ? materials.materials.split(',').filter(Boolean)
-            : Array.isArray(materials.materials) ? materials.materials : [];
-          
-          attachments = materialNames.map((name, index) => {
-            const fileName = typeof name === 'string' ? name : name.name || `附件${index + 1}`;
-            const fileExtension = fileName.split('.').pop() || '';
-            
-            return {
-              fileId: '', // 旧数据可能没有 fileId
-              name: fileName,
-              fileName: fileName,
-              fileExtension: fileExtension.toLowerCase(),
-              filePath: '',
-              url: fileName, // 旧数据可能直接是 URL
-            };
-          });
-        }
-      } catch (error) {
-        console.error('解析 feedbackMaterials 失败:', error);
       }
     }
     
@@ -370,46 +292,39 @@
 
   // 显示反馈详情
   function handleShowFeedbackDetail(record) {
-    console.log('[TrackFeedback] 显示反馈详情, record:', record);
-    
-    // 处理反馈时间格式
     let formattedTime = '';
     if (record.feedbackTime && Array.isArray(record.feedbackTime)) {
       const [year, month, day, hour, minute, second] = record.feedbackTime;
       formattedTime = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')} ${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}:${String(second).padStart(2, '0')}`;
     }
     
-    // 处理附件信息
     const attachments = parseAttachments(record);
     
-    // 设置反馈详情数据
     feedbackDetailData.value = {
       ...record,
       formattedTime,
-      attachments
+      attachments,
     };
     
-    // 打开弹窗
     openFeedbackDetailModal(true);
   }
 
-
   // 关闭反馈详情弹窗
   function handleCloseFeedbackDetail() {
-    console.log('[TrackFeedback] 关闭反馈详情弹窗');
     closeFeedbackDetailModal();
-    // 清空数据
     feedbackDetailData.value = {};
   }
 
-  // 确认反馈功能已移除，只显示状态
-
   // 单个提醒
   async function handleRemind(record: any) {
+    if (!props.remindSingleApi) {
+      createMessage.warning('未配置提醒功能');
+      return;
+    }
+    
     try {
-      await remindSingleUserApi(announcementId.value, record.userId);
-      createMessage.success(`已提醒 ${record.realName}`);
-      // 刷新未反馈人员列表
+      await props.remindSingleApi(bizId.value, record.userId);
+      createMessage.success(`已提醒 ${record.realName || record.userName}`);
       reloadUnfeedbackTable();
     } catch (error) {
       createMessage.error('提醒失败');
@@ -418,6 +333,11 @@
 
   // 群发提醒
   async function handleBatchRemind() {
+    if (!props.batchRemindApi) {
+      createMessage.warning('未配置批量提醒功能');
+      return;
+    }
+    
     const selectedRows = getSelectRows();
     if (selectedRows.length === 0) {
       createMessage.warning('请先选择要提醒的人员');
@@ -426,9 +346,8 @@
     
     try {
       const userIds = selectedRows.map(row => row.userId);
-      await batchRemindUsersApi(announcementId.value, userIds);
+      await props.batchRemindApi(bizId.value, userIds);
       createMessage.success(`已成功提醒 ${selectedRows.length} 人`);
-      // 刷新未反馈人员列表
       reloadUnfeedbackTable();
     } catch (error) {
       createMessage.error('批量提醒失败');
@@ -462,11 +381,6 @@
         .ant-tabs-content-holder {
           flex: 1;
         }
-
-        .ant-tabs-tab {
-          font-size: 14px;
-          font-weight: 500;
-        }
       }
     }
 
@@ -479,7 +393,7 @@
       background-color: #fafafa;
       border-radius: 4px;
 
-      .announcement-title {
+      .biz-title {
         font-size: 14px;
         color: #333;
         font-weight: 500;
@@ -497,10 +411,6 @@
       margin-top: 20px;
       padding-top: 20px;
       border-top: 1px solid #e8e8e8;
-
-      :deep(.anticon) {
-        margin-right: 5px;
-      }
     }
   }
 
@@ -539,3 +449,4 @@
     }
   }
 </style>
+
