@@ -137,7 +137,7 @@
 
         <!-- 其他标签页内容（占位） -->
         <div v-else class="ai-placeholder">
-          <a-empty description="功能开发中..." />
+          <Empty description="功能开发中..." />
         </div>
       </div>
     </div>
@@ -147,7 +147,7 @@
 <script lang="ts" setup>
   import { ref, computed, nextTick, onMounted, onBeforeUnmount, type CSSProperties } from 'vue';
   import { MinusOutlined, CloseOutlined, CopyOutlined } from '@ant-design/icons-vue';
-  import { message } from 'ant-design-vue';
+  import { message, Empty } from 'ant-design-vue';
   import { defHttp } from '/@/utils/http/axios';
 
   const DEFAULT_SYSTEM_PROMPT = '你是ETong公司的一个专业的AI助手';
