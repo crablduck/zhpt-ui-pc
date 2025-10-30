@@ -330,6 +330,8 @@
         errorMessageMode: 'none',
         // 关闭 URL 前缀拼接，因为 /AiApi 是独立服务
         joinPrefix: false,
+        // 不拼接 apiUrl 基础地址
+        apiUrl: '',
       },
     );
 
