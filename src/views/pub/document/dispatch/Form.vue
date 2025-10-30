@@ -435,19 +435,29 @@
     }
 
     try {
-      // 判断是新建还是编辑模式
+      // 判断是新建还是编辑模式（根据是否有 approveDocUrl 判断）
       const isNewDocument = !state.dataForm.approveDocUrl;
+      
+      console.log('正文编辑模式:', isNewDocument ? '新建' : '编辑', 'approveDocUrl:', state.dataForm.approveDocUrl);
       
       let foxitResponse;
       if (isNewDocument) {
         // 新建：使用 editById 接口，传递模板的 attachId
+        console.log('调用 editById 接口，创建新文档');
         foxitResponse = await editById({
           fileId: selectedTemplate.attachId,
           bizType: selectedTemplate.docClassType,
           createNewFile: true,
         });
+        
+        // 新建时，先保存接口返回的文档路径
+        if (foxitResponse && foxitResponse.code === 200 && foxitResponse.data && foxitResponse.data.filePath) {
+          state.dataForm.approveDocUrl = foxitResponse.data.filePath;
+          console.log('新文档路径已保存:', state.dataForm.approveDocUrl);
+        }
       } else {
         // 编辑：使用 edit 接口，传递已保存的文档路径
+        console.log('调用 edit 接口，编辑现有文档，路径:', state.dataForm.approveDocUrl);
         foxitResponse = await edit({
           filePath: state.dataForm.approveDocUrl,
           bizType: selectedTemplate.docClassType,
@@ -468,14 +478,15 @@
         return;
       }
 
+      console.log('打开编辑器，URL:', editorUrl);
+
       // 使用 FoxitDocEditor 打开编辑器
       foxitEditorRef.value?.open({
-        mode: isNewDocument ? 'editById' : 'edit',
+        mode: 'edit',  // 统一使用 edit 模式，因为接口已经处理了新建/编辑逻辑
         url: editorUrl,
-        fileId: isNewDocument ? selectedTemplate.attachId : undefined,
-        filePath: foxitResponse.data.filePath,
+        filePath: state.dataForm.approveDocUrl || foxitResponse.data.filePath,
         bizType: selectedTemplate.docClassType,
-        createNewFile: isNewDocument,
+        createNewFile: false,  // 始终为 false，因为接口已经创建好了文档
         name: state.dataForm.docTitle ? `${state.dataForm.docTitle}.docx` : '发文正文.docx',
         title: isNewDocument ? '创建正文' : '编辑正文',
       }, (editor: any) => {
@@ -507,11 +518,20 @@
 
   // 处理文档保存
   function handleDocumentSave(savedData: any) {
-    console.log('文档已保存:', savedData);
+    console.log('[发文表单] 文档保存回调:', savedData);
+    
     // 保存文档路径到表单数据
-    if (savedData.filePath) {
+    if (savedData && savedData.filePath) {
       state.dataForm.approveDocUrl = savedData.filePath;
       state.dataForm.content = savedData.content || '正文已编辑';
+      console.log('[发文表单] 文档路径已更新:', state.dataForm.approveDocUrl);
+    } else if (savedData && savedData.downUrl) {
+      // 兼容 downUrl 字段
+      state.dataForm.approveDocUrl = savedData.downUrl;
+      state.dataForm.content = '正文已编辑';
+      console.log('[发文表单] 文档路径已更新(downUrl):', state.dataForm.approveDocUrl);
+    } else {
+      console.warn('[发文表单] 保存回调未包含文档路径:', savedData);
     }
   }
 
@@ -555,6 +575,10 @@
       const res = await getRedTempByTypeApi({ tempType: 2 });
       if (res && res.code === 200 && Array.isArray(res.data)) {
         templateOptions.value = res.data;
+        // 默认选中第一个模板
+        if (res.data.length > 0 && !state.dataForm.templateId) {
+          state.dataForm.templateId = res.data[0].id;
+        }
       }
     } catch (error) {
       console.error('加载公文模板列表失败:', error);

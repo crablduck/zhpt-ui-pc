@@ -78,7 +78,7 @@ export function useFoxitEditor() {
         };
       } else {
         const params: FoxitInitParams = {
-          filePath: config.filePath,
+          filePath: config.filePath || '',
           bizType: config.bizType,
           createNewFile: config.createNewFile,
           optType: config.mode,
@@ -123,10 +123,10 @@ export function useFoxitEditor() {
         originalFilePath.value = config.originalFilePath;
       } else if (!config.createNewFile) {
         // 如果不是创建新文件，当前路径就是原始路径
-        originalFilePath.value = config.filePath;
+        originalFilePath.value = config.filePath || '';
       } else {
         // 创建新文件时，原始路径就是模板路径
-        originalFilePath.value = config.filePath;
+        originalFilePath.value = config.filePath || '';
       }
       
       // 先显示模态框，让 iframe 开始加载
@@ -219,18 +219,31 @@ export function useFoxitEditor() {
           instance.saveVersion(function(data) {
             const info = data.content.body.info;
             if (info.status) {
-              console.log('内容是否变更:', info.unchanged);
-              if(!info.unchanged && info.downUrl) {
+              console.log('[FoxitEditor] 保存结果:', {
+                unchanged: info.unchanged,
+                downUrl: info.downUrl,
+                currentFilePath: filePath.value
+              });
+              
+              // 无论内容是否变更，都要返回结果
+              if (info.downUrl) {
                 filePath.value = info.downUrl;
-                const result: SaveResult = {
-                  filePath: info.downUrl,
-                  docId: currentDocId,
-                  success: true,
-                  downUrl: info.downUrl,
-                };
-                resolve(result);
               }
-              createMessage.success('保存成功');
+              
+              const result: SaveResult = {
+                filePath: filePath.value || info.downUrl,
+                docId: currentDocId,
+                success: true,
+                downUrl: info.downUrl,
+              };
+              
+              if (info.unchanged) {
+                createMessage.info('文档无变更');
+              } else {
+                createMessage.success('保存成功');
+              }
+              
+              resolve(result);
             } else {
               const error: FoxitError = {
                 type: 'save',

@@ -71,6 +71,11 @@ export function getRedTempInfoApi(id: string) {
 }
 
 /**
+ * 获取红头模板详情（别名）
+ */
+export const getRedTempDetailApi = getRedTempInfoApi;
+
+/**
  * 删除红头模板
  */
 export function deleteRedTempApi(id: string) {
