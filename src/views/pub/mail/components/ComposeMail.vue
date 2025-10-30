@@ -17,17 +17,19 @@
             <a-select
               v-model:value="formData.recipients"
               mode="multiple"
+              :label-in-value="true"
               placeholder="请输入收件人"
               :options="recipientOptions"
               :filter-option="false"
               :show-search="true"
               @search="handleRecipientSearch"
               :loading="recipientLoading"
+              :disabled="isReplyMode"
               style="width: 100%"
               @popupScroll="handleRecipientScroll"></a-select>
             <div class="icon-group">
-              <Icon icon="ant-design:plus-outlined" class="add-icon" />
-              <Icon icon="ant-design:delete-outlined" class="delete-icon" />
+              <Icon icon="ant-design:plus-outlined" class="add-icon" @click="openUserSelect('to')" :class="{ disabled: isReplyMode }" />
+              <Icon icon="ant-design:delete-outlined" class="delete-icon" @click="confirmClear('to')" :class="{ disabled: isReplyMode }" />
             </div>
           </div>
         </div>
@@ -40,10 +42,22 @@
             <Icon icon="ant-design:up-outlined" class="toggle-icon" @click="showCc = !showCc" v-else />
           </label>
           <div class="form-input-wrapper">
-            <a-input v-model:value="formData.cc" placeholder="请输入抄送人" v-show="showCc" />
+            <a-select
+              v-model:value="formData.ccRecipients"
+              mode="multiple"
+              :label-in-value="true"
+              placeholder="请输入抄送人"
+              :options="recipientOptions"
+              :filter-option="false"
+              :show-search="true"
+              @search="handleRecipientSearch"
+              :loading="recipientLoading"
+              v-show="showCc"
+              style="width: 100%"
+              @popupScroll="handleRecipientScroll" />
             <div class="icon-group" v-show="showCc">
-              <Icon icon="ant-design:plus-outlined" class="add-icon" />
-              <Icon icon="ant-design:delete-outlined" class="delete-icon" />
+              <Icon icon="ant-design:plus-outlined" class="add-icon" @click="openUserSelect('cc')" />
+              <Icon icon="ant-design:delete-outlined" class="delete-icon" @click="confirmClear('cc')" />
             </div>
           </div>
         </div>
@@ -56,10 +70,22 @@
             <Icon icon="ant-design:up-outlined" class="toggle-icon" @click="showBcc = !showBcc" v-else />
           </label>
           <div class="form-input-wrapper">
-            <a-input v-model:value="formData.bcc" placeholder="请输入密送人" v-show="showBcc" />
+            <a-select
+              v-model:value="formData.bccRecipients"
+              mode="multiple"
+              :label-in-value="true"
+              placeholder="请输入密送人"
+              :options="recipientOptions"
+              :filter-option="false"
+              :show-search="true"
+              @search="handleRecipientSearch"
+              :loading="recipientLoading"
+              v-show="showBcc"
+              style="width: 100%"
+              @popupScroll="handleRecipientScroll" />
             <div class="icon-group" v-show="showBcc">
-              <Icon icon="ant-design:plus-outlined" class="add-icon" />
-              <Icon icon="ant-design:delete-outlined" class="delete-icon" />
+              <Icon icon="ant-design:plus-outlined" class="add-icon" @click="openUserSelect('bcc')" />
+              <Icon icon="ant-design:delete-outlined" class="delete-icon" @click="confirmClear('bcc')" />
             </div>
           </div>
         </div>
@@ -109,23 +135,47 @@
       </div>
     </div>
   </div>
+
+  <!-- 人员选择弹窗（支持收件人/抄送/密送） -->
+  <AdvancedUsersSelectModal @register="registerUsersSelect" @select="handleUserModalSelect" />
 </template>
 
 <script lang="ts" setup>
-  import { ref, reactive, onBeforeUnmount, onMounted } from 'vue';
+  import { ref, reactive, onBeforeUnmount, onMounted, computed } from 'vue';
   import { Icon } from '/@/components/Icon';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useRouter } from 'vue-router';
   import Editor from '/@/components/Tinymce/src/Editor.vue';
-  import { getUserList } from '/@/api/pub/mail/index';
+  import { getUserList, getUserListByIds, sendMail } from '/@/api/pub/mail/index';
+  import { uploadFile } from '/@/api/extend/knowledge';
+  import { useUserStore } from '/@/store/modules/user';
+  import { useModal } from '/@/components/Modal';
+  import AdvancedUsersSelectModal from '/@/views/system/knowledge/components/AdvancedUsersSelectModal.vue';
+
+  interface Props {
+    mode?: 'compose' | 'reply' | 'forward'; // 模式：写邮件、回复、转发
+    replyData?: {
+      senderId?: string;
+      senderName?: string;
+      subject?: string;
+      content?: string;
+    };
+  }
+
+  const props = withDefaults(defineProps<Props>(), {
+    mode: 'compose',
+  });
 
   const emit = defineEmits(['success', 'cancel']);
 
-  const { createMessage } = useMessage();
+  const { createMessage, createConfirm } = useMessage();
   const router = useRouter();
 
-  const showCc = ref(false);
-  const showBcc = ref(false);
+  const showCc = ref(true);
+  const showBcc = ref(true);
+
+  // 是否为回复模式
+  const isReplyMode = computed(() => props.mode === 'reply');
   const editorInstance = ref<any>(null);
   const recipientOptions = ref<any[]>([]);
   const recipientLoading = ref(false);
@@ -140,15 +190,65 @@
   const recipientHasMore = ref(true); // 是否还有更多数据
 
   const formData = reactive({
-    recipients: [] as string[],
-    cc: '',
-    bcc: '',
+    recipients: [] as any[],
+    ccRecipients: [] as any[],
+    bccRecipients: [] as any[],
     subject: '',
     importance: '一般',
     needFeedback: false,
     attachments: [] as any[],
     content: '',
   });
+
+  const userStore = useUserStore();
+
+  // 人员选择弹窗
+  const [registerUsersSelect, { openModal: openUsersSelectModal }] = useModal();
+  const currentSelectType = ref<'to' | 'cc' | 'bcc'>('to');
+
+  function openUserSelect(type: 'to' | 'cc' | 'bcc') {
+    // 回复模式下不允许修改收件人
+    if (isReplyMode.value && type === 'to') {
+      return;
+    }
+
+    currentSelectType.value = type;
+    let preSelectedIds: string[] = [];
+    if (type === 'to') preSelectedIds = (formData.recipients || []).map((i: any) => i.value);
+    if (type === 'cc') preSelectedIds = (formData.ccRecipients || []).map((i: any) => i.value);
+    if (type === 'bcc') preSelectedIds = (formData.bccRecipients || []).map((i: any) => i.value);
+    openUsersSelectModal(true, { preSelectedIds });
+  }
+
+  function handleUserModalSelect(users: any[]) {
+    const mapped = users.map(u => ({ label: u.fullName, value: u.id }));
+    if (currentSelectType.value === 'to') {
+      formData.recipients = mapped;
+    } else if (currentSelectType.value === 'cc') {
+      formData.ccRecipients = mapped;
+    } else {
+      formData.bccRecipients = mapped;
+    }
+  }
+
+  function confirmClear(type: 'to' | 'cc' | 'bcc') {
+    // 回复模式下不允许清空收件人
+    if (isReplyMode.value && type === 'to') {
+      return;
+    }
+
+    const label = type === 'to' ? '收件人' : type === 'cc' ? '抄送' : '密送';
+    createConfirm({
+      iconType: 'warning',
+      title: '清空确认',
+      content: `确定清空${label}吗？`,
+      onOk: () => {
+        if (type === 'to') formData.recipients = [];
+        else if (type === 'cc') formData.ccRecipients = [];
+        else formData.bccRecipients = [];
+      },
+    });
+  }
 
   const handleEditorInited = (editors: any) => {
     editorInstance.value = Array.isArray(editors) ? editors[0] : editors;
@@ -173,7 +273,7 @@
       });
 
       const userOptions = response.data.list.map(user => ({
-        label: user.realName + '(' + user.account + '##' + user.organize + ')',
+        label: `${user.realName}(${user.account || ''}##${user.organize || ''})`,
         value: user.id,
       }));
 
@@ -243,7 +343,11 @@
     }, 500) as any;
   };
 
-  const handleSend = () => {
+  const importanceToCode = (val: string) => (val === '重要' ? '2' : val === '紧急' ? '3' : '1');
+
+  const buildReceiverArray = (arr: any[]) => (arr || []).map((item: any) => ({ userId: item.value, userName: String(item.label).split('(')[0] }));
+
+  const handleSend = async () => {
     // 验证必填字段
     if (!formData.recipients || formData.recipients.length === 0) {
       createMessage.error('请输入收件人');
@@ -254,18 +358,115 @@
       return;
     }
 
-    // TODO: 发送邮件
-    createMessage.success('邮件发送成功！');
-    emit('success');
-    // 跳转回收件箱
-    router.push('/pub/mail?type=inbox');
+    // 处理附件上传，生成 attachments 数组
+    const attachments: Array<{ attachName: string; attachId: string; attachSort: number; attachOriginName: string; attachPath: string }> = [];
+    for (let i = 0; i < formData.attachments.length; i++) {
+      const f = formData.attachments[i];
+      if (f.attachId && f.attachName) {
+        attachments.push({
+          attachName: f.attachName,
+          attachId: f.attachId,
+          attachSort: i + 1,
+          attachOriginName: f.originalName || f.attachName,
+          attachPath: f.filePath || '',
+        });
+        continue;
+      }
+      if (f.originFileObj) {
+        const res = await uploadFile(f.originFileObj as File);
+        const { fileName, fileId, originalName, filePath } = res.data || {};
+        f.attachName = fileName;
+        f.attachId = fileId;
+        f.originalName = originalName;
+        f.filePath = filePath;
+        attachments.push({
+          attachName: fileName,
+          attachId: fileId,
+          attachSort: i + 1,
+          attachOriginName: originalName || fileName,
+          attachPath: filePath || '',
+        });
+      }
+    }
+
+    const payload = {
+      title: formData.subject.trim(),
+      senderId: (userStore.getUserInfo as any).userId || (userStore.getUserInfo as any).id || '',
+      optType: props.mode === 'reply' ? '1' : props.mode === 'forward' ? '2' : '0',
+      importance: importanceToCode(formData.importance),
+      status: '1',
+      hasAttachment: attachments.length > 0 ? '1' : '0',
+      isNeedReport: formData.needFeedback ? '1' : '0',
+      receivers: buildReceiverArray(formData.recipients),
+      ccReceivers: buildReceiverArray(formData.ccRecipients),
+      bccReceivers: buildReceiverArray(formData.bccRecipients),
+      attachments,
+      content: formData.content || '',
+    };
+
+    try {
+      await sendMail(payload as any);
+      createMessage.success('邮件发送成功！');
+      emit('success');
+      router.push('/pub/mail?type=inbox');
+    } catch (e) {
+      console.error(e);
+      createMessage.error('发送失败，请重试');
+    }
   };
 
-  const handleSaveDraft = () => {
-    // TODO: 保存草稿
-    createMessage.success('草稿已保存！');
-    emit('success');
-    router.push('/pub/mail?type=inbox');
+  const handleSaveDraft = async () => {
+    // 与发送一致的校验
+    if (!formData.recipients || formData.recipients.length === 0) {
+      createMessage.error('请输入收件人');
+      return;
+    }
+    if (!formData.subject.trim()) {
+      createMessage.error('请输入主题');
+      return;
+    }
+
+    // 处理附件上传
+    const attachments: Array<{ attachName: string; attachId: string; attachSort: number }> = [];
+    for (let i = 0; i < formData.attachments.length; i++) {
+      const f = formData.attachments[i];
+      if (f.attachId && f.attachName) {
+        attachments.push({ attachName: f.attachName, attachId: f.attachId, attachSort: i + 1 });
+        continue;
+      }
+      if (f.originFileObj) {
+        const res = await uploadFile(f.originFileObj as File);
+        const { fileName, fileId } = res.data || {};
+        f.attachName = fileName;
+        f.attachId = fileId;
+        attachments.push({ attachName: fileName, attachId: fileId, attachSort: i + 1 });
+      }
+    }
+
+    const payload = {
+      title: formData.subject.trim(),
+      senderId: (userStore.getUserInfo as any).userId || (userStore.getUserInfo as any).id || '',
+      optType: props.mode === 'reply' ? '1' : props.mode === 'forward' ? '2' : '0',
+      importance: importanceToCode(formData.importance),
+      status: '0',
+      hasAttachment: attachments.length > 0 ? '1' : '0',
+      isNeedReport: formData.needFeedback ? '1' : '0',
+      receivers: buildReceiverArray(formData.recipients),
+      ccReceivers: buildReceiverArray(formData.ccRecipients),
+      bccReceivers: buildReceiverArray(formData.bccRecipients),
+      attachments,
+      content: formData.content || '',
+    };
+
+    try {
+      await sendMail(payload as any);
+      createMessage.success('草稿已保存！');
+      emit('success');
+      router.push('/pub/mail?type=inbox');
+    } catch (e) {
+      console.error(e);
+      createMessage.error('保存草稿失败，请重试');
+    }
   };
 
   const handleCancel = () => {
@@ -273,10 +474,85 @@
     router.push('/pub/mail?type=inbox');
   };
 
+  // 初始化回复数据
+  const initReplyData = async () => {
+    // 优先从 sessionStorage 读取数据
+    let replyData = props.replyData;
+
+    if (props.mode === 'reply') {
+      const storedData = sessionStorage.getItem('mailReplyData');
+      if (storedData) {
+        try {
+          replyData = JSON.parse(storedData);
+          // 读取后立即清除，避免下次打开时还使用旧数据
+          sessionStorage.removeItem('mailReplyData');
+        } catch (e) {
+          console.error('解析回复数据失败:', e);
+        }
+      }
+    }
+
+    console.log('initReplyData - mode:', props.mode, 'replyData:', replyData);
+
+    if (props.mode === 'reply' && replyData) {
+      // 设置收件人（回复时收件人为原邮件的发件人）
+      if (replyData.senderId) {
+        try {
+          // 调用接口获取完整用户信息
+          const userRes = await getUserListByIds([replyData.senderId]);
+          if (userRes.data && userRes.data.list && userRes.data.list.length > 0) {
+            const user = userRes.data.list[0];
+            formData.recipients = [
+              {
+                label: `${user.realName}(${user.account || ''}##${user.organize || ''})`,
+                value: user.id,
+              },
+            ];
+            console.log('已设置收件人（从接口获取）:', formData.recipients);
+          } else {
+            // 如果接口没有返回数据，使用原始的 senderName
+            formData.recipients = [
+              {
+                label: replyData.senderName || '未知用户',
+                value: replyData.senderId,
+              },
+            ];
+            console.log('已设置收件人（使用原始数据）:', formData.recipients);
+          }
+        } catch (error) {
+          console.error('获取用户信息失败:', error);
+          // 降级处理，使用原始的 senderName
+          formData.recipients = [
+            {
+              label: replyData.senderName || '未知用户',
+              value: replyData.senderId,
+            },
+          ];
+        }
+      }
+
+      // 设置主题（添加 Re: 前缀）
+      if (replyData.subject) {
+        const subject = replyData.subject;
+        formData.subject = subject.startsWith('Re:') ? subject : `Re: ${subject}`;
+        console.log('已设置主题:', formData.subject);
+      }
+
+      // 设置引用内容
+      if (replyData.content) {
+        formData.content = `<br/><br/>--- 原始邮件 ---<br/>${replyData.content}`;
+        console.log('已设置引用内容');
+      }
+    }
+  };
+
   // 组件挂载时加载初始用户列表
   onMounted(async () => {
     await loadUserList('', true);
     initialUserOptions.value = [...recipientOptions.value];
+
+    // 初始化回复数据（异步）
+    await initReplyData();
   });
 
   // 组件卸载前清理定时器
@@ -366,12 +642,18 @@
             color: #595959;
           }
 
-          .add-icon:hover {
+          .add-icon:hover:not(.disabled) {
             color: #1890ff;
           }
 
-          .delete-icon:hover {
+          .delete-icon:hover:not(.disabled) {
             color: #ff4d4f;
+          }
+
+          .add-icon.disabled,
+          .delete-icon.disabled {
+            color: #d9d9d9;
+            cursor: not-allowed;
           }
         }
       }

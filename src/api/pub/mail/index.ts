@@ -1,6 +1,4 @@
 import { defHttp } from '/@/utils/http/axios';
-import { mockMailList } from './mock';
-import { mockDelay } from './mock';
 
 enum Api {
   Prefix = '/api/pub/mail',
@@ -9,18 +7,20 @@ enum Api {
 // 邮件项类型
 export interface MailItem {
   id: string;
-  subject: string; // 邮件主题
+  title?: string; // 邮件标题
+  subject?: string; // 邮件主题（兼容旧字段）
   senderId: string; // 发件人ID
   senderName: string; // 发件人姓名
-  senderDept: string; // 发件人部门
-  sendTime: string; // 发送时间
-  recipients: string; // 收件人
-  cc: string; // 抄送
-  importance: string; // 重要程度：一般、重要、紧急
-  needFeedback: boolean; // 是否需要反馈
-  attachments: Attachment[]; // 附件列表
-  content: string; // 邮件内容
-  read: boolean; // 是否已读
+  senderDept?: string; // 发件人部门（兼容旧字段）
+  receiverDeptName?: string; // 收件人部门名称
+  sendTime?: string | number; // 发送时间（兼容旧字段，支持时间戳）
+  lastModifyTime?: string | number; // 最后修改时间（支持时间戳）
+  recipients?: string; // 收件人
+  cc?: string; // 抄送
+  importance?: string; // 重要程度：一般、重要、紧急
+  needFeedback?: boolean; // 是否需要反馈
+  content?: string; // 邮件内容
+  read?: boolean; // 是否已读
 }
 
 // 附件类型
@@ -49,55 +49,86 @@ export interface MailListResponse {
   };
 }
 
-// 获取邮件列表（目前使用模拟数据）
-export async function getMailList(query?: MailListQuery): Promise<{ data: MailListResponse }> {
-  // TODO: 替换为真实API调用
-  // return defHttp.get({
-  //   url: Api.Prefix + '/list',
-  //   params: query,
-  // });
-
-  // 模拟API延迟
-  await mockDelay(300);
-
-  // 返回模拟数据
-  return {
-    data: {
-      list: mockMailList,
-      pagination: {
-        total: mockMailList.length,
-        currentPage: query?.currentPage || 1,
-        pageSize: query?.pageSize || 10,
-      },
+// 获取收件箱邮件列表
+export function getMailList(query?: MailListQuery): Promise<{ data: MailListResponse }> {
+  return defHttp.get({
+    url: Api.Prefix + '/receive/list',
+    params: {
+      keyword: query?.keyword || '',
+      pageSize: query?.pageSize || 20,
+      currentPage: query?.currentPage || 1,
     },
-  };
+  });
 }
 
-// 获取邮件详情
-export async function getMailDetail(id: string): Promise<{ data: MailItem }> {
-  // TODO: 替换为真实API调用
-  // return defHttp.get({
-  //   url: Api.Prefix + '/' + id,
-  // });
+// 获取已发送邮件列表
+export function getSentMailList(query?: MailListQuery): Promise<{ data: MailListResponse }> {
+  return defHttp.get({
+    url: Api.Prefix + '/send/list',
+    params: {
+      keyword: query?.keyword || '',
+      pageSize: query?.pageSize || 20,
+      currentPage: query?.currentPage || 1,
+    },
+  });
+}
 
-  // 模拟API延迟
-  await mockDelay(200);
+// 邮件详情类型（完整字段）
+export interface MailDetailItem extends MailItem {
+  mailId?: string;
+  receiverId?: string;
+  receiverName?: string;
+  receiverType?: number;
+  senderDeptName?: string;
+  isRead?: number;
+  isNeedReport?: number;
+  hasAttachment?: number;
+  readTime?: string | number;
+  mobilePhone?: string;
+  receiverDept?: string;
+  creatorTime?: string | number;
+  creatorUserId?: string;
+  deleteMark?: number;
+  deleteTime?: string | number;
+  deleteUserId?: string;
+  tenantId?: string;
+  // 收件人字段
+  allReceiver?: string; // 所有收件人（格式化后的字符串）
+  // 收件人、抄送、密送数组
+  receivers?: Array<{ userId: string; userName: string }>;
+  ccReceivers?: Array<{ userId: string; userName: string }>;
+  bccReceivers?: Array<{ userId: string; userName: string }>;
+  // 附件数组
+  attachmentList?: Array<{ attachName: string; attachId: string; attachSort: number; originalName?: string }>;
+  attachments?: Array<{
+    attachOriginName: string;
+    attachName: string;
+    attachPath: string;
+    attachId?: string;
+    attachSort?: number;
+  }>;
+}
 
-  // 从模拟数据中找到对应邮件
-  const mail = mockMailList.find(m => m.id === id);
-  if (!mail) {
-    throw new Error('邮件不存在');
-  }
+// 获取收件箱邮件详情
+export function getMailDetail(id: string): Promise<{ data: MailDetailItem }> {
+  return defHttp.get({
+    url: Api.Prefix + '/receive/' + id,
+  });
+}
 
-  return {
-    data: mail,
-  };
+// 获取已发送邮件详情
+export function getSentMailDetail(id: string): Promise<{ data: MailDetailItem }> {
+  return defHttp.get({
+    url: Api.Prefix + '/' + id,
+  });
 }
 
 // 用户信息类型
 export interface UserItem {
   id: string;
   realName: string;
+  account?: string;
+  organize?: string;
 }
 
 // 获取用户列表查询参数
@@ -123,4 +154,38 @@ export function getUserList(query?: UserListQuery): Promise<{ data: UserListResp
     url: '/api/permission/Users',
     params: query,
   });
+}
+
+// 根据用户ID列表获取用户信息
+export function getUserListByIds(ids: string[]): Promise<{ data: { list: UserItem[] } }> {
+  return defHttp.post({
+    url: '/api/permission/Users/getUserList',
+    data: { ids },
+  });
+}
+
+// 发送邮件参数
+export interface SendMailParams {
+  title: string; // 邮件主题
+  senderId: string; // 发件人ID
+  optType: string; // 邮件类型(0-发送,1-回复,2-转发)
+  importance: string; // 紧急程度(1:一般,2:重要,3:紧急)
+  status: string; // 状态(0:草稿,1:已发送)
+  hasAttachment: string; // 是否有附件(0:无,1:有)
+  isNeedReport: string; // 是否要求反馈(0:不需要,1:需要)
+  receivers: Array<{ userId: string; userName: string }>; // 收件人
+  ccReceivers?: Array<{ userId: string; userName: string }>; // 抄送
+  bccReceivers?: Array<{ userId: string; userName: string }>; // 密送
+  attachments?: Array<{ attachName: string; attachId: string; attachSort: number; attachOriginName: string; attachPath: string }>; // 附件
+  content?: string; // 正文
+}
+
+// 发送邮件
+export function sendMail(data: SendMailParams) {
+  return defHttp.post({ url: Api.Prefix + '/', data });
+}
+
+// 删除邮件
+export function deleteMail(id: string) {
+  return defHttp.delete({ url: Api.Prefix + '/receive/' + id });
 }

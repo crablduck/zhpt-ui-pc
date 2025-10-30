@@ -14,7 +14,7 @@
         <div class="form-section">
           <h4>基本信息设置</h4>
           <a-form-item label="文件名称" required>
-            <a-input v-model:value="formData.fileName" placeholder="请输入文件名称" />
+            <a-input v-model:value="formData.fileTitle" placeholder="请输入文件名称" />
           </a-form-item>
           <a-form-item label="描述">
             <a-textarea v-model:value="formData.description" placeholder="请输入描述" :rows="3" />
@@ -120,7 +120,7 @@
 
   // 表单数据
   const formData = reactive({
-    fileName: '',
+    fileTitle: '',
     description: '',
     enabled: '1',
     docEditAuthType: 'ALL',
@@ -137,6 +137,8 @@
   // 当前文件ID
   const currentFileId = ref('');
   const currentDocType = ref('DEPT');
+  // 初始化接口返回的原始文件名
+  const originalFileName = ref('');
 
   // 协同办公是否可用
   const isCollaborativeEnabled = ref(true);
@@ -172,7 +174,7 @@
 
         // 填充表单数据
         Object.assign(formData, {
-          fileName: detail.fileName || '',
+          fileTitle: detail.fileTitle || detail.fileName || '',
           description: detail.description || '',
           enabled: String(detail.enabled || '1'),
           docEditAuthType: detail.docEditAuthType || 'ALL',
@@ -181,6 +183,9 @@
           collaborative: isCollaborativeEnabled.value ? String(detail.collaborative || '0') : '0',
           collaborativeAuthType: detail.collaborativeAuthType || 'ALL',
         });
+
+        // 记录初始化接口返回的文件名
+        originalFileName.value = detail.fileName || '';
 
         console.log('[文件设置] 是否支持协同办公:', isCollaborativeEnabled.value);
         console.log('[文件设置] 协同办公状态:', formData.collaborative);
@@ -318,7 +323,7 @@
   // 更新文件
   async function handleUpdateFile() {
     // 验证必填字段
-    if (!formData.fileName.trim()) {
+    if (!formData.fileTitle.trim()) {
       createMessage.error('文件名称不能为空');
       return;
     }
@@ -343,8 +348,8 @@
 
     try {
       // 准备API参数
-      const params: UpdateFileParams = {
-        fileName: formData.fileName.trim(),
+      const params: any = {
+        fileTitle: formData.fileTitle.trim(),
         description: formData.description || '',
         enabled: formData.enabled,
         docEditAuthType: formData.docEditAuthType,
@@ -358,12 +363,14 @@
         docType: currentDocType.value,
         // 对象类型，文件固定为FILE
         objType: 'FILE',
+        // 保持与后端兼容，传入初始化时的原始文件名
+        fileName: originalFileName.value,
       };
 
       // 调用API更新文件
       await updateFile(currentFileId.value, params);
 
-      createMessage.success('文件更新成功！');
+      // createMessage.success('文件更新成功！');
 
       // 关闭弹窗
       closeModal();

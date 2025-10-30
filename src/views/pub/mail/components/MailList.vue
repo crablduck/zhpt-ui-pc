@@ -13,34 +13,38 @@
         <Icon icon="ant-design:filter-outlined" :size="22" />
       </a-button>
     </div>
-    <div class="mail-content">
-      <div v-for="mail in filteredMailList" :key="mail.id" :class="['mail-item', { active: mail.id === selectedMailId }]" @click="handleSelectMail(mail)">
+    <div class="mail-content" @scroll="handleScroll">
+      <div v-for="mail in mailList" :key="mail.id" :class="['mail-item', { active: mail.id === selectedMailId }]" @click="handleSelectMail(mail)">
         <div class="mail-icon">
           <Icon icon="ant-design:mail-outlined" :size="22" />
         </div>
         <div class="mail-info">
-          <div class="mail-sender"> 【{{ mail.senderDept }}】{{ mail.senderName }} </div>
-          <div class="mail-subject">{{ mail.subject }}</div>
-          <div class="mail-date">{{ formatDate(mail.sendTime) }}</div>
+          <div class="mail-sender"> 【{{ mail.receiverDeptName || mail.senderDept || '' }}】{{ mail.senderName }} </div>
+          <div class="mail-subject">{{ mail.title || mail.subject }}</div>
+          <div class="mail-date">{{ formatDate(mail.lastModifyTime || mail.sendTime) }}</div>
         </div>
       </div>
+      <div v-if="loading" class="loading-more">加载中...</div>
+      <div v-if="!hasMore && mailList.length > 0" class="no-more">没有更多了</div>
     </div>
   </div>
 </template>
 
 <script lang="ts" setup>
-  import { ref, computed, onMounted } from 'vue';
+  import { ref, onMounted } from 'vue';
   import { Icon } from '/@/components/Icon';
-  import { getMailList, type MailItem } from '/@/api/pub/mail';
+  import { getMailList, getSentMailList, type MailItem } from '/@/api/pub/mail';
 
   interface Props {
     title?: string;
     autoSelectFirst?: boolean;
+    mailType?: 'inbox' | 'sended'; // 邮件类型：收件箱或已发送
   }
 
   const props = withDefaults(defineProps<Props>(), {
     title: '邮件列表',
     autoSelectFirst: false,
+    mailType: 'inbox',
   });
 
   const emit = defineEmits<{
@@ -50,25 +54,34 @@
   const mailList = ref<MailItem[]>([]);
   const searchValue = ref<string>('');
   const selectedMailId = ref<string>('');
-
-  const filteredMailList = computed(() => {
-    if (!searchValue.value.trim()) {
-      return mailList.value;
-    }
-    const keyword = searchValue.value.toLowerCase();
-    return mailList.value.filter(
-      mail =>
-        mail.subject.toLowerCase().includes(keyword) || mail.senderName.toLowerCase().includes(keyword) || mail.senderDept.toLowerCase().includes(keyword),
-    );
+  const loading = ref(false);
+  const pagination = ref({
+    currentPage: 1,
+    pageSize: 20,
+    total: 0,
   });
+  const hasMore = ref(true);
 
-  const formatDate = (dateStr: string) => {
+  const formatDate = (dateStr: string | number) => {
     if (!dateStr) return '';
-    // 将日期字符串转换为标准格式
-    const formattedStr = dateStr.replace(/(\d{4})-(\d{1,2})-(\d{1,2})/, (match, year, month, day) => {
-      return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
-    });
-    const date = new Date(formattedStr);
+
+    // 处理时间戳格式（数字或纯数字字符串）
+    let date: Date;
+    if (typeof dateStr === 'number' || /^\d+$/.test(dateStr)) {
+      // 时间戳格式（毫秒）
+      const timestamp = typeof dateStr === 'number' ? dateStr : parseInt(dateStr);
+      date = new Date(timestamp);
+    } else {
+      // 字符串日期格式
+      const formattedStr = dateStr.replace(/(\d{4})-(\d{1,2})-(\d{1,2})/, (_match, year, month, day) => {
+        return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+      });
+      date = new Date(formattedStr);
+    }
+
+    // 验证日期是否有效
+    if (isNaN(date.getTime())) return '';
+
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const mailDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
@@ -91,7 +104,11 @@
   };
 
   const handleSearch = () => {
-    // 搜索逻辑已在 computed 中实现
+    // 重置分页并重新加载
+    mailList.value = [];
+    pagination.value.currentPage = 1;
+    hasMore.value = true;
+    loadMailList();
   };
 
   const handleShowFilter = () => {
@@ -104,20 +121,77 @@
     emit('select', mail);
   };
 
-  const loadMailList = async () => {
+  const loadMailList = async (loadMore: boolean = false) => {
+    if (loading.value || (!hasMore.value && loadMore)) return;
+
+    loading.value = true;
     try {
-      const res = await getMailList();
+      // 根据邮件类型调用不同的接口
+      const apiFunc = props.mailType === 'sended' ? getSentMailList : getMailList;
+      const res = await apiFunc({
+        keyword: searchValue.value,
+        pageSize: pagination.value.pageSize,
+        currentPage: pagination.value.currentPage,
+      });
+
       if (res.data) {
-        mailList.value = res.data.list || [];
-        // 自动选择第一项
-        if (props.autoSelectFirst && mailList.value.length > 0) {
+        const newList = res.data.list || [];
+
+        // 如果是加载更多，追加数据；否则替换数据
+        if (loadMore) {
+          mailList.value = [...mailList.value, ...newList];
+        } else {
+          mailList.value = newList;
+        }
+
+        // 更新分页信息
+        pagination.value = {
+          currentPage: res.data.pagination.currentPage,
+          pageSize: res.data.pagination.pageSize,
+          total: res.data.pagination.total,
+        };
+
+        // 判断是否还有更多数据
+        hasMore.value = mailList.value.length < res.data.pagination.total;
+
+        // 自动选择第一项（仅首次加载）
+        if (!loadMore && props.autoSelectFirst && mailList.value.length > 0) {
           handleSelectMail(mailList.value[0]);
         }
       }
     } catch (error) {
       console.error('加载邮件列表失败:', error);
+    } finally {
+      loading.value = false;
     }
   };
+
+  const loadMoreMails = () => {
+    if (!hasMore.value || loading.value) return;
+    pagination.value.currentPage++;
+    loadMailList(true);
+  };
+
+  const handleScroll = (e: Event) => {
+    const target = e.target as HTMLElement;
+    // 滚动到底部时加载更多
+    if (target.scrollTop + target.offsetHeight >= target.scrollHeight - 10) {
+      loadMoreMails();
+    }
+  };
+
+  // 重新加载列表（供父组件调用）
+  const reload = () => {
+    mailList.value = [];
+    pagination.value.currentPage = 1;
+    hasMore.value = true;
+    loadMailList();
+  };
+
+  // 暴露方法给父组件
+  defineExpose({
+    reload,
+  });
 
   onMounted(() => {
     loadMailList();
@@ -178,6 +252,14 @@
       overflow: auto;
       padding: 8px 0;
       background: #fff;
+    }
+
+    .loading-more,
+    .no-more {
+      text-align: center;
+      padding: 12px;
+      font-size: 12px;
+      color: #8c8c8c;
     }
 
     .mail-item {

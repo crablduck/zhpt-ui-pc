@@ -103,29 +103,7 @@
             <span class="tree-title">{{ knowledgeLibraryName }}</span>
           </div>
           <div class="tree-content">
-            <div v-for="item in fileTreeData" :key="item.id">
-              <div class="tree-item" :class="{ active: selectedFolderId === item.id }" @click="selectFolder(item)">
-                <Icon :icon="item.expanded ? 'ant-design:folder-open-filled' : 'ant-design:folder-filled'" class="tree-folder-icon" />
-                <span class="tree-item-name">{{ item.name }}</span>
-                <Icon
-                  v-if="item.children && item.children.length > 0"
-                  :icon="item.expanded ? 'ant-design:down-outlined' : 'ant-design:right-outlined'"
-                  class="tree-expand-icon"
-                  @click.stop="toggleExpand(item)" />
-              </div>
-              <!-- 子文件夹（独立渲染） -->
-              <div v-if="item.expanded && item.children && item.children.length" class="tree-children">
-                <div
-                  v-for="child in item.children"
-                  :key="child.id"
-                  class="tree-item tree-child"
-                  :class="{ active: selectedFolderId === child.id }"
-                  @click.stop="selectFolder(child)">
-                  <Icon :icon="child.expanded ? 'ant-design:folder-open-filled' : 'ant-design:folder-filled'" class="tree-folder-icon" />
-                  <span class="tree-item-name">{{ child.name }}</span>
-                </div>
-              </div>
-            </div>
+            <TreeNode v-for="item in fileTreeData" :key="item.id" :node="item" />
           </div>
         </div>
 
@@ -207,7 +185,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, onMounted, nextTick, computed } from 'vue';
+  import { ref, onMounted, nextTick, computed, defineComponent, h } from 'vue';
   import { Icon } from '/@/components/Icon';
   import { Modal } from 'ant-design-vue';
   import { useRoute } from 'vue-router';
@@ -671,6 +649,16 @@
   // 目录内容数据（接口A）
   const tableData = ref<any[]>([]);
 
+  // 递归转换树形数据格式
+  function convertTreeNode(node: any): any {
+    return {
+      id: node.id,
+      name: node.text, // 使用text作为显示名称
+      expanded: node.isexpand || false,
+      children: node.childNodes && node.childNodes.length > 0 ? node.childNodes.map((child: any) => convertTreeNode(child)) : [],
+    };
+  }
+
   // 从API加载知识库树形结构
   async function loadKnowledgeTreeData(showLoading: boolean = true) {
     // 专题信息库不需要部门ID，科室资料库需要部门ID
@@ -689,20 +677,8 @@
       const res = await getKnowledgeTree('0', deptId, docType.value);
       // 处理API返回的树形数据，直接使用返回的树形结构
       const treeData = res.data || [];
-      // 转换数据格式，适配页面显示
-      fileTreeData.value = treeData.map((item: any) => ({
-        id: item.id,
-        name: item.text, // 使用text作为显示名称
-        expanded: item.isexpand || false,
-        children: item.childNodes
-          ? item.childNodes.map((child: any) => ({
-              id: child.id,
-              name: child.text,
-              expanded: child.isexpand || false,
-              children: child.childNodes || [],
-            }))
-          : [],
-      }));
+      // 递归转换数据格式，适配页面显示（支持任意层级）
+      fileTreeData.value = treeData.map((item: any) => convertTreeNode(item));
     } catch (error) {
       console.error('加载知识库树形数据失败:', error);
       createMessage.error('加载树形数据失败');
@@ -1473,12 +1449,17 @@
       for (const item of items) {
         if (item.id === targetId) {
           selectedFolderId.value = targetId;
+          // 如果找到目标节点且它有子节点，展开它
+          if (item.children && item.children.length > 0) {
+            item.expanded = true;
+          }
           return true;
         }
         if (item.children && item.children.length > 0) {
-          // 展开父级文件夹
-          item.expanded = true;
+          // 先递归查找子节点
           if (updateTreeItemSelection(item.children, targetId)) {
+            // 如果在子节点中找到目标，展开当前节点
+            item.expanded = true;
             return true;
           }
         }
@@ -1486,6 +1467,9 @@
       return false;
     }
 
+    // 更新选中状态
+    selectedFolderId.value = folderId;
+    // 递归展开路径
     updateTreeItemSelection(fileTreeData.value, folderId);
   }
 
@@ -1707,7 +1691,139 @@
       }
     }
   }
+  // 递归树节点组件
+  const TreeNode = defineComponent({
+    name: 'TreeNode',
+    props: {
+      node: {
+        type: Object,
+        required: true,
+      },
+      level: {
+        type: Number,
+        default: 0,
+      },
+    },
+    setup(props) {
+      // 为每个节点创建 hover 状态
+      const isHovered = ref(false);
 
+      return () => {
+        const node = props.node as any;
+
+        // 计算左侧缩进（每层增加 16px）
+        const paddingLeft = 16 + props.level * 16;
+
+        // 判断是否选中
+        const isActive = selectedFolderId.value === node.id;
+
+        return h('div', [
+          // 树节点主体
+          h(
+            'div',
+            {
+              class: ['tree-item', { active: isActive }],
+              style: {
+                paddingLeft: `${paddingLeft}px`,
+                paddingTop: '8px',
+                paddingBottom: '8px',
+                paddingRight: '16px',
+                minHeight: '38px',
+                backgroundColor: isActive ? '#e6f7ff' : isHovered.value ? '#f5f5f5' : undefined,
+                position: 'relative',
+                cursor: 'pointer',
+                transition: 'all 0.3s',
+                display: 'flex',
+                alignItems: 'center',
+              },
+              onClick: () => selectFolder(node),
+              onMouseenter: () => {
+                isHovered.value = true;
+              },
+              onMouseleave: () => {
+                isHovered.value = false;
+              },
+            },
+            [
+              // 左侧蓝色高亮条
+              isActive
+                ? h('div', {
+                    style: {
+                      position: 'absolute',
+                      left: '0',
+                      top: '0',
+                      bottom: '0',
+                      width: '3px',
+                      backgroundColor: '#1890ff',
+                    },
+                  })
+                : null,
+              h(Icon, {
+                icon: node.expanded ? 'ant-design:folder-open-filled' : 'ant-design:folder-filled',
+                class: 'tree-folder-icon',
+                style: {
+                  fontSize: '16px',
+                  color: '#faad14',
+                  marginRight: '8px',
+                  flexShrink: '0',
+                },
+              }),
+              h(
+                'span',
+                {
+                  class: 'tree-item-name',
+                  style: {
+                    flex: '1',
+                    fontSize: '14px',
+                    color: isActive || isHovered.value ? '#1890ff' : '#333',
+                    fontWeight: isActive ? '500' : 'normal',
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    transition: 'color 0.3s',
+                  },
+                },
+                node.name || '未命名文件夹',
+              ),
+              // 只有当有子节点时才显示展开/收起图标
+              node.children && node.children.length > 0
+                ? h(Icon, {
+                    icon: node.expanded ? 'ant-design:down-outlined' : 'ant-design:right-outlined',
+                    class: 'tree-expand-icon',
+                    style: {
+                      fontSize: '12px',
+                      color: '#999',
+                      marginLeft: '4px',
+                      flexShrink: '0',
+                    },
+                    onClick: (e: Event) => {
+                      e.stopPropagation();
+                      toggleExpand(node);
+                    },
+                  })
+                : null,
+            ],
+          ),
+          // 子节点（递归渲染）
+          node.expanded && node.children && node.children.length
+            ? h(
+                'div',
+                {
+                  class: 'tree-children',
+                },
+                node.children.map((child: any) =>
+                  h(TreeNode, {
+                    key: child.id,
+                    node: child,
+                    level: props.level + 1,
+                  }),
+                ),
+              )
+            : null,
+        ]);
+      };
+    },
+  });
   defineOptions({ name: 'system-knowledge' });
 </script>
 
@@ -1933,51 +2049,68 @@
             display: flex;
             align-items: center;
             padding: 8px 16px;
+            min-height: 38px;
             cursor: pointer;
-            transition: background-color 0.3s;
+            transition: all 0.3s;
             position: relative;
 
             &:hover {
               background-color: #f5f5f5;
+
+              .tree-item-name {
+                color: #1890ff;
+              }
             }
 
             &.active {
               background-color: #e6f7ff;
-              color: #1890ff;
+
+              // 左侧蓝色高亮条
+              &::before {
+                content: '';
+                position: absolute;
+                left: 0;
+                top: 0;
+                bottom: 0;
+                width: 3px;
+                background-color: #1890ff;
+              }
+
+              .tree-item-name {
+                color: #1890ff;
+                font-weight: 500;
+              }
             }
 
-            &.tree-child {
-              padding-left: 32px;
-            }
-
-            .tree-folder-icon {
+            :deep(.tree-folder-icon) {
               font-size: 16px;
-              color: #faad14;
+              color: #faad14 !important;
               margin-right: 8px;
+              flex-shrink: 0;
             }
 
             .tree-item-name {
               flex: 1;
               font-size: 14px;
               color: #333;
+              white-space: nowrap;
+              overflow: hidden;
+              text-overflow: ellipsis;
+              transition: color 0.3s;
             }
 
-            .tree-expand-icon {
+            :deep(.tree-expand-icon) {
               font-size: 12px;
               color: #999;
-              transition: transform 0.3s;
-            }
-
-            &.active .tree-item-name {
-              color: #1890ff;
+              transition: all 0.3s;
+              flex-shrink: 0;
+              margin-left: 4px;
             }
           }
 
           .tree-children {
-            .tree-item {
-              border-left: 2px solid #f0f0f0;
-              margin-left: 16px;
-            }
+            // 移除之前的边框样式，因为现在由递归组件控制缩进
+            display: block;
           }
         }
       }

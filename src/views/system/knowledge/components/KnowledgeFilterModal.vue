@@ -98,6 +98,10 @@
   const createDateRange = ref<number[] | undefined>(undefined);
   const updateDateRange = ref<number[] | undefined>(undefined);
 
+  // 创建/更新时间范围的自动回显记忆
+  const createDateMemoryDisabled = ref(false);
+  const updateDateMemoryDisabled = ref(false);
+
   // 打开弹窗
   function open(initialFilters: Partial<KnowledgeListParams> = {}) {
     // 如果有传入的筛选条件，使用传入的条件；否则使用当前保存的条件
@@ -106,16 +110,13 @@
     // 设置表单数据
     Object.assign(formData, filtersToUse);
 
-    // 设置日期范围选择器
-    if (filtersToUse.createStartDate && filtersToUse.createEndDate) {
-      // 将字符串日期转换为时间戳
+    // 创建/更新时间范围的自动回显（未被清空标记才自动）
+    if (!createDateMemoryDisabled.value && filtersToUse.createStartDate && filtersToUse.createEndDate) {
       createDateRange.value = [new Date(filtersToUse.createStartDate).getTime(), new Date(filtersToUse.createEndDate).getTime()];
     } else {
       createDateRange.value = undefined;
     }
-
-    if (filtersToUse.updateStartDate && filtersToUse.updateEndDate) {
-      // 将字符串日期转换为时间戳
+    if (!updateDateMemoryDisabled.value && filtersToUse.updateStartDate && filtersToUse.updateEndDate) {
       updateDateRange.value = [new Date(filtersToUse.updateStartDate).getTime(), new Date(filtersToUse.updateEndDate).getTime()];
     } else {
       updateDateRange.value = undefined;
@@ -146,6 +147,9 @@
     selectedDeptName.value = '';
     createDateRange.value = undefined;
     updateDateRange.value = undefined;
+    // 用户主动重置后禁止后续自动回显
+    createDateMemoryDisabled.value = true;
+    updateDateMemoryDisabled.value = true;
   }
 
   // 打开科室选择弹窗
@@ -193,12 +197,16 @@
 
     emit('filterChange', filters);
     closeModal();
+    createDateMemoryDisabled.value = false;
+    updateDateMemoryDisabled.value = false;
   }
 
   // 取消
   function handleCancel() {
     // 取消时不重置表单，保持用户已填写的内容
     closeModal();
+    createDateMemoryDisabled.value = false;
+    updateDateMemoryDisabled.value = false;
   }
 
   // 暴露方法
