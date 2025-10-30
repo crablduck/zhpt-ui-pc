@@ -3,6 +3,7 @@ import { defHttp } from '/@/utils/http/axios';
 enum Api {
   // 根据接口文档更新API路径
   Prefix = '/api/pub/bulletin',
+  BulletinConfig = '/api/pub/bulletin-config/code',
 }
 
 // 分页查询公告列表
@@ -40,6 +41,13 @@ export function getAnnouncementInfoApi(params) {
 export function deleteAnnouncementApi(id) {
   return defHttp.delete({
     url: Api.Prefix + '/' + id,
+  });
+}
+
+// 根据模块编码获取公告配置
+export function getBulletinConfigByCodeApi(modCode: string) {
+  return defHttp.get({
+    url: Api.BulletinConfig + '/' + modCode,
   });
 }
 
@@ -230,4 +238,22 @@ export interface BulletinViewLogRecordGroupVO {
   userName: string;
   viewCount: number;
   viewTime: string; // ISO 8601 格式的时间字符串
+}
+
+// ==================== 公告配置类型定义 ====================
+
+// 公告配置
+export interface BulletinConfig {
+  id: string;
+  modCode: string;
+  modName: string;
+  isLimit: number; // 是否限制
+  isSms: number; // 是否发送短信
+  isEditTimer: number; // 是否可编辑时间：0-不可编辑，1-可编辑
+  enableFlow: number; // 是否启用流程：0-不启用，1-启用
+  flowTemplateId: string | null;
+  flowTemplateName: string | null;
+  enabledMark: number;
+  sortCode: number;
+  description: string;
 }

@@ -59,7 +59,9 @@
   import { useRoute } from 'vue-router';
   import { 
     getAnnouncementListApi,
-    deleteAnnouncementApi
+    deleteAnnouncementApi,
+    getBulletinConfigByCodeApi,
+    type BulletinConfig
   } from '../../../api/pub/announcement/announcement';
   import { getSelectedList } from '/@/api/permission/user';
   import { useBaseStore } from '/@/store/modules/base';
@@ -81,8 +83,12 @@
   const route = useRoute();
   const baseStore = useBaseStore();
 
-  // 获取URL参数anID
+  // 获取URL参数anID和modCode
   const anID = computed(() => route.query.anID as string || '0');
+  const modCode = computed(() => route.query.modCode as string || '');
+  
+  // 公告配置
+  const bulletinConfig = ref<BulletinConfig | null>(null);
 
   // 加载字典数据
   async function getDictionaryData() {
@@ -153,7 +159,25 @@
     }
   }
 
+  // 加载公告配置
+  async function loadBulletinConfig() {
+    if (modCode.value) {
+      try {
+        const res = await getBulletinConfigByCodeApi(modCode.value);
+        if (res && res.data) {
+          bulletinConfig.value = res.data;
+          console.log('[公告配置] 已加载:', bulletinConfig.value);
+        }
+      } catch (error) {
+        console.error('[公告配置] 加载失败:', error);
+      }
+    }
+  }
+
   onMounted(() => {
+    // 加载公告配置
+    loadBulletinConfig();
+    
     // 延迟执行，等待表单渲染完成
     setTimeout(() => {
       getDictionaryData();
@@ -660,11 +684,17 @@
 
   // 新增/编辑
   function handleAdd() {
-    openFormPopup(true, { id: '' });
+    openFormPopup(true, { 
+      id: '', 
+      bulletinConfig: bulletinConfig.value 
+    });
   }
 
   function handleEdit(id: string) {
-    openFormPopup(true, { id });
+    openFormPopup(true, { 
+      id, 
+      bulletinConfig: bulletinConfig.value 
+    });
   }
 
   // 删除

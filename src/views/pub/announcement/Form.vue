@@ -75,6 +75,7 @@
   const pushUsersObjects = ref<any[]>([]); // 存储推送人员的完整对象信息
   const feedbackUsersObjects = ref<any[]>([]); // 存储反馈人员的完整对象信息
   const isAdvancedCollapsed = ref(false); // 高级配置面板折叠状态
+  const bulletinConfig = ref<any>(null); // 公告配置
   const { createMessage } = useMessage();
   const organizeStore = useOrganizeStore();
   const userStore = useUserStore();
@@ -138,13 +139,13 @@
       label: '发布处室',
       component: 'DepSelect',
       componentProps: {
-        placeholder: '已自动选择当前用户所在处室',
+        placeholder: '请选择发布处室',
         buttonType: 'input',
         modalTitle: '选择发布处室',
         multiple: false,
         showAddButton: true,
         addButtonText: '+',
-        disabled: true,
+        disabled: false,
       },
       colProps: { span: 8 },
     },
@@ -153,13 +154,13 @@
       label: '发布人',
       component: 'UsersSelect',
       componentProps: {
-        placeholder: '已自动选择当前用户',
+        placeholder: '请选择发布人',
         buttonType: 'input',
         modalTitle: '选择发布人',
         multiple: false,
         showAddButton: true,
         addButtonText: '+',
-        disabled: true,
+        disabled: false,
       },
       colProps: { span: 8 },
     },
@@ -168,12 +169,13 @@
       field: 'publishTime',
       label: '发布时间',
       component: 'DatePicker',
-      componentProps: {
+      componentProps: () => ({
         placeholder: '请选择发布时间',
         format: 'YYYY/MM/DD H:mm:ss',
         showTime: true,
-        disabled: true,
-      },
+        // 根据配置决定是否可编辑：isEditTimer为1可编辑，为0不可编辑
+        disabled: bulletinConfig.value ? bulletinConfig.value.isEditTimer !== 1 : false,
+      }),
       colProps: { span: 12 },
     },
     {
@@ -1304,6 +1306,12 @@
     resetFields();
     clearValidate();
     id.value = data.id;
+    
+    // 保存传入的公告配置
+    if (data.bulletinConfig) {
+      bulletinConfig.value = data.bulletinConfig;
+      console.log('[公告表单] 接收到配置:', bulletinConfig.value);
+    }
 
     // 获取当前用户信息
     const currentUser = userStore.getUserInfo;
