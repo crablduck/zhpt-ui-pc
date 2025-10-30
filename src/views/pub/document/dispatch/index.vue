@@ -293,17 +293,17 @@
         placeholder: '请选择秘级'
       }
     },
-    { 
-      field: 'docType', 
-      label: '公文类型', 
-      component: 'Select', 
-      colProps: { span: 6 },
-      componentProps: {
-        options: computed(() => dictOptions.value.typeOptions),
-        fieldNames: { label: 'fullName', value: 'id' },
-        placeholder: '请选择公文类型'
-      }
-    },
+    // { 
+    //   field: 'docType', 
+    //   label: '公文类型', 
+    //   component: 'Select', 
+    //   colProps: { span: 6 },
+    //   componentProps: {
+    //     options: computed(() => dictOptions.value.typeOptions),
+    //     fieldNames: { label: 'fullName', value: 'id' },
+    //     placeholder: '请选择公文类型'
+    //   }
+    // },
     { 
       field: 'status', 
       label: '公文状态', 

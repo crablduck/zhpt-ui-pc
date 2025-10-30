@@ -62,9 +62,9 @@
 
         <!-- 第三行：公文类型和拟稿信息 -->
         <a-col :span="8">
-          <a-form-item label="公文类型" name="docClassType">
+          <a-form-item label="公文类型" name="docClass">
             <a-select
-              v-model:value="dataForm.docClassType"
+              v-model:value="dataForm.docClass"
               placeholder="请选择公文类型"
               :options="docCategoryOptions"
               :field-names="{ label: 'fullName', value: 'enCode' }"
@@ -307,7 +307,7 @@
       openProperty: undefined,
       outDoc: undefined,
       docType: undefined,
-      docClassType: undefined,
+      docClass: undefined,
       docDept: undefined,
       docDeptName: '', // 部门名称，用于显示和书签
       docUserName: '',
@@ -332,7 +332,7 @@
       docNo: [{ required: true, message: '文号不能为空', trigger: 'blur' }],
       docUrgent: [{ required: true, message: '缓急程度不能为空', trigger: 'change' }],
       docType: [{ required: true, message: '文种不能为空', trigger: 'change' }],
-      docClassType: [{ required: true, message: '公文类型不能为空', trigger: 'change' }],
+      docClass: [{ required: true, message: '公文类型不能为空', trigger: 'change' }],
       docDept: [{ required: true, message: '拟稿部门不能为空', trigger: 'change' }],
       docUserName: [{ required: true, message: '拟稿人不能为空', trigger: 'blur' }],
       docTitle: [{ required: true, message: '标题不能为空', trigger: 'blur' }],
@@ -436,7 +436,7 @@
           
           // 设置表单数据到文档书签（如果文档模板中有对应书签）
           if (state.dataForm.docTitle) {
-            foxitEditorRef.value?.setBookmarkValue('docTitle', state.dataForm.docTitle);
+            foxitEditorRef.value?.setBookmarkValue('标题', state.dataForm.docTitle);
           }
           if (state.dataForm.docDeptName) {
             foxitEditorRef.value?.setBookmarkValue('docDept', state.dataForm.docDeptName);
@@ -445,10 +445,10 @@
             foxitEditorRef.value?.setBookmarkValue('docUserName', state.dataForm.docUserName);
           }
           if (state.dataForm.docSendto) {
-            foxitEditorRef.value?.setBookmarkValue('docSendto', state.dataForm.docSendto);
+            foxitEditorRef.value?.setBookmarkValue('主送', state.dataForm.docSendto);
           }
           if (state.dataForm.docCopyto) {
-            foxitEditorRef.value?.setBookmarkValue('docCopyto', state.dataForm.docCopyto);
+            foxitEditorRef.value?.setBookmarkValue('抄送', state.dataForm.docCopyto);
           }
         }
       } else {
