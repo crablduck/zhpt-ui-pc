@@ -179,9 +179,9 @@
         </a-col>
 
         <a-col :span="8">
-          <a-form-item label="归档年度" name="ArchiveYear">
+          <a-form-item label="归档年度" name="archiveYear">
             <a-select
-              v-model:value="dataForm.ArchiveYear"
+              v-model:value="dataForm.archiveYear"
               placeholder="请选择归档年度"
               :options="archiveYearOptions"
               :field-names="{ label: 'fullName', value: 'enCode' }"
@@ -299,7 +299,7 @@
       docTitle: '',
       remark: '',
       docKeepperiod: undefined,
-      ArchiveYear: undefined,
+      archiveYear: undefined,
       docCatagory: undefined,
       fondsId: '',
       docArchiveDirectory: '',
@@ -489,16 +489,16 @@
    * 保管期限如果是永久则为00
    */
   function generateArchiveNo() {
-    const { ArchiveYear, docKeepperiod, docCatagory } = state.dataForm;
+    const { archiveYear, docKeepperiod, docCatagory } = state.dataForm;
     
     // 如果任一必需字段为空，则不生成
-    if (!ArchiveYear || !docKeepperiod || !docCatagory) {
+    if (!archiveYear || !docKeepperiod || !docCatagory) {
       state.dataForm.fondsId = '';
       return;
     }
 
     // 获取年度（取后两位）
-    const year = ArchiveYear.toString().slice(-2);
+    const year = archiveYear.toString().slice(-2);
 
     // 获取保管期限代码
     let periodCode = '';
@@ -524,7 +524,7 @@
 
   // 监听归档相关字段变化，自动生成件号
   watch(
-    () => [state.dataForm.ArchiveYear, state.dataForm.docKeepperiod, state.dataForm.docCatagory],
+    () => [state.dataForm.archiveYear, state.dataForm.docKeepperiod, state.dataForm.docCatagory],
     () => {
       generateArchiveNo();
     },

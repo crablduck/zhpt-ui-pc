@@ -1,179 +1,90 @@
-/**
- * 模板配置管理 API（红头模板 + 正文模板）
- * 基于接口文档：/api/oa/doc/header/*
- */
-
 import { defHttp } from '/@/utils/http/axios';
 
-// ==================== 接口地址 ====================
 enum Api {
-  List = '/api/oa/doc/header/list',
-  Create = '/api/oa/doc/header',
-  Detail = '/api/oa/doc/header',
-  Update = '/api/oa/doc/header',
-  Delete = '/api/oa/doc/header',
-}
-
-// ==================== 请求类型 ====================
-
-/**
- * 列表查询参数
- */
-export interface DocHeaderListParams {
-  keyword?: string;
-  pageSize?: number;
-  sort?: string;
-  sidx?: string;
-  currentPage?: number;
-  id?: string;
-  headerName?: string; // 模板名称
-  tempType?: string; // 模板类型：1-红头模板, 2-正文模板
-  docClassType?: string; // 应用范围：行政,党委,行政办公室
-  status?: number; // 状态：0-禁用, 1-启用
-  footerType?: string; // 底纹类型
-  creatorUserId?: string;
-  creatorUserName?: string;
-  lastModifyUserId?: string;
-  lastModifyUserName?: string;
-  startTime?: string;
-  endTime?: string;
+  Prefix = '/api/oa/doc/header',
+  ListByTempType = '/api/oa/doc/header/listByTempType',
 }
 
 /**
- * 创建模板表单
+ * 分页查询红头模板列表
  */
-export interface DocHeaderCrForm {
-  headerName: string; // 模板名称
-  tempType: string; // 模板类型：1-红头模板, 2-正文模板
-  docClassType: string; // 应用范围
-  status: number | string; // 状态：0-禁用, 1-启用
-  footerType?: string; // 底纹类型
-  attachId?: string; // 附件ID
-}
-
-/**
- * 更新模板表单
- */
-export interface DocHeaderUpForm {
-  headerName: string;
-  tempType: string; // 模板类型：1-红头模板, 2-正文模板
-  docClassType: string;
-  status: number | string;
-  footerType?: string;
-  attachId?: string; // 附件ID
-}
-
-// ==================== 响应类型 ====================
-
-/**
- * 列表项 VO
- */
-export interface DocHeaderListVO {
-  id: string;
-  headerName: string; // 模板名称
-  tempType: string; // 模板类型：1-红头模板, 2-正文模板
-  docClassType: string; // 应用范围
-  status: number; // 状态
-  footerType: string; // 底纹类型
-  creatorUserId: string;
-  creatorTime: string;
-  lastModifyUserId: string;
-  lastModifyTime: string;
-}
-
-/**
- * 详情 VO
- */
-export interface DocHeaderInfoVO {
-  id: string;
-  headerName: string;
-  tempType: string; // 模板类型：1-红头模板, 2-正文模板
-  docClassType: string;
-  status: number | string;
-  footerType: string;
-  attachId?: string; // 附件ID
-  attachmentObj?: {
-    id: string;
-    fileName: string;
-    originalFilename: string;
-    path: string;
-    ext: string;
-    size: number;
-    displayFileSize: string;
-    contentType: string;
-    documentFile: boolean;
-    imageFile: boolean;
-    videoFile: boolean;
-  };
-  creatorUserId: string;
-  creatorTime: string;
-  lastModifyUserId: string;
-  lastModifyTime: string;
-}
-
-// ==================== API 函数 ====================
-
-/**
- * 1. 分页查询模板列表
- */
-export function getRedTempListApi(params: DocHeaderListParams) {
-  return defHttp.get<{
-    list: DocHeaderListVO[];
-    pagination: {
-      currentPage: number;
-      pageSize: number;
-    total: number;
-    };
-  }>({
-    url: Api.List,
+export function getRedTempListApi(params) {
+  return defHttp.get({
+    url: Api.Prefix + '/list',
     params,
   });
 }
 
 /**
- * 2. 创建模板
+ * 根据模板类型获取模板列表
  */
-export function createRedTempApi(data: DocHeaderCrForm) {
+export function getRedTempByTypeApi(params: { tempType: number | string }) {
+  return defHttp.get({
+    url: Api.ListByTempType,
+    params,
+  });
+}
+
+/**
+ * 创建红头模板
+ */
+export function createRedTempApi(data) {
   return defHttp.post({
-    url: Api.Create,
+    url: Api.Prefix,
     data,
   });
 }
 
 /**
- * 3. 获取模板详情
+ * 更新红头模板
  */
-export function getRedTempDetailApi(id: string) {
-  return defHttp.get<{ data: DocHeaderInfoVO }>({
-    url: `${Api.Detail}/${id}`,
-  });
-}
-
-/**
- * 4. 更新模板
- */
-export function updateRedTempApi(id: string, data: DocHeaderUpForm) {
+export function updateRedTempApi(id: string, data) {
   return defHttp.put({
-    url: `${Api.Update}/${id}`,
+    url: `${Api.Prefix}/${id}`,
     data,
   });
-  }
+}
 
 /**
- * 5. 删除模板
+ * 获取红头模板详情
+ */
+export function getRedTempInfoApi(id: string) {
+  return defHttp.get<{
+    code: number;
+    msg: string;
+    data: {
+      id: string;
+      headerName: string;
+      tempType: string;
+      docClassType: string;
+      status: string;
+      attachId: string;
+      attachmentObj: any;
+      creatorUserId: string;
+      creatorTime: number;
+      lastModifyUserId: string;
+      lastModifyTime: number;
+    };
+  }>({
+    url: `${Api.Prefix}/${id}`,
+  });
+}
+
+/**
+ * 删除红头模板
  */
 export function deleteRedTempApi(id: string) {
   return defHttp.delete({
-    url: `${Api.Delete}/${id}`,
+    url: `${Api.Prefix}/${id}`,
   });
 }
 
 /**
- * 切换状态（自定义方法，基于更新接口）
+ * 切换红头模板状态
  */
 export function toggleRedTempStatusApi(id: string, status: number) {
   return defHttp.put({
-    url: `${Api.Update}/${id}`,
+    url: `${Api.Prefix}/${id}/status`,
     data: { status },
   });
 }

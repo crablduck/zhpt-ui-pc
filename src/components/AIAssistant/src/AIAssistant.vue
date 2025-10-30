@@ -119,7 +119,9 @@
   import { ref, computed, nextTick, onMounted, onBeforeUnmount, type CSSProperties } from 'vue';
   import { MinusOutlined, CloseOutlined, CopyOutlined } from '@ant-design/icons-vue';
   import { message } from 'ant-design-vue';
-  import dayjs from 'dayjs';
+  import { defHttp } from '/@/utils/http/axios';
+
+  const DEFAULT_SYSTEM_PROMPT = '你是ETong公司的一个专业的AI助手';
 
   // 状态
   const visible = ref(false);
@@ -221,42 +223,92 @@
     displayContent.value = '';
 
     // 模拟生成过程（延迟1秒后开始打字机效果）
-    setTimeout(() => {
-      generating.value = false;
+    try {
+      const aiText = await fetchAiResponse(inputContent.value.trim());
 
-      // 生成假数据
-      const fakeResult = `关于加强办公管理工作的通知
+      if (!aiText) {
+        message.warning('未获取到生成内容，请稍后重试');
+        return;
+      }
 
-各科室、各部门：
-
-为进一步规范办公秩序，提高工作效率，经研究决定，现就加强办公管理工作有关事项通知如下：
-
-一、严格执行考勤制度，按时上下班，不得无故迟到早退。
-
-二、保持办公环境整洁，做好办公区域的日常清洁工作。
-
-三、规范公文处理流程，确保各类文件及时传阅、办理。
-
-四、加强保密意识，妥善保管涉密文件和资料。
-
-五、节约使用办公用品，杜绝浪费现象。
-
-六、严格执行请销假制度，因公外出需及时报备。
-
-请各科室、各部门认真贯彻执行，切实提高办公管理水平。
-
-特此通知。
-
-办公室
-${dayjs().format('YYYY年MM月DD日')}`;
-
-      generatedContent.value = fakeResult;
+      generatedContent.value = aiText;
 
       // 启动打字机效果
       nextTick(() => {
-        typewriterEffect(fakeResult, 30);
+        typewriterEffect(aiText, 30);
       });
-    }, 1000);
+    } catch (error) {
+      console.error('AI生成失败:', error);
+      message.error('生成失败，请稍后再试');
+    } finally {
+      generating.value = false;
+    }
+  }
+
+  async function fetchAiResponse(query: string): Promise<string> {
+    const response = await defHttp.get(
+      {
+        url: '/AiApi/client/simple/chat',
+        params: {
+          query,
+          systemPrompt: DEFAULT_SYSTEM_PROMPT,
+        },
+      },
+      {
+        // 关闭统一数据转换，兼容未遵循标准响应格式的接口
+        isTransformResponse: false,
+        errorMessageMode: 'none',
+      },
+    );
+
+    const text = extractAiText(response);
+    if (!text) {
+      throw new Error('EMPTY_AI_RESPONSE');
+    }
+    return text;
+  }
+
+  function extractAiText(response: unknown): string {
+    if (!response) return '';
+
+    if (typeof response === 'string') {
+      return response.trim();
+    }
+
+    if (Array.isArray(response)) {
+      for (const item of response) {
+        const value = extractAiText(item);
+        if (value) return value;
+      }
+      return '';
+    }
+
+    if (typeof response === 'object') {
+      const record = response as Record<string, any>;
+      const candidates: unknown[] = [
+        record.data,
+        record.result,
+        record.content,
+        record.message,
+        record.msg,
+        record.text,
+        (record.data as Record<string, any> | undefined)?.content,
+        (record.data as Record<string, any> | undefined)?.result,
+        (record.data as Record<string, any> | undefined)?.text,
+        (record.data as Record<string, any> | undefined)?.message,
+        (record.data as Record<string, any> | undefined)?.msg,
+        (record.data as Record<string, any> | undefined)?.choices?.[0]?.message?.content,
+        (record.choices as any)?.[0]?.message?.content,
+      ];
+
+      for (const item of candidates) {
+        if (typeof item === 'string' && item.trim()) {
+          return item.trim();
+        }
+      }
+    }
+
+    return '';
   }
 
   // 重新生成

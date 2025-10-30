@@ -72,14 +72,18 @@
       dataIndex: 'tempType', 
       width: 120,
       customRender: ({ record }) => {
-        const option = templateTypeOptions.value.find(opt => opt.itemValue === record.tempType);
-        return option?.itemText || '-';
+        const option = templateTypeOptions.value.find(opt => String(opt.enCode) === String(record.tempType));
+        return option?.fullName || '-';
       }
     },
     { 
       title: '应用范围', 
       dataIndex: 'docClassType', 
-      width: 120 
+      width: 120,
+      customRender: ({ record }) => {
+        const option = docClassTypeOptions.value.find(opt => String(opt.enCode) === String(record.docClassType));
+        return option?.fullName || '-';
+      }
     },
     { 
       title: '更新人', 

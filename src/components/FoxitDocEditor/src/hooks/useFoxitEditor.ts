@@ -4,7 +4,7 @@
 
 import { ref, unref, nextTick, markRaw } from 'vue';
 import { FoxitOffice } from '../utils/FoxitOffice';
-import { preview, edit } from '/@/api/example/foxit';
+import { preview, edit, editById } from '/@/api/example/foxit';
 import { useMessage } from '/@/hooks/web/useMessage';
 import type {
   FoxitEditorConfig,
@@ -67,30 +67,46 @@ export function useFoxitEditor() {
     loading.value = true;
 
     try {
-      const params: FoxitInitParams = {
-        filePath: config.filePath,
-        bizType: config.bizType,
-        createNewFile: config.createNewFile,
-        optType: config.mode,
-        name: config.name,
-      };
-
       let apiResponse: FoxitApiResponse;
 
-      // 根据模式调用不同的 API
-      if (config.mode === 'view') {
-        const res = await preview({
-          filePath: params.filePath,
-          bizType: params.bizType,
-        });
-        apiResponse = res.data;
+      // 如果直接提供了 URL，跳过 API 调用
+      if (config.url) {
+        apiResponse = {
+          docId: config.fileId || config.filePath || `doc_${Date.now()}`,
+          editorUrl: config.url,
+          filePath: config.filePath || '',
+        };
       } else {
-        const res = await edit({
-          filePath: params.filePath,
-          bizType: params.bizType,
-          createNewFile: params.createNewFile,
-        });
-        apiResponse = res.data;
+        const params: FoxitInitParams = {
+          filePath: config.filePath,
+          bizType: config.bizType,
+          createNewFile: config.createNewFile,
+          optType: config.mode,
+          name: config.name,
+        };
+
+        // 根据模式调用不同的 API
+        if (config.mode === 'view') {
+          const res = await preview({
+            filePath: params.filePath,
+            bizType: params.bizType,
+          });
+          apiResponse = res.data;
+        } else if (config.mode === 'editById') {
+          const res = await editById({
+            fileId: config.fileId,
+            bizType: config.bizType,
+            createNewFile: config.createNewFile,
+          });
+          apiResponse = res.data;
+        } else {
+          const res = await edit({
+            filePath: params.filePath,
+            bizType: params.bizType,
+            createNewFile: params.createNewFile,
+          });
+          apiResponse = res.data;
+        }
       }
 
       if (!apiResponse) {
