@@ -45,6 +45,7 @@
     <View @register="registerView" />
     <FlowParser @register="registerFlowParser" @reload="reload" />
     <RegistrationMethodModal @register="registerMethodModal" @select="handleMethodSelect" />
+    <ArchiveModal @register="registerArchiveModal" @confirm="handleArchiveConfirm" />
   </div>
 </template>
 
@@ -66,10 +67,11 @@
   } from '../../../../api/pub/document/receipt';
   import { getDictionaryDataSelector } from '../../../../api/systemData/dictionary';
   import { getFlowBeforeList } from '/@/api/workFlow/flowBefore';
-  import { getFlowLaunchList } from '/@/api/workFlow/flowLaunch';
+  import { getFlowLaunchList, delFlowLaunch } from '/@/api/workFlow/flowLaunch';
   import View from './View.vue';
   import FlowParser from '/@/views/workFlow/components/FlowParser.vue';
   import RegistrationMethodModal from './RegistrationMethodModal.vue';
+  import ArchiveModal from '/@/views/workFlow/components/modal/ArchiveModal.vue';
 
   defineOptions({ name: 'ReceiptManagement' });
 
@@ -80,6 +82,7 @@
   const [registerView, { openPopup: openViewPopup }] = usePopup();
   const [registerFlowParser, { openPopup: openFlowParser }] = usePopup();
   const [registerMethodModal, { openModal: openMethodModal }] = useModal();
+  const [registerArchiveModal, { openModal: openArchiveModal, setModalProps: setArchiveModalProps }] = useModal();
 
   // 收文登记流程ID（需要从系统配置中获取，这里先硬编码）
   const RECEIPT_FLOW_ID = ref('752486478541502213');
@@ -669,13 +672,13 @@
   // 处理"我的发起"删除
   async function handleMyDraftDelete(record) {
     try {
-      // 这里需要调用删除流程实例的 API
-      // 暂时使用原有的删除方法，后续可根据实际情况调整
-      await deleteReceiptApi(record.id);
+      // 调用流程删除 API
+      await delFlowLaunch(record.id);
       createMessage.success('删除成功');
       reload();
     } catch (error) {
       createMessage.error('删除失败');
+      console.error('删除流程失败:', error);
     }
   }
 
@@ -700,14 +703,42 @@
     }
   }
   
-  async function handleArchive() {
+  function handleArchive() {
+    if (!hasSelected.value) {
+      createMessage.warning('请先选择要归档的数据');
+      return;
+    }
+    
+    // 打开归档弹窗，传递流程类型为收文
+    openArchiveModal(true, {
+      flowKey: 'receipt',
+      selectedCount: selectedRowKeys.value.length,
+    });
+  }
+
+  // 处理归档确认
+  async function handleArchiveConfirm(archiveData: any) {
     try {
-      await archiveReceiptApi(selectedRowKeys.value);
+      setArchiveModalProps({ confirmLoading: true });
+      
+      // 调用归档API，传递归档信息
+      await archiveReceiptApi({
+        ids: selectedRowKeys.value,
+        ...archiveData,
+      });
+      
       createMessage.success('归档成功');
       setSelectedRowKeys([]);
+      setArchiveModalProps({ confirmLoading: false });
+      
+      // 关闭弹窗
+      setArchiveModalProps({ visible: false });
+      
+      // 重新加载列表
       reload();
     } catch (error) {
       createMessage.error('归档失败');
+      setArchiveModalProps({ confirmLoading: false });
     }
   }
 
