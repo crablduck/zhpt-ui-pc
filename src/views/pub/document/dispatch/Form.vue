@@ -487,6 +487,7 @@
         filePath: state.dataForm.approveDocUrl || foxitResponse.data.filePath,
         bizType: selectedTemplate.docClassType,
         createNewFile: false,  // 始终为 false，因为接口已经创建好了文档
+        disableAutoSave: isNewDocument,  // 创建正文时关闭自动保存，编辑时开启
         name: state.dataForm.docTitle ? `${state.dataForm.docTitle}.docx` : '发文正文.docx',
         title: isNewDocument ? '创建正文' : '编辑正文',
       }, (editor: any) => {

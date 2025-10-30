@@ -160,7 +160,7 @@
         multiple: false,
         showAddButton: true,
         addButtonText: '+',
-        disabled: false,
+        disabled: true,
       },
       colProps: { span: 8 },
     },
