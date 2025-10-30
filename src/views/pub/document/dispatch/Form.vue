@@ -268,7 +268,6 @@
   import { useModal } from '/@/components/Modal';
   import { getDictionaryDataSelector } from '/@/api/systemData/dictionary';
   import { getRedTempByTypeApi } from '/@/api/pub/document/redTemp';
-  import { editById, edit } from '/@/api/example/foxit';
 
   interface State {
     dataForm: any;
@@ -440,58 +439,27 @@
       
       console.log('正文编辑模式:', isNewDocument ? '新建' : '编辑', 'approveDocUrl:', state.dataForm.approveDocUrl);
       
-      let foxitResponse;
-      if (isNewDocument) {
-        // 新建：使用 editById 接口，传递模板的 attachId
-        console.log('调用 editById 接口，创建新文档');
-        foxitResponse = await editById({
-          fileId: selectedTemplate.attachId,
-          bizType: selectedTemplate.docClassType,
-          createNewFile: true,
-        });
-        
-        // 新建时，先保存接口返回的文档路径
-        if (foxitResponse && foxitResponse.code === 200 && foxitResponse.data && foxitResponse.data.filePath) {
-          state.dataForm.approveDocUrl = foxitResponse.data.filePath;
-          console.log('新文档路径已保存:', state.dataForm.approveDocUrl);
-        }
-      } else {
-        // 编辑：使用 edit 接口，传递已保存的文档路径
-        console.log('调用 edit 接口，编辑现有文档，路径:', state.dataForm.approveDocUrl);
-        foxitResponse = await edit({
-          filePath: state.dataForm.approveDocUrl,
-          bizType: selectedTemplate.docClassType,
-          createNewFile: false,
-        });
-      }
-
-      // 检查响应
-      if (!foxitResponse || foxitResponse.code !== 200 || !foxitResponse.data) {
-        message.error('获取编辑器配置失败');
-        return;
-      }
-
-      // 打开 Foxit 编辑器
-      const editorUrl = foxitResponse.data.editorUrl || foxitResponse.data.url || foxitResponse.data.editUrl;
-      if (!editorUrl) {
-        message.error('未获取到编辑器URL');
-        return;
-      }
-
-      console.log('打开编辑器，URL:', editorUrl);
-
-      // 使用 FoxitDocEditor 打开编辑器
-      foxitEditorRef.value?.open({
-        mode: 'edit',  // 统一使用 edit 模式，因为接口已经处理了新建/编辑逻辑
-        url: editorUrl,
-        filePath: state.dataForm.approveDocUrl || foxitResponse.data.filePath,
+      // 使用 FoxitDocEditor 打开编辑器，内部会根据 mode 自动调用对应的 API
+      await foxitEditorRef.value?.open({
+        mode: isNewDocument ? 'editById' : 'edit',
+        fileId: isNewDocument ? selectedTemplate.attachId : undefined,
+        filePath: isNewDocument ? undefined : state.dataForm.approveDocUrl,
         bizType: selectedTemplate.docClassType,
-        createNewFile: false,  // 始终为 false，因为接口已经创建好了文档
+        createNewFile: isNewDocument,
         disableAutoSave: isNewDocument,  // 创建正文时关闭自动保存，编辑时开启
         name: state.dataForm.docTitle ? `${state.dataForm.docTitle}.docx` : '发文正文.docx',
         title: isNewDocument ? '创建正文' : '编辑正文',
       }, (editor: any) => {
         console.log('Foxit 编辑器已打开', editor);
+        
+        // 新建文档时，立即获取并保存文档路径
+        if (isNewDocument) {
+          const docInfo = foxitEditorRef.value?.getDocInfo();
+          if (docInfo && docInfo.filePath) {
+            state.dataForm.approveDocUrl = docInfo.filePath;
+            console.log('[发文表单] 新建文档路径已保存:', state.dataForm.approveDocUrl);
+          }
+        }
         
         // 设置书签内容
         if (state.dataForm.docTitle) {
