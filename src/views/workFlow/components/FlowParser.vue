@@ -111,7 +111,7 @@
   <PrintSelect @register="registerPrintSelect" @change="handleShowBrowse" />
   <PrintBrowse @register="registerPrintBrowse" />
   <FileNumberModal @register="registerFileNumber" @confirm="fileNumberReceiver" />
-  <CirculationModal @register="registerCirculation" @confirm="circulationReceiver" />
+  <CirculationSendModal @register="registerCirculation" @confirm="circulationReceiver" />
   <ArchiveModal @register="registerArchive" @confirm="archiveReceiver" />
 </template>
 <script lang="ts" setup>
@@ -159,7 +159,7 @@
   import PrintBrowse from '/@/components/PrintDesign/printBrowse/index.vue';
   import FormExtraPanel from '/@/components/FormExtraPanel/index.vue';
   import FileNumberModal from './modal/FileNumberModal.vue';
-  import CirculationModal from './modal/CirculationModal.vue';
+  import CirculationSendModal from './modal/CirculationSendModal.vue';
   import ArchiveModal from './modal/ArchiveModal.vue';
 
   interface State {
@@ -831,8 +831,8 @@
   // 传阅
   function handleCirculation() {
     openCirculationModal(true, {
-      userList: [],
-      needFeedback: false,
+      pendingUserList: [],
+      readUserList: [],
     });
   }
   // 传阅弹窗确认
