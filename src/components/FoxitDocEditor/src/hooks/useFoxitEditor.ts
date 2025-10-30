@@ -70,10 +70,10 @@ export function useFoxitEditor() {
       let apiResponse: FoxitApiResponse;
 
       // 如果直接提供了 URL，跳过 API 调用
-      if (config.docId) {
+      if (config.url) {
         apiResponse = {
-          docId: config.fileId,
-          editorUrl: config.url,
+          docId: config.fileId || config.filePath || `doc_${Date.now()}`,
+          editorUrl: config.url || '',
           filePath: config.filePath || '',
         };
       } else {
@@ -131,6 +131,11 @@ export function useFoxitEditor() {
       
       // 先显示模态框，让 iframe 开始加载
       visible.value = true;
+      
+      // 广播编辑器打开状态
+      window.dispatchEvent(new CustomEvent('foxit-editor-status', {
+        detail: { status: 'opened' }
+      }));
 
       // 等待 DOM 更新
       await nextTick();
@@ -285,6 +290,12 @@ export function useFoxitEditor() {
    */
   const closeEditor = (): void => {
     visible.value = false;
+    
+    // 广播编辑器关闭状态
+    window.dispatchEvent(new CustomEvent('foxit-editor-status', {
+      detail: { status: 'closed' }
+    }));
+    
     // 延迟清理，确保动画完成
     setTimeout(() => {
       editorInstance.value?.destroy();

@@ -104,6 +104,7 @@
               </a-button>
               <template v-else>
                 <a-button 
+                  v-if="isFoxitEditorActive"
                   type="primary" 
                   block 
                   size="large" 
@@ -113,7 +114,7 @@
                 <a-button 
                   block 
                   size="large" 
-                  style="margin-top: 8px" 
+                  :style="{ marginTop: isFoxitEditorActive ? '8px' : '0' }"
                   @click="handleRegenerate">
                   重新生成
                 </a-button>
@@ -170,6 +171,7 @@
   const typingTimer = ref<number | null>(null); // 打字机定时器
   const isOneTimeMode = ref(false); // 是否是一次性模式（插入后关闭）
   const selectedTool = ref<string>(''); // 选中的工具
+  const isFoxitEditorActive = ref(false); // Foxit 编辑器是否打开
 
   // 拖拽相关状态
   const isDragging = ref(false);
@@ -556,15 +558,26 @@
     },
   });
 
+  /**
+   * 监听 Foxit 编辑器状态变化
+   */
+  function handleFoxitEditorStatusChange(event: CustomEvent) {
+    const { status } = event.detail || {};
+    isFoxitEditorActive.value = status === 'opened';
+    console.log('[AIAssistant] Foxit 编辑器状态:', status, '| 可插入内容:', isFoxitEditorActive.value);
+  }
+
   // 组件挂载时添加全局事件监听
   onMounted(() => {
     window.addEventListener('ai-assistant-open', handleAIAssistantOpen as EventListener);
+    window.addEventListener('foxit-editor-status', handleFoxitEditorStatusChange as EventListener);
     console.log('[AIAssistant] 已添加全局事件监听器');
   });
 
   // 组件卸载时移除全局事件监听
   onBeforeUnmount(() => {
     window.removeEventListener('ai-assistant-open', handleAIAssistantOpen as EventListener);
+    window.removeEventListener('foxit-editor-status', handleFoxitEditorStatusChange as EventListener);
     console.log('[AIAssistant] 已移除全局事件监听器');
   });
 </script>
