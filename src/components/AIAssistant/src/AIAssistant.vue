@@ -33,8 +33,8 @@
       <div class="ai-tabs">
         <div class="ai-tab-item" :class="{ active: activeTab === 'ai' }" @click="activeTab = 'ai'"> AI帮我写 </div>
         <div class="ai-tab-item" :class="{ active: activeTab === 'template' }" @click="activeTab = 'template'"> 如有 </div>
-        <div class="ai-tab-item" :class="{ active: activeTab === 'content' }" @click="activeTab = 'content'"> 如有 </div>
-        <div class="ai-tab-item" :class="{ active: activeTab === 'help' }" @click="activeTab = 'help'"> 如有 </div>
+        <!-- <div class="ai-tab-item" :class="{ active: activeTab === 'content' }" @click="activeTab = 'content'"> 如有 </div>
+        <div class="ai-tab-item" :class="{ active: activeTab === 'help' }" @click="activeTab = 'help'"> 如有 </div> -->
       </div>
 
       <!-- 内容区域 -->
@@ -45,12 +45,36 @@
           <div class="ai-write-top">
             <!-- 工具栏 -->
             <div class="ai-toolbar">
-              <div class="ai-tool-group">
-                <span class="ai-tool-label">工具</span>
-                <a-button type="text" size="small">如有</a-button>
-                <a-button type="text" size="small">如有</a-button>
-                <a-button type="text" size="small">如有</a-button>
-                <a-button type="text" size="small">如有</a-button>
+              <div class="ai-tool-label">工具</div>
+              <div class="ai-tool-buttons">
+                <a-button 
+                  type="text" 
+                  size="small"
+                  :class="{ 'tool-active': selectedTool === 'summary' }"
+                  @click="selectedTool = selectedTool === 'summary' ? '' : 'summary'">
+                  📝 摘要
+                </a-button>
+                <a-button 
+                  type="text" 
+                  size="small"
+                  :class="{ 'tool-active': selectedTool === 'expand' }"
+                  @click="selectedTool = selectedTool === 'expand' ? '' : 'expand'">
+                  ✨ 扩写
+                </a-button>
+                <a-button 
+                  type="text" 
+                  size="small"
+                  :class="{ 'tool-active': selectedTool === 'polish' }"
+                  @click="selectedTool = selectedTool === 'polish' ? '' : 'polish'">
+                  💎 润色
+                </a-button>
+                <a-button 
+                  type="text" 
+                  size="small"
+                  :class="{ 'tool-active': selectedTool === 'translate' }"
+                  @click="selectedTool = selectedTool === 'translate' ? '' : 'translate'">
+                  🌐 翻译
+                </a-button>
               </div>
             </div>
 
@@ -127,6 +151,14 @@
   import { defHttp } from '/@/utils/http/axios';
 
   const DEFAULT_SYSTEM_PROMPT = '你是ETong公司的一个专业的AI助手';
+  
+  // 工具对应的 systemPrompt
+  const TOOL_PROMPTS = {
+    summary: '你是一个专业的文本摘要助手。请用简洁准确的语言提取核心要点,保持客观中立,突出关键信息。摘要应该条理清晰、逻辑严谨。',
+    expand: '你是一个专业的文本扩写助手。请在保持原意的基础上,丰富内容细节,添加合理的背景信息、具体例子和深入阐述,使文本更加充实完整,字数至少为原文的三倍。',
+    polish: '你是一个专业的文本润色助手。请优化文字表达,使语言更加流畅优美、准确得体,提升整体质量和可读性,同时保持原文核心意思不变。',
+    translate: '你是一个专业的翻译助手。请提供准确、流畅、符合中文语言习惯的翻译,注意保持原文的语气、风格和专业术语的准确性,将原文翻译成中文。',
+  };
 
   // 状态
   const visible = ref(false);
@@ -137,6 +169,7 @@
   const displayContent = ref(''); // 打字机显示的内容
   const typingTimer = ref<number | null>(null); // 打字机定时器
   const isOneTimeMode = ref(false); // 是否是一次性模式（插入后关闭）
+  const selectedTool = ref<string>(''); // 选中的工具
 
   // 拖拽相关状态
   const isDragging = ref(false);
@@ -292,9 +325,15 @@
     generatedContent.value = '';
     displayContent.value = '';
 
-    // 模拟生成过程（延迟1秒后开始打字机效果）
     try {
-      const aiText = await fetchAiResponse(inputContent.value.trim());
+      // 根据选中的工具动态设置 systemPrompt
+      const systemPrompt = selectedTool.value 
+        ? TOOL_PROMPTS[selectedTool.value] 
+        : DEFAULT_SYSTEM_PROMPT;
+
+      console.log('[AI助手] 使用工具:', selectedTool.value || '默认', '| Prompt:', systemPrompt);
+
+      const aiText = await fetchAiResponse(inputContent.value.trim(), systemPrompt);
 
       if (!aiText) {
         message.warning('未获取到生成内容，请稍后重试');
@@ -315,13 +354,13 @@
     }
   }
 
-  async function fetchAiResponse(query: string): Promise<string> {
+  async function fetchAiResponse(query: string, systemPrompt: string = DEFAULT_SYSTEM_PROMPT): Promise<string> {
     const response = await defHttp.get(
       {
         url: '/AiApi/client/simple/chat',
         params: {
           query,
-          systemPrompt: DEFAULT_SYSTEM_PROMPT,
+          systemPrompt,
         },
       },
       {
@@ -531,124 +570,183 @@
 </script>
 
 <style lang="less" scoped>
+  // 医疗行业主题色定义
+  @medical-primary: #3772FF;
+  @medical-primary-light: #5B8FFF;
+  @medical-primary-dark: #2059E0;
+  @medical-secondary: #00D9C0;
+  @medical-bg: #F8FAFB;
+  @medical-border: #E5EAF0;
+  @medical-text-primary: #2C3E50;
+  @medical-text-secondary: #64748B;
+  @medical-success: #10B981;
+  @medical-shadow: rgba(55, 114, 255, 0.15);
+
   .ai-assistant-container {
-    // 悬浮按钮
+    // 悬浮按钮 - 医疗风格圆形设计
     .ai-float-button {
       display: flex;
       align-items: center;
-      padding: 12px;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      padding: 14px;
+      background: linear-gradient(135deg, @medical-primary 0%, @medical-primary-light 100%);
       color: white;
-      border-radius: 24px;
+      border-radius: 28px;
       cursor: pointer;
-      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
-      transition: transform 0.4s ease, box-shadow 0.4s ease, padding 0.4s ease;
+      box-shadow: 0 4px 16px @medical-shadow, 0 2px 8px rgba(55, 114, 255, 0.08);
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
       user-select: none;
       overflow: hidden;
+      border: 2px solid rgba(255, 255, 255, 0.3);
 
       &:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
-        padding-right: 20px;
+        transform: translateY(-3px) scale(1.02);
+        box-shadow: 0 8px 24px @medical-shadow, 0 4px 12px rgba(55, 114, 255, 0.12);
+        padding-right: 22px;
 
         .ai-text {
           max-width: 120px;
-          margin-left: 8px;
+          margin-left: 10px;
           opacity: 1;
         }
       }
 
+      &:active {
+        transform: translateY(-1px) scale(1);
+      }
+
       .ai-icon {
-        font-size: 20px;
+        font-size: 22px;
+        filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
       }
 
       .ai-text {
         font-size: 14px;
-        font-weight: 500;
+        font-weight: 600;
         white-space: nowrap;
         overflow: hidden;
         max-width: 0;
         margin-left: 0;
         opacity: 0;
-        transition: max-width 0.4s ease, opacity 0.4s ease, margin-left 0.4s ease;
+        letter-spacing: 0.3px;
+        transition: max-width 0.4s cubic-bezier(0.4, 0, 0.2, 1), 
+                    opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1), 
+                    margin-left 0.4s cubic-bezier(0.4, 0, 0.2, 1);
       }
     }
 
-    // 对话面板
+    // 对话面板 - 医疗风格简洁设计
     .ai-panel {
-      width: 360px;
-      max-height: 80vh;
+      width: 380px;
+      max-height: 85vh;
       background: #ffffff;
-      border-radius: 12px;
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+      border-radius: 16px;
+      box-shadow: 0 12px 48px rgba(55, 114, 255, 0.12), 
+                  0 4px 16px rgba(0, 0, 0, 0.08);
       display: flex;
       flex-direction: column;
       overflow: hidden;
+      border: 1px solid @medical-border;
 
-      // 头部
+      // 头部 - 清爽的医疗风格
       .ai-header {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        padding: 12px 16px;
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 16px 20px;
+        background: linear-gradient(135deg, @medical-primary 0%, @medical-primary-light 100%);
         color: white;
+        position: relative;
+        
+        &::after {
+          content: '';
+          position: absolute;
+          bottom: 0;
+          left: 0;
+          right: 0;
+          height: 2px;
+          background: linear-gradient(90deg, 
+            rgba(255, 255, 255, 0) 0%, 
+            rgba(255, 255, 255, 0.3) 50%, 
+            rgba(255, 255, 255, 0) 100%);
+        }
 
         .ai-header-left {
           display: flex;
           align-items: center;
-          gap: 8px;
+          gap: 10px;
 
           .ai-logo {
-            font-size: 20px;
+            font-size: 22px;
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
           }
 
           .ai-title {
             font-size: 16px;
-            font-weight: 500;
+            font-weight: 600;
+            letter-spacing: 0.5px;
           }
         }
 
         .ai-header-right {
           display: flex;
-          gap: 4px;
+          gap: 6px;
 
           :deep(.ant-btn) {
             color: white;
+            border-radius: 8px;
+            transition: all 0.3s ease;
 
             &:hover {
               background: rgba(255, 255, 255, 0.2);
+              transform: scale(1.05);
             }
           }
         }
       }
 
-      // 标签页
+      // 标签页 - 医疗风格简约设计
       .ai-tabs {
         display: flex;
-        border-bottom: 1px solid #f0f0f0;
-        background: #fafafa;
+        border-bottom: 1px solid @medical-border;
+        background: @medical-bg;
+        padding: 0 8px;
 
         .ai-tab-item {
           flex: 1;
-          padding: 12px 8px;
+          padding: 14px 12px;
           text-align: center;
           font-size: 14px;
-          color: #666;
+          color: @medical-text-secondary;
           cursor: pointer;
-          transition: all 0.3s;
-          border-bottom: 2px solid transparent;
+          transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+          border-bottom: 3px solid transparent;
+          position: relative;
+          font-weight: 500;
 
           &:hover {
-            color: #667eea;
-            background: #f5f5f5;
+            color: @medical-primary;
+            background: rgba(55, 114, 255, 0.05);
           }
 
           &.active {
-            color: #667eea;
-            font-weight: 500;
-            border-bottom-color: #667eea;
+            color: @medical-primary;
+            font-weight: 600;
+            border-bottom-color: @medical-primary;
             background: white;
+            
+            &::before {
+              content: '';
+              position: absolute;
+              top: 0;
+              left: 0;
+              right: 0;
+              height: 3px;
+              background: linear-gradient(90deg, 
+                transparent 0%, 
+                @medical-primary 50%, 
+                transparent 100%);
+              opacity: 0.3;
+            }
           }
         }
       }
@@ -667,202 +765,352 @@
           flex-direction: column;
           overflow: hidden;
 
-          // 上半部分：输入区域
+          // 上半部分：输入区域 - 医疗风格
           .ai-write-top {
             flex-shrink: 0;
-            padding: 16px;
+            padding: 20px;
             overflow-y: auto;
+            background: white;
 
             .ai-toolbar {
-              margin-bottom: 16px;
+              margin-bottom: 18px;
+              padding-bottom: 16px;
+              border-bottom: 1px dashed @medical-border;
 
-              .ai-tool-group {
+              .ai-tool-label {
+                font-size: 14px;
+                font-weight: 600;
+                color: @medical-text-primary;
+                display: flex;
+                align-items: center;
+                margin-bottom: 12px;
+                
+                &::before {
+                  content: '';
+                  width: 4px;
+                  height: 16px;
+                  background: @medical-primary;
+                  margin-right: 8px;
+                  border-radius: 2px;
+                }
+              }
+
+              .ai-tool-buttons {
                 display: flex;
                 align-items: center;
                 flex-wrap: wrap;
                 gap: 8px;
+              }
 
-                .ai-tool-label {
-                  font-size: 14px;
-                  font-weight: 500;
-                  color: #333;
+              :deep(.ant-btn) {
+                font-size: 13px;
+                color: @medical-text-secondary;
+                border-radius: 8px;
+                border: 1.5px solid @medical-border;
+                transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+                padding: 5px 14px;
+                height: 32px;
+                font-weight: 500;
+                position: relative;
+                overflow: hidden;
+                line-height: 1.4;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+
+                &:hover {
+                  color: @medical-primary;
+                  background: rgba(55, 114, 255, 0.06);
+                  border-color: @medical-primary;
+                  transform: translateY(-1px);
+                  box-shadow: 0 2px 8px rgba(55, 114, 255, 0.15);
                 }
-
-                :deep(.ant-btn) {
-                  font-size: 13px;
-                  color: #666;
-                  border-radius: 4px;
-
-                  &:hover {
-                    color: #667eea;
-                    background: #f0f2ff;
+                
+                // 选中状态
+                &.tool-active {
+                  color: white;
+                  background: linear-gradient(135deg, @medical-primary 0%, @medical-primary-light 100%);
+                  border-color: @medical-primary;
+                  font-weight: 600;
+                  box-shadow: 0 3px 12px rgba(55, 114, 255, 0.3),
+                              inset 0 1px 0 rgba(255, 255, 255, 0.2);
+                  transform: scale(1.05);
+                  
+                  // 添加光泽效果
+                  &::before {
+                    content: '';
+                    position: absolute;
+                    top: 0;
+                    left: -100%;
+                    width: 100%;
+                    height: 100%;
+                    background: linear-gradient(90deg, 
+                      transparent 0%, 
+                      rgba(255, 255, 255, 0.3) 50%, 
+                      transparent 100%);
+                    animation: shine 0.6s ease;
                   }
+                  
+                  &:hover {
+                    transform: scale(1.05) translateY(-1px);
+                    box-shadow: 0 4px 16px rgba(55, 114, 255, 0.4),
+                                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+                  }
+                }
+              }
+              
+              // 光泽动画
+              @keyframes shine {
+                to {
+                  left: 100%;
                 }
               }
             }
 
             .ai-section-title {
               font-size: 14px;
-              font-weight: 500;
-              color: #333;
-              margin-bottom: 12px;
-              margin-top: 16px;
+              font-weight: 600;
+              color: @medical-text-primary;
+              margin-bottom: 14px;
+              margin-top: 18px;
+              display: flex;
+              align-items: center;
+              
+              &::before {
+                content: '';
+                width: 4px;
+                height: 16px;
+                background: @medical-secondary;
+                margin-right: 8px;
+                border-radius: 2px;
+              }
             }
 
             .ai-input-wrapper {
-              margin-bottom: 16px;
+              margin-bottom: 18px;
 
               .ai-textarea {
-                border-radius: 8px;
+                border-radius: 12px;
                 resize: none;
+                border: 2px solid @medical-border;
+                transition: all 0.3s ease;
+                padding: 12px 14px;
+                font-size: 14px;
+                line-height: 1.6;
+
+                &:hover {
+                  border-color: lighten(@medical-primary, 20%);
+                }
 
                 &:focus {
-                  border-color: #667eea;
-                  box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.1);
+                  border-color: @medical-primary;
+                  box-shadow: 0 0 0 4px rgba(55, 114, 255, 0.08);
                 }
               }
 
               .ai-input-hint {
-                margin-top: 8px;
+                margin-top: 10px;
                 font-size: 12px;
-                color: #999;
+                color: @medical-text-secondary;
+                padding-left: 4px;
+                
+                &::before {
+                  content: '💡 ';
+                  margin-right: 4px;
+                }
               }
             }
 
             .ai-action-section {
-              margin-top: 20px;
+              margin-top: 24px;
 
               :deep(.ant-btn-primary) {
-                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                background: linear-gradient(135deg, @medical-primary 0%, @medical-primary-light 100%);
                 border: none;
-                border-radius: 8px;
-                height: 40px;
+                border-radius: 12px;
+                height: 44px;
                 font-size: 15px;
+                font-weight: 600;
+                box-shadow: 0 4px 12px rgba(55, 114, 255, 0.2);
+                transition: all 0.3s ease;
 
                 &:hover {
-                  opacity: 0.9;
+                  transform: translateY(-2px);
+                  box-shadow: 0 6px 20px rgba(55, 114, 255, 0.3);
+                }
+
+                &:active {
+                  transform: translateY(0);
                 }
               }
 
               :deep(.ant-btn):not(.ant-btn-primary) {
-                border-radius: 8px;
-                height: 40px;
+                border-radius: 12px;
+                height: 44px;
                 font-size: 15px;
+                font-weight: 500;
+                border: 2px solid @medical-border;
+                color: @medical-text-secondary;
+                transition: all 0.3s ease;
+
+                &:hover {
+                  border-color: @medical-primary;
+                  color: @medical-primary;
+                  background: rgba(55, 114, 255, 0.04);
+                }
               }
             }
           }
 
-          // 下半部分：生成结果区域
+          // 下半部分：生成结果区域 - 医疗风格卡片设计
           .ai-result-section {
             flex: 1;
             display: flex;
             flex-direction: column;
-            border-top: 1px solid #e8e8e8;
-            background: #fafafa;
+            border-top: 2px solid @medical-border;
+            background: @medical-bg;
             overflow: hidden;
+            margin: 0 20px 20px 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 
             .ai-result-header {
               flex-shrink: 0;
               display: flex;
               justify-content: space-between;
               align-items: center;
-              padding: 12px 16px;
-              background: #f7f8fa;
-              border-bottom: 1px solid #e8e8e8;
+              padding: 14px 16px;
+              background: linear-gradient(135deg, 
+                rgba(55, 114, 255, 0.05) 0%, 
+                rgba(55, 114, 255, 0.02) 100%);
+              border-bottom: 2px solid @medical-border;
 
               .ai-result-title {
                 font-size: 14px;
-                font-weight: 500;
-                color: #333;
+                font-weight: 600;
+                color: @medical-text-primary;
+                display: flex;
+                align-items: center;
+                
+                &::before {
+                  content: '✨';
+                  margin-right: 6px;
+                  font-size: 16px;
+                }
               }
 
               :deep(.ant-btn) {
-                color: #667eea;
+                color: @medical-primary;
+                border-radius: 8px;
+                transition: all 0.3s ease;
 
                 &:hover {
-                  background: #f0f2ff;
+                  background: rgba(55, 114, 255, 0.1);
+                  transform: scale(1.05);
                 }
               }
             }
 
             .ai-result-content {
               flex: 1;
-              padding: 16px;
+              padding: 18px;
               overflow-y: auto;
               background: #ffffff;
-              color: #333;
+              color: @medical-text-primary;
               font-size: 14px;
               line-height: 1.8;
               white-space: pre-wrap;
               word-wrap: break-word;
+              letter-spacing: 0.3px;
               
               // 打字机光标效果
               &::after {
                 content: '|';
                 animation: blink 1s infinite;
                 margin-left: 2px;
+                color: @medical-primary;
+                font-weight: bold;
               }
 
               // 滚动到底部
               scroll-behavior: smooth;
 
-              // 自定义滚动条
+              // 自定义滚动条 - 医疗蓝色
               &::-webkit-scrollbar {
-                width: 6px;
+                width: 8px;
               }
 
               &::-webkit-scrollbar-track {
-                background: #f5f5f5;
-                border-radius: 3px;
+                background: @medical-bg;
+                border-radius: 4px;
               }
 
               &::-webkit-scrollbar-thumb {
-                background: #d0d0d0;
-                border-radius: 3px;
+                background: lighten(@medical-primary, 30%);
+                border-radius: 4px;
+                transition: background 0.3s ease;
 
                 &:hover {
-                  background: #b0b0b0;
+                  background: @medical-primary;
                 }
               }
             }
           }
         }
 
-        // 占位内容
+        // 占位内容 - 医疗风格空状态
         .ai-placeholder {
           display: flex;
           align-items: center;
           justify-content: center;
           min-height: 300px;
+          background: linear-gradient(135deg, 
+            rgba(55, 114, 255, 0.03) 0%, 
+            rgba(0, 217, 192, 0.03) 100%);
+          
+          :deep(.ant-empty) {
+            .ant-empty-image {
+              svg {
+                fill: @medical-primary;
+                opacity: 0.3;
+              }
+            }
+            
+            .ant-empty-description {
+              color: @medical-text-secondary;
+              font-size: 14px;
+            }
+          }
         }
       }
 
-      // 打字机光标动画
+      // 打字机光标动画 - 更柔和的闪烁
       @keyframes blink {
-        0%, 50% {
+        0%, 45% {
           opacity: 1;
         }
-        51%, 100% {
+        50%, 100% {
           opacity: 0;
         }
       }
 
-      // 自定义滚动条
+      // 自定义滚动条 - 医疗蓝色主题
       .ai-content::-webkit-scrollbar {
-        width: 6px;
+        width: 8px;
       }
 
       .ai-content::-webkit-scrollbar-track {
-        background: #f5f5f5;
-        border-radius: 3px;
+        background: @medical-bg;
+        border-radius: 4px;
       }
 
       .ai-content::-webkit-scrollbar-thumb {
-        background: #d0d0d0;
-        border-radius: 3px;
+        background: lighten(@medical-primary, 30%);
+        border-radius: 4px;
+        transition: background 0.3s ease;
 
         &:hover {
-          background: #b0b0b0;
+          background: @medical-primary;
         }
       }
     }
