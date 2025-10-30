@@ -115,25 +115,29 @@
     urgentOptions: any[];
     securityOptions: any[];
     typeOptions: any[];
+    docStatusOptions: any[];
   }>({
     urgentOptions: [],
     securityOptions: [],
-    typeOptions: []
+    typeOptions: [],
+    docStatusOptions: []
   });
 
   // 加载字典数据
   async function loadDictData() {
     try {
-      const [urgentRes, securityRes, typeRes] = await Promise.all([
+      const [urgentRes, securityRes, typeRes, docStatusRes] = await Promise.all([
         getDictionaryDataSelector('OADocUrgent'),
         getDictionaryDataSelector('OaDocSecurity'),
-        getDictionaryDataSelector('OaDocType')
+        getDictionaryDataSelector('OaDocType'),
+        getDictionaryDataSelector('OaDocStatus')
       ]);
       
       dictOptions.value = {
         urgentOptions: urgentRes?.data?.list?.map((item: any) => ({ id: item.id, fullName: item.fullName })) || [],
         securityOptions: securityRes?.data?.list?.map((item: any) => ({ id: item.id, fullName: item.fullName })) || [],
-        typeOptions: typeRes?.data?.list?.map((item: any) => ({ id: item.id, fullName: item.fullName })) || []
+        typeOptions: typeRes?.data?.list?.map((item: any) => ({ id: item.id, fullName: item.fullName })) || [],
+        docStatusOptions: docStatusRes?.data?.list?.map((item: any) => ({ id: item.id, fullName: item.fullName })) || []
       };
       
       console.log('字典数据加载成功:', dictOptions.value);
@@ -227,6 +231,18 @@
             width: 160,
             customRender: ({ text }) => {
               if (!text) return '-';
+              // 处理时间戳格式
+              if (typeof text === 'number') {
+                return new Date(text).toLocaleString('zh-CN', {
+                  year: 'numeric',
+                  month: '2-digit',
+                  day: '2-digit',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  second: '2-digit',
+                  hour12: false
+                });
+              }
               return text;
             }
           },
@@ -240,7 +256,7 @@
           },
           { 
             title: '公文类型', 
-            dataIndex: 'docType', 
+            dataIndex: 'docClass', 
             width: 100,
             customRender: ({ text }) => text || '-'
           },
@@ -261,19 +277,13 @@
           },
           { 
             title: '文档状态', 
-            dataIndex: 'bjStatus', 
+            dataIndex: 'docStatus', 
             width: 90,
-            customRender: ({ text }) => {
-              const statusMap = {
-                1: '已办结',
-                2: '未办结'
-              };
-              return statusMap[text] || '-';
-            }
+            customRender: ({ text }) => text || '-'
           },
           { 
             title: '是否归档', 
-            dataIndex: 'bakStatus', 
+            dataIndex: 'isArchive', 
             width: 90,
             customRender: ({ text }) => {
               return text === 1 ? '已归档' : '未归档';
@@ -322,7 +332,7 @@
       }
     },
     { 
-      field: 'docType', 
+      field: 'docClass', 
       label: '公文类型', 
       component: 'Select', 
       colProps: { span: 6 },
@@ -433,10 +443,10 @@
       // 对收文管理列表进行字典转换
       if (activeTab.value === 'published') {
         return data.map(record => {
-          // 公文类型转换（docType 是 ID，需要转换为名称）
-          if (record.docType) {
-            const typeOption = dictOptions.value.typeOptions.find(opt => opt.id === record.docType);
-            record.docType = typeOption?.fullName || record.docType;
+          // 公文类型转换（docClass 是 ID，需要转换为名称）
+          if (record.docClass) {
+            const typeOption = dictOptions.value.typeOptions.find(opt => opt.id === record.docClass);
+            record.docClass = typeOption?.fullName || record.docClass;
           }
           
           // 紧急程度转换
@@ -449,6 +459,12 @@
           if (record.docSecurity) {
             const securityOption = dictOptions.value.securityOptions.find(opt => opt.id === record.docSecurity);
             record.docSecurity = securityOption?.fullName || record.docSecurity;
+          }
+          
+          // 文档状态转换
+          if (record.docStatus !== undefined && record.docStatus !== null) {
+            const docStatusOption = dictOptions.value.docStatusOptions.find(opt => opt.id === record.docStatus);
+            record.docStatus = docStatusOption?.fullName || record.docStatus;
           }
           
           return record;
