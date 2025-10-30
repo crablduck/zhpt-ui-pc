@@ -1,7 +1,12 @@
 <template>
   <div class="ai-assistant-container">
     <!-- 悬浮按钮 -->
-    <div v-if="!visible" class="ai-float-button" @click="handleOpen" :style="floatButtonStyle">
+    <div 
+      v-if="!visible" 
+      class="ai-float-button" 
+      @click="handleFloatButtonClick"
+      @mousedown="handleFloatButtonMouseDown"
+      :style="floatButtonStyle">
       <span class="ai-icon">🤖</span>
       <span class="ai-text">智能助理</span>
     </div>
@@ -133,12 +138,22 @@
   const typingTimer = ref<number | null>(null); // 打字机定时器
   const isOneTimeMode = ref(false); // 是否是一次性模式（插入后关闭）
 
+  // 拖拽相关状态
+  const isDragging = ref(false);
+  const dragStartX = ref(0);
+  const dragStartY = ref(0);
+  const floatButtonPosition = ref({
+    right: 20,
+    bottom: 20,
+  });
+
   // 悬浮按钮样式
   const floatButtonStyle = computed<CSSProperties>(() => ({
     position: 'fixed',
-    right: '20px',
-    bottom: '20px',
+    right: `${floatButtonPosition.value.right}px`,
+    bottom: `${floatButtonPosition.value.bottom}px`,
     zIndex: 99999,
+    cursor: isDragging.value ? 'grabbing' : 'grab',
   }));
 
   // 面板样式
@@ -149,6 +164,61 @@
     transform: 'translateY(-50%)',
     zIndex: 99999,
   }));
+
+  // 处理悬浮按钮鼠标按下事件
+  function handleFloatButtonMouseDown(e: MouseEvent) {
+    isDragging.value = false;
+    dragStartX.value = e.clientX;
+    dragStartY.value = e.clientY;
+
+    const startRight = floatButtonPosition.value.right;
+    const startBottom = floatButtonPosition.value.bottom;
+
+    function handleMouseMove(moveEvent: MouseEvent) {
+      const deltaX = dragStartX.value - moveEvent.clientX;
+      const deltaY = dragStartY.value - moveEvent.clientY; // 修正：从下往上是正方向
+
+      // 如果移动距离超过5px，认为是拖拽而不是点击
+      if (Math.abs(deltaX) > 5 || Math.abs(deltaY) > 5) {
+        isDragging.value = true;
+      }
+
+      // 更新位置
+      const newRight = startRight + deltaX;
+      const newBottom = startBottom + deltaY;
+
+      // 边界限制
+      const maxRight = window.innerWidth - 60; // 60是按钮宽度
+      const maxBottom = window.innerHeight - 48; // 48是按钮高度
+
+      floatButtonPosition.value = {
+        right: Math.max(0, Math.min(newRight, maxRight)),
+        bottom: Math.max(0, Math.min(newBottom, maxBottom)),
+      };
+    }
+
+    function handleMouseUp() {
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+      
+      // 延迟重置 isDragging，防止点击事件触发
+      setTimeout(() => {
+        isDragging.value = false;
+      }, 100);
+    }
+
+    document.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseup', handleMouseUp);
+  }
+
+  // 处理悬浮按钮点击事件
+  function handleFloatButtonClick() {
+    // 如果是拖拽，不触发打开
+    if (isDragging.value) {
+      return;
+    }
+    handleOpen();
+  }
 
   // 打开面板（手动打开，非一次性模式）
   function handleOpen() {
