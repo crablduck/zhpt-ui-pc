@@ -58,7 +58,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, reactive } from 'vue';
+  import { ref, reactive, watch } from 'vue';
   import { BasicModal, useModal } from '/@/components/Modal';
   import DeptSelectModal from './DeptSelectModal.vue';
   import type { KnowledgeListParams } from '/@/api/extend/knowledge';
@@ -101,6 +101,22 @@
   // 创建/更新时间范围的自动回显记忆
   const createDateMemoryDisabled = ref(false);
   const updateDateMemoryDisabled = ref(false);
+
+  // 监听创建日期范围的变化，如果用户手动清除，则禁止自动回显
+  watch(createDateRange, (newValue, oldValue) => {
+    // 如果从有值变为无值，说明用户手动清除了
+    if (oldValue && oldValue.length > 0 && (!newValue || newValue.length === 0)) {
+      createDateMemoryDisabled.value = true;
+    }
+  });
+
+  // 监听更新日期范围的变化，如果用户手动清除，则禁止自动回显
+  watch(updateDateRange, (newValue, oldValue) => {
+    // 如果从有值变为无值，说明用户手动清除了
+    if (oldValue && oldValue.length > 0 && (!newValue || newValue.length === 0)) {
+      updateDateMemoryDisabled.value = true;
+    }
+  });
 
   // 打开弹窗
   function open(initialFilters: Partial<KnowledgeListParams> = {}) {

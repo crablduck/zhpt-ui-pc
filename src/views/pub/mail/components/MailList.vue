@@ -9,9 +9,14 @@
           <Icon icon="ant-design:search-outlined" class="search-icon" :size="22" />
         </template>
       </a-input>
-      <a-button type="text" class="filter-btn" @click="handleShowFilter">
-        <Icon icon="ant-design:filter-outlined" :size="22" />
-      </a-button>
+      <div class="filter-btn-wrapper">
+        <a-button type="text" class="filter-btn" :class="{ active: hasActiveFilters }" @click="handleShowFilter">
+          <Icon icon="ant-design:filter-outlined" :size="22" />
+        </a-button>
+        <div v-if="hasActiveFilters" class="filter-clear-badge" @click.stop="handleClearFilter">
+          <Icon icon="ant-design:close-outlined" :size="10" />
+        </div>
+      </div>
     </div>
     <div class="mail-content" @scroll="handleScroll">
       <div v-for="mail in mailList" :key="mail.id" :class="['mail-item', { active: mail.id === selectedMailId }]" @click="handleSelectMail(mail)">
@@ -27,13 +32,17 @@
       <div v-if="loading" class="loading-more">加载中...</div>
       <div v-if="!hasMore && mailList.length > 0" class="no-more">没有更多了</div>
     </div>
+
+    <!-- 高级搜索弹窗 -->
+    <MailFilterModal ref="filterModalRef" @filterChange="handleFilterChange" />
   </div>
 </template>
 
 <script lang="ts" setup>
-  import { ref, onMounted } from 'vue';
+  import { ref, onMounted, computed } from 'vue';
   import { Icon } from '/@/components/Icon';
-  import { getMailList, getSentMailList, type MailItem } from '/@/api/pub/mail';
+  import { getMailList, getSentMailList, type MailItem, type MailFilterParams } from '/@/api/pub/mail';
+  import MailFilterModal from './MailFilterModal.vue';
 
   interface Props {
     title?: string;
@@ -61,6 +70,25 @@
     total: 0,
   });
   const hasMore = ref(true);
+
+  // 筛选相关状态
+  const filterModalRef = ref();
+  const filterParams = ref<Partial<MailFilterParams>>({});
+
+  // 计算是否有激活的筛选条件
+  const hasActiveFilters = computed(() => {
+    const filters = filterParams.value;
+    return !!(
+      filters.senderName ||
+      filters.senderDeptName ||
+      filters.isRead ||
+      filters.hasAttach ||
+      filters.title ||
+      filters.receiveTimeStart ||
+      filters.receiveTimeEnd ||
+      filters.content
+    );
+  });
 
   const formatDate = (dateStr: string | number) => {
     if (!dateStr) return '';
@@ -112,8 +140,34 @@
   };
 
   const handleShowFilter = () => {
-    // TODO: 显示筛选器
-    console.log('显示筛选器');
+    filterModalRef.value?.open(filterParams.value);
+  };
+
+  // 处理筛选条件变化
+  const handleFilterChange = (filters: Partial<MailFilterParams>) => {
+    // 保存筛选条件
+    filterParams.value = { ...filters };
+
+    // 清空搜索框
+    searchValue.value = '';
+
+    // 重置分页并重新加载
+    mailList.value = [];
+    pagination.value.currentPage = 1;
+    hasMore.value = true;
+    loadMailList();
+  };
+
+  // 清除筛选条件
+  const handleClearFilter = () => {
+    // 清空所有筛选条件
+    filterParams.value = {};
+
+    // 重置分页并重新加载
+    mailList.value = [];
+    pagination.value.currentPage = 1;
+    hasMore.value = true;
+    loadMailList();
   };
 
   const handleSelectMail = (mail: MailItem) => {
@@ -132,6 +186,7 @@
         keyword: searchValue.value,
         pageSize: pagination.value.pageSize,
         currentPage: pagination.value.currentPage,
+        ...filterParams.value, // 合并筛选参数
       });
 
       if (res.data) {
@@ -193,6 +248,8 @@
     reload,
   });
 
+  defineOptions({ name: 'MailList' });
+
   onMounted(() => {
     loadMailList();
   });
@@ -241,9 +298,50 @@
         color: #bfbfbf;
       }
 
-      .filter-btn {
-        padding: 4px 8px;
-        color: #595959;
+      .filter-btn-wrapper {
+        position: relative;
+        display: inline-block;
+
+        .filter-btn {
+          padding: 4px 8px;
+          color: #595959;
+          transition: all 0.3s;
+
+          &:hover {
+            color: #40a9ff;
+          }
+
+          &.active {
+            background: #1890ff;
+            color: #fff;
+
+            &:hover {
+              background: #40a9ff;
+            }
+          }
+        }
+
+        .filter-clear-badge {
+          position: absolute;
+          top: -2px;
+          right: -2px;
+          width: 16px;
+          height: 16px;
+          background: #ff4d4f;
+          border-radius: 50%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          color: #fff;
+          transition: all 0.3s;
+          box-shadow: 0 2px 4px rgb(0 0 0 / 15%);
+
+          &:hover {
+            background: #ff7875;
+            transform: scale(1.1);
+          }
+        }
       }
     }
 

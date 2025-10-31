@@ -39,6 +39,18 @@ export interface MailListQuery {
   keyword?: string;
 }
 
+// 邮件高级筛选参数
+export interface MailFilterParams {
+  senderName?: string; // 发件人
+  senderDeptName?: string; // 科室
+  isRead?: string; // 阅读状态(0未读1已读)
+  hasAttach?: string; // 是否有附件(0无1有)
+  title?: string; // 主题
+  receiveTimeStart?: string; // 收件开始时间
+  receiveTimeEnd?: string; // 收件结束时间
+  content?: string; // 正文
+}
+
 // 邮件列表响应
 export interface MailListResponse {
   list: MailItem[];
@@ -50,25 +62,27 @@ export interface MailListResponse {
 }
 
 // 获取收件箱邮件列表
-export function getMailList(query?: MailListQuery): Promise<{ data: MailListResponse }> {
+export function getMailList(query?: MailListQuery & Partial<MailFilterParams>): Promise<{ data: MailListResponse }> {
   return defHttp.get({
     url: Api.Prefix + '/receive/list',
     params: {
       keyword: query?.keyword || '',
       pageSize: query?.pageSize || 20,
       currentPage: query?.currentPage || 1,
+      ...query,
     },
   });
 }
 
 // 获取已发送邮件列表
-export function getSentMailList(query?: MailListQuery): Promise<{ data: MailListResponse }> {
+export function getSentMailList(query?: MailListQuery & Partial<MailFilterParams>): Promise<{ data: MailListResponse }> {
   return defHttp.get({
     url: Api.Prefix + '/send/list',
     params: {
       keyword: query?.keyword || '',
       pageSize: query?.pageSize || 20,
       currentPage: query?.currentPage || 1,
+      ...query,
     },
   });
 }

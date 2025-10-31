@@ -38,29 +38,7 @@
                 <span class="tree-title">{{ currentDocType === 'TOPIC' ? '专题信息库' : selectedDept.fullName + '知识库' }}</span>
               </div>
               <div class="tree-content">
-                <div v-for="item in folderTreeData" :key="item.id">
-                  <div class="tree-item" :class="{ active: selectedFolderId === item.id }" @click="selectFolder(item)">
-                    <Icon :icon="item.expanded ? 'ant-design:folder-open-filled' : 'ant-design:folder-filled'" class="tree-folder-icon" />
-                    <span class="tree-item-name">{{ item.name }}</span>
-                    <Icon
-                      v-if="item.children && item.children.length > 0"
-                      :icon="item.expanded ? 'ant-design:down-outlined' : 'ant-design:right-outlined'"
-                      class="tree-expand-icon"
-                      @click.stop="toggleExpand(item)" />
-                  </div>
-                  <!-- 子文件夹（独立渲染） -->
-                  <div v-if="item.expanded && item.children && item.children.length" class="tree-children">
-                    <div
-                      v-for="child in item.children"
-                      :key="child.id"
-                      class="tree-item tree-child"
-                      :class="{ active: selectedFolderId === child.id }"
-                      @click="selectFolder(child)">
-                      <Icon :icon="child.expanded ? 'ant-design:folder-open-filled' : 'ant-design:folder-filled'" class="tree-folder-icon" />
-                      <span class="tree-item-name">{{ child.name }}</span>
-                    </div>
-                  </div>
-                </div>
+                <TreeNode v-for="item in folderTreeData" :key="item.id" :node="item" :level="0" />
               </div>
             </div>
           </div>
@@ -78,7 +56,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, computed } from 'vue';
+  import { ref, computed, defineComponent, h } from 'vue';
   import { BasicModal, useModal } from '/@/components/Modal';
   import { Icon } from '/@/components/Icon';
   import { useMessage } from '/@/hooks/web/useMessage';
@@ -155,6 +133,16 @@
     }
   }
 
+  // 递归转换树节点数据（支持无限层级）
+  function convertTreeNode(node: any): any {
+    return {
+      id: node.id,
+      name: node.text,
+      expanded: node.isexpand || false,
+      children: node.childNodes && node.childNodes.length > 0 ? node.childNodes.map((child: any) => convertTreeNode(child)) : [],
+    };
+  }
+
   // 加载专题信息库文件夹数据
   async function loadTopicFolderData() {
     try {
@@ -163,20 +151,8 @@
       const res = await getKnowledgeTree('0', '', currentDocType.value);
       const treeData = res.data || [];
 
-      // 转换数据格式，适配页面显示
-      folderTreeData.value = treeData.map((item: any) => ({
-        id: item.id,
-        name: item.text,
-        expanded: item.isexpand || false,
-        children: item.childNodes
-          ? item.childNodes.map((child: any) => ({
-              id: child.id,
-              name: child.text,
-              expanded: child.isexpand || false,
-              children: child.childNodes || [],
-            }))
-          : [],
-      }));
+      // 递归转换数据格式，支持无限层级
+      folderTreeData.value = treeData.map((item: any) => convertTreeNode(item));
     } catch (error) {
       console.error('加载专题信息库文件夹数据失败:', error);
       createMessage.error('加载文件夹数据失败');
@@ -198,20 +174,8 @@
       const res = await getKnowledgeTree('0', deptId, currentDocType.value);
       const treeData = res.data || [];
 
-      // 转换数据格式，适配页面显示
-      folderTreeData.value = treeData.map((item: any) => ({
-        id: item.id,
-        name: item.text,
-        expanded: item.isexpand || false,
-        children: item.childNodes
-          ? item.childNodes.map((child: any) => ({
-              id: child.id,
-              name: child.text,
-              expanded: child.isexpand || false,
-              children: child.childNodes || [],
-            }))
-          : [],
-      }));
+      // 递归转换数据格式，支持无限层级
+      folderTreeData.value = treeData.map((item: any) => convertTreeNode(item));
     } catch (error) {
       console.error('加载文件夹树形数据失败:', error);
       createMessage.error('加载文件夹数据失败');
@@ -322,6 +286,140 @@
   function handleCancel() {
     closeModal();
   }
+
+  // 递归树节点组件（支持无限层级）
+  const TreeNode = defineComponent({
+    name: 'TreeNode',
+    props: {
+      node: {
+        type: Object,
+        required: true,
+      },
+      level: {
+        type: Number,
+        default: 0,
+      },
+    },
+    setup(props) {
+      // 为每个节点创建 hover 状态
+      const isHovered = ref(false);
+
+      return () => {
+        const node = props.node as any;
+
+        // 计算左侧缩进（每层增加 16px）
+        const paddingLeft = 16 + props.level * 16;
+
+        // 判断是否选中
+        const isActive = selectedFolderId.value === node.id;
+
+        return h('div', [
+          // 树节点主体
+          h(
+            'div',
+            {
+              class: ['tree-item', { active: isActive }],
+              style: {
+                paddingLeft: `${paddingLeft}px`,
+                paddingTop: '8px',
+                paddingBottom: '8px',
+                paddingRight: '16px',
+                minHeight: '38px',
+                backgroundColor: isActive ? '#e6f7ff' : isHovered.value ? '#f5f5f5' : undefined,
+                position: 'relative',
+                cursor: 'pointer',
+                transition: 'all 0.3s',
+                display: 'flex',
+                alignItems: 'center',
+              },
+              onClick: () => selectFolder(node),
+              onMouseenter: () => {
+                isHovered.value = true;
+              },
+              onMouseleave: () => {
+                isHovered.value = false;
+              },
+            },
+            [
+              // 左侧蓝色高亮条
+              isActive
+                ? h('div', {
+                    style: {
+                      position: 'absolute',
+                      left: '0',
+                      top: '0',
+                      bottom: '0',
+                      width: '3px',
+                      backgroundColor: '#1890ff',
+                    },
+                  })
+                : null,
+              h(Icon, {
+                icon: node.expanded ? 'ant-design:folder-open-filled' : 'ant-design:folder-filled',
+                class: 'tree-folder-icon',
+                style: {
+                  fontSize: '16px',
+                  color: '#faad14',
+                  marginRight: '8px',
+                  flexShrink: '0',
+                },
+              }),
+              h(
+                'span',
+                {
+                  class: 'tree-item-name',
+                  style: {
+                    flex: '1',
+                    fontSize: '14px',
+                    color: isActive || isHovered.value ? '#1890ff' : '#333',
+                    fontWeight: isActive ? '500' : 'normal',
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    transition: 'color 0.3s',
+                  },
+                },
+                node.name || '未命名文件夹',
+              ),
+              // 只有当有子节点时才显示展开/收起图标
+              node.children && node.children.length > 0
+                ? h(Icon, {
+                    icon: node.expanded ? 'ant-design:down-outlined' : 'ant-design:right-outlined',
+                    class: 'tree-expand-icon',
+                    style: {
+                      fontSize: '12px',
+                      color: '#999',
+                      marginLeft: '4px',
+                      flexShrink: '0',
+                    },
+                    onClick: (e: Event) => {
+                      e.stopPropagation();
+                      toggleExpand(node);
+                    },
+                  })
+                : null,
+            ],
+          ),
+          // 子节点（递归渲染）
+          node.expanded && node.children && node.children.length
+            ? h(
+                'div',
+                {
+                  class: 'tree-children',
+                },
+                node.children.map((child: any) =>
+                  h(TreeNode, {
+                    key: child.id,
+                    node: child,
+                    level: props.level + 1,
+                  }),
+                ),
+              )
+            : null,
+        ]);
+      };
+    },
+  });
 
   // 暴露方法
   defineExpose({
@@ -441,58 +539,6 @@
             .tree-title {
               font-weight: 600;
               color: #333;
-            }
-          }
-
-          .tree-content {
-            .tree-item {
-              display: flex;
-              align-items: center;
-              padding: 8px 12px;
-              cursor: pointer;
-              border-radius: 4px;
-              transition: all 0.3s;
-
-              &:hover {
-                background: #f0f8ff;
-              }
-
-              &.active {
-                background: #e6f7ff;
-                color: #1890ff;
-              }
-
-              .tree-folder-icon {
-                margin-right: 8px;
-                font-size: 16px;
-                color: #faad14;
-              }
-
-              .tree-item-name {
-                flex: 1;
-                font-size: 14px;
-              }
-
-              .tree-expand-icon {
-                font-size: 12px;
-                color: #999;
-                cursor: pointer;
-                padding: 2px;
-                border-radius: 2px;
-
-                &:hover {
-                  background: #e6f7ff;
-                  color: #1890ff;
-                }
-              }
-            }
-
-            .tree-children {
-              margin-left: 20px;
-
-              .tree-child {
-                padding-left: 20px;
-              }
             }
           }
         }
