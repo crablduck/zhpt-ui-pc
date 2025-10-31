@@ -302,6 +302,10 @@
      * 3 - 抄送事宜
      * 4 - 流程监控
      */
+    // 保存OCR数据和上传文件信息，稍后传递给表单
+    state.config.ocrData = data.ocrData || null;
+    state.config.uploadedFile = data.uploadedFile || null;
+    
     getBeforeInfo(state.config);
   }
   function getBeforeInfo(config) {
@@ -913,6 +917,21 @@
   }
   function setPageLoad(val: any = false) {
     state.loading = !!val;
+    
+    // 如果表单加载完成且有OCR数据，则自动填充表单
+    if (!val && state.config.ocrData && formRef.value && typeof formRef.value.fillFormWithOcrData === 'function') {
+      // 使用 nextTick 确保表单已完全渲染
+      setTimeout(() => {
+        try {
+          formRef.value.fillFormWithOcrData(state.config.ocrData, state.config.uploadedFile);
+          // 清空OCR数据，避免重复填充
+          state.config.ocrData = null;
+          state.config.uploadedFile = null;
+        } catch (error) {
+          console.error('填充OCR数据失败:', error);
+        }
+      }, 300);
+    }
   }
   function handleClose(reload = false) {
     state.currentView = null;

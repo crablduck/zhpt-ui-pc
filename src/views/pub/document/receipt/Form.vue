@@ -329,6 +329,99 @@
     beforeSubmit,
   });
 
+  // 接收OCR数据并填充表单
+  function fillFormWithOcrData(ocrData: any, uploadedFile?: any) {
+    if (!ocrData) return;
+
+    console.log('OCR识别数据:', ocrData);
+    console.log('上传的文件:', uploadedFile);
+
+    // 缓急程度 (urgency) - 需要匹配字典值
+    if (ocrData.urgency) {
+      const urgentOption = urgencyOptions.value.find(opt => 
+        opt.label.includes(ocrData.urgency) || ocrData.urgency.includes(opt.label)
+      );
+      if (urgentOption) {
+        state.dataForm.docUrgent = urgentOption.value;
+      }
+    }
+
+    // 密级 (secret) - 需要匹配字典值
+    if (ocrData.secret) {
+      const securityOption = securityOptions.value.find(opt => 
+        opt.label.includes(ocrData.secret) || ocrData.secret.includes(opt.label)
+      );
+      if (securityOption) {
+        state.dataForm.docSecurity = securityOption.value;
+      }
+    }
+
+    // 来文单位 (sender)
+    if (ocrData.sender) {
+      state.dataForm.docFromCompany = ocrData.sender;
+    }
+
+    // 文件字号 (fileNumber)
+    if (ocrData.fileNumber) {
+      state.dataForm.docNo = ocrData.fileNumber;
+    }
+
+    // 文种 (kind) - 需要匹配字典值
+    if (ocrData.kind) {
+      const typeOption = docTypeOptions.value.find(opt => 
+        opt.label.includes(ocrData.kind) || ocrData.kind.includes(opt.label)
+      );
+      if (typeOption) {
+        state.dataForm.docType = typeOption.value;
+      }
+    }
+
+    // 页数 (pageNumber)
+    if (ocrData.pageNumber) {
+      const pageNum = parseInt(ocrData.pageNumber);
+      if (!isNaN(pageNum)) {
+        state.dataForm.docTotalnum = pageNum;
+      }
+    }
+
+    // 办阅件标识 (dealOrread)
+    if (ocrData.dealOrread) {
+      if (ocrData.dealOrread.includes('办件')) {
+        state.dataForm.docIdentifier = '办件';
+      } else if (ocrData.dealOrread.includes('阅件')) {
+        state.dataForm.docIdentifier = '阅件';
+      }
+    }
+
+    // 文件标题 (title) - 清理标题中的换行符和多余空格
+    if (ocrData.title) {
+      const cleanTitle = ocrData.title.replace(/\n/g, ' ').replace(/\s+/g, ' ').trim();
+      state.dataForm.docTitle = cleanTitle;
+      // 同时设置流程标题
+      state.dataForm.flowTitle = cleanTitle;
+    }
+
+    // 主送单位 (receivers) - 可以填充到摘要中
+    if (ocrData.receivers) {
+      state.dataForm.remark = `主送：${ocrData.receivers}`;
+    }
+
+    // 如果有上传的文件，自动填充到正文附件
+    if (uploadedFile && uploadedFile.fileId && uploadedFile.filePath) {
+      state.contentFileList = [{
+        fileId: uploadedFile.fileId,
+        filePath: uploadedFile.filePath,
+        fileName: uploadedFile.fileName || '正文文件',
+        fileExtension: uploadedFile.fileName?.split('.').pop() || '',
+      }];
+    }
+
+    console.log('表单数据已填充:', state.dataForm);
+  }
+
+  // 暴露填充方法供外部调用
+  defineExpose({ dataFormSubmit, fillFormWithOcrData });
+
   // 归档目录选择
   const [registerArchiveDirectoryModal, { openModal: openArchiveDirectoryModal }] = useModal();
   const archiveDirectoryId = ref(''); // 存储选中的归档目录ID
@@ -347,8 +440,6 @@
     archiveDirectoryId.value = data.id;
     state.dataForm.docArchiveDirectory = data.path;
   }
-
-  defineExpose({ dataFormSubmit });
 
   // 提交前处理数据
   function beforeSubmit() {
