@@ -2,7 +2,7 @@
   <div class="compose-mail">
     <div class="compose-header">
       <div class="header-actions">
-        <a-button type="primary" @click="handleSend">发送</a-button>
+        <a-button type="primary" @click="handleSend">{{ isForwardMode ? '转发' : '发送' }}</a-button>
         <a-button type="primary" ghost @click="handleSaveDraft">存草稿</a-button>
         <a-button @click="handleCancel">取消</a-button>
       </div>
@@ -129,6 +129,67 @@
         </div>
       </div>
 
+      <!-- 转发邮件展示区域 -->
+      <div v-if="isForwardMode && forwardMailData" class="forward-mail-section">
+        <!-- 分隔标题 -->
+        <div class="forward-divider">
+          <span class="divider-line"></span>
+          <span class="divider-text">原始邮件</span>
+          <span class="divider-line"></span>
+        </div>
+
+        <div class="forward-mail-header">
+          <div class="forward-mail-title">{{ forwardMailData.subject }}</div>
+          <a class="toggle-info" @click="toggleForwardInfo">
+            {{ showForwardInfo ? '隐藏信息' : '详细信息' }}
+            <Icon :icon="showForwardInfo ? 'ant-design:up-outlined' : 'ant-design:down-outlined'" />
+          </a>
+        </div>
+
+        <!-- 转发邮件详细信息 -->
+        <div v-show="showForwardInfo" class="forward-mail-info">
+          <div class="info-row">
+            <span class="info-label">发件人：</span>
+            <span class="info-value">【{{ forwardMailData.senderDeptName || '' }}】{{ forwardMailData.senderName }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">时间：</span>
+            <span class="info-value">{{ formatFullDate(forwardMailData.sendTime) }}</span>
+          </div>
+          <div class="info-row" v-if="forwardMailData.receivers && forwardMailData.receivers.length > 0">
+            <span class="info-label">收件人：</span>
+            <span class="info-value">{{ formatRecipients(forwardMailData.receivers) }}</span>
+          </div>
+          <div class="info-row" v-if="forwardMailData.ccReceivers && forwardMailData.ccReceivers.length > 0">
+            <span class="info-label">抄送：</span>
+            <span class="info-value">{{ formatRecipients(forwardMailData.ccReceivers) }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">其他：</span>
+            <a-radio-group :value="formatImportance(forwardMailData.importance)" disabled>
+              <a-radio-button value="一般">一般</a-radio-button>
+              <a-radio-button value="重要">重要</a-radio-button>
+              <a-radio-button value="紧急">紧急</a-radio-button>
+            </a-radio-group>
+            <a-checkbox :checked="forwardMailData.isNeedReport === 1" disabled style="margin-left: 12px"> 需要反馈 </a-checkbox>
+          </div>
+        </div>
+
+        <!-- 转发邮件附件 -->
+        <div v-if="forwardMailData.attachments && forwardMailData.attachments.length > 0" class="forward-mail-attachments">
+          <div class="attachments-count">附件: {{ forwardMailData.attachments.length }}个</div>
+          <div class="attachments-list">
+            <span v-for="(attachment, index) in forwardMailData.attachments" :key="attachment.attachId || index" class="attachment-link">
+              <Icon icon="ant-design:paper-clip-outlined" />
+              {{ attachment.attachOriginName }}
+            </span>
+          </div>
+        </div>
+
+        <!-- 转发邮件正文 -->
+        <div class="forward-mail-body" v-html="forwardMailData.content"></div>
+      </div>
+
       <!-- 富文本编辑器 -->
       <div class="editor-section">
         <Editor v-model:value="formData.content" :height="400" placeholder="请输入邮件内容" @inited="handleEditorInited" />
@@ -160,6 +221,19 @@
       subject?: string;
       content?: string;
     };
+    forwardData?: {
+      id?: string;
+      senderName?: string;
+      senderDeptName?: string;
+      sendTime?: string | number;
+      subject?: string;
+      content?: string;
+      importance?: string | number;
+      isNeedReport?: number;
+      receivers?: Array<{ userId: string; userName: string }>;
+      ccReceivers?: Array<{ userId: string; userName: string }>;
+      attachments?: any[];
+    };
   }
 
   const props = withDefaults(defineProps<Props>(), {
@@ -173,9 +247,14 @@
 
   const showCc = ref(true);
   const showBcc = ref(true);
+  const showForwardInfo = ref(true);
 
   // 是否为回复模式
   const isReplyMode = computed(() => props.mode === 'reply');
+  // 是否为转发模式
+  const isForwardMode = computed(() => props.mode === 'forward');
+  // 转发邮件数据
+  const forwardMailData = ref<any>(null);
   const editorInstance = ref<any>(null);
   const recipientOptions = ref<any[]>([]);
   const recipientLoading = ref(false);
@@ -347,6 +426,47 @@
 
   const buildReceiverArray = (arr: any[]) => (arr || []).map((item: any) => ({ userId: item.value, userName: String(item.label).split('(')[0] }));
 
+  // 格式化时间
+  const formatFullDate = (dateStr: string | number) => {
+    if (!dateStr) return '';
+    let date: Date;
+    if (typeof dateStr === 'number' || /^\d+$/.test(dateStr)) {
+      const timestamp = typeof dateStr === 'number' ? dateStr : parseInt(dateStr);
+      date = new Date(timestamp);
+    } else {
+      date = new Date(dateStr);
+    }
+    if (isNaN(date.getTime())) return '';
+    return date.toLocaleString('zh-CN', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
+  };
+
+  // 格式化收件人列表
+  const formatRecipients = (recipients?: Array<{ userId: string; userName: string }>) => {
+    if (!recipients || recipients.length === 0) return '';
+    return recipients.map(r => r.userName).join('、');
+  };
+
+  // 格式化重要程度
+  const formatImportance = (importance?: string | number) => {
+    if (!importance) return '一般';
+    const importanceNum = typeof importance === 'string' ? parseInt(importance) : importance;
+    if (importanceNum === 2) return '重要';
+    if (importanceNum === 3) return '紧急';
+    return '一般';
+  };
+
+  // 切换转发邮件信息显示
+  const toggleForwardInfo = () => {
+    showForwardInfo.value = !showForwardInfo.value;
+  };
+
   const handleSend = async () => {
     // 验证必填字段
     if (!formData.recipients || formData.recipients.length === 0) {
@@ -389,7 +509,7 @@
       }
     }
 
-    const payload = {
+    const payload: any = {
       title: formData.subject.trim(),
       senderId: (userStore.getUserInfo as any).userId || (userStore.getUserInfo as any).id || '',
       optType: props.mode === 'reply' ? '1' : props.mode === 'forward' ? '2' : '0',
@@ -404,11 +524,16 @@
       content: formData.content || '',
     };
 
+    // 如果是转发模式，添加 forwardId
+    if (props.mode === 'forward' && forwardMailData.value?.id) {
+      payload.forwardId = forwardMailData.value.id;
+    }
+
     try {
       await sendMail(payload as any);
       createMessage.success('邮件发送成功！');
       emit('success');
-      router.push('/pub/mail?type=inbox');
+      router.push('/pub/mail?type=sended');
     } catch (e) {
       console.error(e);
       createMessage.error('发送失败，请重试');
@@ -462,7 +587,7 @@
       await sendMail(payload as any);
       createMessage.success('草稿已保存！');
       emit('success');
-      router.push('/pub/mail?type=inbox');
+      router.push('/pub/mail?type=draft');
     } catch (e) {
       console.error(e);
       createMessage.error('保存草稿失败，请重试');
@@ -472,6 +597,31 @@
   const handleCancel = () => {
     emit('cancel');
     router.push('/pub/mail?type=inbox');
+  };
+
+  // 初始化转发数据
+  const initForwardData = () => {
+    if (props.mode === 'forward') {
+      const storedData = sessionStorage.getItem('mailForwardData');
+      if (storedData) {
+        try {
+          const data = JSON.parse(storedData);
+          forwardMailData.value = data;
+          // 读取后立即清除
+          sessionStorage.removeItem('mailForwardData');
+
+          // 设置主题（添加 Fw: 前缀）
+          if (data.subject) {
+            const subject = data.subject;
+            formData.subject = subject.startsWith('Fw:') ? subject : `Fw: ${subject}`;
+          }
+
+          console.log('已加载转发数据:', forwardMailData.value);
+        } catch (e) {
+          console.error('解析转发数据失败:', e);
+        }
+      }
+    }
   };
 
   // 初始化回复数据
@@ -550,6 +700,9 @@
   onMounted(async () => {
     await loadUserList('', true);
     initialUserOptions.value = [...recipientOptions.value];
+
+    // 初始化转发数据
+    initForwardData();
 
     // 初始化回复数据（异步）
     await initReplyData();
@@ -694,6 +847,150 @@
     .options-content {
       display: flex;
       align-items: center;
+    }
+  }
+
+  .forward-mail-section {
+    margin-top: 16px;
+    margin-bottom: 16px;
+    padding: 20px;
+    background: #eff4f3;
+    border: 1px solid #d9e5e3;
+    border-radius: 4px;
+
+    .forward-divider {
+      display: flex;
+      align-items: center;
+      margin-bottom: 16px;
+      gap: 12px;
+
+      .divider-line {
+        flex: 1;
+        height: 1px;
+        background: linear-gradient(to right, transparent, #b8ccc7, transparent);
+      }
+
+      .divider-text {
+        font-size: 14px;
+        color: #5a7971;
+        font-weight: 500;
+        white-space: nowrap;
+      }
+    }
+
+    .forward-mail-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      padding: 12px 16px;
+      background: #fff;
+      border-radius: 4px;
+      box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+
+      .forward-mail-title {
+        font-size: 18px;
+        font-weight: 600;
+        color: #262626;
+      }
+
+      .toggle-info {
+        color: #1890ff;
+        cursor: pointer;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+
+        &:hover {
+          color: #40a9ff;
+        }
+      }
+    }
+
+    .forward-mail-info {
+      margin-bottom: 16px;
+      padding: 16px;
+      background: #fff;
+      border-radius: 4px;
+      box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+
+      .info-row {
+        margin-bottom: 8px;
+        font-size: 14px;
+        line-height: 24px;
+
+        &:last-child {
+          margin-bottom: 0;
+        }
+
+        .info-label {
+          color: #8c8c8c;
+          margin-right: 8px;
+        }
+
+        .info-value {
+          color: #262626;
+        }
+      }
+    }
+
+    .forward-mail-attachments {
+      margin-bottom: 16px;
+      padding: 16px;
+      background: #fff;
+      border-radius: 4px;
+      box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+
+      .attachments-count {
+        font-size: 14px;
+        font-weight: 500;
+        color: #262626;
+        margin-bottom: 8px;
+      }
+
+      .attachments-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+
+        .attachment-link {
+          color: #1890ff;
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          font-size: 14px;
+          line-height: 1.5;
+
+          :deep(.anticon) {
+            font-size: 14px;
+          }
+        }
+      }
+    }
+
+    .forward-mail-body {
+      padding: 16px;
+      background: #fff;
+      border-radius: 4px;
+      box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+      font-size: 14px;
+      line-height: 1.8;
+      color: #262626;
+
+      :deep(ol),
+      :deep(ul) {
+        padding-left: 24px;
+        margin: 8px 0;
+      }
+
+      :deep(li) {
+        margin-bottom: 4px;
+      }
+
+      :deep(p) {
+        margin: 8px 0;
+      }
     }
   }
 
