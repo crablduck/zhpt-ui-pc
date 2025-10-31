@@ -43,8 +43,8 @@
     :maskClosable="true">
     <div class="feedback-detail">
       <div class="detail-item">
-        <span class="label">反馈人：</span>
-        <span class="value">{{ feedbackDetailData.feedbackUserName || '-' }}</span>
+        <span class="label">接收人：</span>
+        <span class="value">{{ feedbackDetailData.receiverName || '-' }}</span>
       </div>
       
       <div class="detail-item">
@@ -154,10 +154,22 @@
     }),
     columns: [
       {
-        title: '反馈人',
-        dataIndex: 'feedbackUserName',
+        title: '确认',
+        dataIndex: 'confirmed',
+        width: 60,
+        align: 'center',
+        customRender: ({ record }) => {
+          if (record.confirmed === 1) {
+            return h('span', { style: { color: '#52c41a' } }, '已确认');
+          }
+          return h('span', { style: { color: '#999' } }, '✔');
+        },
+      },
+      {
+        title: '接收人',
+        dataIndex: 'receiverName',
         width: 120,
-        customRender: ({ record }) => record.feedbackUserName || record.userName || '-',
+        customRender: ({ record }) => record.receiverName || '-',
       },
       {
         title: '反馈内容',
@@ -165,9 +177,15 @@
         ellipsis: true,
       },
       {
+        title: '反馈人',
+        dataIndex: 'feedbackUserName',
+        width: 100,
+        customRender: ({ record }) => record.feedbackUserName || record.receiverName || '-',
+      },
+      {
         title: '反馈时间',
         dataIndex: 'feedbackTime',
-        width: 180,
+        width: 150,
         customRender: ({ record }) => {
           if (record.feedbackTime && Array.isArray(record.feedbackTime)) {
             const [year, month, day, hour, minute, second] = record.feedbackTime;
