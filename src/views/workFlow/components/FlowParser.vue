@@ -93,7 +93,15 @@
             <RecordSummary :id="config.id" :summaryType="state.summaryType" ref="recordSummaryRef" />
           </a-tab-pane>
           <a-tab-pane key="5" tab="办理单" v-if="config.opType != '-1' || (config.opType == '-1' && config.status == 7)">
-            <ProcessingForm :config="config" :flowTaskInfo="state.flowTaskInfo" :flowFormInfo="state.flowFormInfo" v-if="state.activeKey == '5'" />
+            <ProcessingForm
+              v-if="state.activeKey == '5'"
+              :config="config"
+              :flowTaskInfo="state.flowTaskInfo"
+              :flowFormInfo="state.flowFormInfo"
+              :flowTemplateInfo="flowTemplateInfo"
+              :flowTaskOperatorRecordList="flowTaskOperatorRecordList"
+              :printTemplateIds="properties.printId || []"
+            />
           </a-tab-pane>
         </a-tabs>
       </div>
@@ -248,7 +256,7 @@
     resurgenceData: {},
     noOperateAuth: false, // 是否没有操作权限
   });
-  const { config, properties, loading, btnLoading, allBtnDisabled, noOperateAuth } = toRefs(state);
+  const { config, properties, loading, btnLoading, allBtnDisabled, noOperateAuth, flowTemplateInfo, flowTaskOperatorRecordList } = toRefs(state);
 
   const getTitle = computed(() => {
     const fullName = state.config.fullName;
