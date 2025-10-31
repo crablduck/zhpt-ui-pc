@@ -5,7 +5,7 @@
 /**
  * 编辑器模式
  */
-export type FoxitEditorMode = 'view' | 'edit' | 'editById' | 'draft' | 'taohong' | 'taohongByServer';
+export type FoxitEditorMode = 'view' | 'edit' | 'editById' | 'draft' | 'taohong' | 'taohongByServer' | 'redhead';
 
 /**
  * 视图模式
@@ -66,6 +66,8 @@ export interface FoxitEditorConfig {
   filePath?: string;
   /** 文件ID（editById 模式使用） */
   fileId?: string;
+  /** 文档ID（用于标识已打开的文档） */
+  docId?: string;
   /** 业务类型 */
   bizType?: string;
   /** 是否创建新文件 */
@@ -86,6 +88,8 @@ export interface FoxitEditorConfig {
   originalFilePath?: string;
   /** 直接指定编辑器URL（跳过API调用） */
   url?: string;
+  /** 流程ID（套红模式使用） */
+  flowId?: string;
 }
 
 /**
