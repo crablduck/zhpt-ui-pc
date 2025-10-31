@@ -68,6 +68,8 @@
   import { getDictionaryDataSelector } from '../../../../api/systemData/dictionary';
   import { getFlowBeforeList } from '/@/api/workFlow/flowBefore';
   import { getFlowLaunchList, delFlowLaunch } from '/@/api/workFlow/flowLaunch';
+  import { upload } from '/@/api/common';
+  import { defHttp } from '/@/utils/http/axios';
   import View from './View.vue';
   import FlowParser from '/@/views/workFlow/components/FlowParser.vue';
   import RegistrationMethodModal from './RegistrationMethodModal.vue';
@@ -616,14 +618,100 @@
   }
 
   // 智能登记处理
-  function handleIntelligentRegistration() {
-    console.log('智能登记功能 - 待实现');
-    // TODO: 实现智能登记功能
-    // 1. 打开文件上传对话框
-    // 2. 上传word/pdf/ofd文件
-    // 3. 后端智能识别文件内容
-    // 4. 自动填充表单字段
-    // 5. 用户确认后保存
+  async function handleIntelligentRegistration() {
+    try {
+      // 创建文件上传input
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = '.pdf,.doc,.docx,.ofd';
+      
+      input.onchange = async (e: Event) => {
+        const target = e.target as HTMLInputElement;
+        const file = target.files?.[0];
+        
+        if (!file) return;
+        
+        // 验证文件类型
+        const allowedTypes = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+        const fileExtension = file.name.split('.').pop()?.toLowerCase();
+        
+        if (!allowedTypes.includes(file.type) && fileExtension !== 'ofd') {
+          createMessage.warning('仅支持上传 PDF、Word、OFD 格式文件');
+          return;
+        }
+        
+        // 验证文件大小(50MB)
+        if (file.size > 50 * 1024 * 1024) {
+          createMessage.warning('文件大小不能超过50MB');
+          return;
+        }
+        
+        try {
+          createMessage.loading({ content: '正在上传文件...', key: 'intelligentUpload', duration: 0 });
+          
+          // 使用项目的 upload 接口上传文件
+          const uploadRes = await upload(file);
+          
+          if (!uploadRes || uploadRes.code !== 200 || !uploadRes.data) {
+            throw new Error(uploadRes?.msg || '文件上传失败');
+          }
+          
+          // 从返回数据中获取文件信息
+          const fileData = uploadRes.data;
+          const fileId = fileData.fileId || '';
+          // 拼接完整文件路径: filePath + fileName
+          const fullFilePath = fileData.filePath + fileData.fileName;
+          
+          console.log('文件上传成功:', {
+            fileId,
+            fullFilePath,
+            originalName: fileData.originalName
+          });
+          
+          // 调用OCR识别接口
+          createMessage.loading({ content: '正在智能识别文件内容，请稍候...', key: 'intelligentUpload', duration: 0 });
+          
+          const ocrRes = await defHttp.post({
+            url: '/ocr-server/ocr/doc',
+            data: { filePath: fullFilePath },
+          });
+          
+          if (!ocrRes || ocrRes.code !== 200 || !ocrRes.data) {
+            throw new Error(ocrRes?.msg || 'OCR识别失败');
+          }
+          
+          createMessage.destroy('intelligentUpload');
+          createMessage.success('识别成功，正在填充表单...');
+          
+          console.log('OCR识别结果:', ocrRes.data);
+          
+          // 打开流程表单，并传递OCR识别的数据
+          const data = {
+            flowId: RECEIPT_FLOW_ID.value,
+            opType: '-1', // -1 表示新建
+            ocrData: ocrRes.data, // 传递OCR数据
+            uploadedFile: {
+              fileId: fileId,
+              filePath: fullFilePath,
+              fileName: fileData.originalName || file.name,
+            },
+          };
+          openFlowParser(true, data);
+          
+        } catch (error: any) {
+          createMessage.destroy('intelligentUpload');
+          createMessage.error(error.message || '智能识别失败，请重试');
+          console.error('智能登记失败:', error);
+        }
+      };
+      
+      // 触发文件选择
+      input.click();
+      
+    } catch (error) {
+      console.error('智能登记功能异常:', error);
+      createMessage.error('功能异常，请重试');
+    }
   }
 
   // 扫描登记处理

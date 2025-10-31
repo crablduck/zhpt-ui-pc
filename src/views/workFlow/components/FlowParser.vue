@@ -93,7 +93,15 @@
             <RecordSummary :id="config.id" :summaryType="state.summaryType" ref="recordSummaryRef" />
           </a-tab-pane>
           <a-tab-pane key="5" tab="办理单" v-if="config.opType != '-1' || (config.opType == '-1' && config.status == 7)">
-            <ProcessingForm :config="config" :flowTaskInfo="state.flowTaskInfo" :flowFormInfo="state.flowFormInfo" v-if="state.activeKey == '5'" />
+            <ProcessingForm
+              v-if="state.activeKey == '5'"
+              :config="config"
+              :flowTaskInfo="state.flowTaskInfo"
+              :flowFormInfo="state.flowFormInfo"
+              :flowTemplateInfo="flowTemplateInfo"
+              :flowTaskOperatorRecordList="flowTaskOperatorRecordList"
+              :printTemplateIds="properties.printId || []"
+            />
           </a-tab-pane>
         </a-tabs>
       </div>
@@ -113,6 +121,7 @@
   <FileNumberModal @register="registerFileNumber" @confirm="fileNumberReceiver" />
   <CirculationSendModal @register="registerCirculation" @confirm="circulationReceiver" />
   <ArchiveModal @register="registerArchive" @confirm="archiveReceiver" />
+  <RedTemplateSelectModal @register="registerRedTemplate" @select="redTemplateReceiver" />
 </template>
 <script lang="ts" setup>
   import { computed, reactive, toRefs, watch, defineAsyncComponent, markRaw, ref } from 'vue';
@@ -161,6 +170,9 @@
   import FileNumberModal from './modal/FileNumberModal.vue';
   import CirculationSendModal from './modal/CirculationSendModal.vue';
   import ArchiveModal from './modal/ArchiveModal.vue';
+  import RedTemplateSelectModal from './modal/RedTemplateSelectModal.vue';
+  import { doTaohong } from '/@/api/example/foxit';
+  import { getRedTempByTypeApi } from '/@/api/pub/document/redTemp';
 
   interface State {
     config: any;
@@ -210,6 +222,7 @@
   const [registerFileNumber, { openModal: openFileNumberModal, closeModal: closeFileNumberModal, setModalProps: setFileNumberModalProps }] = useModal();
   const [registerCirculation, { openModal: openCirculationModal, closeModal: closeCirculationModal, setModalProps: setCirculationModalProps }] = useModal();
   const [registerArchive, { openModal: openArchiveModal, closeModal: closeArchiveModal, setModalProps: setArchiveModalProps }] = useModal();
+  const [registerRedTemplate, { openModal: openRedTemplateModal, closeModal: closeRedTemplateModal, setModalProps: setRedTemplateModalProps }] = useModal();
 
   const flowUrgentList = [
     { id: 1, fullName: '普通' },
@@ -248,7 +261,7 @@
     resurgenceData: {},
     noOperateAuth: false, // 是否没有操作权限
   });
-  const { config, properties, loading, btnLoading, allBtnDisabled, noOperateAuth } = toRefs(state);
+  const { config, properties, loading, btnLoading, allBtnDisabled, noOperateAuth, flowTemplateInfo, flowTaskOperatorRecordList } = toRefs(state);
 
   const getTitle = computed(() => {
     const fullName = state.config.fullName;
@@ -294,6 +307,10 @@
      * 3 - 抄送事宜
      * 4 - 流程监控
      */
+    // 保存OCR数据和上传文件信息，稍后传递给表单
+    state.config.ocrData = data.ocrData || null;
+    state.config.uploadedFile = data.uploadedFile || null;
+    
     getBeforeInfo(state.config);
   }
   function getBeforeInfo(config) {
@@ -825,8 +842,124 @@
     setFileNumberModalProps({ confirmLoading: false });
   }
   // 套红
-  function handleRedTemplate() {
-    createMessage.warning('套红功能正在开发中，敬请期待...');
+  async function handleRedTemplate() {
+    try {
+      // 1. 获取当前表单数据中的 approveDocUrl
+      const approveDocUrl = state.config.formData?.approveDocUrl || formRef.value?.dataForm?.approveDocUrl;
+      
+      if (!approveDocUrl) {
+        createMessage.warning('当前流程未找到正文文件路径，请先创建正文');
+        return;
+      }
+      
+      console.log('[套红] 正文路径:', approveDocUrl);
+      console.log('[套红] 当前表单数据:', state.config.formData);
+      
+      // 2. 获取红头模板列表（类型1表示红头模板）
+      createMessage.loading({ content: '正在获取红头模板列表...', key: 'redTemplate', duration: 0 });
+      
+      const tempRes = await getRedTempByTypeApi({ tempType: 1 });
+      
+      createMessage.destroy('redTemplate');
+      
+      console.log('[套红] API 返回结果:', tempRes);
+      console.log('[套红] 返回数据:', tempRes?.data);
+      
+      // 处理可能的数据格式：tempRes.data 可能直接是数组，也可能在 tempRes.data.list 中
+      let templates = [];
+      if (Array.isArray(tempRes?.data)) {
+        templates = tempRes.data;
+      } else if (Array.isArray(tempRes?.data?.list)) {
+        templates = tempRes.data.list;
+      } else if (tempRes?.data?.records && Array.isArray(tempRes.data.records)) {
+        templates = tempRes.data.records;
+      }
+      
+      console.log('[套红] 解析后的模板列表:', templates);
+      
+      if (templates.length === 0) {
+        createMessage.warning('未找到可用的红头模板，请先在红头模板管理中创建模板');
+        return;
+      }
+      
+      // 3. 打开模板选择弹窗
+      console.log('[套红] 传递给弹窗的数据:', { templates, approveDocUrl });
+      openRedTemplateModal(true, { 
+        templates: templates,
+        approveDocUrl: approveDocUrl,
+      });
+      
+    } catch (error: any) {
+      createMessage.destroy('redTemplate');
+      createMessage.error(error.message || '获取红头模板失败，请重试');
+      console.error('[套红] 获取模板失败:', error);
+    }
+  }
+  
+  // 红头模板选择确认
+  async function redTemplateReceiver(template: any) {
+    try {
+      setRedTemplateModalProps({ confirmLoading: true });
+      
+      // 获取正文路径
+      const approveDocUrl = state.config.formData?.approveDocUrl || formRef.value?.dataForm?.approveDocUrl;
+      
+      if (!approveDocUrl) {
+        createMessage.warning('未找到正文文件路径');
+        setRedTemplateModalProps({ confirmLoading: false });
+        return;
+      }
+      
+      // 拼接模板完整路径：path + fileName
+      const attachmentObj = template.attachmentObj;
+      if (!attachmentObj || !attachmentObj.path || !attachmentObj.fileName) {
+        createMessage.warning('红头模板文件信息不完整');
+        setRedTemplateModalProps({ confirmLoading: false });
+        return;
+      }
+      
+      const templatePath = attachmentObj.path + attachmentObj.fileName;
+      
+      console.log('[套红] 使用模板:', template.headerName);
+      console.log('[套红] 模板附件对象:', attachmentObj);
+      console.log('[套红] 模板路径:', templatePath);
+      console.log('[套红] 正文路径:', approveDocUrl);
+      console.log('[套红] 流程ID:', state.config.id);
+      
+      // 调用服务端套红接口
+      createMessage.loading({ content: '正在执行套红操作，请稍候...', key: 'redTemplateExec', duration: 0 });
+      
+      const taohongRes = await doTaohong({
+        currentDocId: state.config.id || '',           // 当前流程ID
+        templatePath: templatePath,                    // 红头模板路径
+        zwDocPath: approveDocUrl,                      // 正文路径（approveDocUrl）
+        templateBookmarkName: 'Content',               // 书签名称
+      });
+      
+      createMessage.destroy('redTemplateExec');
+      
+      console.log('[套红] API 返回结果:', taohongRes);
+      
+      if (taohongRes && taohongRes.code === 200) {
+        createMessage.success('套红成功！');
+        
+        // 关闭弹窗
+        closeRedTemplateModal();
+        setRedTemplateModalProps({ confirmLoading: false });
+        
+        // 可以选择刷新页面或更新表单数据
+        // handleClose(true); // 如果需要刷新列表
+      } else {
+        createMessage.error(taohongRes?.msg || '套红失败');
+        setRedTemplateModalProps({ confirmLoading: false });
+      }
+      
+    } catch (error: any) {
+      createMessage.destroy('redTemplateExec');
+      createMessage.error(error.message || '套红操作失败，请重试');
+      console.error('[套红] 操作失败:', error);
+      setRedTemplateModalProps({ confirmLoading: false });
+    }
   }
   // 传阅
   function handleCirculation() {
@@ -905,6 +1038,21 @@
   }
   function setPageLoad(val: any = false) {
     state.loading = !!val;
+    
+    // 如果表单加载完成且有OCR数据，则自动填充表单
+    if (!val && state.config.ocrData && formRef.value && typeof formRef.value.fillFormWithOcrData === 'function') {
+      // 使用 nextTick 确保表单已完全渲染
+      setTimeout(() => {
+        try {
+          formRef.value.fillFormWithOcrData(state.config.ocrData, state.config.uploadedFile);
+          // 清空OCR数据，避免重复填充
+          state.config.ocrData = null;
+          state.config.uploadedFile = null;
+        } catch (error) {
+          console.error('填充OCR数据失败:', error);
+        }
+      }, 300);
+    }
   }
   function handleClose(reload = false) {
     state.currentView = null;
