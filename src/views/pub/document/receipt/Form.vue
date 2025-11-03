@@ -24,7 +24,7 @@
         <!-- 第二行：来文信息 -->
         <a-col :span="8">
           <a-form-item label="来文单位" name="docFromCompany">
-            <a-input v-model:value="dataForm.docFromCompany" placeholder="请输入来文单位" />
+            <a-select v-model:value="dataForm.docFromCompany" placeholder="请选择来文单位" :options="fromUnitOptions" show-search :filter-option="filterOption" />
           </a-form-item>
         </a-col>
 
@@ -264,6 +264,7 @@
   const urgencyOptions = ref<any[]>([]);
   const securityOptions = ref<any[]>([]);
   const docTypeOptions = ref<any[]>([]);
+  const fromUnitOptions = ref<any[]>([]); // 来文单位 - OaDocFromUnit
   const docCategoryOptions = ref([
           { label: '行政发文', value: '行政发文' },
           { label: '党委发文', value: '党委发文' },
@@ -356,9 +357,14 @@
       }
     }
 
-    // 来文单位 (sender)
+    // 来文单位 (sender) - 需要匹配字典值
     if (ocrData.sender) {
-      state.dataForm.docFromCompany = ocrData.sender;
+      const fromUnitOption = fromUnitOptions.value.find(opt => 
+        opt.label.includes(ocrData.sender) || ocrData.sender.includes(opt.label)
+      );
+      if (fromUnitOption) {
+        state.dataForm.docFromCompany = fromUnitOption.value;
+      }
     }
 
     // 文件字号 (fileNumber)
@@ -419,6 +425,11 @@
     console.log('表单数据已填充:', state.dataForm);
   }
 
+  // 下拉框搜索过滤函数
+  function filterOption(input: string, option: any) {
+    return option.label.toLowerCase().indexOf(input.toLowerCase()) >= 0;
+  }
+
   // 暴露填充方法供外部调用
   defineExpose({ dataFormSubmit, fillFormWithOcrData });
 
@@ -467,10 +478,11 @@
   // 加载字典数据
   async function loadDictData() {
     try {
-      const [urgentRes, securityRes, typeRes, retentionRes, archiveYearRes, categoryRes] = await Promise.all([
+      const [urgentRes, securityRes, typeRes, fromUnitRes, retentionRes, archiveYearRes, categoryRes] = await Promise.all([
         getDictionaryDataSelector('OADocUrgent'),
         getDictionaryDataSelector('OaDocSecurity'),
         getDictionaryDataSelector('OaDocType'),
+        getDictionaryDataSelector('OaDocFromUnit'),
         getDictionaryDataSelector('OaDocKeepperiod'),
         getDictionaryDataSelector('OaDocArchiveYear'),
         getDictionaryDataSelector('OaDocCatagory'),
@@ -490,6 +502,13 @@
 
       docTypeOptions.value =
         typeRes?.data?.list?.map((item: any) => ({
+          label: item.fullName,
+          value: item.id,
+        })) || [];
+
+      // 来文单位选项（从字典获取）
+      fromUnitOptions.value =
+        fromUnitRes?.data?.list?.map((item: any) => ({
           label: item.fullName,
           value: item.id,
         })) || [];
