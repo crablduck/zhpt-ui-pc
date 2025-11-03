@@ -10,13 +10,52 @@
     :ok-text="isView ? '关闭' : '确定'"
     :show-cancel-btn="!isView">
     <div class="file-number-form-wrapper">
-      <BasicForm @register="registerForm" />
+      <BasicForm @register="registerForm">
+        <template #flowFormatSlot="{ model }">
+          <!-- 使用年度 -->
+          <div v-if="useYear" style="display: flex; align-items: center; gap: 8px; width: 100%">
+            <a-input
+              v-model:value="model.flowFormatPrefix"
+              placeholder=""
+              :disabled="isView"
+              style="width: 100px"
+              @input="() => updateFormValues(model)" />
+            <span style="white-space: nowrap">+年份+</span>
+            <a-input
+              v-model:value="model.flowFormatMiddle"
+              placeholder=""
+              :disabled="isView"
+              style="width: 100px"
+              @input="() => updateFormValues(model)" />
+            <span style="white-space: nowrap">+序号+</span>
+            <a-input
+              v-model:value="model.flowFormatSuffix"
+              placeholder=""
+              :disabled="isView"
+              style="width: 100px"
+              @input="() => updateFormValues(model)" />
+          </div>
+          <!-- 不使用年度 -->
+          <div v-else style="display: flex; align-items: center; gap: 8px; width: 100%">
+            <span style="white-space: nowrap">序号+</span>
+            <a-input
+              v-model:value="model.flowFormatSuffix"
+              placeholder=""
+              :disabled="isView"
+              style="width: 100px"
+              @input="() => updateFormValues(model)" />
+          </div>
+        </template>
+        <template #formatPreviewSlot>
+          <a-input :value="formatPreview" disabled style="width: 100%" />
+        </template>
+      </BasicForm>
     </div>
   </BasicModal>
 </template>
 
 <script lang="ts" setup>
-  import { ref, computed, nextTick } from 'vue';
+  import { ref, computed, nextTick, h } from 'vue';
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { BasicForm, useForm, FormSchema } from '/@/components/Form';
   import { useMessage } from '/@/hooks/web/useMessage';
@@ -38,6 +77,38 @@
   const docClassTypeOptions = ref<any[]>([]);
   const enableOrDisableOptions = ref<any[]>([]);
 
+  // 表单值（用于监听变化）
+  const formValues = ref<any>({});
+
+  // 是否使用年度
+  const useYear = computed(() => {
+    return formValues.value.userYear === '1';
+  });
+
+  // 格式预览计算
+  const formatPreview = computed(() => {
+    const keyName = formValues.value.keyName || '文件字';
+    const prefix = formValues.value.flowFormatPrefix || '';
+    const middle = formValues.value.flowFormatMiddle || '';
+    const suffix = formValues.value.flowFormatSuffix || '';
+    const year = new Date().getFullYear().toString();
+    const seq = '1'.padStart(parseInt(formValues.value.flowSeqDigit) || 3, '0');
+    
+    let result = '';
+    if (useYear.value) {
+      // 使用年度: 文件字 + 前缀 + 年份 + 中间 + 序号 + 后缀
+      result = `${keyName}${prefix}${year}${middle}${seq}${suffix}`;
+    } else {
+      // 不使用年度: 文件字 + 序号 + 后缀
+      result = `${keyName}${seq}${suffix}`;
+    }
+    
+    console.log('[格式预览] formValues:', formValues.value);
+    console.log('[格式预览] 使用年度:', useYear.value);
+    console.log('[格式预览] 结果:', result);
+    return result;
+  });
+
   // 表单配置
   const formSchema: FormSchema[] = [
     {
@@ -45,10 +116,16 @@
       label: '文件字名称',
       component: 'Input',
       required: true,
-      colProps: { span: 24 },
+      colProps: { span: 12 },
       componentProps: {
-        placeholder: '请输入文件字名称',
+        placeholder: '请输入',
         disabled: computed(() => isView.value),
+        onChange: (e: any) => {
+          nextTick(() => {
+            const value = e?.target?.value ?? e;
+            formValues.value = { ...formValues.value, keyName: value };
+          });
+        },
       },
     },
     {
@@ -56,104 +133,153 @@
       label: '应用范围',
       component: 'Select',
       required: true,
-      colProps: { span: 24 },
+      colProps: { span: 12 },
       componentProps: computed(() => ({
-        placeholder: '请选择应用范围',
+        placeholder: '请选择',
         options: docClassTypeOptions.value,
         fieldNames: { label: 'fullName', value: 'enCode' },
         disabled: isView.value,
       })),
     },
     {
-      field: 'deptId',
-      label: '使用部门',
-      component: 'DepSelect',
+      field: 'status',
+      label: '是否有效',
+      component: 'Select',
       required: true,
-      colProps: { span: 24 },
+      colProps: { span: 12 },
       componentProps: computed(() => ({
-        placeholder: '请选择使用部门',
+        placeholder: '请选择',
+        options: enableOrDisableOptions.value,
+        fieldNames: { label: 'fullName', value: 'enCode' },
         disabled: isView.value,
-        multiple: false,
-        hasSys: false,
-        selectType: 'all',
       })),
     },
     {
       field: 'userYear',
       label: '是否使用年度',
-      component: 'Radio',
-      required: true,
-      colProps: { span: 24 },
-      componentProps: {
-        options: [
-          { fullName: '是', id: '1' },
-          { fullName: '否', id: '0' },
-        ],
-        disabled: computed(() => isView.value),
-      },
-    },
-    {
-      field: 'flowSeq',
-      label: '流水号起始值',
-      component: 'InputNumber',
+      component: 'Select',
       required: true,
       colProps: { span: 12 },
-      componentProps: {
-        placeholder: '请输入流水号起始值',
-        min: 1,
-        disabled: computed(() => isView.value),
+      componentProps: computed(() => ({
+        placeholder: '请选择',
+        options: enableOrDisableOptions.value,
+        fieldNames: { label: 'fullName', value: 'enCode' },
+        disabled: isView.value,
+        onChange: (value: any) => {
+          nextTick(() => {
+            formValues.value = { ...formValues.value, userYear: value };
+          });
+        },
+      })),
+    },
+    {
+      field: 'deptId',
+      label: '使用部门',
+      component: 'DepSelect',
+      required: false,
+      colProps: { span: 24 },
+      componentProps: computed(() => ({
+        placeholder: '请选择使用部门',
+        disabled: isView.value,
+        multiple: true,
+        hasSys: false,
+        selectType: 'all',
+      })),
+      renderComponentContent: () => {
+        return {
+          suffix: () => h('a-button', { type: 'primary', size: 'small', onClick: handleSendDept, style: { marginLeft: '8px' } }, '发送'),
+        };
       },
     },
     {
       field: 'flowSeqDigit',
-      label: '流水号位数',
+      label: '位数',
       component: 'InputNumber',
       required: true,
       colProps: { span: 12 },
       componentProps: {
-        placeholder: '请输入流水号位数',
+        placeholder: '请输入',
         min: 1,
         max: 10,
         disabled: computed(() => isView.value),
+        style: 'width: 100%',
+        onChange: (value: any) => {
+          nextTick(() => {
+            formValues.value = { ...formValues.value, flowSeqDigit: value };
+          });
+        },
       },
     },
     {
-      field: 'flowFormat',
+      field: 'flowSeq',
+      label: '流水号',
+      component: 'InputNumber',
+      required: true,
+      colProps: { span: 12 },
+      componentProps: {
+        placeholder: '请输入',
+        min: 1,
+        disabled: computed(() => isView.value),
+        style: 'width: 100%',
+      },
+    },
+    {
+      field: 'flowFormatPrefix',
       label: '流水号格式',
       component: 'Input',
-      required: true,
+      required: false,
       colProps: { span: 24 },
-      componentProps: {
-        placeholder: '请输入流水号格式，如：{keyName}{year}{seq}号',
-        disabled: computed(() => isView.value),
-      },
+      slot: 'flowFormatSlot',
+    },
+    // 隐藏字段：流水号格式中间部分
+    {
+      field: 'flowFormatMiddle',
+      label: '',
+      component: 'Input',
+      required: false,
+      show: false,
+    },
+    // 隐藏字段：流水号格式后缀
+    {
+      field: 'flowFormatSuffix',
+      label: '',
+      component: 'Input',
+      required: false,
+      show: false,
     },
     {
       field: 'meetingSummary',
       label: '是否会议纪要',
-      component: 'Radio',
-      required: false,
-      colProps: { span: 24 },
-      componentProps: {
-        options: [
-          { fullName: '是', id: '1' },
-          { fullName: '否', id: '0' },
-        ],
-        disabled: computed(() => isView.value),
-      },
-    },
-    {
-      field: 'status',
-      label: '是否有效',
       component: 'Select',
-      required: true,
-      colProps: { span: 24 },
+      required: false,
+      colProps: { span: 12 },
       componentProps: computed(() => ({
-        placeholder: '请选择是否有效',
+        placeholder: '请选择',
         options: enableOrDisableOptions.value,
         fieldNames: { label: 'fullName', value: 'enCode' },
         disabled: isView.value,
       })),
+    },
+    {
+      field: 'keySort',
+      label: '排序',
+      component: 'InputNumber',
+      required: false,
+      colProps: { span: 12 },
+      componentProps: {
+        placeholder: '请输入',
+        min: 1,
+        disabled: computed(() => isView.value),
+        style: 'width: 100%',
+      },
+    },
+    {
+      field: 'formatPreview',
+      label: '格式预览',
+      component: 'Input',
+      required: false,
+      colProps: { span: 24 },
+      slot: 'formatPreviewSlot',
     },
   ];
 
@@ -162,6 +288,15 @@
     labelWidth: 100,
     showActionButtonGroup: false,
   });
+
+  // 更新表单值用于预览
+  function updateFormValues(model: any) {
+    // 使用 nextTick 避免递归更新
+    nextTick(() => {
+      formValues.value = { ...formValues.value, ...model };
+      console.log('[updateFormValues] 更新后的 formValues:', formValues.value);
+    });
+  }
 
   const [registerModal, { setModalProps, closeModal }] = useModalInner(async data => {
     resetFields();
@@ -180,10 +315,20 @@
 
     if (data?.record) {
       await nextTick();
-      setFieldsValue({
+      // 解析 flowFormat，提取前缀、中间、后缀
+      const formatParts = parseFlowFormat(data.record.flowFormat);
+      
+      // 将 deptId 字符串转换为数组（逗号分隔）
+      const deptIdArray = data.record.deptId 
+        ? (typeof data.record.deptId === 'string' 
+            ? data.record.deptId.split(',').filter(id => id.trim())
+            : data.record.deptId)
+        : [];
+      
+      const values = {
         keyName: data.record.keyName,
         docClassType: data.record.docClassType,
-        deptId: data.record.deptId,
+        deptId: deptIdArray,
         deptName: data.record.deptName,
         agencyUnit: data.record.agencyUnit,
         keySort: data.record.keySort,
@@ -191,19 +336,29 @@
         flowSeq: data.record.flowSeq,
         flowSeqDigit: data.record.flowSeqDigit,
         flowFormat: data.record.flowFormat,
+        flowFormatPrefix: formatParts.prefix,
+        flowFormatMiddle: formatParts.middle,
+        flowFormatSuffix: formatParts.suffix,
         meetingSummary: data.record.meetingSummary,
         status: data.record.status,
-      });
+      };
+      setFieldsValue(values);
+      formValues.value = { ...values };
     } else {
       // 新建时的默认值
-      setFieldsValue({
+      const values = {
         userYear: '1',
         flowSeq: 1,
         flowSeqDigit: 3,
         flowFormat: '{keyName}{year}{seq}号',
+        flowFormatPrefix: '{',
+        flowFormatMiddle: '}',
+        flowFormatSuffix: '号',
         meetingSummary: '0',
-        status: 1,
-      });
+        status: '1',
+      };
+      setFieldsValue(values);
+      formValues.value = { ...values };
     }
   });
 
@@ -221,11 +376,34 @@
 
     try {
       const values = await validate();
+      
+      console.log('[提交表单] 验证后的值:', values);
+      console.log('[提交表单] flowFormatPrefix:', values.flowFormatPrefix);
+      console.log('[提交表单] flowFormatMiddle:', values.flowFormatMiddle);
+      console.log('[提交表单] flowFormatSuffix:', values.flowFormatSuffix);
+
+      // 根据输入的前缀、中间、后缀和是否使用年度构建 flowFormat
+      const flowFormat = buildFlowFormat(
+        values.flowFormatPrefix || '',
+        values.flowFormatMiddle || '',
+        values.flowFormatSuffix || '',
+        values.userYear
+      );
+      
+      console.log('[提交表单] 构建的 flowFormat:', flowFormat);
+
+      // 将 deptId 数组转换为逗号分隔的字符串
+      const deptIdStr = Array.isArray(values.deptId) 
+        ? values.deptId.join(',') 
+        : (values.deptId || '');
+      
+      console.log('[提交表单] deptId 原始值:', values.deptId);
+      console.log('[提交表单] deptId 转换后:', deptIdStr);
 
       const formData: FileNumberFormData = {
         keyName: values.keyName,
         docClassType: values.docClassType,
-        deptId: values.deptId,
+        deptId: deptIdStr,
         deptName: values.deptName,
         agencyUnit: values.agencyUnit,
         keySort: values.keySort,
@@ -233,7 +411,7 @@
         userYear: values.userYear,
         flowSeq: String(values.flowSeq),
         flowSeqDigit: String(values.flowSeqDigit),
-        flowFormat: values.flowFormat,
+        flowFormat: flowFormat,
         meetingSummary: values.meetingSummary || '0',
       };
 
@@ -265,6 +443,56 @@
   // 取消
   function handleCancel() {
     closeModal();
+  }
+
+  // 发送部门信息
+  function handleSendDept() {
+    createMessage.success('部门信息已发送');
+  }
+
+  // 解析 flowFormat 格式字符串
+  function parseFlowFormat(flowFormat: string) {
+    // 默认格式: {keyName}{year}{seq}号
+    // 解析为: prefix + {year} + middle + {seq} + suffix
+    const result = {
+      prefix: '',
+      middle: '',
+      suffix: '',
+    };
+
+    if (!flowFormat) return result;
+
+    // 移除 {keyName}
+    let format = flowFormat.replace('{keyName}', '');
+    
+    // 提取 {year} 之前的内容作为 prefix
+    const yearIndex = format.indexOf('{year}');
+    if (yearIndex !== -1) {
+      result.prefix = format.substring(0, yearIndex);
+      format = format.substring(yearIndex + '{year}'.length);
+    }
+
+    // 提取 {seq} 之前的内容作为 middle
+    const seqIndex = format.indexOf('{seq}');
+    if (seqIndex !== -1) {
+      result.middle = format.substring(0, seqIndex);
+      result.suffix = format.substring(seqIndex + '{seq}'.length);
+    } else {
+      result.suffix = format;
+    }
+
+    return result;
+  }
+
+  // 构建 flowFormat 格式字符串
+  function buildFlowFormat(prefix: string, middle: string, suffix: string, userYear: string) {
+    if (userYear === '1') {
+      // 使用年度
+      return `{keyName}${prefix}{year}${middle}{seq}${suffix}`;
+    } else {
+      // 不使用年度
+      return `{keyName}{seq}${suffix}`;
+    }
   }
 
   // 加载字典数据

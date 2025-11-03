@@ -79,6 +79,7 @@ enum Api {
   DeleteDispatch = '/api/oa/doc/dispath',
   ArchiveDispatch = '/api/oa/doc/dispath/archive',
   GetFlowInfo = '/api/dispatch/flow',
+  GetDocKeyList = '/api/oa/doc/key/docKeyList',
 }
 
 // Mock实现的API函数
@@ -375,4 +376,11 @@ export const getDispatchFlowInfoApi = (id: string) => {
     return mockApiImplementations.getDispatchFlowInfo(id);
   }
   return defHttp.get<FlowInfo>({ url: `${Api.GetFlowInfo}/${id}` });
+};
+
+/**
+ * 获取文件字列表
+ */
+export const getDocKeyListApi = () => {
+  return defHttp.get({ url: Api.GetDocKeyList });
 };

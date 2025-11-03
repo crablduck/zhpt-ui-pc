@@ -254,6 +254,9 @@
 
     <!-- 归档目录选择弹窗 -->
     <ArchiveDirectorySelectModal @register="registerArchiveDirectoryModal" @select="handleArchiveDirectorySelect" />
+
+    <!-- 文号生成弹窗 -->
+    <FileNumberModal @register="registerFileNumberModal" @confirm="handleFileNumberConfirm" />
   </div>
 </template>
 
@@ -269,6 +272,7 @@
   import { useModal } from '/@/components/Modal';
   import { getDictionaryDataSelector } from '/@/api/systemData/dictionary';
   import { getRedTempByTypeApi } from '/@/api/pub/document/redTemp';
+  import FileNumberModal from '/@/views/workFlow/components/modal/FileNumberModal.vue';
 
   interface State {
     dataForm: any;
@@ -372,6 +376,9 @@
   const [registerArchiveDirectoryModal, { openModal: openArchiveDirectoryModal }] = useModal();
   const archiveDirectoryId = ref(''); // 存储选中的归档目录ID
 
+  // 文号生成弹窗
+  const [registerFileNumberModal, { openModal: openFileNumberModal }] = useModal();
+
   // 打开归档目录选择弹窗
   function handleSelectArchiveDirectory() {
     if (props.config.disabled) return;
@@ -388,7 +395,25 @@
     state.dataForm.catagoryName = data.path;
   }
 
-  defineExpose({ dataFormSubmit });
+  // 文号生成确认回调
+  function handleFileNumberConfirm(data: any) {
+    console.log('[DispatchForm] 收到文号生成结果:', data);
+    
+    // 自动填入文号到表单
+    state.dataForm.docNo = data.docNumber;
+    
+    // 可以选择是否存储其他信息到表单中
+    // state.dataForm.docKeyId = data.docKeyInfo?.id; // 如果需要存储文件字ID
+    
+    message.success('文号已自动填入');
+  }
+
+  // 暴露打开文号弹窗的方法，供外部调用
+  function openFileNumberDialog() {
+    openFileNumberModal(true, {});
+  }
+
+  defineExpose({ dataFormSubmit, openFileNumberDialog });
 
   function selfInit() {
     const userInfo = unref(getUserInfo);

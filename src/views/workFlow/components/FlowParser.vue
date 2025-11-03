@@ -823,27 +823,22 @@
   }
   // 文件编号弹窗确认
   function fileNumberReceiver(data) {
-    setFileNumberModalProps({ confirmLoading: true });
-
-    // 这里可以调用 API 保存文件编号
-    // 示例：调用保存文件编号的接口
-    // saveFileNumberApi(state.config.id, data)
-    //   .then(res => {
-    //     createMessage.success(res.msg || '文件编号设置成功');
-    //     closeFileNumberModal();
-    //     setFileNumberModalProps({ confirmLoading: false });
-    //     // 可以选择刷新页面或更新表单数据
-    //     // handleClose(true);
-    //   })
-    //   .catch(() => {
-    //     setFileNumberModalProps({ confirmLoading: false });
-    //   });
-
-    // 临时处理：直接显示成功消息
-    console.log('文件编号数据:', data);
-    createMessage.success('文件编号设置成功');
+    try {
+      // 将文号填入表单数据
+      if (state.config.formData) {
+        state.config.formData.docNo = data.docNumber;
+        createMessage.success('文号已自动填入');
+      } else {
+        console.warn('[FlowParser] 表单数据不存在，无法填入文号');
+        createMessage.warning('表单加载中，请稍后重试');
+      }
+    } catch (error) {
+      console.error('[FlowParser] 填入文号失败:', error);
+      createMessage.error('填入文号失败');
+    } finally {
+      // 关闭弹窗
     closeFileNumberModal();
-    setFileNumberModalProps({ confirmLoading: false });
+    }
   }
   // 套红
   async function handleRedTemplate() {
