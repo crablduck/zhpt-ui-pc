@@ -18,12 +18,18 @@
         />
       </a-form-item>
 
-      <a-form-item label="年份" name="year">
-        <a-input v-model:value="formState.year" placeholder="自动生成" disabled />
+      <a-form-item label="年份" name="year" v-if="showYear">
+        <a-input 
+          v-model:value="formState.year" 
+          placeholder="自动生成" 
+          @change="handleFieldChange" />
       </a-form-item>
 
       <a-form-item label="序号" name="serialNumber">
-        <a-input v-model:value="formState.serialNumber" placeholder="自动生成" disabled />
+        <a-input 
+          v-model:value="formState.serialNumber" 
+          placeholder="自动生成"
+          @change="handleFieldChange" />
       </a-form-item>
 
       <a-form-item label="文号" name="docNumber">
@@ -34,7 +40,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { reactive, ref } from 'vue';
+  import { reactive, ref, computed } from 'vue';
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { getDocKeyListApi } from '/@/api/pub/document/dispatch';
 
@@ -57,6 +63,11 @@
   const docKeyOptions = ref<any[]>([]);
   const docKeyLoading = ref(false);
   const selectedDocKeyInfo = ref<any>(null); // 存储选中的文件字完整信息
+  
+  // 是否显示年份字段
+  const showYear = computed(() => {
+    return selectedDocKeyInfo.value?.userYear === '1';
+  });
 
   // 加载文件字列表
   async function loadDocKeyList() {
@@ -88,9 +99,51 @@
     generateDocNumber(docKeyInfo);
   }
 
+  // 处理年份或序号字段变化
+  function handleFieldChange() {
+    if (!selectedDocKeyInfo.value) {
+      return;
+    }
+
+    // 根据当前表单值重新生成文号
+    regenerateDocNumber();
+  }
+
+  // 根据当前表单值重新生成文号
+  function regenerateDocNumber() {
+    if (!selectedDocKeyInfo.value) {
+      return;
+    }
+
+    const docKeyInfo = selectedDocKeyInfo.value;
+    
+    // 获取当前的年份和序号
+    const year = formState.year || '';
+    const serialNumber = formState.serialNumber || '';
+
+    // 格式化序号（根据 flowSeqDigit 补齐位数）
+    const seqDigit = parseInt(docKeyInfo.flowSeqDigit) || 3;
+    const paddedSeq = serialNumber.padStart(seqDigit, '0');
+
+    // 根据 flowFormat 生成文号
+    let docNumber = docKeyInfo.flowFormat || '{keyName}{year}{seq}号';
+    
+    // 替换占位符
+    docNumber = docNumber
+      .replace('{keyName}', docKeyInfo.keyName || '')
+      .replace('{year}', year)
+      .replace('{seq}', paddedSeq);
+
+    console.log('[FileNumberModal] 手动修改后重新生成文号:', docNumber);
+    
+    formState.docNumber = docNumber;
+  }
+
   // 生成文号
   function generateDocNumber(docKeyInfo: any) {
-    // 1. 生成年份
+    console.log('[FileNumberModal] 开始生成文号, docKeyInfo:', docKeyInfo);
+    
+    // 1. 生成年份和序号
     let year = '';
     if (docKeyInfo.userYear === '1') {
       // 使用年份
@@ -123,16 +176,25 @@
     // 3. 根据 flowFormat 生成文号
     let docNumber = docKeyInfo.flowFormat || '{keyName}{year}{seq}号';
     
+    console.log('[FileNumberModal] flowFormat 原始值:', docNumber);
+    
     // 替换占位符
-    docNumber = docNumber
-      .replace('{keyName}', docKeyInfo.keyName)
-      .replace('{year}', year ? `〔${year}〕` : '')
-      .replace('{seq}', paddedSeq);
+    // {keyName} → 文件字名称
+    docNumber = docNumber.replace('{keyName}', docKeyInfo.keyName || '');
+    
+    // {year} → 年份（原样输出，不添加额外的〔〕）
+    docNumber = docNumber.replace('{year}', year || '');
+    
+    // {seq} → 补齐位数的序号
+    docNumber = docNumber.replace('{seq}', paddedSeq);
 
+    console.log('[FileNumberModal] 生成的文号:', docNumber);
+    console.log('[FileNumberModal] 年份:', year, '序号:', paddedSeq);
+    
     formState.docNumber = docNumber;
   }
 
-  const [registerModal, { closeModal, setModalProps }] = useModalInner((data) => {
+  const [registerModal, { closeModal }] = useModalInner((data) => {
     // 重置表单
     formState.docType = '';
     formState.year = '';
