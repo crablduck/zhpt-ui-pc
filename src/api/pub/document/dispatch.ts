@@ -73,7 +73,7 @@ export interface FlowInfo {
 
 enum Api {
   GetDispatchList = '/api/oa/doc/dispath/list',
-  GetDispatchInfo = '/api/oa/doc/dispath/info',
+  GetDispatchInfo = '/api/oa/doc/dispath',
   CreateDispatch = '/api/oa/doc/dispath',
   UpdateDispatch = '/api/oa/doc/dispath',
   DeleteDispatch = '/api/oa/doc/dispath',
