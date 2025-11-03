@@ -486,7 +486,7 @@
         // 待办列表的操作按钮（参考 flowTodo）
         actions.push(
           {
-            label: '详情',
+            label: '审批',
             onClick: () => handleFlowDetail(record, 1), // opType: 1 表示待办
           }
         );
