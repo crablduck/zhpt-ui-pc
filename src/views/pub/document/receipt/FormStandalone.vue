@@ -435,11 +435,11 @@
         // 字段映射：后端字段名 -> 表单字段名
         const fieldMapping: Record<string, string> = {
           'id': 'id',
-          'docUnit': 'docNumber', // 收文编号
+          'docNo': 'docNumber', // 收文编号（后端 docNo -> 前端 docNumber）
           'urgency': 'docUrgent', // 缓急程度
           'securityLevel': 'docSecurity', // 密级
           'senderUnit': 'docFromCompany', // 来文单位
-          'docNo': 'docNo', // 文件字号
+          'docUnit': 'docNo', // 文件字号（后端 docUnit -> 前端 docNo）
           'docType': 'docType', // 文种
           'receiveDate': 'docReceivetime', // 收文时间
           'registrar': 'docUser', // 登记人
@@ -546,11 +546,11 @@
       // 字段映射：表单字段名 -> 后端字段名
       const submitData: any = {
         id: dataForm.id,
-        docUnit: dataForm.docNumber, // 收文编号
+        docNo: dataForm.docNumber, // 收文编号（前端 docNumber -> 后端 docNo）
         urgency: dataForm.docUrgent, // 缓急程度
         securityLevel: dataForm.docSecurity, // 密级
         senderUnit: dataForm.docFromCompany, // 来文单位
-        docNo: dataForm.docNo, // 文件字号
+        docUnit: dataForm.docNo, // 文件字号（前端 docNo -> 后端 docUnit）
         docType: dataForm.docType, // 文种
         receiveDate: dataForm.docReceivetime, // 收文时间
         registrar: dataForm.docUser, // 登记人
