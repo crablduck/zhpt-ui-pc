@@ -368,7 +368,7 @@
   const templateOptions = ref([]); // 公文模板列表
   
   // 附件和参阅文件列表
-  const referenceFileList = ref([]);
+  const referenceFileList = ref<any[]>([]);
   
   // 归档目录选择
   const [registerArchiveDirectoryModal, { openModal: openArchiveDirectoryModal }] = useModal();
@@ -452,6 +452,7 @@
   const [registerPopup, { closePopup }] = usePopupInner(async (data) => {
     // 重置表单
     formRef.value?.resetFields();
+    referenceFileList.value = [];
     
     mode.value = data.mode || 'view';
     recordId.value = data.id || data.record?.id || '';
@@ -485,12 +486,37 @@
           if (responseData[key] !== undefined) {
             // 确保 attachments 始终是数组
             if (key === 'attachments') {
-              (dataForm as any)[key] = Array.isArray(responseData[key]) ? responseData[key] : [];
+              if (Array.isArray(responseData[key])) {
+                (dataForm as any)[key] = responseData[key];
+              } else if (typeof responseData[key] === 'string' && responseData[key]) {
+                try {
+                  const parsed = JSON.parse(responseData[key]);
+                  (dataForm as any)[key] = Array.isArray(parsed) ? parsed : [];
+                } catch {
+                  (dataForm as any)[key] = [];
+                }
+              } else {
+                (dataForm as any)[key] = [];
+              }
             } else {
               (dataForm as any)[key] = responseData[key];
             }
           }
         });
+        
+        // 处理参阅文件回显
+        if (responseData.seeMaterials) {
+          if (Array.isArray(responseData.seeMaterials)) {
+            referenceFileList.value = responseData.seeMaterials;
+          } else if (typeof responseData.seeMaterials === 'string') {
+            try {
+              const parsed = JSON.parse(responseData.seeMaterials);
+              referenceFileList.value = Array.isArray(parsed) ? parsed : [];
+            } catch {
+              referenceFileList.value = [];
+            }
+          }
+        }
       }
     } catch (error: any) {
       createMessage.error(error.message || '加载数据失败');
@@ -619,6 +645,11 @@
       const submitData: any = {
         ...dataForm,
       };
+      
+      // 处理参阅文件
+      if (referenceFileList.value && referenceFileList.value.length > 0) {
+        submitData.seeMaterials = referenceFileList.value;
+      }
 
       // 调用更新接口（第一个参数是 ID，第二个参数是数据）
       await updateDispatchApi(recordId.value, submitData);

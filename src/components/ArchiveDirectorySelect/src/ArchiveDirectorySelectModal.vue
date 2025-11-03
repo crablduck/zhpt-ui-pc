@@ -1,6 +1,6 @@
 <template>
   <BasicModal @register="registerModal" title="请选择归档路径" :width="900" :height="600" :showOkBtn="false" :showCancelBtn="false">
-    <a-spin :spinning="loading" tip="加载中...">
+    <ASpin :spinning="loading" tip="加载中...">
       <div class="modal-content">
         <div class="folder-tree">
           <div class="tree-content">
@@ -55,9 +55,9 @@
           <span class="header-item">更新人</span>
         </div>
         <div class="list-content">
-          <a-spin :spinning="fileListLoading" tip="加载中...">
+          <ASpin :spinning="fileListLoading" tip="加载中...">
             <div v-if="currentFiles.length === 0" class="empty-state">
-              <a-empty :description="selectedFolderId ? '暂无文件' : '请选择文件夹'" />
+              <AEmpty :description="selectedFolderId ? '暂无文件' : '请选择文件夹'" />
             </div>
             <div 
               v-else 
@@ -76,11 +76,11 @@
               <span class="file-time">{{ file.lastModifyTime || '-' }}</span>
               <span class="file-user">{{ file.lastModifyUser || '-' }}</span>
             </div>
-          </a-spin>
+          </ASpin>
         </div>
       </div>
     </div>
-    </a-spin>
+    </ASpin>
 
     <template #footer>
       <div class="modal-footer">
@@ -93,6 +93,7 @@
 
 <script lang="ts" setup>
   import { ref } from 'vue';
+  import { Spin as ASpin, Empty as AEmpty } from 'ant-design-vue';
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { Icon } from '/@/components/Icon';
   import { useMessage } from '/@/hooks/web/useMessage';
