@@ -548,10 +548,6 @@
               onClick: () => handleEdit(record),
             },
             {
-              label: '提交审批',
-              onClick: () => handleSubmit(record),
-            },
-            {
               label: '删除',
               color: 'error',
               popConfirm: {
@@ -857,17 +853,6 @@
       createMessage.error('归档失败');
       setArchiveModalProps({ confirmLoading: false });
       console.error('归档失败:', error);
-    }
-  }
-
-  // 提交审批
-  async function handleSubmit(record) {
-    try {
-      await submitReceiptApi(record.id);
-      createMessage.success('提交成功');
-      reload();
-    } catch (error) {
-      createMessage.error('提交失败');
     }
   }
 
