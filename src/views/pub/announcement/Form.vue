@@ -663,7 +663,7 @@
   ];
 
   const getTitle = computed(() => (!unref(id) ? '新增公告' : '编辑公告'));
-  const emit = defineEmits(['register', 'reload']);
+  const emit = defineEmits(['register', 'reload', 'setPageLoad']);
 
   // 基本信息表单
   const [
@@ -1335,6 +1335,11 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUsercurrentUser
 
     setFieldsValue(defaultValues);
 
+    // 如果是新建模式，立即通知父组件加载完成（用于流程模式）
+    if (!id.value) {
+      emit('setPageLoad', false);
+    }
+
     if (id.value) {
       changeLoading(true);
       try {
@@ -1451,6 +1456,8 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUsercurrentUser
         createMessage.error('获取公告信息失败');
       } finally {
         changeLoading(false);
+        // 通知父组件加载完成（用于流程模式）
+        emit('setPageLoad', false);
       }
     }
   }
