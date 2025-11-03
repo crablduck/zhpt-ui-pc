@@ -203,6 +203,7 @@
                 v-model:value="dataForm.docKeepperiod"
                 placeholder="请选择保管期限"
                 :options="keepPeriodOptions"
+                :field-names="{ label: 'fullName', value: 'enCode' }"
               />
             </a-form-item>
           </a-col>
@@ -213,6 +214,7 @@
                 v-model:value="dataForm.archiveYear"
                 placeholder="请选择归档年度"
                 :options="archiveYearOptions"
+                :field-names="{ label: 'fullName', value: 'enCode' }"
               />
             </a-form-item>
           </a-col>
@@ -224,6 +226,7 @@
                 v-model:value="dataForm.docCatagory"
                 placeholder="请选择所属分类"
                 :options="docCategoryOptions"
+                :field-names="{ label: 'fullName', value: 'enCode' }"
               />
             </a-form-item>
           </a-col>
@@ -267,7 +270,6 @@
   import { getReceiptInfoApi, updateReceiptApi } from '/@/api/pub/document/receipt';
   import type { FormInstance } from 'ant-design-vue';
   import { FileManager } from '/@/components/FileManager';
-  import { Icon } from '/@/components/Icon';
   import { ArchiveDirectorySelectModal } from '/@/components/ArchiveDirectorySelect';
 
   defineOptions({ name: 'ReceiptFormStandalone' });
@@ -321,7 +323,7 @@
   const dataRule = {
     docNumber: [{ required: true, message: '请输入收文编号', trigger: 'blur' }],
     docUrgent: [{ required: true, message: '请选择缓急程度', trigger: 'change' }],
-    docFromCompany: [{ required: true, message: '请选择来文单位', trigger: 'blur' }],
+    docFromCompany: [{ required: true, message: '请选择来文单位', trigger: 'change' }],
     docType: [{ required: true, message: '请选择文种', trigger: 'change' }],
     docTitle: [{ required: true, message: '请输入来文标题', trigger: 'blur' }],
   };
@@ -333,7 +335,14 @@
   const fromUnitOptions = ref([]);
   const keepPeriodOptions = ref([]);
   const archiveYearOptions = ref([]);
-  const docCategoryOptions = ref([]);
+  // 公文类型（硬编码）
+  const docCategoryOptions = ref([
+    { label: '行政发文', value: '行政发文' },
+    { label: '党委发文', value: '党委发文' },
+    { label: '行政办公室', value: '行政办公室' },
+  ]);
+  // 所属分类（从字典加载）
+  const categoryOptions = ref([]);
   
   // 文件列表
   const contentFileList = ref<any[]>([]);
@@ -345,7 +354,7 @@
   // 加载字典数据
   async function loadDictionaries() {
     try {
-      const [urgentRes, securityRes, docTypeRes, fromUnitRes, keepPeriodRes, archiveYearRes, docCategoryRes] = await Promise.all([
+      const [urgentRes, securityRes, docTypeRes, fromUnitRes, keepPeriodRes, archiveYearRes, categoryRes] = await Promise.all([
         getDictionaryDataSelector('OADocUrgent'),
         getDictionaryDataSelector('OaDocSecurity'),
         getDictionaryDataSelector('OaDocType'),
@@ -355,40 +364,38 @@
         getDictionaryDataSelector('OaDocCatagory'),
       ]);
 
+      // 这些字典使用 id 作为 value
       urgencyOptions.value = urgentRes?.data?.list?.map((item: any) => ({
         label: item.fullName,
-        value: item.enCode,
+        value: item.id,
       })) || [];
       
       securityOptions.value = securityRes?.data?.list?.map((item: any) => ({
         label: item.fullName,
-        value: item.enCode,
+        value: item.id,
       })) || [];
       
       docTypeOptions.value = docTypeRes?.data?.list?.map((item: any) => ({
         label: item.fullName,
-        value: item.enCode,
+        value: item.id,
       })) || [];
       
       fromUnitOptions.value = fromUnitRes?.data?.list?.map((item: any) => ({
         label: item.fullName,
-        value: item.enCode,
+        value: item.id,
       })) || [];
       
-      keepPeriodOptions.value = keepPeriodRes?.data?.list?.map((item: any) => ({
-        label: item.fullName,
-        value: item.enCode,
-      })) || [];
+      // 这些字典直接存储原始数组，通过 field-names 指定使用 enCode
+      keepPeriodOptions.value = keepPeriodRes?.data?.list || [];
+      archiveYearOptions.value = archiveYearRes?.data?.list || [];
+      categoryOptions.value = categoryRes?.data?.list || [];
       
-      archiveYearOptions.value = archiveYearRes?.data?.list?.map((item: any) => ({
-        label: item.fullName,
-        value: item.enCode,
-      })) || [];
-      
-      docCategoryOptions.value = docCategoryRes?.data?.list?.map((item: any) => ({
-        label: item.fullName,
-        value: item.enCode,
-      })) || [];
+      console.log('字典加载完成:', {
+        urgency: urgencyOptions.value.length,
+        security: securityOptions.value.length,
+        docType: docTypeOptions.value.length,
+        fromUnit: fromUnitOptions.value.length,
+      });
     } catch (error) {
       console.error('加载字典数据失败:', error);
     }
@@ -411,7 +418,7 @@
     } else {
       // 新建时初始化默认值
       const userInfo = userStore.getUserInfo;
-      dataForm.docUser = userInfo?.realName || '';
+      dataForm.docUser = userInfo?.userName || '';
     }
   });
 
@@ -423,20 +430,50 @@
       
       if (res && typeof res === 'object') {
         const responseData = res.data || res;
-        Object.keys(dataForm).forEach(key => {
-          if (responseData[key] !== undefined) {
-            // 确保 xbDept (协办科室) 始终是数组
-            if (key === 'xbDept') {
-              if (Array.isArray(responseData[key])) {
-                (dataForm as any)[key] = responseData[key];
-              } else if (typeof responseData[key] === 'string' && responseData[key]) {
-                // 如果是逗号分隔的字符串，拆分成数组
-                (dataForm as any)[key] = responseData[key].split(',').filter(Boolean);
+        console.log('收文数据回显:', responseData);
+        
+        // 字段映射：后端字段名 -> 表单字段名
+        const fieldMapping: Record<string, string> = {
+          'id': 'id',
+          'docUnit': 'docNumber', // 收文编号
+          'urgency': 'docUrgent', // 缓急程度
+          'securityLevel': 'docSecurity', // 密级
+          'senderUnit': 'docFromCompany', // 来文单位
+          'docNo': 'docNo', // 文件字号
+          'docType': 'docType', // 文种
+          'receiveDate': 'docReceivetime', // 收文时间
+          'registrar': 'docUser', // 登记人
+          'handleDeadline': 'docDuetime', // 办理期限
+          'docIdentifier': 'docIdentifier', // 办阅件标识
+          'mainDepartment': 'zbDept', // 主办科室
+          'assistDepartment': 'xbDept', // 协办科室
+          'docCategory': 'docClass', // 公文类型
+          'docCopies': 'docCopies', // 来文份数
+          'pageCount': 'docTotalnum', // 页数
+          'title': 'docTitle', // 来文标题
+          'content': 'remark', // 摘要
+          'isArchived': 'bakStatus', // 是否存档
+          'retentionPeriod': 'docKeepperiod', // 保管期限
+          'archiveDegree': 'archiveYear', // 归档年度
+          'category': 'docCatagory', // 所属分类
+          'archiveNo': 'fondsId', // 件号
+          'archivePath': 'docArchiveDirectory', // 存档目录
+        };
+        
+        // 使用字段映射填充表单
+        Object.entries(fieldMapping).forEach(([backendKey, formKey]) => {
+          if (responseData[backendKey] !== undefined && responseData[backendKey] !== null) {
+            // 特殊处理协办科室（需要转为数组）
+            if (formKey === 'xbDept') {
+              if (Array.isArray(responseData[backendKey])) {
+                (dataForm as any)[formKey] = responseData[backendKey];
+              } else if (typeof responseData[backendKey] === 'string' && responseData[backendKey]) {
+                (dataForm as any)[formKey] = responseData[backendKey].split(',').filter(Boolean);
               } else {
-                (dataForm as any)[key] = [];
+                (dataForm as any)[formKey] = [];
               }
             } else {
-              (dataForm as any)[key] = responseData[key];
+              (dataForm as any)[formKey] = responseData[backendKey];
             }
           }
         });
@@ -451,8 +488,20 @@
           }];
         }
         
-        // 处理附件回显
-        if (responseData.attachments) {
+        // 处理附件回显 - 兼容多种格式
+        // 后端可能返回 attachment/attachmentPath 或 attachments
+        if (responseData.attachment && responseData.attachmentPath) {
+          // 格式1: attachment 和 attachmentPath 字段（逗号分隔的字符串）
+          const attachmentIds = responseData.attachment.split(',').filter(Boolean);
+          const attachmentPaths = responseData.attachmentPath.split(',').filter(Boolean);
+          attachmentFileList.value = attachmentIds.map((id, index) => ({
+            fileId: id,
+            filePath: attachmentPaths[index] || '',
+            fileName: (attachmentPaths[index] || '').split('/').pop() || `附件${index + 1}`,
+            fileExtension: (attachmentPaths[index] || '').split('.').pop() || '',
+          }));
+        } else if (responseData.attachments) {
+          // 格式2: attachments 字段（数组或JSON字符串）
           if (Array.isArray(responseData.attachments)) {
             attachmentFileList.value = responseData.attachments;
           } else if (typeof responseData.attachments === 'string') {
@@ -476,7 +525,7 @@
   function handleSelectArchiveDirectory() {
     if (mode.value === 'view') return;
     openArchiveDirectoryModal(true, {
-      type: 'RECEIPT',
+      type: 'RECEIVE',
       selectedId: dataForm.docArchiveDirectoryId,
     });
   }
@@ -484,7 +533,7 @@
   // 归档目录选择回调
   function handleArchiveDirectorySelect(data: any) {
     dataForm.docArchiveDirectoryId = data.id;
-    dataForm.docArchiveDirectory = data.name;
+    dataForm.docArchiveDirectory = data.path || data.name;
   }
 
   // 提交表单
@@ -494,9 +543,32 @@
       
       loading.value = true;
 
-      // 准备提交数据
+      // 字段映射：表单字段名 -> 后端字段名
       const submitData: any = {
-        ...dataForm,
+        id: dataForm.id,
+        docUnit: dataForm.docNumber, // 收文编号
+        urgency: dataForm.docUrgent, // 缓急程度
+        securityLevel: dataForm.docSecurity, // 密级
+        senderUnit: dataForm.docFromCompany, // 来文单位
+        docNo: dataForm.docNo, // 文件字号
+        docType: dataForm.docType, // 文种
+        receiveDate: dataForm.docReceivetime, // 收文时间
+        registrar: dataForm.docUser, // 登记人
+        handleDeadline: dataForm.docDuetime, // 办理期限
+        docIdentifier: dataForm.docIdentifier, // 办阅件标识
+        mainDepartment: dataForm.zbDept, // 主办科室
+        assistDepartment: Array.isArray(dataForm.xbDept) ? dataForm.xbDept.join(',') : dataForm.xbDept, // 协办科室
+        docCategory: dataForm.docClass, // 公文类型
+        docCopies: dataForm.docCopies, // 来文份数
+        pageCount: dataForm.docTotalnum, // 页数
+        title: dataForm.docTitle, // 来文标题
+        content: dataForm.remark, // 摘要
+        isArchived: dataForm.bakStatus, // 是否存档
+        retentionPeriod: dataForm.docKeepperiod, // 保管期限
+        archiveDegree: dataForm.archiveYear, // 归档年度
+        category: dataForm.docCatagory, // 所属分类
+        archiveNo: dataForm.fondsId, // 件号
+        archivePath: dataForm.docArchiveDirectory, // 存档目录
       };
       
       // 处理正文文件
@@ -507,8 +579,11 @@
       
       // 处理附件
       if (attachmentFileList.value && attachmentFileList.value.length > 0) {
-        submitData.attachments = attachmentFileList.value;
+        submitData.attachment = attachmentFileList.value.map(file => file.fileId).join(',');
+        submitData.attachmentPath = attachmentFileList.value.map(file => file.filePath).join(',');
       }
+
+      console.log('提交数据:', submitData);
 
       // 调用更新接口（第一个参数是 ID，第二个参数是数据）
       await updateReceiptApi(recordId.value, submitData);

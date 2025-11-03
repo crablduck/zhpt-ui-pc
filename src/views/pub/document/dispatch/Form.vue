@@ -222,9 +222,9 @@
         </a-col>
 
         <a-col :span="8">
-          <a-form-item label="存档目录" name="catagoryName">
+          <a-form-item label="存档目录" name="categoryName">
             <a-input
-              v-model:value="dataForm.catagoryName"
+              v-model:value="dataForm.categoryName"
               placeholder="请选择存档目录"
               readonly
               @click="handleSelectArchiveDirectory"
@@ -343,7 +343,7 @@
       docTotalnum: undefined,
       bakStatus: '',
       docKeepperiod: '',
-      catagoryName: '',
+      categoryName: '',
       remark: '',
       flowStatus: 0,
       flowStatusName: '',
@@ -391,8 +391,8 @@
   // 归档目录选择回调
   function handleArchiveDirectorySelect(data: any) {
     archiveDirectoryId.value = data.id;
-    state.dataForm.catagoryId = data.id;
-    state.dataForm.catagoryName = data.path;
+    state.dataForm.categoryId = data.id;
+    state.dataForm.categoryName = data.path;
   }
 
   // 文号生成确认回调

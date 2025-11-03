@@ -246,9 +246,9 @@
           </a-col>
 
           <a-col :span="8">
-            <a-form-item label="存档目录" name="catagoryName">
+            <a-form-item label="存档目录" name="categoryName">
               <a-input
-                v-model:value="dataForm.catagoryName"
+                v-model:value="dataForm.categoryName"
                 placeholder="请选择存档目录"
                 readonly
                 @click="handleSelectArchiveDirectory"
@@ -344,8 +344,8 @@
     docTotalnum: undefined, // 总页数
     bakStatus: '', // 存档情况
     docKeepperiod: '', // 存档期限
-    catagoryName: '', // 存档目录名称
-    catagoryId: '', // 存档目录ID
+    categoryName: '', // 存档目录名称
+    categoryId: '', // 存档目录ID
     remark: '',
   });
 
@@ -624,14 +624,14 @@
     if (mode.value === 'view') return;
     openArchiveDirectoryModal(true, {
       type: 'DISPATCH',
-      selectedId: dataForm.catagoryId,
+      selectedId: dataForm.categoryId,
     });
   }
 
   // 归档目录选择回调
   function handleArchiveDirectorySelect(data: any) {
-    dataForm.catagoryId = data.id;
-    dataForm.catagoryName = data.name;
+    dataForm.categoryId = data.id;
+    dataForm.categoryName = data.name;
   }
 
   // 提交表单
