@@ -168,6 +168,8 @@ export interface MailDetailItem extends MailItem {
     attachId?: string;
     attachSort?: number;
   }>;
+  // 转发邮件信息（如果是转发邮件，此字段包含原始邮件的完整信息）
+  forwardInfo?: Partial<MailDetailItem>;
 }
 
 // 获取收件箱邮件详情

@@ -11,6 +11,7 @@ export default {
   },
   pub: {
     mail: '电子邮箱',
+    mailAttachment: '附件管理',
   },
   onlineDev: '在线开发',
   'onlineDev-webDesign': '功能设计',

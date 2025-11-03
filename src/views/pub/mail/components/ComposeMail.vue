@@ -2,7 +2,7 @@
   <div class="compose-mail">
     <div class="compose-header">
       <div class="header-actions">
-        <a-button type="primary" @click="handleSend">{{ isForwardMode ? '转发' : '发送' }}</a-button>
+        <a-button type="primary" @click="handleSend">{{ isForwardMode ? '转发' : mode === 'edit-draft' ? '发送' : '发送' }}</a-button>
         <a-button type="primary" ghost @click="handleSaveDraft">存草稿</a-button>
         <a-button @click="handleCancel">取消</a-button>
       </div>
@@ -214,7 +214,7 @@
   import AdvancedUsersSelectModal from '/@/views/system/knowledge/components/AdvancedUsersSelectModal.vue';
 
   interface Props {
-    mode?: 'compose' | 'reply' | 'forward'; // 模式：写邮件、回复、转发
+    mode?: 'compose' | 'reply' | 'forward' | 'edit-draft'; // 模式：写邮件、回复、转发、编辑草稿
     replyData?: {
       senderId?: string;
       senderName?: string;
@@ -482,6 +482,21 @@
     const attachments: Array<{ attachName: string; attachId: string; attachSort: number; attachOriginName: string; attachPath: string }> = [];
     for (let i = 0; i < formData.attachments.length; i++) {
       const f = formData.attachments[i];
+
+      // 如果是已存在的附件（从草稿带过来的），直接使用，不需要重新上传
+      if (f.isExistingAttachment && f.attachId && f.attachName) {
+        attachments.push({
+          attachName: f.attachName,
+          attachId: f.attachId,
+          attachSort: i + 1,
+          attachOriginName: f.originalName || f.attachName,
+          attachPath: f.filePath || '',
+        });
+        console.log('使用已存在的附件:', f.attachName);
+        continue;
+      }
+
+      // 如果附件已经有ID和名称（但不是从草稿来的），也直接使用
       if (f.attachId && f.attachName) {
         attachments.push({
           attachName: f.attachName,
@@ -492,6 +507,8 @@
         });
         continue;
       }
+
+      // 新上传的文件，需要调用上传接口
       if (f.originFileObj) {
         const res = await uploadFile(f.originFileObj as File);
         const { fileName, fileId, originalName, filePath } = res.data || {};
@@ -506,6 +523,7 @@
           attachOriginName: originalName || fileName,
           attachPath: filePath || '',
         });
+        console.log('上传新附件:', originalName);
       }
     }
 
@@ -533,6 +551,7 @@
       await sendMail(payload as any);
       createMessage.success('邮件发送成功！');
       emit('success');
+      // 编辑草稿发送后跳转到已发送列表，其他情况也跳转到已发送列表
       router.push('/pub/mail?type=sended');
     } catch (e) {
       console.error(e);
@@ -541,6 +560,9 @@
   };
 
   const handleSaveDraft = async () => {
+    console.log('===== 开始保存草稿 =====');
+    console.log('当前formData.attachments:', formData.attachments);
+
     // 与发送一致的校验
     if (!formData.recipients || formData.recipients.length === 0) {
       createMessage.error('请输入收件人');
@@ -552,21 +574,68 @@
     }
 
     // 处理附件上传
-    const attachments: Array<{ attachName: string; attachId: string; attachSort: number }> = [];
+    const attachments: Array<{ attachName: string; attachId: string; attachSort: number; attachOriginName: string; attachPath: string }> = [];
     for (let i = 0; i < formData.attachments.length; i++) {
       const f = formData.attachments[i];
-      if (f.attachId && f.attachName) {
-        attachments.push({ attachName: f.attachName, attachId: f.attachId, attachSort: i + 1 });
+      console.log('处理草稿附件:', {
+        i,
+        attachId: f.attachId,
+        attachName: f.attachName,
+        originalName: f.originalName,
+        filePath: f.filePath,
+        isExistingAttachment: f.isExistingAttachment,
+      });
+
+      // 如果是已存在的附件（从草稿带过来的），直接使用，不需要重新上传
+      if (f.isExistingAttachment && f.attachId && f.attachName) {
+        const attachmentItem = {
+          attachName: f.attachName,
+          attachId: f.attachId,
+          attachSort: i + 1,
+          attachOriginName: f.originalName || f.attachName,
+          attachPath: f.filePath || '',
+        };
+        console.log('使用已存在的草稿附件:', attachmentItem);
+        attachments.push(attachmentItem);
         continue;
       }
+
+      // 如果附件已经有ID和名称（但不是从草稿来的），也直接使用
+      if (f.attachId && f.attachName) {
+        const attachmentItem = {
+          attachName: f.attachName,
+          attachId: f.attachId,
+          attachSort: i + 1,
+          attachOriginName: f.originalName || f.attachName,
+          attachPath: f.filePath || '',
+        };
+        console.log('已上传附件:', attachmentItem);
+        attachments.push(attachmentItem);
+        continue;
+      }
+
+      // 新上传的文件，需要调用上传接口
       if (f.originFileObj) {
         const res = await uploadFile(f.originFileObj as File);
-        const { fileName, fileId } = res.data || {};
+        console.log('草稿上传文件返回:', res.data);
+        const { fileName, fileId, originalName, filePath } = res.data || {};
         f.attachName = fileName;
         f.attachId = fileId;
-        attachments.push({ attachName: fileName, attachId: fileId, attachSort: i + 1 });
+        f.originalName = originalName;
+        f.filePath = filePath;
+        const attachmentItem = {
+          attachName: fileName,
+          attachId: fileId,
+          attachSort: i + 1,
+          attachOriginName: originalName || fileName,
+          attachPath: filePath || '',
+        };
+        console.log('新上传附件:', attachmentItem);
+        attachments.push(attachmentItem);
       }
     }
+
+    console.log('草稿最终attachments:', attachments);
 
     const payload = {
       title: formData.subject.trim(),
@@ -583,10 +652,13 @@
       content: formData.content || '',
     };
 
+    console.log('草稿保存payload:', payload);
+
     try {
       await sendMail(payload as any);
       createMessage.success('草稿已保存！');
       emit('success');
+      // 保存草稿后跳转到草稿箱
       router.push('/pub/mail?type=draft');
     } catch (e) {
       console.error(e);
@@ -596,7 +668,12 @@
 
   const handleCancel = () => {
     emit('cancel');
-    router.push('/pub/mail?type=inbox');
+    // 编辑草稿取消后返回草稿箱，其他情况返回收件箱
+    if (props.mode === 'edit-draft') {
+      router.push('/pub/mail?type=draft');
+    } else {
+      router.push('/pub/mail?type=inbox');
+    }
   };
 
   // 初始化转发数据
@@ -696,6 +773,117 @@
     }
   };
 
+  // 初始化草稿数据
+  const initDraftData = async () => {
+    if (props.mode === 'edit-draft') {
+      const storedData = sessionStorage.getItem('mailDraftData');
+      if (storedData) {
+        try {
+          const draftData = JSON.parse(storedData);
+          // 读取后立即清除
+          sessionStorage.removeItem('mailDraftData');
+
+          // 设置主题
+          if (draftData.subject) {
+            formData.subject = draftData.subject;
+          }
+
+          // 设置内容
+          if (draftData.content) {
+            formData.content = draftData.content;
+          }
+
+          // 设置重要程度
+          if (draftData.importance) {
+            const importanceNum = typeof draftData.importance === 'string' ? parseInt(draftData.importance) : draftData.importance;
+            if (importanceNum === 2) formData.importance = '重要';
+            else if (importanceNum === 3) formData.importance = '紧急';
+            else formData.importance = '一般';
+          }
+
+          // 设置是否需要反馈
+          formData.needFeedback = draftData.needFeedback || false;
+
+          // 设置附件
+          if (draftData.attachments && Array.isArray(draftData.attachments)) {
+            formData.attachments = draftData.attachments.map((att, index) => ({
+              uid: att.attachId || `draft-${index}`,
+              name: att.attachOriginName || att.attachName,
+              status: 'done',
+              attachId: att.attachId,
+              attachName: att.attachName,
+              originalName: att.attachOriginName,
+              filePath: att.attachPath,
+              isExistingAttachment: true, // 标记为已存在的附件，不需要重新上传
+            }));
+            console.log('草稿附件已加载:', formData.attachments);
+          }
+
+          // 处理收件人、抄送、密送（需要调用接口获取用户信息）
+          const userIds: string[] = [];
+          const receiverMap: { [key: string]: 'to' | 'cc' | 'bcc' } = {};
+
+          if (draftData.receivers && Array.isArray(draftData.receivers)) {
+            draftData.receivers.forEach(r => {
+              userIds.push(r.userId);
+              receiverMap[r.userId] = 'to';
+            });
+          }
+
+          if (draftData.ccReceivers && Array.isArray(draftData.ccReceivers)) {
+            draftData.ccReceivers.forEach(r => {
+              userIds.push(r.userId);
+              receiverMap[r.userId] = 'cc';
+            });
+          }
+
+          if (draftData.bccReceivers && Array.isArray(draftData.bccReceivers)) {
+            draftData.bccReceivers.forEach(r => {
+              userIds.push(r.userId);
+              receiverMap[r.userId] = 'bcc';
+            });
+          }
+
+          // 调用接口获取用户详细信息
+          if (userIds.length > 0) {
+            try {
+              const userRes = await getUserListByIds(userIds);
+              if (userRes.data && userRes.data.list && Array.isArray(userRes.data.list)) {
+                const toUsers: any[] = [];
+                const ccUsers: any[] = [];
+                const bccUsers: any[] = [];
+
+                userRes.data.list.forEach(user => {
+                  const userInfo = {
+                    label: `${user.realName}(${user.account || ''}##${user.organize || ''})`,
+                    value: user.id,
+                  };
+
+                  const type = receiverMap[user.id];
+                  if (type === 'to') toUsers.push(userInfo);
+                  else if (type === 'cc') ccUsers.push(userInfo);
+                  else if (type === 'bcc') bccUsers.push(userInfo);
+                });
+
+                formData.recipients = toUsers;
+                formData.ccRecipients = ccUsers;
+                formData.bccRecipients = bccUsers;
+
+                console.log('已加载草稿收件人信息:', { toUsers, ccUsers, bccUsers });
+              }
+            } catch (error) {
+              console.error('获取草稿收件人信息失败:', error);
+            }
+          }
+
+          console.log('草稿数据已加载:', draftData);
+        } catch (e) {
+          console.error('解析草稿数据失败:', e);
+        }
+      }
+    }
+  };
+
   // 组件挂载时加载初始用户列表
   onMounted(async () => {
     await loadUserList('', true);
@@ -706,6 +894,9 @@
 
     // 初始化回复数据（异步）
     await initReplyData();
+
+    // 初始化草稿数据（异步）
+    await initDraftData();
   });
 
   // 组件卸载前清理定时器

@@ -10,6 +10,7 @@ export default {
   },
   pub: {
     mail: 'Email',
+    mailAttachment: 'Attachment Management',
   },
   onlineDev: 'OnlineDev',
   'onlineDev-webDesign': 'WebDesign',
