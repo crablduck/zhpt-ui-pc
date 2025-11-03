@@ -153,7 +153,13 @@
           <a-col :span="24">
             <a-form-item label="正文">
               <a-button type="primary" @click="handleContentClick">
-                {{ dataForm.approveDocUrl ? '编辑正文' : '创建正文' }}
+                <template v-if="mode === 'view'">
+                  <Icon icon="ant-design:eye-outlined" />
+                  查看正文
+                </template>
+                <template v-else>
+                  {{ dataForm.approveDocUrl ? '编辑正文' : '创建正文' }}
+                </template>
               </a-button>
               <span v-if="dataForm.approveDocUrl" style="margin-left: 8px; color: #52c41a;">
                 <Icon icon="ant-design:check-circle-filled" />
@@ -162,20 +168,99 @@
             </a-form-item>
           </a-col>
 
-          <!-- 第七行：附件 -->
+          <!-- 附件 -->
           <a-col :span="24">
             <a-form-item label="附件" name="attachments">
               <FileManager
                 ref="fileManagerRef"
                 v-model:value="dataForm.attachments"
                 :disabled="mode === 'view'"
-                :maxCount="10"
-                accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.png"
+                type="annex"
+                :limit="10"
+                :maxSize="50"
+                buttonText="上传附件"
+                tipText="支持所有类型文件，单个文件不超过50MB，最多上传10个"
+                :showPreview="true"
+                :showDownload="true"
+                :showDelete="mode !== 'view'"
+                :showUploadButton="mode !== 'view'"
+                :enableOfficePreview="true"
               />
             </a-form-item>
           </a-col>
 
-          <!-- 第八行：备注 -->
+          <!-- 参阅文件 -->
+          <a-col :span="24">
+            <a-form-item label="参阅文件" name="seeMaterials">
+              <FileManager
+                v-model:value="referenceFileList"
+                :disabled="mode === 'view'"
+                type="annex"
+                :limit="10"
+                :maxSize="50"
+                buttonText="上传参阅文件"
+                tipText="支持所有类型文件，单个文件不超过50MB，最多上传10个"
+                :showPreview="true"
+                :showDownload="true"
+                :showDelete="mode !== 'view'"
+                :showUploadButton="mode !== 'view'"
+                :enableOfficePreview="true"
+              />
+            </a-form-item>
+          </a-col>
+
+          <!-- 联系信息 -->
+          <a-col :span="8">
+            <a-form-item label="联系电话" name="linkPhone">
+              <a-input v-model:value="dataForm.linkPhone" placeholder="请输入联系电话" />
+            </a-form-item>
+          </a-col>
+
+          <a-col :span="8">
+            <a-form-item label="打印份数" name="docPrintnum">
+              <a-input-number v-model:value="dataForm.docPrintnum" placeholder="请输入打印份数" :min="0" style="width: 100%" />
+            </a-form-item>
+          </a-col>
+
+          <a-col :span="8">
+            <a-form-item label="总页数" name="docTotalnum">
+              <a-input-number v-model:value="dataForm.docTotalnum" placeholder="请输入总页数" :min="0" style="width: 100%" />
+            </a-form-item>
+          </a-col>
+
+          <!-- 存档信息 -->
+          <a-col :span="8">
+            <a-form-item label="存档情况" name="bakStatus">
+              <a-input v-model:value="dataForm.bakStatus" placeholder="请输入存档情况" />
+            </a-form-item>
+          </a-col>
+
+          <a-col :span="8">
+            <a-form-item label="存档期限" name="docKeepperiod">
+              <a-select
+                v-model:value="dataForm.docKeepperiod"
+                placeholder="请选择存档期限"
+                :options="archivePeriodOptions"
+              />
+            </a-form-item>
+          </a-col>
+
+          <a-col :span="8">
+            <a-form-item label="存档目录" name="catagoryName">
+              <a-input
+                v-model:value="dataForm.catagoryName"
+                placeholder="请选择存档目录"
+                readonly
+                @click="handleSelectArchiveDirectory"
+                :disabled="mode === 'view'">
+                <template #suffix>
+                  <span class="select-icon" v-if="mode !== 'view'">...</span>
+                </template>
+              </a-input>
+            </a-form-item>
+          </a-col>
+
+          <!-- 备注 -->
           <a-col :span="24">
             <a-form-item label="备注" name="remark">
               <a-textarea 
@@ -193,6 +278,9 @@
 
     <!-- 福昕编辑器 -->
     <FoxitDocEditor ref="foxitEditorRef" @save="handleDocSave" />
+    
+    <!-- 归档目录选择弹窗 -->
+    <ArchiveDirectorySelectModal @register="registerArchiveDirectoryModal" @select="handleArchiveDirectorySelect" />
   </BasicPopup>
 </template>
 
@@ -201,6 +289,7 @@
   import { BasicPopup, usePopupInner } from '/@/components/Popup';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useUserStore } from '/@/store/modules/user';
+  import { useModal } from '/@/components/Modal';
   import { getDictionaryDataSelector } from '/@/api/systemData/dictionary';
   import { getDispatchInfoApi, updateDispatchApi } from '/@/api/pub/document/dispatch';
   import { getRedTempByTypeApi } from '/@/api/pub/document/redTemp';
@@ -208,6 +297,7 @@
   import { FoxitDocEditor } from '/@/components/FoxitDocEditor';
   import { FileManager } from '/@/components/FileManager';
   import { Icon } from '/@/components/Icon';
+  import { ArchiveDirectorySelectModal } from '/@/components/ArchiveDirectorySelect';
 
   defineOptions({ name: 'DispatchFormStandalone' });
 
@@ -249,6 +339,13 @@
     approveDocUrl: '', // 正文文件路径
     templateId: '', // 公文模板ID
     attachments: [],
+    linkPhone: '', // 联系电话
+    docPrintnum: undefined, // 打印份数
+    docTotalnum: undefined, // 总页数
+    bakStatus: '', // 存档情况
+    docKeepperiod: '', // 存档期限
+    catagoryName: '', // 存档目录名称
+    catagoryId: '', // 存档目录ID
     remark: '',
   });
 
@@ -267,18 +364,26 @@
   const sendToOptions = ref([]);
   const docTypeOptions = ref([]);
   const docCategoryOptions = ref([]);
+  const archivePeriodOptions = ref([]); // 存档期限
   const templateOptions = ref([]); // 公文模板列表
+  
+  // 附件和参阅文件列表
+  const referenceFileList = ref([]);
+  
+  // 归档目录选择
+  const [registerArchiveDirectoryModal, { openModal: openArchiveDirectoryModal }] = useModal();
 
   // 加载字典数据
   async function loadDictionaries() {
     try {
-      const [urgentRes, securityRes, publicAttrRes, sendToRes, docTypeRes, docCategoryRes] = await Promise.all([
+      const [urgentRes, securityRes, publicAttrRes, sendToRes, docTypeRes, docCategoryRes, archivePeriodRes] = await Promise.all([
         getDictionaryDataSelector('OADocUrgent'),
         getDictionaryDataSelector('OaDocSecurity'),
         getDictionaryDataSelector('OaDocOpenProperty'),
         getDictionaryDataSelector('OaDocOutDoc'),
         getDictionaryDataSelector('OaDocType'),
         getDictionaryDataSelector('OaDocClass'),
+        getDictionaryDataSelector('ArchiveDeadline'),
       ]);
 
       urgencyOptions.value = urgentRes?.data?.list?.map((item: any) => ({
@@ -307,6 +412,11 @@
       })) || [];
       
       docCategoryOptions.value = docCategoryRes?.data?.list?.map((item: any) => ({
+        label: item.fullName,
+        value: item.enCode,
+      })) || [];
+      
+      archivePeriodOptions.value = archivePeriodRes?.data?.list?.map((item: any) => ({
         label: item.fullName,
         value: item.enCode,
       })) || [];
@@ -391,48 +501,78 @@
 
   // 处理正文编辑点击
   async function handleContentClick() {
-    // 如果没有选择模板，提示用户
-    if (!dataForm.templateId) {
-      createMessage.warning('请先选择公文模板');
+    // 查看模式：直接打开已有正文
+    if (mode.value === 'view') {
+      if (!dataForm.approveDocUrl) {
+        createMessage.warning('暂无正文');
+        return;
+      }
+      
+      try {
+        await foxitEditorRef.value?.open({
+          mode: 'view',
+          filePath: dataForm.approveDocUrl,
+          title: '查看正文',
+          name: dataForm.docTitle ? `${dataForm.docTitle}.docx` : '发文正文.docx',
+        });
+      } catch (error) {
+        console.error('查看正文失败:', error);
+        createMessage.error('查看正文失败，请重试');
+      }
       return;
     }
 
-    // 查找选中的模板
-    const selectedTemplate: any = templateOptions.value.find((t: any) => t.id === dataForm.templateId);
-    if (!selectedTemplate) {
-      createMessage.error('未找到选中的模板信息');
-      return;
-    }
-
+    // 编辑模式
     try {
-      // 判断是新建还是编辑模式
+      // 判断是新建还是编辑已有文档
       const isNewDocument = !dataForm.approveDocUrl;
       
-      // 使用 FoxitDocEditor 打开编辑器
+      // 如果是编辑已有文档，直接打开
+      if (!isNewDocument) {
+        await foxitEditorRef.value?.open({
+          mode: 'edit',
+          filePath: dataForm.approveDocUrl,
+          title: '编辑正文',
+          name: dataForm.docTitle ? `${dataForm.docTitle}.docx` : '发文正文.docx',
+        });
+        return;
+      }
+
+      // 如果是新建文档，需要选择模板
+      if (!dataForm.templateId) {
+        createMessage.warning('请先选择公文模板');
+        return;
+      }
+
+      // 查找选中的模板
+      const selectedTemplate: any = templateOptions.value.find((t: any) => t.id === dataForm.templateId);
+      if (!selectedTemplate) {
+        createMessage.error('未找到选中的模板信息');
+        return;
+      }
+
+      // 使用模板创建新文档
       await foxitEditorRef.value?.open({
-        mode: isNewDocument ? 'editById' : 'edit',
-        fileId: isNewDocument ? selectedTemplate.attachId : undefined,
-        filePath: isNewDocument ? undefined : dataForm.approveDocUrl,
+        mode: 'editById',
+        fileId: selectedTemplate.attachId,
         bizType: selectedTemplate.docClassType,
-        createNewFile: isNewDocument,
-        disableAutoSave: isNewDocument,
+        createNewFile: true,
+        disableAutoSave: true,
         name: dataForm.docTitle ? `${dataForm.docTitle}.docx` : '发文正文.docx',
-        title: isNewDocument ? '创建正文' : '编辑正文',
+        title: '创建正文',
       }, (editor: any) => {
         console.log('Foxit 编辑器已打开', editor);
         
-        // 如果是新建文档，立即获取文档路径
-        if (isNewDocument) {
-          const docInfo = foxitEditorRef.value?.getDocInfo();
-          if (docInfo && docInfo.filePath) {
-            dataForm.approveDocUrl = docInfo.filePath;
-            console.log('[发文表单] 新建文档路径已保存:', dataForm.approveDocUrl);
-          }
+        // 立即获取文档路径
+        const docInfo = foxitEditorRef.value?.getDocInfo();
+        if (docInfo && docInfo.filePath) {
+          dataForm.approveDocUrl = docInfo.filePath;
+          console.log('[发文表单] 新建文档路径已保存:', dataForm.approveDocUrl);
         }
       });
     } catch (error) {
-      console.error('正文编辑失败:', error);
-      createMessage.error('正文编辑失败，请重试');
+      console.error('正文操作失败:', error);
+      createMessage.error('正文操作失败，请重试');
     }
   }
 
@@ -451,6 +591,21 @@
     } else {
       console.warn('[发文表单] 保存回调未包含文档路径:', savedData);
     }
+  }
+
+  // 打开归档目录选择弹窗
+  function handleSelectArchiveDirectory() {
+    if (mode.value === 'view') return;
+    openArchiveDirectoryModal(true, {
+      type: 'DISPATCH',
+      selectedId: dataForm.catagoryId,
+    });
+  }
+
+  // 归档目录选择回调
+  function handleArchiveDirectorySelect(data: any) {
+    dataForm.catagoryId = data.id;
+    dataForm.catagoryName = data.name;
   }
 
   // 提交表单
