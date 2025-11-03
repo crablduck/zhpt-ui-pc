@@ -1,6 +1,6 @@
 <template>
   <BasicModal @register="registerModal" title="请选择归档路径" :width="900" :height="600" :showOkBtn="false" :showCancelBtn="false">
-    <a-spin :spinning="loading" tip="加载中...">
+    <ASpin :spinning="loading" tip="加载中...">
       <div class="modal-content">
         <div class="folder-tree">
           <div class="tree-content">
@@ -55,11 +55,20 @@
           <span class="header-item">更新人</span>
         </div>
         <div class="list-content">
-          <a-spin :spinning="fileListLoading" tip="加载中...">
+          <ASpin :spinning="fileListLoading" tip="加载中...">
             <div v-if="currentFiles.length === 0" class="empty-state">
-              <a-empty :description="selectedFolderId ? '暂无文件' : '请选择文件夹'" />
+              <AEmpty :description="selectedFolderId ? '暂无文件' : '请选择文件夹'" />
             </div>
-            <div v-else v-for="file in currentFiles" :key="file.id" class="file-item">
+            <div 
+              v-else 
+              v-for="file in currentFiles" 
+              :key="file.id" 
+              class="file-item"
+              :class="{ 
+                active: file.objType === 'FOLDER' && selectedFolderId === file.id,
+                'folder-item': file.objType === 'FOLDER'
+              }"
+              @click="file.objType === 'FOLDER' ? handleFileItemClick(file) : null">
               <div class="file-info">
                 <Icon :icon="getFileIcon(file)" class="file-icon" />
                 <span class="file-name">{{ file.fileName }}</span>
@@ -67,11 +76,11 @@
               <span class="file-time">{{ file.lastModifyTime || '-' }}</span>
               <span class="file-user">{{ file.lastModifyUser || '-' }}</span>
             </div>
-          </a-spin>
+          </ASpin>
         </div>
       </div>
     </div>
-    </a-spin>
+    </ASpin>
 
     <template #footer>
       <div class="modal-footer">
@@ -84,6 +93,7 @@
 
 <script lang="ts" setup>
   import { ref } from 'vue';
+  import { Spin as ASpin, Empty as AEmpty } from 'ant-design-vue';
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { Icon } from '/@/components/Icon';
   import { useMessage } from '/@/hooks/web/useMessage';
@@ -112,6 +122,9 @@
   // 文件列表数据
   const currentFiles = ref<KnowledgeItem[]>([]);
   const fileListLoading = ref(false);
+  
+  // 当前右侧列表的父文件夹（用于右侧文件夹点击时构建正确路径）
+  const currentParentFolder = ref<InternalTreeNode | null>(null);
 
   const [registerModal, { closeModal }] = useModalInner(async (data) => {
     // 重置状态
@@ -119,6 +132,7 @@
     selectedFolder.value = null;
     fileTreeData.value = [];
     currentFiles.value = [];
+    currentParentFolder.value = null;
 
     // 如果有初始数据，可以在这里处理
     if (data) {
@@ -132,13 +146,7 @@
 
       // 可以传入当前选中的文件夹ID
       if (data.selectedId) {
-        selectedFolderId.value = data.selectedId;
-        // 找到对应的文件夹对象
-        findAndSelectFolder(fileTreeData.value, data.selectedId);
-        // 加载文件列表
-        if (selectedFolderId.value) {
-          await loadFileList(selectedFolderId.value);
-        }
+        await handleInitialSelection(data.selectedId, data.selectedParentId);
       }
     }
   });
@@ -196,6 +204,133 @@
     return false;
   }
 
+  // 处理初始选择（回显）
+  async function handleInitialSelection(targetId: string, parentId?: string) {
+    selectedFolderId.value = targetId;
+    
+    // 如果提供了 parentId，直接使用
+    if (parentId) {
+      const foundParent = findAndSelectFolder(fileTreeData.value, parentId);
+      if (foundParent && selectedFolder.value) {
+        currentParentFolder.value = selectedFolder.value;
+        await loadFileList(parentId);
+        
+        // 在加载的列表中选中目标文件夹
+        const targetFile = currentFiles.value.find(f => f.id === targetId);
+        if (targetFile && targetFile.objType === 'FOLDER') {
+          const folderNode: InternalTreeNode = {
+            id: targetFile.id,
+            name: targetFile.fileName || '未命名',
+            expanded: false,
+            children: [],
+            hasChildren: false,
+          };
+          (folderNode as any).parentPath = buildFolderPath(selectedFolder.value);
+          selectedFolder.value = folderNode;
+        }
+        return;
+      }
+    }
+    
+    // 先尝试在树中找到该文件夹
+    const foundInTree = findAndSelectFolder(fileTreeData.value, targetId);
+    
+    if (foundInTree && selectedFolder.value) {
+      // 在树中找到了，加载其子内容
+      currentParentFolder.value = selectedFolder.value;
+      await loadFileList(targetId);
+    } else {
+      // 树中没找到，可能是右侧列表中的文件夹（动态加载的）
+      // 尝试通过 API 获取该文件夹的详细信息
+      await handleDynamicFolderSelection(targetId);
+    }
+  }
+
+  // 处理动态文件夹的选择（不在树结构中的文件夹）
+  async function handleDynamicFolderSelection(targetId: string) {
+    try {
+      // 通过查询该文件夹的详细信息来获取其 parentId
+      const response = await getKnowledgeList({
+        parentId: '', 
+        docType: 'TOPIC',
+        objType: 'FOLDER',
+        pageSize: 1000,
+        currentPage: 1,
+      });
+
+      const allFolders = response.data?.list || [];
+      const targetFolder = allFolders.find(f => f.id === targetId);
+      
+      if (targetFolder && targetFolder.parentId) {
+        // 找到了目标文件夹，获取其 parentId
+        // 在树中找到父文件夹
+        const foundParent = findAndSelectFolder(fileTreeData.value, targetFolder.parentId);
+        
+        if (foundParent && selectedFolder.value) {
+          // 找到了父文件夹，加载其子内容
+          currentParentFolder.value = selectedFolder.value;
+          await loadFileList(targetFolder.parentId);
+          
+          // 在加载的列表中选中目标文件夹
+          const targetFile = currentFiles.value.find(f => f.id === targetId);
+          if (targetFile) {
+            const folderNode: InternalTreeNode = {
+              id: targetFile.id,
+              name: targetFile.fileName || '未命名',
+              expanded: false,
+              children: [],
+              hasChildren: false,
+            };
+            (folderNode as any).parentPath = buildFolderPath(selectedFolder.value);
+            selectedFolder.value = folderNode;
+            selectedFolderId.value = targetId;
+          }
+        } else {
+          // 父文件夹也不在树中，递归查找
+          await searchInFolderChildren(targetId, targetFolder.parentId, fileTreeData.value);
+        }
+      }
+    } catch (error) {
+      console.error('查找文件夹失败:', error);
+    }
+  }
+
+  // 在指定父级文件夹的子内容中查找目标文件夹
+  async function searchInFolderChildren(targetId: string, parentId: string, folders: InternalTreeNode[]): Promise<boolean> {
+    for (const folder of folders) {
+      if (folder.id === parentId) {
+        // 找到了父文件夹
+        selectedFolder.value = folder;
+        currentParentFolder.value = folder;
+        await loadFileList(parentId);
+        
+        // 在加载的列表中选中目标文件夹
+        const targetFile = currentFiles.value.find(f => f.id === targetId);
+        if (targetFile) {
+          const folderNode: InternalTreeNode = {
+            id: targetFile.id,
+            name: targetFile.fileName || '未命名',
+            expanded: false,
+            children: [],
+            hasChildren: false,
+          };
+          (folderNode as any).parentPath = buildFolderPath(folder);
+          selectedFolder.value = folderNode;
+          selectedFolderId.value = targetId;
+          return true;
+        }
+      }
+
+      // 递归查找
+      if (folder.children && folder.children.length > 0) {
+        const found = await searchInFolderChildren(targetId, parentId, folder.children);
+        if (found) return true;
+      }
+    }
+    
+    return false;
+  }
+
   // 加载文件列表
   async function loadFileList(parentId: string) {
     if (!parentId) {
@@ -225,13 +360,42 @@
     }
   }
 
-  // 选择文件夹
+  // 选择文件夹（左侧树点击）
   async function selectFolder(folder: InternalTreeNode) {
     selectedFolderId.value = folder.id;
     selectedFolder.value = folder;
     
+    // 保存当前父文件夹，用于右侧文件夹点击时构建正确路径
+    currentParentFolder.value = folder;
+    
     // 加载该文件夹下的文件列表
     await loadFileList(folder.id);
+  }
+
+  // 处理右侧文件列表中文件夹的点击
+  function handleFileItemClick(file: KnowledgeItem) {
+    if (file.objType !== 'FOLDER') {
+      return;
+    }
+
+    // 将文件对象转换为树节点格式，并保存父路径信息
+    const folderNode: InternalTreeNode = {
+      id: file.id,
+      name: file.fileName || '未命名',
+      expanded: false,
+      children: [],
+      hasChildren: false,
+    };
+
+    // 使用 currentParentFolder（左侧选中的文件夹）的路径作为父路径
+    // 这样同级文件夹点击时不会互相影响
+    if (currentParentFolder.value) {
+      (folderNode as any).parentPath = buildFolderPath(currentParentFolder.value);
+    }
+
+    // 只选中该文件夹，不加载子内容（保持当前列表不变）
+    selectedFolderId.value = file.id;
+    selectedFolder.value = folderNode;
   }
 
   // 切换文件夹展开/收起
@@ -241,6 +405,13 @@
 
   // 构建文件夹路径
   function buildFolderPath(folder: InternalTreeNode): string {
+    // 如果是右侧点击的文件夹，使用保存的父路径
+    if ((folder as any).parentPath) {
+      const parentPath = (folder as any).parentPath;
+      return parentPath ? `${parentPath} > ${folder.name}` : folder.name;
+    }
+
+    // 否则从树中查找路径
     const path: string[] = [];
 
     function findPath(items: InternalTreeNode[], targetId: string, currentPath: string[] = []): boolean {
@@ -287,6 +458,8 @@
       path: path,
       id: selectedFolder.value.id,
       name: selectedFolder.value.name,
+      // 添加 parentId，用于回显时快速定位
+      parentId: currentParentFolder.value?.id || null,
     });
     closeModal();
   }
@@ -436,10 +609,23 @@
         padding: 10px 16px;
         border-radius: 4px;
         transition: all 0.2s;
-        cursor: pointer;
+        cursor: default;
 
-        &:hover {
-          background: #f5f5f5;
+        &.folder-item {
+          cursor: pointer;
+
+          &:hover {
+            background: #f5f5f5;
+          }
+
+          &.active {
+            background: #e6f7ff;
+            color: #1890ff;
+
+            .file-icon {
+              color: #1890ff !important;
+            }
+          }
         }
 
         .file-info {

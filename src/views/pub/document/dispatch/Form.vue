@@ -68,6 +68,7 @@
               placeholder="请选择公文类型"
               :options="docCategoryOptions"
               :field-names="{ label: 'fullName', value: 'enCode' }"
+              @change="handleDocClassChange"
             />
           </a-form-item>
         </a-col>
@@ -221,9 +222,9 @@
         </a-col>
 
         <a-col :span="8">
-          <a-form-item label="存档目录" name="catagoryName">
+          <a-form-item label="存档目录" name="categoryName">
             <a-input
-              v-model:value="dataForm.catagoryName"
+              v-model:value="dataForm.categoryName"
               placeholder="请选择存档目录"
               readonly
               @click="handleSelectArchiveDirectory"
@@ -253,6 +254,9 @@
 
     <!-- 归档目录选择弹窗 -->
     <ArchiveDirectorySelectModal @register="registerArchiveDirectoryModal" @select="handleArchiveDirectorySelect" />
+
+    <!-- 文号生成弹窗 -->
+    <FileNumberModal @register="registerFileNumberModal" @confirm="handleFileNumberConfirm" />
   </div>
 </template>
 
@@ -268,6 +272,7 @@
   import { useModal } from '/@/components/Modal';
   import { getDictionaryDataSelector } from '/@/api/systemData/dictionary';
   import { getRedTempByTypeApi } from '/@/api/pub/document/redTemp';
+  import FileNumberModal from '/@/views/workFlow/components/modal/FileNumberModal.vue';
 
   interface State {
     dataForm: any;
@@ -338,13 +343,12 @@
       docTotalnum: undefined,
       bakStatus: '',
       docKeepperiod: '',
-      catagoryName: '',
+      categoryName: '',
       remark: '',
       flowStatus: 0,
       flowStatusName: '',
     },
     dataRule: {
-      docNo: [{ required: true, message: '文号不能为空', trigger: 'blur' }],
       docUrgent: [{ required: true, message: '缓急程度不能为空', trigger: 'change' }],
       docType: [{ required: true, message: '文种不能为空', trigger: 'change' }],
       docClass: [{ required: true, message: '公文类型不能为空', trigger: 'change' }],
@@ -372,6 +376,9 @@
   const [registerArchiveDirectoryModal, { openModal: openArchiveDirectoryModal }] = useModal();
   const archiveDirectoryId = ref(''); // 存储选中的归档目录ID
 
+  // 文号生成弹窗
+  const [registerFileNumberModal, { openModal: openFileNumberModal }] = useModal();
+
   // 打开归档目录选择弹窗
   function handleSelectArchiveDirectory() {
     if (props.config.disabled) return;
@@ -384,11 +391,29 @@
   // 归档目录选择回调
   function handleArchiveDirectorySelect(data: any) {
     archiveDirectoryId.value = data.id;
-    state.dataForm.catagoryId = data.id;
-    state.dataForm.catagoryName = data.path;
+    state.dataForm.categoryId = data.id;
+    state.dataForm.categoryName = data.path;
   }
 
-  defineExpose({ dataFormSubmit });
+  // 文号生成确认回调
+  function handleFileNumberConfirm(data: any) {
+    console.log('[DispatchForm] 收到文号生成结果:', data);
+    
+    // 自动填入文号到表单
+    state.dataForm.docNo = data.docNumber;
+    
+    // 可以选择是否存储其他信息到表单中
+    // state.dataForm.docKeyId = data.docKeyInfo?.id; // 如果需要存储文件字ID
+    
+    message.success('文号已自动填入');
+  }
+
+  // 暴露打开文号弹窗的方法，供外部调用
+  function openFileNumberDialog() {
+    openFileNumberModal(true, {});
+  }
+
+  defineExpose({ dataFormSubmit, openFileNumberDialog });
 
   function selfInit() {
     const userInfo = unref(getUserInfo);
@@ -416,6 +441,15 @@
     state.dataForm.docDept = value;
     // zhpt-dep-select 返回的 option 包含 label (部门名称)
     state.dataForm.docDeptName = option?.label || '';
+  }
+
+  // 处理公文类型变化
+  function handleDocClassChange(value: string) {
+    console.log('[发文表单] 公文类型变化:', value);
+    // 清空之前选择的模板
+    state.dataForm.templateId = undefined;
+    // 根据公文类型重新加载模板列表
+    loadTemplateList(value);
   }
 
   // 处理正文编辑点击
@@ -539,14 +573,27 @@
   }
 
   // 加载公文模板列表
-  async function loadTemplateList() {
+  async function loadTemplateList(docClassType?: string) {
     try {
-      const res = await getRedTempByTypeApi({ tempType: 2 });
+      // 构建请求参数
+      const params: any = { tempType: 2 };
+      
+      // 如果指定了公文类型，添加到请求参数中
+      if (docClassType) {
+        params.docClassType = docClassType;
+      }
+
+      templateOptions.value = [];
+      
+      const res = await getRedTempByTypeApi(params);
       if (res && res.code === 200 && Array.isArray(res.data)) {
         templateOptions.value = res.data;
         // 默认选中第一个模板
         if (res.data.length > 0 && !state.dataForm.templateId) {
           state.dataForm.templateId = res.data[0].id;
+        } else if (res.data.length === 0) {
+          // 如果没有匹配的模板，清空选择
+          state.dataForm.templateId = undefined;
         }
       }
     } catch (error) {

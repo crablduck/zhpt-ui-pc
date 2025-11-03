@@ -42,7 +42,7 @@
         </template>
       </BasicTable>
     </div>
-    <View @register="registerView" />
+    <FormStandalone @register="registerFormStandalone" @success="reload" />
     <FlowParser @register="registerFlowParser" @reload="reload" />
     <RegistrationMethodModal @register="registerMethodModal" @select="handleMethodSelect" />
     <ArchiveModal @register="registerArchiveModal" @confirm="handleArchiveConfirm" />
@@ -70,7 +70,7 @@
   import { getFlowLaunchList, delFlowLaunch } from '/@/api/workFlow/flowLaunch';
   import { upload } from '/@/api/common';
   import { defHttp } from '/@/utils/http/axios';
-  import View from './View.vue';
+  import FormStandalone from './FormStandalone.vue';
   import FlowParser from '/@/views/workFlow/components/FlowParser.vue';
   import RegistrationMethodModal from './RegistrationMethodModal.vue';
   import ArchiveModal from '/@/views/workFlow/components/modal/ArchiveModal.vue';
@@ -81,7 +81,7 @@
   const { createMessage } = useMessage();
   const { flowStatusList, getUrgentText } = useDefineSetting();
   
-  const [registerView, { openPopup: openViewPopup }] = usePopup();
+  const [registerFormStandalone, { openPopup: openFormStandalone }] = usePopup();
   const [registerFlowParser, { openPopup: openFlowParser }] = usePopup();
   const [registerMethodModal, { openModal: openMethodModal }] = useModal();
   const [registerArchiveModal, { openModal: openArchiveModal, setModalProps: setArchiveModalProps }] = useModal();
@@ -486,7 +486,7 @@
         // 待办列表的操作按钮（参考 flowTodo）
         actions.push(
           {
-            label: '详情',
+            label: '审批',
             onClick: () => handleFlowDetail(record, 1), // opType: 1 表示待办
           }
         );
@@ -546,10 +546,6 @@
             {
               label: '编辑',
               onClick: () => handleEdit(record),
-            },
-            {
-              label: '提交审批',
-              onClick: () => handleSubmit(record),
             },
             {
               label: '删除',
@@ -726,17 +722,19 @@
   }
 
   function handleEdit(record) {
-    // 使用 FlowParser 打开编辑模式
-    const data = {
+    // 使用独立表单打开编辑模式（不走流程）
+    openFormStandalone(true, { 
       id: record.id,
-      flowId: RECEIPT_FLOW_ID.value,
-      opType: '-1', // -1 表示编辑
-    };
-    openFlowParser(true, data);
+      mode: 'edit'
+    });
   }
 
   function handleView(record) {
-    openViewPopup(true, { record });
+    // 使用独立表单打开查看模式（不走流程）
+    openFormStandalone(true, { 
+      id: record.id,
+      mode: 'view'
+    });
   }
 
   function handleFlowInfo(record) {
@@ -855,17 +853,6 @@
       createMessage.error('归档失败');
       setArchiveModalProps({ confirmLoading: false });
       console.error('归档失败:', error);
-    }
-  }
-
-  // 提交审批
-  async function handleSubmit(record) {
-    try {
-      await submitReceiptApi(record.id);
-      createMessage.success('提交成功');
-      reload();
-    } catch (error) {
-      createMessage.error('提交失败');
     }
   }
 

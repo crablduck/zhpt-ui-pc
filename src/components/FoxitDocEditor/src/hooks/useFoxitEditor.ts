@@ -72,7 +72,7 @@ export function useFoxitEditor() {
       // 如果直接提供了 URL，跳过 API 调用
       if (config.url) {
         apiResponse = {
-          docId: config.fileId || config.filePath || `doc_${Date.now()}`,
+          docId: config.docId || config.fileId || `doc_${Date.now()}`,
           editorUrl: config.url || '',
           filePath: config.filePath || '',
         };

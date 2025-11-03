@@ -188,7 +188,7 @@
   import { getScriptFunc, getDateTimeUnit, thousandsFormat } from '/@/utils/zhpt';
   import { getRealProps } from '/@/components/FormGenerator/src/helper/transform';
   import SelectModal from '/@/components/CommonModal/src/SelectModal.vue';
-  import { ZhptRelationForm } from '/@/components/Zhpt';
+  import { ZhptRelationForm } from '/@/components/Zhpt/RelationForm';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useI18n } from '/@/hooks/web/useI18n';
   import dayjs from 'dayjs';

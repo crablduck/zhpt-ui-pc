@@ -67,7 +67,15 @@
   const columns: BasicColumn[] = [
     { title: '应用范围', dataIndex: 'docClassType', width: 120 },
     { title: '文件字名称', dataIndex: 'keyName', key: 'keyName', ellipsis: true, width: 150 },
-    { title: '使用部门', dataIndex: 'deptName', width: 120 },
+    { 
+      title: '使用部门', 
+      dataIndex: 'deptName', 
+      width: 200,
+      ellipsis: true,
+      customRender: ({ record }) => {
+        return record.deptName || '-';
+      }
+    },
     { title: '流水号格式', dataIndex: 'flowFormat', ellipsis: true, width: 200 },
     { title: '流水号起始值', dataIndex: 'flowSeq', width: 120 },
     { title: '流水号位数', dataIndex: 'flowSeqDigit', width: 100 },
@@ -194,10 +202,15 @@
         }
       }
 
-      // 收集所有需要查询的部门ID
+      // 收集所有需要查询的部门ID（支持逗号分隔的多个ID）
       const deptIds = data
         .filter(item => item.deptId)
-        .map(item => item.deptId)
+        .flatMap(item => {
+          const ids = typeof item.deptId === 'string' 
+            ? item.deptId.split(',').map(id => id.trim()).filter(Boolean)
+            : [item.deptId];
+          return ids;
+        })
         .filter(Boolean);
       
       const uniqueDeptIds = [...new Set(deptIds)];
@@ -230,9 +243,19 @@
           item.lastModifyUserName = userMap.get(item.lastModifyUserId);
         }
         
-        // 设置部门名称（如果后端没有返回或为空）
-        if (item.deptId && (!item.deptName || item.deptName.trim() === '') && deptMap.has(item.deptId)) {
-          item.deptName = deptMap.get(item.deptId);
+        // 设置部门名称（支持多个部门，逗号分隔）
+        if (item.deptId && (!item.deptName || item.deptName.trim() === '')) {
+          const deptIdArray = typeof item.deptId === 'string' 
+            ? item.deptId.split(',').map(id => id.trim()).filter(Boolean)
+            : [item.deptId];
+          
+          const deptNames = deptIdArray
+            .map(id => deptMap.get(id))
+            .filter(Boolean);
+          
+          if (deptNames.length > 0) {
+            item.deptName = deptNames.join('、');
+          }
         }
       });
       

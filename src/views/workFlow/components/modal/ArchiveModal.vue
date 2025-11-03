@@ -64,6 +64,7 @@
   });
 
   const selectedDirectoryId = ref('');
+  const selectedDirectoryParentId = ref('');
   const docType = ref<'DISPATCH' | 'RECEIVE'>('DISPATCH'); // 文档类型：发文/收文
 
   const [registerModal, { closeModal, setModalProps }] = useModalInner((data) => {
@@ -72,6 +73,7 @@
     formState.archiveDirectory = '';
     formState.archivePeriod = '';
     selectedDirectoryId.value = '';
+    selectedDirectoryParentId.value = '';
 
     // 如果有初始数据，填充表单
     if (data) {
@@ -79,6 +81,7 @@
       formState.archiveDirectory = data.archiveDirectory || '';
       formState.archivePeriod = data.archivePeriod || '';
       selectedDirectoryId.value = data.archiveDirectoryId || '';
+      selectedDirectoryParentId.value = data.archiveDirectoryParentId || '';
       
       // 根据流程类型判断文档类型
       // 假设 data.flowKey 包含流程key，可以根据实际情况调整
@@ -95,9 +98,10 @@
   const [registerDirectoryModal, { openModal: openDirectoryModal }] = useModal();
 
   function handleSelectDirectory() {
-    // 打开归档目录选择弹窗，传递文档类型
+    // 打开归档目录选择弹窗，传递文档类型和当前选择的ID及其父ID
     openDirectoryModal(true, {
       selectedId: selectedDirectoryId.value,
+      selectedParentId: selectedDirectoryParentId.value,
       type: docType.value,
     });
   }
@@ -106,6 +110,7 @@
     // 选择归档目录后的回调
     formState.archiveDirectory = data.path;
     selectedDirectoryId.value = data.id;
+    selectedDirectoryParentId.value = data.parentId || '';
   }
 
   function handleSubmit() {
@@ -127,6 +132,7 @@
       isArchive: formState.isArchive,
       archiveDirectory: formState.archiveDirectory,
       archiveDirectoryId: selectedDirectoryId.value,
+      archiveDirectoryParentId: selectedDirectoryParentId.value,
       archivePeriod: formState.archivePeriod,
     });
   }
