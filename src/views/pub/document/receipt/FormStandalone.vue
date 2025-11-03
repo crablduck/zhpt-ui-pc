@@ -456,7 +456,7 @@
           'retentionPeriod': 'docKeepperiod', // 保管期限
           'archiveDegree': 'archiveYear', // 归档年度
           'category': 'docCatagory', // 所属分类
-          'archiveNo': 'fondsId', // 件号
+          'fondsId': 'fondsId', // 件号
           'archivePath': 'docArchiveDirectory', // 存档目录
         };
         
@@ -567,7 +567,7 @@
         retentionPeriod: dataForm.docKeepperiod, // 保管期限
         archiveDegree: dataForm.archiveYear, // 归档年度
         category: dataForm.docCatagory, // 所属分类
-        archiveNo: dataForm.fondsId, // 件号
+        fondsId: dataForm.fondsId, // 件号
         archivePath: dataForm.docArchiveDirectory, // 存档目录
       };
       

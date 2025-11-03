@@ -594,9 +594,9 @@
 
   /**
    * 生成件号
-   * 规则：年度-保管期限-所属分类
-   * 例如：24-30-04
-   * 保管期限如果是永久则为00
+   * 规则：年度enCode-保管期限enCode-所属分类enCode
+   * 例如：25-10-03
+   * 直接使用字典的enCode值拼接
    */
   function generateArchiveNo() {
     const { archiveYear, docKeepperiod, docCatagory } = state.dataForm;
@@ -607,29 +607,9 @@
       return;
     }
 
-    // 获取年度（取后两位）
-    const year = archiveYear.toString().slice(-2);
-
-    // 获取保管期限代码
-    let periodCode = '';
-    const retentionOption = retentionPeriodOptions.value.find(opt => opt.enCode === docKeepperiod);
-    if (retentionOption) {
-      const periodText = retentionOption.fullName;
-      // 如果是永久，则为00
-      if (periodText.includes('永久') || periodText.includes('无限')) {
-        periodCode = '00';
-      } else {
-        // 提取数字部分，如"30年"提取"30"
-        const match = periodText.match(/\d+/);
-        periodCode = match ? match[0].padStart(2, '0') : '00';
-      }
-    }
-
-    // 获取所属分类代码
-    const categoryCode = docCatagory.toString().padStart(2, '0');
-
-    // 生成件号
-    state.dataForm.fondsId = `${year}-${periodCode}-${categoryCode}`;
+    // 直接使用 enCode 值拼接件号
+    // archiveYear, docKeepperiod, docCatagory 都已经是 enCode 值了
+    state.dataForm.fondsId = `${archiveYear}-${docKeepperiod}-${docCatagory}`;
   }
 
   // 监听归档相关字段变化，自动生成件号
