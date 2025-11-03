@@ -19,14 +19,28 @@
       </div>
     </div>
     <div class="mail-content" @scroll="handleScroll">
-      <div v-for="mail in mailList" :key="mail.id" :class="['mail-item', { active: mail.id === selectedMailId }]" @click="handleSelectMail(mail)">
+      <div
+        v-for="mail in mailList"
+        :key="mail.id"
+        :class="['mail-item', { active: mail.id === selectedMailId, unread: props.mailType === 'inbox' && mail.isRead === 0 }]"
+        @click="handleSelectMail(mail)">
         <div class="mail-icon">
-          <Icon icon="ant-design:mail-outlined" :size="22" />
+          <!-- 收件箱根据已读状态显示不同图标，未读时用填充图标，已读用轮廓图标 -->
+          <Icon v-if="props.mailType === 'inbox' && mail.isRead === 0" icon="ant-design:mail-filled" :size="22" />
+          <Icon v-else-if="props.mailType === 'inbox' && mail.isRead === 1" icon="ant-design:mail-outlined" :size="22" />
+          <Icon v-else icon="ant-design:mail-outlined" :size="22" />
         </div>
         <div class="mail-info">
-          <div class="mail-sender"> 【{{ mail.receiverDeptName || mail.senderDept || '' }}】{{ mail.senderName }} </div>
-          <div class="mail-subject">{{ mail.title || mail.subject }}</div>
-          <div class="mail-date">{{ formatDate(mail.lastModifyTime || mail.sendTime) }}</div>
+          <!-- 只在收件箱和已删除收件箱显示发件人，已发送和已删除已发送不显示 -->
+          <div v-if="props.mailType === 'inbox' || props.mailType === 'deleted'" class="mail-sender" :class="{ 'unread-text': mail.isRead === 0 }">
+            【{{ mail.receiverDeptName || mail.senderDept || '' }}】{{ mail.senderName }}
+          </div>
+          <div class="mail-subject" :class="{ 'unread-text': (props.mailType === 'inbox' || props.mailType === 'deleted') && mail.isRead === 0 }">{{
+            mail.title || mail.subject
+          }}</div>
+          <div class="mail-date" :class="{ 'unread-text': (props.mailType === 'inbox' || props.mailType === 'deleted') && mail.isRead === 0 }">{{
+            formatDate(mail.lastModifyTime || mail.sendTime)
+          }}</div>
         </div>
       </div>
       <div v-if="loading" class="loading-more">加载中...</div>
@@ -41,13 +55,21 @@
 <script lang="ts" setup>
   import { ref, onMounted, computed } from 'vue';
   import { Icon } from '/@/components/Icon';
-  import { getMailList, getSentMailList, type MailItem, type MailFilterParams } from '/@/api/pub/mail';
+  import {
+    getMailList,
+    getSentMailList,
+    getDraftMailList,
+    getDeletedMailList,
+    getSentDeletedMailList,
+    type MailItem,
+    type MailFilterParams,
+  } from '/@/api/pub/mail';
   import MailFilterModal from './MailFilterModal.vue';
 
   interface Props {
     title?: string;
     autoSelectFirst?: boolean;
-    mailType?: 'inbox' | 'sended'; // 邮件类型：收件箱或已发送
+    mailType?: 'inbox' | 'sended' | 'draft' | 'deleted' | 'deleted-sent'; // 邮件类型：收件箱、已发送、草稿箱、已删除收件箱或已删除已发送
   }
 
   const props = withDefaults(defineProps<Props>(), {
@@ -110,25 +132,14 @@
     // 验证日期是否有效
     if (isNaN(date.getTime())) return '';
 
-    const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const mailDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    // 统一显示格式：年/月/日 时:分
+    const year = date.getFullYear();
+    const month = (date.getMonth() + 1).toString().padStart(2, '0');
+    const day = date.getDate().toString().padStart(2, '0');
+    const hours = date.getHours().toString().padStart(2, '0');
+    const minutes = date.getMinutes().toString().padStart(2, '0');
 
-    if (mailDate.getTime() === today.getTime()) {
-      // 今天显示时间
-      return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
-    } else if (mailDate.getTime() === today.getTime() - 86400000) {
-      // 昨天
-      return '昨天';
-    } else if (now.getTime() - date.getTime() < 7 * 86400000) {
-      // 一周内显示星期
-      return date.toLocaleDateString('zh-CN', { weekday: 'short' });
-    } else {
-      // 超过一周显示日期
-      const month = (date.getMonth() + 1).toString().padStart(2, '0');
-      const day = date.getDate().toString().padStart(2, '0');
-      return `${date.getFullYear()}/${month}/${day}`;
-    }
+    return `${year}/${month}/${day} ${hours}:${minutes}`;
   };
 
   const handleSearch = () => {
@@ -181,7 +192,17 @@
     loading.value = true;
     try {
       // 根据邮件类型调用不同的接口
-      const apiFunc = props.mailType === 'sended' ? getSentMailList : getMailList;
+      let apiFunc = getMailList;
+      if (props.mailType === 'sended') {
+        apiFunc = getSentMailList;
+      } else if (props.mailType === 'draft') {
+        apiFunc = getDraftMailList;
+      } else if (props.mailType === 'deleted') {
+        apiFunc = getDeletedMailList;
+      } else if (props.mailType === 'deleted-sent') {
+        apiFunc = getSentDeletedMailList;
+      }
+
       const res = await apiFunc({
         keyword: searchValue.value,
         pageSize: pagination.value.pageSize,
@@ -243,9 +264,18 @@
     loadMailList();
   };
 
+  // 更新邮件的已读状态（供父组件调用）
+  const markAsRead = (mailId: string) => {
+    const mail = mailList.value.find(m => m.id === mailId);
+    if (mail) {
+      mail.isRead = 1;
+    }
+  };
+
   // 暴露方法给父组件
   defineExpose({
     reload,
+    markAsRead,
   });
 
   defineOptions({ name: 'MailList' });
@@ -383,6 +413,15 @@
         align-items: center;
       }
 
+      // 已读邮件的图标颜色更淡
+      &.unread .mail-icon {
+        color: #1890ff; // 未读时保持蓝色
+      }
+
+      &:not(.unread) .mail-icon {
+        color: #8c8c8c; // 已读时使用灰色
+      }
+
       .mail-info {
         flex: 1;
         min-width: 0;
@@ -394,6 +433,11 @@
           overflow: hidden;
           text-overflow: ellipsis;
           white-space: nowrap;
+
+          &.unread-text {
+            font-weight: 600;
+            color: #595959;
+          }
         }
 
         .mail-subject {
@@ -404,11 +448,21 @@
           overflow: hidden;
           text-overflow: ellipsis;
           white-space: nowrap;
+
+          &.unread-text {
+            font-weight: 600;
+            color: #262626;
+          }
         }
 
         .mail-date {
           font-size: 12px;
           color: #bfbfbf;
+
+          &.unread-text {
+            font-weight: 600;
+            color: #8c8c8c;
+          }
         }
       }
     }

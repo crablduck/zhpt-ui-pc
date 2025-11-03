@@ -1050,23 +1050,33 @@
     // 创建文件输入元素
     const input = document.createElement('input');
     input.type = 'file';
-    input.multiple = false; // 单文件上传
+    input.multiple = true; // 支持多文件上传，按住Ctrl可选择多个文件
     input.accept = '*'; // 接受所有文件类型
 
     input.onchange = async event => {
-      const file = (event.target as HTMLInputElement).files?.[0];
-      if (!file) return;
+      const files = (event.target as HTMLInputElement).files;
+      if (!files || files.length === 0) return;
 
-      await uploadFileToKnowledge(file);
+      // 如果选择了多个文件，显示总体提示
+      if (files.length > 1) {
+        createMessage.info(`准备上传 ${files.length} 个文件...`);
+      }
+
+      // 依次上传所有选中的文件
+      for (let i = 0; i < files.length; i++) {
+        await uploadFileToKnowledge(files[i], i + 1, files.length);
+      }
     };
 
     input.click();
   }
 
   // 上传文件到知识库
-  async function uploadFileToKnowledge(file: File) {
+  async function uploadFileToKnowledge(file: File, currentIndex?: number, totalCount?: number) {
     // 显示上传进度提示
-    const hide = createMessage.loading('文件上传中...', 0);
+    const loadingMessage =
+      currentIndex && totalCount && totalCount > 1 ? `正在上传第 ${currentIndex}/${totalCount} 个文件: ${file.name}...` : `文件上传中: ${file.name}...`;
+    const hide = createMessage.loading(loadingMessage, 0);
 
     try {
       // 第一步：上传文件到服务器
@@ -1100,7 +1110,13 @@
       const createRes = await createFile(fileParams);
 
       hide();
-      createMessage.success('文件上传成功！');
+
+      // 根据是否是批量上传显示不同的成功消息
+      if (currentIndex && totalCount && totalCount > 1) {
+        createMessage.success(`第 ${currentIndex}/${totalCount} 个文件上传成功: ${file.name}`);
+      } else {
+        createMessage.success('文件上传成功！');
+      }
 
       // 第三步：刷新数据
       await loadKnowledgeTreeData(false);
@@ -1108,7 +1124,9 @@
     } catch (error) {
       hide();
       console.error('文件上传失败:', error);
-      createMessage.error('文件上传失败，请重试');
+      const errorMessage =
+        currentIndex && totalCount && totalCount > 1 ? `第 ${currentIndex}/${totalCount} 个文件上传失败: ${file.name}` : '文件上传失败，请重试';
+      createMessage.error(errorMessage);
     }
   }
 

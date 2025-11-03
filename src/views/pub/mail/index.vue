@@ -1,9 +1,9 @@
 <template>
   <div class="mail-container">
     <!-- 写邮件 -->
-    <div v-if="mailType === 'send' || mailType === 'reply'" class="compose-container">
+    <div v-if="mailType === 'send' || mailType === 'reply' || mailType === 'forward' || mailType === 'edit-draft'" class="compose-container">
       <ComposeMail
-        :mode="mailType === 'reply' ? 'reply' : 'compose'"
+        :mode="mailType === 'reply' ? 'reply' : mailType === 'forward' ? 'forward' : mailType === 'edit-draft' ? 'edit-draft' : 'compose'"
         :reply-data="replyMailData"
         @success="handleComposeSuccess"
         @cancel="handleComposeCancel" />
@@ -12,64 +12,104 @@
     <!-- 收件箱/已发送 -->
     <template v-else>
       <!-- 左侧邮件列表 -->
-      <div class="mail-sidebar">
+      <div class="mail-sidebar" :class="{ 'with-tabs': mailType === 'deleted' }">
+        <!-- 已删除邮件的标签页 -->
+        <div v-if="mailType === 'deleted'" class="deleted-tabs-wrapper">
+          <a-tabs v-model:activeKey="deletedActiveTab" @change="handleDeletedTabChange">
+            <a-tab-pane key="inbox" tab="收件箱">
+              <MailList ref="mailListRef" title="已删除邮件" mail-type="deleted" :auto-select-first="true" @select="handleMailSelect" />
+            </a-tab-pane>
+            <a-tab-pane key="sent" tab="已发送">
+              <MailList ref="sentDeletedMailListRef" title="已删除邮件" mail-type="deleted-sent" :auto-select-first="true" @select="handleMailSelect" />
+            </a-tab-pane>
+          </a-tabs>
+        </div>
+        <!-- 其他邮件类型 -->
         <MailList
+          v-else
           ref="mailListRef"
-          :title="mailType === 'sended' ? '已发邮件列表' : '邮件列表'"
-          :mail-type="mailType === 'sended' ? 'sended' : 'inbox'"
+          :title="mailType === 'sended' ? '已发邮件' : mailType === 'draft' ? '草稿箱' : '收件箱'"
+          :mail-type="mailType === 'sended' ? 'sended' : mailType === 'draft' ? 'draft' : 'inbox'"
           :auto-select-first="true"
           @select="handleMailSelect" />
       </div>
 
       <!-- 右侧邮件详情 -->
       <div class="mail-detail">
+        <!-- 按钮区域 -->
         <div class="detail-header">
           <div class="detail-actions">
-            <a-button type="primary" @click="handleCompose">
-              <Icon icon="ant-design:edit-outlined" style="color: #fff" />
-              写邮件
-            </a-button>
-            <a-button type="primary" @click="handleDelete">
-              <Icon icon="ant-design:delete-outlined" style="color: #fff" />
-              删除
-            </a-button>
-            <!-- 收件箱专属按钮 -->
-            <template v-if="mailType === 'inbox'">
-              <a-button type="primary" @click="handleReply">
-                <Icon icon="ant-design:mail-outlined" style="color: #fff" />
-                回复
+            <!-- 草稿箱专属按钮 -->
+            <template v-if="mailType === 'draft'">
+              <a-button type="primary" @click="handleEditDraft">
+                <Icon icon="ant-design:edit-outlined" style="color: #fff" />
+                编辑
               </a-button>
-              <a-button type="primary" @click="handleForward">
-                <Icon icon="ant-design:forward-outlined" style="color: #fff" />
-                转发
-              </a-button>
-              <a-button v-if="selectedMail && selectedMail.isNeedReport === 1" type="primary" @click="handleFeedback">
-                <Icon icon="ant-design:message-outlined" style="color: #fff" />
-                反馈
+              <a-button type="primary" @click="handleDeleteDraft">
+                <Icon icon="ant-design:delete-outlined" style="color: #fff" />
+                删除
               </a-button>
             </template>
-            <!-- 已发送专属按钮 -->
-            <template v-if="mailType === 'sended'">
-              <a-button type="primary" @click="handleTrackFeedback">
-                <Icon icon="ant-design:eye-outlined" style="color: #fff" />
-                跟踪反馈
+            <!-- 已删除邮件专属按钮 -->
+            <template v-else-if="mailType === 'deleted'">
+              <a-button type="primary" @click="handlePermanentlyDelete">
+                <Icon icon="ant-design:delete-outlined" style="color: #fff" />
+                彻底删除
+              </a-button>
+              <a-button type="primary" @click="handleRecovery">
+                <Icon icon="ant-design:undo-outlined" style="color: #fff" />
+                恢复
               </a-button>
             </template>
-            <a-button type="primary" @click="handleDownloadAll">
-              <Icon icon="ant-design:download-outlined" style="color: #fff" />
-              打包下载附件
-            </a-button>
-            <a-button type="primary" @click="handleExport">
-              <Icon icon="ant-design:export-outlined" style="color: #fff" />
-              导出邮件列表
-            </a-button>
+            <!-- 其他邮件类型按钮 -->
+            <template v-else>
+              <!-- <a-button type="primary" @click="handleCompose">
+                <Icon icon="ant-design:edit-outlined" style="color: #fff" />
+                写邮件
+              </a-button> -->
+              <a-button type="primary" @click="handleDelete">
+                <Icon icon="ant-design:delete-outlined" style="color: #fff" />
+                删除
+              </a-button>
+              <!-- 收件箱专属按钮 -->
+              <template v-if="mailType === 'inbox'">
+                <a-button type="primary" @click="handleReply">
+                  <Icon icon="ant-design:mail-outlined" style="color: #fff" />
+                  回复
+                </a-button>
+                <a-button type="primary" @click="handleForward">
+                  <Icon icon="ant-design:forward-outlined" style="color: #fff" />
+                  转发
+                </a-button>
+                <a-button v-if="selectedMail && selectedMail.isNeedReport === 1" type="primary" @click="handleFeedback">
+                  <Icon icon="ant-design:message-outlined" style="color: #fff" />
+                  反馈
+                </a-button>
+              </template>
+              <!-- 已发送专属按钮 -->
+              <template v-if="mailType === 'sended'">
+                <a-button v-if="selectedMail && selectedMail.isNeedReport === 1" type="primary" @click="handleTrackFeedback">
+                  <Icon icon="ant-design:eye-outlined" style="color: #fff" />
+                  跟踪反馈
+                </a-button>
+              </template>
+              <a-button type="primary" @click="handleDownloadAll">
+                <Icon icon="ant-design:download-outlined" style="color: #fff" />
+                打包下载附件
+              </a-button>
+              <!-- 导出邮件列表按钮 - 只在收件箱和已发送列表显示 -->
+              <a-button v-if="mailType === 'inbox' || mailType === 'sended'" type="primary" @click="handleExport">
+                <Icon icon="ant-design:export-outlined" style="color: #fff" />
+                导出邮件列表
+              </a-button>
+            </template>
           </div>
         </div>
 
         <div class="detail-content" v-if="selectedMail && !loading">
           <!-- 标题和附件 -->
           <div class="mail-title-section">
-            <h1 class="mail-title">{{ selectedMail.title || selectedMail.subject }}</h1>
+            <h1 class="mail-title">{{ displayMailData.title || displayMailData.subject }}</h1>
             <a class="toggle-info" @click="toggleInfo">
               {{ showInfo ? '隐藏信息' : '详细信息' }}
               <Icon :icon="showInfo ? 'ant-design:up-outlined' : 'ant-design:down-outlined'" />
@@ -78,43 +118,49 @@
 
           <!-- 详细信息（可折叠） -->
           <div class="mail-info" v-show="showInfo">
-            <div class="info-row">
+            <!-- 只在收件箱和已删除收件箱显示发件人，已发送、草稿箱和已删除已发送不显示 -->
+            <div v-if="mailType === 'inbox' || (mailType === 'deleted' && deletedActiveTab === 'inbox')" class="info-row">
               <span class="info-label">发件人：</span>
+              <span class="info-value">【{{ displayMailData.senderDeptName || displayMailData.senderDept || '' }}】{{ displayMailData.senderName }}</span>
+            </div>
+            <!-- 如果是转发邮件，显示转发人 -->
+            <div v-if="isForwardedMail && (mailType === 'inbox' || (mailType === 'deleted' && deletedActiveTab === 'inbox'))" class="info-row forward-info">
+              <span class="info-label">转发人：</span>
               <span class="info-value">【{{ selectedMail.senderDeptName || selectedMail.senderDept || '' }}】{{ selectedMail.senderName }}</span>
             </div>
             <div class="info-row">
               <span class="info-label">时间：</span>
-              <span class="info-value">{{ formatFullDate(selectedMail.lastModifyTime || selectedMail.sendTime || selectedMail.creatorTime) }}</span>
+              <span class="info-value">{{ formatFullDate(displayMailData.lastModifyTime || displayMailData.sendTime || displayMailData.creatorTime) }}</span>
             </div>
             <div class="info-row">
               <span class="info-label">收件人：</span>
-              <span class="info-value">{{ selectedMail.allReceiver || formatRecipients(selectedMail.receivers) || '-' }}</span>
+              <span class="info-value">{{ displayMailData.allReceiver || formatRecipients(displayMailData.receivers) || '-' }}</span>
             </div>
-            <div class="info-row" v-if="selectedMail.ccReceivers && selectedMail.ccReceivers.length > 0">
+            <div class="info-row" v-if="displayMailData.ccReceivers && displayMailData.ccReceivers.length > 0">
               <span class="info-label">抄送：</span>
-              <span class="info-value">{{ formatRecipients(selectedMail.ccReceivers) }}</span>
+              <span class="info-value">{{ formatRecipients(displayMailData.ccReceivers) }}</span>
             </div>
-            <div class="info-row" v-if="selectedMail.bccReceivers && selectedMail.bccReceivers.length > 0">
+            <div class="info-row" v-if="displayMailData.bccReceivers && displayMailData.bccReceivers.length > 0">
               <span class="info-label">密送：</span>
-              <span class="info-value">{{ formatRecipients(selectedMail.bccReceivers) }}</span>
+              <span class="info-value">{{ formatRecipients(displayMailData.bccReceivers) }}</span>
             </div>
             <div class="info-row">
               <span class="info-label">其他：</span>
-              <a-radio-group :value="formatImportance(selectedMail.importance)" disabled>
+              <a-radio-group :value="formatImportance(displayMailData.importance)" disabled>
                 <a-radio-button value="一般">一般</a-radio-button>
                 <a-radio-button value="重要">重要</a-radio-button>
                 <a-radio-button value="紧急">紧急</a-radio-button>
               </a-radio-group>
-              <a-checkbox :checked="selectedMail.isNeedReport === 1" disabled style="margin-left: 12px"> 需要反馈 </a-checkbox>
+              <a-checkbox :checked="displayMailData.isNeedReport === 1" disabled style="margin-left: 12px"> 需要反馈 </a-checkbox>
             </div>
           </div>
 
           <!-- 附件 -->
-          <div class="mail-attachments" v-if="selectedMail.attachments && selectedMail.attachments.length > 0">
-            <div class="attachments-count">附件: {{ selectedMail.attachments.length }}个</div>
+          <div class="mail-attachments" v-if="displayMailData.attachments && displayMailData.attachments.length > 0">
+            <div class="attachments-count">附件: {{ displayMailData.attachments.length }}个</div>
             <div class="attachments-list">
               <a
-                v-for="(attachment, index) in selectedMail.attachments"
+                v-for="(attachment, index) in displayMailData.attachments"
                 :key="attachment.attachId || index"
                 class="attachment-link"
                 @click.prevent="handlePreviewAttachment(attachment)">
@@ -123,12 +169,12 @@
               </a>
             </div>
           </div>
-          <div class="mail-attachments" v-else-if="selectedMail.hasAttachment === 1">
+          <div class="mail-attachments" v-else-if="displayMailData.hasAttachment === 1">
             <div class="attachments-count">附件: 0个</div>
           </div>
 
           <!-- 邮件内容 -->
-          <div class="mail-body" v-html="selectedMail.content"></div>
+          <div class="mail-body" v-html="displayMailData.content"></div>
         </div>
 
         <!-- 加载中 -->
@@ -147,6 +193,18 @@
 
     <!-- Foxit 文档编辑器 -->
     <FoxitDocEditor ref="foxitEditorRef" />
+
+    <!-- 反馈弹窗 -->
+    <FeedbackModal @register="registerFeedbackModal" @success="handleFeedbackSuccess" />
+
+    <!-- 跟踪反馈弹窗 -->
+    <TrackFeedbackModal
+      @register="registerTrackFeedbackModal"
+      bizTitleLabel="邮件主题"
+      :getFeedbackListApi="getFeedbackListApi"
+      :getUnfeedbackListApi="getUnfeedbackListApi"
+      :remindSingleApi="remindSingleApi"
+      :batchRemindApi="batchRemindApi" />
   </div>
 </template>
 
@@ -155,11 +213,28 @@
   import { useRoute, useRouter } from 'vue-router';
   import { Icon } from '/@/components/Icon';
   import { useMessage } from '/@/hooks/web/useMessage';
+  import { useModal } from '/@/components/Modal';
   import { defHttp } from '/@/utils/http/axios';
   import MailList from './components/MailList.vue';
   import ComposeMail from './components/ComposeMail.vue';
+  import FeedbackModal from './components/FeedbackModal.vue';
+  import TrackFeedbackModal from '/@/components/CommonModal/TrackFeedbackModal/index.vue';
   import { FoxitDocEditor } from '/@/components/FoxitDocEditor';
-  import { getMailDetail, getSentMailDetail, deleteMail, type MailDetailItem } from '/@/api/pub/mail';
+  import {
+    getMailDetail,
+    getSentMailDetail,
+    getDeletedMailDetail,
+    deleteMail,
+    getFeedbackList,
+    getUnfeedbackUsers,
+    remindSingle,
+    batchRemind,
+    permanentlyDeleteMail,
+    permanentlyDeleteSentMail,
+    recoveryMail,
+    recoverySentMail,
+    type MailDetailItem,
+  } from '/@/api/pub/mail';
 
   const route = useRoute();
   const router = useRouter();
@@ -174,9 +249,41 @@
 
   // 邮件列表组件引用
   const mailListRef = ref();
+  const sentDeletedMailListRef = ref();
+
+  // 已删除邮件的标签页状态
+  const deletedActiveTab = ref('inbox');
 
   // Foxit 编辑器引用
   const foxitEditorRef = ref();
+
+  // 反馈弹窗
+  const [registerFeedbackModal, { openModal: openFeedbackModal }] = useModal();
+
+  // 跟踪反馈弹窗
+  const [registerTrackFeedbackModal, { openModal: openTrackFeedbackModal }] = useModal();
+
+  // 反馈列表API
+  const getFeedbackListApi = async (relationId: string) => {
+    const res = await getFeedbackList(relationId);
+    return res || { list: [], pagination: { total: 0 } };
+  };
+
+  // 未反馈人员列表API
+  const getUnfeedbackListApi = async (relationId: string, params?: { currentPage?: number; pageSize?: number }) => {
+    const res = await getUnfeedbackUsers(relationId, params);
+    return res || { items: [], total: 0 };
+  };
+
+  // 单个提醒API
+  const remindSingleApi = async (relationId: string, userId: string) => {
+    await remindSingle(relationId, userId);
+  };
+
+  // 批量提醒API
+  const batchRemindApi = async (relationId: string, userIds: string[]) => {
+    await batchRemind(relationId, userIds);
+  };
 
   // 回复邮件数据
   const replyMailData = ref<{
@@ -185,6 +292,19 @@
     subject?: string;
     content?: string;
   }>({});
+
+  // 判断是否为转发邮件
+  const isForwardedMail = computed(() => {
+    return !!(selectedMail.value && selectedMail.value.forwardInfo && Object.keys(selectedMail.value.forwardInfo).length > 0);
+  });
+
+  // 获取要显示的邮件数据（转发邮件显示 forwardInfo，否则显示原始数据）
+  const displayMailData = computed(() => {
+    if (isForwardedMail.value && selectedMail.value?.forwardInfo) {
+      return selectedMail.value.forwardInfo;
+    }
+    return selectedMail.value || {};
+  });
 
   const formatFullDate = (dateStr: string | number) => {
     if (!dateStr) return '';
@@ -219,7 +339,16 @@
     loading.value = true;
     try {
       // 根据邮件类型调用不同的接口
-      const apiFunc = mailType.value === 'sended' ? getSentMailDetail : getMailDetail;
+      let apiFunc;
+      if (mailType.value === 'inbox') {
+        apiFunc = getMailDetail;
+      } else if (mailType.value === 'deleted' && deletedActiveTab.value === 'inbox') {
+        // 已删除收件箱使用特定接口
+        apiFunc = getDeletedMailDetail;
+      } else {
+        // 草稿箱、已发送、已删除已发送都使用 getSentMailDetail
+        apiFunc = getSentMailDetail;
+      }
       const res = await apiFunc(mailId);
       if (res.data) {
         selectedMail.value = res.data;
@@ -229,10 +358,14 @@
 
         // 选中邮件后展开信息
         showInfo.value = true;
+
+        return true; // 返回成功标志
       }
+      return false;
     } catch (error) {
       console.error('加载邮件详情失败:', error);
       createMessage.error('加载邮件详情失败');
+      return false;
     } finally {
       loading.value = false;
     }
@@ -306,9 +439,32 @@
     });
   };
 
+  // 切换已删除邮件的标签页
+  const handleDeletedTabChange = (activeKey: string) => {
+    // 清空选中的邮件
+    selectedMail.value = null;
+
+    // 清空对应列表的搜索条件
+    const currentListRef = activeKey === 'inbox' ? mailListRef : sentDeletedMailListRef;
+    if (currentListRef.value) {
+      // 调用列表的清空筛选方法
+      if (typeof currentListRef.value.reload === 'function') {
+        currentListRef.value.reload();
+      }
+    }
+  };
+
   const handleMailSelect = async (mail: any) => {
+    // 记录是否为未读邮件
+    const wasUnread = mailType.value === 'inbox' && mail.isRead === 0;
+
     // 加载完整的邮件详情
-    await loadMailDetail(mail.id);
+    const success = await loadMailDetail(mail.id);
+
+    // 如果是收件箱且邮件原本未读，在加载详情成功后更新本地状态
+    if (success && wasUnread && mailListRef.value && typeof mailListRef.value.markAsRead === 'function') {
+      mailListRef.value.markAsRead(mail.id);
+    }
   };
 
   const handleDelete = () => {
@@ -344,6 +500,66 @@
     });
   };
 
+  // 删除草稿
+  const handleDeleteDraft = () => {
+    if (!selectedMail.value) {
+      createMessage.warning('请先选择要删除的草稿');
+      return;
+    }
+
+    createConfirm({
+      iconType: 'warning',
+      title: '确认删除',
+      content: `确定要删除草稿"${selectedMail.value.title || selectedMail.value.subject}"吗？`,
+      onOk: async () => {
+        try {
+          loading.value = true;
+          await deleteMail(selectedMail.value!.id);
+          createMessage.success('草稿删除成功！');
+
+          // 清空选中的邮件
+          selectedMail.value = null;
+
+          // 重新加载草稿列表
+          if (mailListRef.value && typeof mailListRef.value.reload === 'function') {
+            mailListRef.value.reload();
+          }
+        } catch (error) {
+          console.error('删除草稿失败:', error);
+          createMessage.error('删除草稿失败，请重试');
+        } finally {
+          loading.value = false;
+        }
+      },
+    });
+  };
+
+  // 编辑草稿
+  const handleEditDraft = () => {
+    if (!selectedMail.value) {
+      createMessage.warning('请先选择要编辑的草稿');
+      return;
+    }
+
+    // 准备草稿数据并存储到 sessionStorage
+    const draftData = {
+      id: selectedMail.value.id,
+      receivers: selectedMail.value.receivers,
+      ccReceivers: selectedMail.value.ccReceivers,
+      bccReceivers: selectedMail.value.bccReceivers,
+      subject: selectedMail.value.title || selectedMail.value.subject,
+      content: selectedMail.value.content,
+      importance: selectedMail.value.importance,
+      needFeedback: selectedMail.value.isNeedReport === 1,
+      attachments: selectedMail.value.attachments || [],
+    };
+
+    sessionStorage.setItem('mailDraftData', JSON.stringify(draftData));
+
+    // 跳转到写邮件页面，设置为编辑草稿模式
+    router.push('/pub/mail?type=edit-draft');
+  };
+
   const handleReply = () => {
     if (!selectedMail.value) {
       createMessage.warning('请先选择要回复的邮件');
@@ -351,11 +567,13 @@
     }
 
     // 准备回复数据并存储到 sessionStorage
+    // 如果是转发邮件，回复给转发人（外层发件人），否则回复给原发件人
+    const mailData = displayMailData.value;
     const replyData = {
       senderId: selectedMail.value.senderId,
       senderName: selectedMail.value.senderName,
-      subject: selectedMail.value.title || selectedMail.value.subject,
-      content: selectedMail.value.content,
+      subject: mailData?.title || mailData?.subject || '',
+      content: mailData?.content || '',
     };
 
     sessionStorage.setItem('mailReplyData', JSON.stringify(replyData));
@@ -365,11 +583,48 @@
   };
 
   const handleForward = () => {
-    console.log('转发邮件');
+    if (!selectedMail.value) {
+      createMessage.warning('请先选择要转发的邮件');
+      return;
+    }
+
+    // 准备转发数据并存储到 sessionStorage
+    const forwardData = {
+      id: selectedMail.value.id,
+      senderName: selectedMail.value.senderName,
+      senderDeptName: selectedMail.value.senderDeptName,
+      sendTime: selectedMail.value.lastModifyTime || selectedMail.value.sendTime || selectedMail.value.creatorTime,
+      subject: selectedMail.value.title || selectedMail.value.subject,
+      content: selectedMail.value.content,
+      importance: selectedMail.value.importance,
+      isNeedReport: selectedMail.value.isNeedReport,
+      receivers: selectedMail.value.receivers,
+      ccReceivers: selectedMail.value.ccReceivers,
+      attachments: selectedMail.value.attachments,
+    };
+
+    sessionStorage.setItem('mailForwardData', JSON.stringify(forwardData));
+
+    // 跳转到写邮件页面，设置为转发模式
+    router.push('/pub/mail?type=forward');
   };
 
   const handleFeedback = () => {
-    console.log('反馈邮件');
+    if (!selectedMail.value) {
+      createMessage.warning('请先选择邮件');
+      return;
+    }
+
+    // 打开反馈弹窗，传递邮件详情信息
+    openFeedbackModal(true, {
+      mailId: selectedMail.value.mailId || selectedMail.value.id,
+      senderId: selectedMail.value.senderId,
+      receiverName: selectedMail.value.senderName,
+    });
+  };
+
+  const handleFeedbackSuccess = () => {
+    createMessage.success('反馈已提交');
   };
 
   const handleTrackFeedback = () => {
@@ -377,8 +632,92 @@
       createMessage.warning('请先选择邮件');
       return;
     }
-    console.log('跟踪反馈邮件:', selectedMail.value.id);
-    // TODO: 实现跟踪反馈功能
+
+    // 打开跟踪反馈弹窗
+    openTrackFeedbackModal(true, {
+      bizId: selectedMail.value.mailId || selectedMail.value.id,
+      bizTitle: selectedMail.value.title || selectedMail.value.subject || '',
+    });
+  };
+
+  // 彻底删除邮件
+  const handlePermanentlyDelete = () => {
+    if (!selectedMail.value) {
+      createMessage.warning('请先选择要删除的邮件');
+      return;
+    }
+
+    createConfirm({
+      iconType: 'warning',
+      title: '确认彻底删除',
+      content: `确定要彻底删除邮件"${selectedMail.value.title || selectedMail.value.subject}"吗？删除后将无法恢复！`,
+      onOk: async () => {
+        try {
+          loading.value = true;
+
+          // 根据当前标签页选择不同的接口
+          const deleteFunc = deletedActiveTab.value === 'inbox' ? permanentlyDeleteMail : permanentlyDeleteSentMail;
+          await deleteFunc(selectedMail.value!.id);
+
+          createMessage.success('邮件已彻底删除！');
+
+          // 清空选中的邮件
+          selectedMail.value = null;
+
+          // 重新加载对应标签页的邮件列表
+          const currentListRef = deletedActiveTab.value === 'inbox' ? mailListRef : sentDeletedMailListRef;
+          if (currentListRef.value && typeof currentListRef.value.reload === 'function') {
+            currentListRef.value.reload();
+          }
+        } catch (error) {
+          console.error('彻底删除邮件失败:', error);
+          createMessage.error('彻底删除邮件失败，请重试');
+        } finally {
+          loading.value = false;
+        }
+      },
+    });
+  };
+
+  // 恢复邮件
+  const handleRecovery = () => {
+    if (!selectedMail.value) {
+      createMessage.warning('请先选择要恢复的邮件');
+      return;
+    }
+
+    const targetBox = deletedActiveTab.value === 'inbox' ? '收件箱' : '已发送';
+
+    createConfirm({
+      iconType: 'info',
+      title: '确认恢复',
+      content: `确定要恢复邮件"${selectedMail.value.title || selectedMail.value.subject}"吗？`,
+      onOk: async () => {
+        try {
+          loading.value = true;
+
+          // 根据当前标签页选择不同的接口
+          const recoveryFunc = deletedActiveTab.value === 'inbox' ? recoveryMail : recoverySentMail;
+          await recoveryFunc(selectedMail.value!.id);
+
+          createMessage.success(`邮件已恢复到${targetBox}！`);
+
+          // 清空选中的邮件
+          selectedMail.value = null;
+
+          // 重新加载对应标签页的邮件列表
+          const currentListRef = deletedActiveTab.value === 'inbox' ? mailListRef : sentDeletedMailListRef;
+          if (currentListRef.value && typeof currentListRef.value.reload === 'function') {
+            currentListRef.value.reload();
+          }
+        } catch (error) {
+          console.error('恢复邮件失败:', error);
+          createMessage.error('恢复邮件失败，请重试');
+        } finally {
+          loading.value = false;
+        }
+      },
+    });
   };
 
   // 下载单个附件
@@ -451,8 +790,65 @@
     }
   };
 
-  const handleExport = () => {
-    console.log('导出邮件列表');
+  const handleExport = async () => {
+    try {
+      loading.value = true;
+
+      // 调用导出接口，获取完整的响应对象（包括响应头）
+      const response = await defHttp.request(
+        {
+          url: '/api/pub/mail/receive/export',
+          method: 'GET',
+          responseType: 'blob',
+        },
+        {
+          isTransformResponse: false, // 不转换响应数据
+          isReturnNativeResponse: true, // 返回原生响应对象，以便获取响应头
+        },
+      );
+
+      // 从响应头中获取文件名
+      let filename = '邮件列表.xls'; // 默认文件名
+      const contentDisposition = response.headers['content-disposition'] || response.headers['Content-Disposition'];
+
+      if (contentDisposition) {
+        // 解析 Content-Disposition 头，提取文件名
+        // 格式: attachment;filename=文件名 或 attachment; filename=文件名
+        const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+        if (filenameMatch && filenameMatch[1]) {
+          filename = filenameMatch[1].replace(/['"]/g, '');
+          // URL解码文件名
+          try {
+            filename = decodeURIComponent(filename);
+          } catch (e) {
+            // 如果解码失败，使用原始文件名
+            console.warn('文件名解码失败，使用原始文件名');
+          }
+        }
+      }
+
+      // 创建下载链接
+      const blob = new Blob([response.data], { type: response.headers['content-type'] || 'application/vnd.ms-excel' });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+
+      // 触发下载
+      document.body.appendChild(link);
+      link.click();
+
+      // 清理
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      createMessage.success('导出成功！');
+    } catch (error) {
+      console.error('导出邮件列表失败:', error);
+      createMessage.error('导出失败，请重试');
+    } finally {
+      loading.value = false;
+    }
   };
 
   const handleComposeSuccess = () => {
@@ -488,6 +884,45 @@
   .mail-sidebar {
     width: 300px;
     height: 100%;
+
+    &.with-tabs {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .deleted-tabs-wrapper {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #fff;
+      border-radius: 6px;
+      overflow: hidden;
+
+      :deep(.ant-tabs) {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+
+        .ant-tabs-nav {
+          margin-bottom: 0;
+          padding: 0 16px;
+          background: #fff;
+        }
+
+        .ant-tabs-content-holder {
+          flex: 1;
+          overflow: hidden;
+
+          .ant-tabs-content {
+            height: 100%;
+
+            .ant-tabs-tabpane {
+              height: 100%;
+            }
+          }
+        }
+      }
+    }
   }
 
   .mail-detail {
@@ -572,6 +1007,23 @@
 
       .info-value {
         color: #262626;
+      }
+
+      &.forward-info {
+        padding: 8px;
+        background: #e6f7ff;
+        border-left: 3px solid #1890ff;
+        border-radius: 2px;
+        margin: 8px 0;
+
+        .info-label {
+          color: #0050b3;
+          font-weight: 500;
+        }
+
+        .info-value {
+          color: #0050b3;
+        }
       }
     }
   }

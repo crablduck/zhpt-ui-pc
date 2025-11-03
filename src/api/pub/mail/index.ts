@@ -20,7 +20,8 @@ export interface MailItem {
   importance?: string; // 重要程度：一般、重要、紧急
   needFeedback?: boolean; // 是否需要反馈
   content?: string; // 邮件内容
-  read?: boolean; // 是否已读
+  read?: boolean; // 是否已读（兼容旧字段）
+  isRead?: number; // 是否已读(0未读1已读)
 }
 
 // 附件类型
@@ -87,6 +88,52 @@ export function getSentMailList(query?: MailListQuery & Partial<MailFilterParams
   });
 }
 
+// 获取草稿箱邮件列表
+export function getDraftMailList(query?: MailListQuery & Partial<MailFilterParams>): Promise<{ data: MailListResponse }> {
+  return defHttp.get({
+    url: Api.Prefix + '/draft/list',
+    params: {
+      keyword: query?.keyword || '',
+      pageSize: query?.pageSize || 20,
+      currentPage: query?.currentPage || 1,
+      ...query,
+    },
+  });
+}
+
+// 获取已删除邮件列表（收件箱）
+export function getDeletedMailList(query?: MailListQuery & Partial<MailFilterParams>): Promise<{ data: MailListResponse }> {
+  return defHttp.get({
+    url: Api.Prefix + '/receive/deleted/list',
+    params: {
+      keyword: query?.keyword || '',
+      pageSize: query?.pageSize || 20,
+      currentPage: query?.currentPage || 1,
+      ...query,
+    },
+  });
+}
+
+// 获取已删除邮件列表（已发送）
+export function getSentDeletedMailList(query?: MailListQuery & Partial<MailFilterParams>): Promise<{ data: MailListResponse }> {
+  return defHttp.get({
+    url: Api.Prefix + '/deleted/list',
+    params: {
+      keyword: query?.keyword || '',
+      pageSize: query?.pageSize || 20,
+      currentPage: query?.currentPage || 1,
+      ...query,
+    },
+  });
+}
+
+// 获取已删除收件邮件详情
+export function getDeletedMailDetail(id: string): Promise<{ data: MailDetailItem }> {
+  return defHttp.get({
+    url: Api.Prefix + '/receive/' + id,
+  });
+}
+
 // 邮件详情类型（完整字段）
 export interface MailDetailItem extends MailItem {
   mailId?: string;
@@ -121,6 +168,8 @@ export interface MailDetailItem extends MailItem {
     attachId?: string;
     attachSort?: number;
   }>;
+  // 转发邮件信息（如果是转发邮件，此字段包含原始邮件的完整信息）
+  forwardInfo?: Partial<MailDetailItem>;
 }
 
 // 获取收件箱邮件详情
@@ -202,4 +251,70 @@ export function sendMail(data: SendMailParams) {
 // 删除邮件
 export function deleteMail(id: string) {
   return defHttp.delete({ url: Api.Prefix + '/receive/' + id });
+}
+
+// 获取反馈列表
+export function getFeedbackList(relationId: string, params?: { currentPage?: number; pageSize?: number }) {
+  return defHttp.get({
+    url: `/api/pub/common/feedback/MAIL/${relationId}`,
+    params: {
+      currentPage: params?.currentPage || 1,
+      pageSize: params?.pageSize || 10,
+    },
+  });
+}
+
+// 获取未反馈人员列表
+export function getUnfeedbackUsers(relationId: string, params?: { currentPage?: number; pageSize?: number }) {
+  return defHttp.get({
+    url: `/api/pub/common/feedback/unfeedbackUsers/MAIL/${relationId}`,
+    params: {
+      currentPage: params?.currentPage || 1,
+      pageSize: params?.pageSize || 10,
+    },
+  });
+}
+
+// 单个提醒
+export function remindSingle(relationId: string, userId: string) {
+  return defHttp.post({
+    url: `/api/pub/common/feedback/remind/MAIL/${relationId}`,
+    data: { userId },
+  });
+}
+
+// 批量提醒
+export function batchRemind(relationId: string, userIds: string[]) {
+  return defHttp.post({
+    url: `/api/pub/common/feedback/batchRemind/MAIL/${relationId}`,
+    data: { userIds },
+  });
+}
+
+// 彻底删除邮件（收件箱）
+export function permanentlyDeleteMail(id: string) {
+  return defHttp.delete({
+    url: Api.Prefix + '/receive/physics/' + id,
+  });
+}
+
+// 彻底删除邮件（已发送）
+export function permanentlyDeleteSentMail(id: string) {
+  return defHttp.delete({
+    url: Api.Prefix + '/physics/' + id,
+  });
+}
+
+// 恢复邮件（收件箱）
+export function recoveryMail(id: string) {
+  return defHttp.get({
+    url: Api.Prefix + '/receive/recovery/' + id,
+  });
+}
+
+// 恢复邮件（已发送）
+export function recoverySentMail(id: string) {
+  return defHttp.get({
+    url: Api.Prefix + '/recovery/' + id,
+  });
 }

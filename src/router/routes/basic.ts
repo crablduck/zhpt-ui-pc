@@ -173,5 +173,15 @@ export const COMMON_ROUTE: AppRouteRecordRaw = {
         icon: 'icon-zhpt icon-zhpt-emailExample',
       },
     },
+    {
+      path: '/pub/mail/attachment',
+      component: () => import('/@/views/pub/mail/AttachmentManage.vue'),
+      name: 'pubMailAttachment',
+      meta: {
+        title: 'routes.pub.mailAttachment',
+        defaultTitle: '附件管理',
+        icon: 'icon-zhpt icon-zhpt-btn-download',
+      },
+    },
   ],
 };

@@ -11,6 +11,7 @@ export default {
   },
   pub: {
     mail: '電子郵箱',
+    mailAttachment: '附件管理',
   },
   onlineDev: '在線開發',
   'onlineDev-webDesign': '功能設計',
