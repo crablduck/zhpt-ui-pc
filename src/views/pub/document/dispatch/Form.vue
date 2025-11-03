@@ -68,6 +68,7 @@
               placeholder="请选择公文类型"
               :options="docCategoryOptions"
               :field-names="{ label: 'fullName', value: 'enCode' }"
+              @change="handleDocClassChange"
             />
           </a-form-item>
         </a-col>
@@ -344,7 +345,6 @@
       flowStatusName: '',
     },
     dataRule: {
-      docNo: [{ required: true, message: '文号不能为空', trigger: 'blur' }],
       docUrgent: [{ required: true, message: '缓急程度不能为空', trigger: 'change' }],
       docType: [{ required: true, message: '文种不能为空', trigger: 'change' }],
       docClass: [{ required: true, message: '公文类型不能为空', trigger: 'change' }],
@@ -416,6 +416,15 @@
     state.dataForm.docDept = value;
     // zhpt-dep-select 返回的 option 包含 label (部门名称)
     state.dataForm.docDeptName = option?.label || '';
+  }
+
+  // 处理公文类型变化
+  function handleDocClassChange(value: string) {
+    console.log('[发文表单] 公文类型变化:', value);
+    // 清空之前选择的模板
+    state.dataForm.templateId = undefined;
+    // 根据公文类型重新加载模板列表
+    loadTemplateList(value);
   }
 
   // 处理正文编辑点击
@@ -539,14 +548,27 @@
   }
 
   // 加载公文模板列表
-  async function loadTemplateList() {
+  async function loadTemplateList(docClassType?: string) {
     try {
-      const res = await getRedTempByTypeApi({ tempType: 2 });
+      // 构建请求参数
+      const params: any = { tempType: 2 };
+      
+      // 如果指定了公文类型，添加到请求参数中
+      if (docClassType) {
+        params.docClassType = docClassType;
+      }
+
+      templateOptions.value = [];
+      
+      const res = await getRedTempByTypeApi(params);
       if (res && res.code === 200 && Array.isArray(res.data)) {
         templateOptions.value = res.data;
         // 默认选中第一个模板
         if (res.data.length > 0 && !state.dataForm.templateId) {
           state.dataForm.templateId = res.data[0].id;
+        } else if (res.data.length === 0) {
+          // 如果没有匹配的模板，清空选择
+          state.dataForm.templateId = undefined;
         }
       }
     } catch (error) {
