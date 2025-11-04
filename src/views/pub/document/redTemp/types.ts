@@ -64,7 +64,7 @@ export enum TemplateStatus {
 /**
  * 应用范围字典编码
  */
-export const DOC_CLASS_TYPE_DICT_CODE = 'OaDocClassType';
+export const DOC_CLASS_TYPE_DICT_CODE = 'OaDocClass';
 
 /**
  * 是否有效字典编码
