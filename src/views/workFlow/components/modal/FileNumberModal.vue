@@ -42,7 +42,8 @@
 <script lang="ts" setup>
   import { reactive, ref, computed } from 'vue';
   import { BasicModal, useModalInner } from '/@/components/Modal';
-  import { getDocKeyListApi } from '/@/api/pub/document/dispatch';
+  import { getDocKeyListApi, checkDocKeyApi } from '/@/api/pub/document/dispatch';
+  import { useMessage } from '/@/hooks/web/useMessage';
 
   interface FormState {
     docType: string;
@@ -63,6 +64,9 @@
   const docKeyOptions = ref<any[]>([]);
   const docKeyLoading = ref(false);
   const selectedDocKeyInfo = ref<any>(null); // 存储选中的文件字完整信息
+  const docId = ref<string>('');
+  const submitting = ref(false);
+  const { createMessage } = useMessage();
   
   // 是否显示年份字段
   const showYear = computed(() => {
@@ -76,6 +80,15 @@
       const res = await getDocKeyListApi();
       if (res && res.code === 200) {
         docKeyOptions.value = Array.isArray(res.data) ? res.data : [];
+        if (formState.docType) {
+          const docKeyInfo = docKeyOptions.value.find(item => item.keyName === formState.docType);
+          if (docKeyInfo) {
+            selectedDocKeyInfo.value = docKeyInfo;
+            if (!formState.docNumber) {
+              generateDocNumber(docKeyInfo);
+            }
+          }
+        }
       }
     } catch (error) {
       console.error('[FileNumberModal] 加载文件字列表失败:', error);
@@ -200,6 +213,8 @@
     formState.year = '';
     formState.serialNumber = '';
     formState.docNumber = '';
+    selectedDocKeyInfo.value = null;
+    docId.value = data?.docId || '';
 
     // 如果有初始数据，填充表单
     if (data) {
@@ -213,14 +228,44 @@
     loadDocKeyList();
   });
 
-  function handleSubmit() {
+  async function handleSubmit() {
     // 验证必填项
     if (!formState.docType) {
+      createMessage.warning('请选择文件字');
       return;
     }
 
     if (!formState.docNumber) {
+      createMessage.warning('文号生成失败，请检查配置');
       return;
+    }
+
+    if (!docId.value) {
+      createMessage.warning('缺少发文ID，无法校验文号');
+      return;
+    }
+
+    const keyId = selectedDocKeyInfo.value?.id || selectedDocKeyInfo.value?.keyId;
+    if (!keyId) {
+      createMessage.warning('文件字信息不完整，无法校验文号');
+      return;
+    }
+
+    if (submitting.value) return;
+
+    try {
+      submitting.value = true;
+      await checkDocKeyApi({
+        docId: docId.value,
+        keyId,
+        docNo: formState.docNumber,
+      });
+    } catch (error: any) {
+      const message = error?.response?.data?.msg || error?.msg || '文号重复，请重新生成';
+      createMessage.error(message);
+      return;
+    } finally {
+      submitting.value = false;
     }
 
     // 准备返回数据

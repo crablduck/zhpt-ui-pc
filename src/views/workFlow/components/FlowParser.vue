@@ -815,6 +815,7 @@
   function handleFileNumber() {
     // 打开文件编号弹窗，可以传递初始数据
     openFileNumberModal(true, {
+      docId: state.config.formData?.id || state.config.id || '',
       docType: '',
       year: new Date().getFullYear().toString(),
       serialNumber: '',
