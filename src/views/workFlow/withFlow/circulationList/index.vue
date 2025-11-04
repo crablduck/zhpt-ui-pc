@@ -34,7 +34,7 @@
     getCirculationListApi,
     submitFeedbackApi,
     getFlowTemplateListApi 
-  } from '/@/api/pub/withFlow/circulationList';
+  } from '../../../../api/workFlow/withFlow/circulationList';
   import FlowParser from '/@/views/workFlow/components/FlowParser.vue';
   import { FeedbackModal } from '/@/components/CommonModal';
 

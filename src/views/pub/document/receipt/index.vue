@@ -745,6 +745,14 @@
       opType: '0', // 0 表示查看详情
     };
     openFlowParser(true, data);
+
+    // const data = {
+    //   id: record.id,
+    //   flowId: record.flowId,
+    //   opType: '0', // 0 表示详情
+    //   parentId: record.parentId,
+    // };
+    // openFlowParser(true, data);
   }
 
   // 处理流程详情（待办/已办）

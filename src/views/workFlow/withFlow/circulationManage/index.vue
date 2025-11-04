@@ -58,7 +58,7 @@
     getCirculationRecordApi, 
     getFeedbackRecordApi,
     getFlowTemplateListApi 
-  } from '/@/api/pub/withFlow/circulation';
+  } from '../../../../api/workFlow/withFlow/circulation';
   import FlowParser from '/@/views/workFlow/components/FlowParser.vue';
   import { TrackFeedbackModal } from '/@/components/CommonModal';
 
