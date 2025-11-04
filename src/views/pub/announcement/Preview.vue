@@ -46,22 +46,22 @@
         <!-- 公告内容 -->
         <div class="announcement-content" v-html="state.content"></div>
 
-        <!-- 附件下载区域 -->
-        <div class="attachment-section" v-if="state.attachment && state.attachmentDownload">
+        <!-- 附件区域 -->
+        <div class="attachment-section" v-if="attachmentFileList.length">
           <div class="attachment-title">
             <Icon icon="ant-design:paper-clip-outlined" />
-            <span>附件下载</span>
+            <span>附件</span>
           </div>
-          <div class="attachment-item">
-            <div class="attachment-info">
-              <Icon icon="ant-design:file-outlined" class="file-icon" />
-              <span class="attachment-name">{{ state.attachmentName || '附件' }}</span>
-            </div>
-            <a-button type="primary" size="small" @click="handleDownloadAttachment" :loading="downloading">
-              <Icon icon="ant-design:download-outlined" />
-              下载
-            </a-button>
-          </div>
+          <FileManager
+            v-model:value="attachmentFileList"
+            type="annex"
+            :showUploadButton="false"
+            :showDelete="false"
+            :showDownload="state.attachmentDownload"
+            :showFileSize="true"
+            :enableOfficePreview="true"
+            :simple="true"
+          />
         </div>
       </div>
 
@@ -100,11 +100,10 @@
   import { BasicModal, useModalInner, useModal } from '/@/components/Modal';
   import { Icon } from '/@/components/Icon';
   import { getAnnouncementInfoApi, recordViewLogApi, getCurrentUserFeedbackApi, submitFeedbackApi, type BulletinFeedbackForm } from '../../../api/pub/announcement/announcement';
-  import { getSelectedList } from '/@/api/permission/user';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useUserStore } from '/@/store/modules/user';
   import { FeedbackModal } from '/@/components/CommonModal';
-  import { download } from '/@/api/common';
+  import { FileManager, type FileItem } from '/@/components/FileManager';
   defineOptions({ name: 'AnnouncementPreview' });
   const emit = defineEmits(['register', 'prev', 'next']);
 
@@ -112,8 +111,8 @@
   const userStore = useUserStore();
   const [registerFeedback, { openModal: openFeedbackModal }] = useModal();
 
-  // 下载状态
-  const downloading = ref(false);
+  // 附件列表
+  const attachmentFileList = ref<FileItem[]>([]);
 
   interface State {
     id: string;
@@ -173,6 +172,44 @@
     attachmentUrl: {}, //附件对象
   });
 
+  function buildFileItem(file: any, fallbackId?: string): FileItem | null {
+    if (!file) return null;
+    const name = file.originalFilename || file.name || file.fileName || '未命名文件';
+    const extension = file.ext || (file.fileName || file.name || '').split('.').pop() || '';
+    const fileId = fallbackId || file.fileId || file.id || '';
+    if (!fileId) return null;
+    const size = Number(file.size || file.fileSize || 0);
+    const filePath = file.filePath || (file.path && file.fileName ? `${file.path}${file.fileName}` : '');
+
+    return {
+      fileId,
+      name,
+      fileName: name,
+      fileExtension: extension,
+      fileSize: size,
+      filePath,
+      url: file.url || filePath,
+    } as FileItem;
+  }
+
+  function updateAttachmentFileList(source?: any) {
+    const files: FileItem[] = [];
+
+    if (source) {
+      if (source.attachment && source.attachmentUrl) {
+        const fileItem = buildFileItem(source.attachmentUrl, source.attachment);
+        if (fileItem) files.push(fileItem);
+      } else if (Array.isArray(source.attachmentList)) {
+        source.attachmentList.forEach((item: any) => {
+          const fileItem = buildFileItem(item, item.fileId || source.attachment);
+          if (fileItem) files.push(fileItem);
+        });
+      }
+    }
+
+    attachmentFileList.value = files;
+  }
+
   // 标记是否已经提示过反馈，避免重复弹出
   let hasFeedbackPrompted = false;
 
@@ -187,11 +224,12 @@
     return state.hasFeedback ? '修改反馈' : '反馈';
   });
 
-  const [registerModal, { setModalProps, closeModal }] = useModalInner(async data => {
+  const [registerModal, { setModalProps }] = useModalInner(async data => {
     setModalProps({ loading: true });
 
     // 重置反馈提示标记
     hasFeedbackPrompted = false;
+    attachmentFileList.value = [];
 
     try {
       console.log('Preview组件接收到的数据:', data);
@@ -214,8 +252,6 @@
           currentIndex,
           listData: listData.map(item => ({ id: item.id, subject: item.subject })),
         });
-
-        const currentItem = listData[currentIndex];
 
         // 设置上一篇下一篇信息
         const hasPrev = currentIndex > 0;
@@ -278,6 +314,7 @@
           userId: previewData.userId || '', // 发布人ID
           draftUser: previewData.draftUser || '', // 发布人姓名
         });
+        updateAttachmentFileList(previewData);
         setModalProps({ loading: false });
         return;
       }
@@ -335,6 +372,8 @@
             userId: resData.userId || '', // 发布人ID
             draftUser: resData.draftUser || '', // 发布人姓名
           });
+
+        updateAttachmentFileList(resData);
 
           console.log('最终设置的导航状态:', {
             hasPrev: state.hasPrev,
@@ -527,42 +566,6 @@
       return false; // 阻止关闭
     }
     return true; // 允许关闭
-  }
-
-  // 下载附件
-  async function handleDownloadAttachment() {
-    if (!state.attachment) {
-      createMessage.warning('没有可下载的附件');
-      return;
-    }
-
-    downloading.value = true;
-    try {
-      // 构建下载URL
-      const response = await download(state.attachment);
-      // 创建下载链接
-      const blob = new Blob([response], { type: 'application/octet-stream' });
-      const url = window.URL.createObjectURL(blob);
-      // 创建隐藏的下载链接
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = state.attachmentUrl?.fileName || '附件';
-      link.style.display = 'none';
-
-      // 添加到页面并触发下载
-      document.body.appendChild(link);
-      link.click();
-
-      // 清理
-      document.body.removeChild(link);
-
-      createMessage.success('附件下载已开始');
-    } catch (error) {
-      console.error('下载附件失败:', error);
-      createMessage.error('下载附件失败，请重试');
-    } finally {
-      downloading.value = false;
-    }
   }
 
   // 打印
