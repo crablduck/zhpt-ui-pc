@@ -98,23 +98,23 @@
   const createDateRange = ref<number[] | undefined>(undefined);
   const updateDateRange = ref<number[] | undefined>(undefined);
 
-  // 创建/更新时间范围的自动回显记忆
-  const createDateMemoryDisabled = ref(false);
-  const updateDateMemoryDisabled = ref(false);
-
-  // 监听创建日期范围的变化，如果用户手动清除，则禁止自动回显
+  // 监听创建日期范围的变化，如果用户手动清除，则同步清空formData中的日期字段
   watch(createDateRange, (newValue, oldValue) => {
     // 如果从有值变为无值，说明用户手动清除了
     if (oldValue && oldValue.length > 0 && (!newValue || newValue.length === 0)) {
-      createDateMemoryDisabled.value = true;
+      // 同时清空 formData 中对应的日期字段
+      formData.createStartDate = undefined;
+      formData.createEndDate = undefined;
     }
   });
 
-  // 监听更新日期范围的变化，如果用户手动清除，则禁止自动回显
+  // 监听更新日期范围的变化，如果用户手动清除，则同步清空formData中的日期字段
   watch(updateDateRange, (newValue, oldValue) => {
     // 如果从有值变为无值，说明用户手动清除了
     if (oldValue && oldValue.length > 0 && (!newValue || newValue.length === 0)) {
-      updateDateMemoryDisabled.value = true;
+      // 同时清空 formData 中对应的日期字段
+      formData.updateStartDate = undefined;
+      formData.updateEndDate = undefined;
     }
   });
 
@@ -126,13 +126,13 @@
     // 设置表单数据
     Object.assign(formData, filtersToUse);
 
-    // 创建/更新时间范围的自动回显（未被清空标记才自动）
-    if (!createDateMemoryDisabled.value && filtersToUse.createStartDate && filtersToUse.createEndDate) {
+    // 创建/更新时间范围的自动回显
+    if (filtersToUse.createStartDate && filtersToUse.createEndDate) {
       createDateRange.value = [new Date(filtersToUse.createStartDate).getTime(), new Date(filtersToUse.createEndDate).getTime()];
     } else {
       createDateRange.value = undefined;
     }
-    if (!updateDateMemoryDisabled.value && filtersToUse.updateStartDate && filtersToUse.updateEndDate) {
+    if (filtersToUse.updateStartDate && filtersToUse.updateEndDate) {
       updateDateRange.value = [new Date(filtersToUse.updateStartDate).getTime(), new Date(filtersToUse.updateEndDate).getTime()];
     } else {
       updateDateRange.value = undefined;
@@ -163,9 +163,6 @@
     selectedDeptName.value = '';
     createDateRange.value = undefined;
     updateDateRange.value = undefined;
-    // 用户主动重置后禁止后续自动回显
-    createDateMemoryDisabled.value = true;
-    updateDateMemoryDisabled.value = true;
   }
 
   // 打开科室选择弹窗
@@ -202,6 +199,9 @@
       // 将时间戳转换为YYYY-MM-DD格式的字符串
       filters.createStartDate = new Date(createDateRange.value[0]).toISOString().split('T')[0];
       filters.createEndDate = new Date(createDateRange.value[1]).toISOString().split('T')[0];
+      // 同步更新 formData 中的日期字段，确保下次打开时能正确回显
+      formData.createStartDate = filters.createStartDate;
+      formData.createEndDate = filters.createEndDate;
     }
 
     // 处理更新日期范围
@@ -209,20 +209,19 @@
       // 将时间戳转换为YYYY-MM-DD格式的字符串
       filters.updateStartDate = new Date(updateDateRange.value[0]).toISOString().split('T')[0];
       filters.updateEndDate = new Date(updateDateRange.value[1]).toISOString().split('T')[0];
+      // 同步更新 formData 中的日期字段，确保下次打开时能正确回显
+      formData.updateStartDate = filters.updateStartDate;
+      formData.updateEndDate = filters.updateEndDate;
     }
 
     emit('filterChange', filters);
     closeModal();
-    createDateMemoryDisabled.value = false;
-    updateDateMemoryDisabled.value = false;
   }
 
   // 取消
   function handleCancel() {
     // 取消时不重置表单，保持用户已填写的内容
     closeModal();
-    createDateMemoryDisabled.value = false;
-    updateDateMemoryDisabled.value = false;
   }
 
   // 暴露方法
