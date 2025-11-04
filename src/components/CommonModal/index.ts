@@ -6,5 +6,6 @@ export { default as PreviewModal } from './src/PreviewModal.vue';
 export { default as SelectFlowModal } from './src/SelectFlowModal.vue';
 export { default as SelectModal } from './src/SelectModal.vue';
 export { default as SuperQueryModal } from './src/SuperQueryModal.vue';
+export { default as TopSortModal } from './src/TopSortModal.vue';
 export { default as FeedbackModal } from './FeedbackModal/index.vue';
 export { default as TrackFeedbackModal } from './TrackFeedbackModal/index.vue';

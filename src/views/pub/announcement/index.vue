@@ -14,6 +14,15 @@
                   <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="handleAdd()">
                     {{ activeTab === 'published' ? buttonConfig.labels.publish : '发起流程' }}
                   </a-button>
+                  <!-- 置顶排序按钮 -->
+                  <a-button
+                    v-if="activeTab === 'published' && buttonConfig.showTopSort"
+                    type="primary"
+                    ghost
+                    @click="handleTopSort"
+                    style="margin-left: 12px">
+                    置顶排序
+                  </a-button>
                   <a-button
                     v-if="activeTab === 'published' && buttonConfig.showFloating"
                     type="primary"
@@ -49,6 +58,13 @@
               <div v-else>
                 <a-button v-if="buttonConfig.showPublish" type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="handleAdd()">
                   {{ buttonConfig.labels.publish }}
+                </a-button>
+                <a-button
+                  v-if="buttonConfig.showTopSort"
+                  type="primary"
+                  ghost
+                  @click="handleTopSort">
+                  置顶排序
                 </a-button>
                 <a-button
                   v-if="buttonConfig.showFloating"
@@ -110,6 +126,7 @@
     <ViewRecord @register="registerViewRecord" />
     <Preview @register="registerPreview" @prev="handlePreviewPrev" @next="handlePreviewNext" />
     <TopManage @register="registerTopManage" @success="reload" />
+    <TopSortModal @register="registerTopSort" @success="reload" />
     <FloatingModal @register="registerFloating" @success="reload" />
     <TrackFeedbackModal
       @register="registerTrackFeedback"
@@ -144,7 +161,7 @@
   import TopManage from './TopManage.vue';
   import FloatingModal from './FloatingModal.vue';
   import AnnouncementOrgTree from '/@/components/Zhpt/Organize/src/AnnouncementOrgTree.vue';
-  import { TrackFeedbackModal } from '/@/components/CommonModal';
+  import { TrackFeedbackModal, TopSortModal } from '/@/components/CommonModal';
   import FlowParser from '/@/views/workFlow/components/FlowParser.vue';
   import { getBulletinFeedbackListApi, getUnfeedbackUsersApi, remindSingleUserApi, batchRemindUsersApi } from '../../../api/pub/announcement/announcement';
 
@@ -272,6 +289,7 @@
   const [registerViewRecord, { openModal: openViewRecordModal }] = useModal();
   const [registerPreview, { openModal: openPreviewModal }] = useModal();
   const [registerTopManage, { openModal: openTopManageModal }] = useModal();
+  const [registerTopSort, { openModal: openTopSortModal }] = useModal();
   const [registerFloating, { openModal: openFloatingModal }] = useModal();
   const [registerTrackFeedback, { openModal: openTrackFeedbackModal }] = useModal();
   const [registerFlowParser, { openPopup: openFlowParser }] = usePopup();
@@ -457,7 +475,7 @@
           return getFlowBeforeList({ ...params, category: 1, templateId: '749894846335947845' });
         case 'completed':
           // 已办列表使用 flowBefore API (category: 2)
-          return getFlowBeforeList({ ...params, category: 2, templateId: '749894846335947845'});
+          return getFlowBeforeList({ ...params, category: 2, templateId: '749894846335947845' });
         case 'myDrafts':
           // 我的发起使用 flowLaunch API
           return getFlowLaunchList({ ...params, templateId: '749894846335947845' });
@@ -709,6 +727,7 @@
           showPublish: true, // 发布公告
           showFloating: true, // 设为漂浮公告
           showTrackFeedback: true, // 跟踪反馈
+          showTopSort: true, // 置顶排序
           showOrgTree: false, // 隐藏组织结构树
 
           // 搜索表单字段显示控制
@@ -746,6 +765,7 @@
           showPublish: false, // 隐藏发布公告
           showFloating: false, // 隐藏设为漂浮公告
           showTrackFeedback: false, // 隐藏跟踪反馈
+          showTopSort: false, // 隐藏置顶排序
           showOrgTree: false, // 隐藏组织结构树
 
           // 搜索表单字段显示控制
@@ -783,6 +803,7 @@
           showPublish: false, // 隐藏发布公告
           showFloating: false, // 隐藏设为漂浮公告
           showTrackFeedback: false, // 隐藏跟踪反馈
+          showTopSort: false, // 隐藏置顶排序
           showOrgTree: true, // 显示组织结构树
 
           // 搜索表单字段显示控制
@@ -820,6 +841,7 @@
           showPublish: true, // 发布公告
           showFloating: true, // 设为漂浮公告
           showTrackFeedback: true, // 跟踪反馈
+          showTopSort: true, // 置顶排序
           showOrgTree: true, // 显示组织结构树
 
           // 搜索表单字段显示控制
@@ -1140,6 +1162,13 @@
   // 查看浏览记录
   function handleViewRecord(record) {
     openViewRecordModal(true, { id: record.id, title: record.subject }); // 根据接口文档使用subject字段
+  }
+
+  // 置顶排序
+  function handleTopSort() {
+    openTopSortModal(true, {
+      listApi: getAnnouncementListApi,
+    });
   }
 
   // 处理组织选择
