@@ -208,20 +208,27 @@
   }
 
   const [registerModal, { closeModal }] = useModalInner((data) => {
-    // 重置表单
-    formState.docType = '';
-    formState.year = '';
-    formState.serialNumber = '';
-    formState.docNumber = '';
-    selectedDocKeyInfo.value = null;
+    // 更新 docId
     docId.value = data?.docId || '';
 
-    // 如果有初始数据，填充表单
-    if (data) {
+    // 如果有传入数据，使用传入的数据（用于回显）
+    if (data && data.docType) {
       formState.docType = data.docType || '';
       formState.year = data.year || '';
       formState.serialNumber = data.serialNumber || '';
       formState.docNumber = data.docNumber || '';
+      
+      // 如果有 docKeyInfo，也保存下来
+      if (data.docKeyInfo) {
+        selectedDocKeyInfo.value = data.docKeyInfo;
+      }
+    } else {
+      // 如果没有传入数据，才重置表单
+      formState.docType = '';
+      formState.year = '';
+      formState.serialNumber = '';
+      formState.docNumber = '';
+      selectedDocKeyInfo.value = null;
     }
 
     // 加载文件字列表

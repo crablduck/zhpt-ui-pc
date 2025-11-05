@@ -174,6 +174,7 @@
   import RedTemplateSelectModal from './modal/RedTemplateSelectModal.vue';
   import { FoxitDocEditor } from '/@/components/FoxitDocEditor';
   import { doTaohong, edit } from '/@/api/example/foxit';
+  import { updateRedDocApi } from '/@/api/pub/document/dispatch';
 
   interface State {
     config: any;
@@ -204,6 +205,7 @@
     approvalData: any;
     resurgenceData: any;
     noOperateAuth: boolean;
+    fileNumberData: any; // 文件编号数据
   }
 
   const emit = defineEmits(['register', 'reload']);
@@ -264,6 +266,7 @@
     approvalData: {},
     resurgenceData: {},
     noOperateAuth: false, // 是否没有操作权限
+    fileNumberData: null, // 文件编号数据
   });
   const { config, properties, loading, btnLoading, allBtnDisabled, noOperateAuth, flowTemplateInfo, flowTaskOperatorRecordList } = toRefs(state);
 
@@ -587,22 +590,51 @@
       });
   }
   // 提交或者暂存请求接口
-  function handleRequest(candidateData: any = null) {
+  async function handleRequest(candidateData: any = null) {
     if (candidateData) state.formData = { ...state.formData, ...candidateData };
     state.formData.candidateType = state.candidateType;
     state.formData.countersignOver = state.countersignOver;
     if (!state.formData.id) delete state.formData.id;
     state.allBtnDisabled = true;
-    const formMethod = state.formData.id ? update : create;
-    formMethod(state.formData)
-      .then(res => {
-        handleError(res);
-      })
-      .catch(() => {
-        setCandidateModalProps({ confirmLoading: false });
-        setErrorModalProps({ confirmLoading: false });
-        state.allBtnDisabled = false;
-      });
+    
+    try {
+      // 如果有文件编号数据且当前流程有文件编号按钮配置，先调用更新文号接口
+      if (state.fileNumberData && state.properties.hasFileNumberBtn) {
+        const docId = state.formData.id || state.config.id;
+        const keyId = state.fileNumberData.docKeyInfo?.id || state.fileNumberData.docKeyInfo?.keyId;
+        
+        if (docId && keyId) {
+          console.log('[FlowParser] 调用文号更新接口:', {
+            docId,
+            keyId,
+            maxYear: state.fileNumberData.year || '',
+            maxSeq: state.fileNumberData.serialNumber || '',
+            docNo: state.fileNumberData.docNumber,
+          });
+          
+          await updateRedDocApi({
+            docId,
+            keyId,
+            maxYear: state.fileNumberData.year || '',
+            maxSeq: state.fileNumberData.serialNumber || '',
+            docNo: state.fileNumberData.docNumber,
+          });
+          
+          console.log('[FlowParser] 文号更新成功');
+        }
+      }
+      
+      // 继续正常的表单提交流程
+      const formMethod = state.formData.id ? update : create;
+      const res = await formMethod(state.formData);
+      handleError(res);
+    } catch (error) {
+      console.error('[FlowParser] 提交流程失败:', error);
+      setCandidateModalProps({ confirmLoading: false });
+      setErrorModalProps({ confirmLoading: false });
+      state.allBtnDisabled = false;
+      createMessage.error('提交失败，请重试');
+    }
   }
   // 异常处理
   function handleError(res) {
@@ -637,7 +669,7 @@
     state.allBtnDisabled = false;
   }
   // 审批通过/审批退回/加签
-  function handleApproval() {
+  async function handleApproval() {
     const query = {
       candidateType: state.candidateType,
       countersignOver: state.countersignOver,
@@ -648,15 +680,44 @@
     const approvalMethod = state.eventType === 'freeApprover' ? freeApprover : state.eventType === 'audit' ? audit : reject;
 
     state.allBtnDisabled = true;
-    approvalMethod(state.config.taskId, query)
-      .then(res => {
-        handleError(res);
-      })
-      .catch(error => {
-        setApprovalModalProps({ confirmLoading: false });
-        setErrorModalProps({ confirmLoading: false });
-        state.allBtnDisabled = false;
-      });
+    
+    try {
+      // 如果有文件编号数据且当前流程有文件编号按钮配置，先调用更新文号接口
+      if (state.fileNumberData && state.properties.hasFileNumberBtn) {
+        const docId = state.formData.id || state.config.id;
+        const keyId = state.fileNumberData.docKeyInfo?.id || state.fileNumberData.docKeyInfo?.keyId;
+        
+        if (docId && keyId) {
+          console.log('[FlowParser] 审批前调用文号更新接口:', {
+            docId,
+            keyId,
+            maxYear: state.fileNumberData.year || '',
+            maxSeq: state.fileNumberData.serialNumber || '',
+            docNo: state.fileNumberData.docNumber,
+          });
+          
+          await updateRedDocApi({
+            docId,
+            keyId,
+            maxYear: state.fileNumberData.year || '',
+            maxSeq: state.fileNumberData.serialNumber || '',
+            docNo: state.fileNumberData.docNumber,
+          });
+          
+          console.log('[FlowParser] 文号更新成功');
+        }
+      }
+      
+      // 继续正常的审批流程
+      const res = await approvalMethod(state.config.taskId, query);
+      handleError(res);
+    } catch (error) {
+      console.error('[FlowParser] 审批失败:', error);
+      setApprovalModalProps({ confirmLoading: false });
+      setErrorModalProps({ confirmLoading: false });
+      state.allBtnDisabled = false;
+      createMessage.error('审批失败，请重试');
+    }
   }
   // 审批通过/审批退回/加签弹窗提交
   function approvalReceiver(data) {
@@ -821,18 +882,35 @@
   }
   // 文件编号
   function handleFileNumber() {
-    // 打开文件编号弹窗，可以传递初始数据
-    openFileNumberModal(true, {
+    // 打开文件编号弹窗，传递之前保存的数据或初始数据
+    const initData = state.fileNumberData || {
       docId: state.config.formData?.id || state.config.id || '',
       docType: '',
       year: new Date().getFullYear().toString(),
       serialNumber: '',
       docNumber: '',
+    };
+    
+    openFileNumberModal(true, {
+      ...initData,
+      docId: state.config.formData?.id || state.config.id || '', // 确保 docId 是最新的
     });
   }
+  
   // 文件编号弹窗确认
   function fileNumberReceiver(data) {
     try {
+      console.log('[FlowParser] 文件编号确认数据:', data);
+      
+      // 保存文件编号数据到 state，用于回显
+      state.fileNumberData = {
+        docType: data.docType,
+        year: data.year,
+        serialNumber: data.serialNumber,
+        docNumber: data.docNumber,
+        docKeyInfo: data.docKeyInfo,
+      };
+      
       // 将文号填入表单数据
       if (state.config.formData) {
         state.config.formData.docNo = data.docNumber;
@@ -845,8 +923,7 @@
       console.error('[FlowParser] 填入文号失败:', error);
       createMessage.error('填入文号失败');
     } finally {
-      // 关闭弹窗
-    closeFileNumberModal();
+      closeFileNumberModal();
     }
   }
   // 套红
