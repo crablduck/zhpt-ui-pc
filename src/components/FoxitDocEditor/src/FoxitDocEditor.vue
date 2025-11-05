@@ -37,8 +37,7 @@
               :loading="redheadTemplateLoading"
               show-search
               :filter-option="filterRedheadOption"
-              style="width: 200px"
-            />
+              style="width: 200px" />
             <a-button type="primary" :loading="redheadLoading" @click="handleRedheadTaohong"> 套红 </a-button>
           </template>
 
@@ -82,7 +81,7 @@
   import { useFoxitBookmark } from './hooks/useFoxitBookmark';
   import { useFoxitTaohong } from './hooks/useFoxitTaohong';
   import type { FoxitEditorConfig, SaveResult, TaohongConfig } from './types';
-  import {useGlobSetting} from "/@/hooks/setting";
+  import { useGlobSetting } from '/@/hooks/setting';
   import { getRedTempByTypeApi } from '/@/api/pub/document/redTemp';
 
   // Props
@@ -149,13 +148,13 @@
   // 本地状态
   const config = ref<FoxitEditorConfig | null>(null);
   const isSaving = ref(false);
-  
+
   // 套红模式相关状态
   const redheadTemplateLoading = ref(false);
   const redheadLoading = ref(false);
   const redheadTemplateList = ref<any[]>([]);
   const selectedRedheadTemplateId = ref<string>('');
-  
+
   // 套红模板选项
   const redheadTemplateOptions = computed(() => {
     return redheadTemplateList.value.map(item => ({
@@ -220,11 +219,11 @@
         //     createMessage.success('已替换选中内容');
         //   }
         // });
-        fxapi.CallFrameAPI('AddContent', { content });
+        fxapi.CallFrameAPI('AddContent', { content, type: 'html' });
         console.log('[FoxitDocEditor] 正在替换选中内容...');
       } else {
         // 在光标位置插入内容
-        fxapi.CallFrameAPI('AddContent', { content });
+        fxapi.CallFrameAPI('AddContent', { content, type: 'html' });
         console.log('[FoxitDocEditor] 已插入内容');
       }
     } catch (error) {
@@ -251,12 +250,12 @@
       }
 
       // 添加 ai-continue 事件监听器（旧版兼容）
-      fxapi.AddActionEventListener('ai-continue', function(data: any) {
+      fxapi.AddActionEventListener('ai-continue', function (data: any) {
         console.info('[FoxitDocEditor] ai-continue 事件触发:', data);
-        
+
         // 触发组件的自定义事件，将数据传递给父组件
         emit('aiContinue', data);
-        
+
         // 通过全局自定义事件通知智能助手打开并设置内容
         // data 应该包含 content 字段
         const content = data?.content || '';
@@ -279,12 +278,12 @@
       // 监听 summary, expand, polish, correct 等菜单项
       const menuKeys = ['summary', 'expand', 'polish', 'correct'];
       menuKeys.forEach(key => {
-        fxapi.AddActionEventListener(key, function(data: any) {
+        fxapi.AddActionEventListener(key, function (data: any) {
           console.info(`[FoxitDocEditor] ${key} 事件触发:`, data);
-          
+
           // 触发组件的自定义事件
           emit('aiContinue', { ...data, actionType: key });
-          
+
           // 获取选中的文本内容
           const content = data?.content || data?.selectedText || '';
           if (content) {
@@ -335,13 +334,13 @@
       await initEditor(editorConfig, instance => {
         // 设置 AI Continue 事件监听器
         setupAIContinueListener();
-        
+
         emit('ready', instance);
         if (onReady) {
           onReady(instance);
         }
       });
-      
+
       // 如果是套红模式，加载红头模板列表
       if (editorConfig.mode === 'redhead') {
         await loadRedheadTemplates();
@@ -350,16 +349,16 @@
       emit('error', error);
     }
   }
-  
+
   /**
    * 加载红头模板列表
    */
   async function loadRedheadTemplates() {
     try {
       redheadTemplateLoading.value = true;
-      
+
       const tempRes = await getRedTempByTypeApi({ tempType: 1 });
-      
+
       // 处理可能的数据格式
       let templates = [];
       if (Array.isArray(tempRes?.data)) {
@@ -369,14 +368,14 @@
       } else if (tempRes?.data?.records && Array.isArray(tempRes.data.records)) {
         templates = tempRes.data.records;
       }
-      
+
       redheadTemplateList.value = templates;
-      
+
       // 默认选中第一个模板
       if (templates.length > 0) {
         selectedRedheadTemplateId.value = templates[0]?.id || '';
       }
-      
+
       console.log('[FoxitDocEditor] 红头模板加载成功:', templates.length, '个');
     } catch (error: any) {
       console.error('[FoxitDocEditor] 加载红头模板失败:', error);
@@ -385,7 +384,7 @@
       redheadTemplateLoading.value = false;
     }
   }
-  
+
   /**
    * 执行套红操作
    */
@@ -394,44 +393,44 @@
       createMessage.warning('请选择红头模板');
       return;
     }
-    
+
     const selectedTemplate = redheadTemplateList.value.find(t => t.id === selectedRedheadTemplateId.value);
     if (!selectedTemplate) {
       createMessage.error('未找到选中的模板');
       return;
     }
-    
+
     // 拼接红头模板完整路径
     const attachmentObj = selectedTemplate.attachmentObj;
     if (!attachmentObj || !attachmentObj.path || !attachmentObj.fileName) {
       createMessage.error('红头模板文件信息不完整');
       return;
     }
-    
+
     const templatePath = attachmentObj.path + attachmentObj.fileName;
     const currentFilePath = unref(filePath);
     const currentDocId = unref(docId);
-    
+
     if (!currentFilePath) {
       createMessage.error('未找到当前文件路径');
       return;
     }
-    
+
     if (!currentDocId) {
       createMessage.error('文档未加载');
       return;
     }
-    
+
     try {
       redheadLoading.value = true;
       createMessage.loading({ content: '正在执行套红，请稍候...', key: 'redhead', duration: 0 });
-      
+
       console.log('[FoxitDocEditor] 套红参数:', {
         currentDocId: currentDocId,
         templatePath: templatePath,
         zwDocPath: currentFilePath,
       });
-      
+
       // 调用服务端套红接口，套红会直接修改当前打开的文件
       const taohongRes = await doTaohong({
         currentDocId: currentDocId,
@@ -439,34 +438,33 @@
         zwDocPath: currentFilePath,
         templateBookmarkName: 'Content',
       });
-      
+
       createMessage.destroy('redhead');
-      
+
       console.log('[FoxitDocEditor] 套红结果:', taohongRes);
-      
+
       if (!taohongRes || taohongRes.code !== 200) {
         createMessage.error(taohongRes?.msg || '套红失败');
         return;
       }
-      
+
       createMessage.success('套红成功！');
-      
+
       // 获取套红后的文件路径
       const resultFilePath = taohongRes.data?.filePath || currentFilePath;
       filePath.value = resultFilePath;
       console.log('[FoxitDocEditor] 套红后文件路径:', resultFilePath);
-      
+
       // 触发 taohong 事件，通知父组件
       emit('taohong', 'server', {
         templateId: selectedTemplate.id,
         templatePath: templatePath,
         resultFilePath: resultFilePath,
       } as any);
-      
+
       // 服务端套红直接修改了文件，编辑器会自动刷新显示
       // 无需手动重新加载文档
       console.log('[FoxitDocEditor] 套红完成，编辑器将自动刷新');
-      
     } catch (error: any) {
       createMessage.destroy('redhead');
       createMessage.error(error.message || '套红操作失败');
@@ -475,7 +473,7 @@
       redheadLoading.value = false;
     }
   }
-  
+
   /**
    * 红头模板选择过滤
    */
