@@ -50,19 +50,16 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, computed } from 'vue';
+  import { ref, computed, onMounted } from 'vue';
   import { BasicTable, useTable, TableAction, BasicColumn, ActionItem } from '/@/components/Table';
-  import type { FormSchema } from '/@/components/Form';
-  import { useI18n } from '/@/hooks/web/useI18n';
   import { useMessage } from '/@/hooks/web/useMessage';
+  import { useTabs } from '/@/hooks/web/useTabs';
   import { defHttp } from '/@/utils/http/axios';
-  import { useBaseStore } from '/@/store/modules/base';
 
   defineOptions({ name: 'attachment-manage' });
 
-  const { t } = useI18n();
   const { createMessage } = useMessage();
-  const baseStore = useBaseStore();
+  const { setTitle } = useTabs();
 
   // 当前激活的Tab
   const activeTab = ref<string>('receive');
@@ -340,6 +337,11 @@
     // 重新加载表格数据
     reload();
   }
+
+  // 组件挂载时设置标题
+  onMounted(() => {
+    setTitle('附件管理');
+  });
 </script>
 
 <style lang="less" scoped>
