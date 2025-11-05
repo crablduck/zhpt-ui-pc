@@ -5,7 +5,7 @@
       <!-- 欢迎消息 -->
       <div v-if="chatMessages.length === 0" class="welcome-message">
         <div class="welcome-icon">🤖</div>
-        <div class="welcome-text">您好！我是智能助理小亿，有什么可以帮助您的吗？</div>
+        <div class="welcome-text">您好！我是智能助理e小通，有什么可以帮助您的吗？</div>
       </div>
 
       <!-- 消息列表 -->

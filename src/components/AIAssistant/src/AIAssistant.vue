@@ -8,7 +8,7 @@
       @mousedown="handleFloatButtonMouseDown"
       :style="floatButtonStyle">
       <span class="ai-icon">🤖</span>
-      <span class="ai-text">智能助理小亿</span>
+      <span class="ai-text">智能助理e小通</span>
     </div>
 
     <!-- 对话面板 -->
@@ -17,7 +17,7 @@
       <div class="ai-header">
         <div class="ai-header-left">
           <span class="ai-logo">🤖</span>
-          <span class="ai-title">智能助理小亿</span>
+          <span class="ai-title">智能助理e小通</span>
         </div>
         <div class="ai-header-right">
           <a-button type="text" size="small" @click="handleMinimize">
@@ -175,10 +175,10 @@
   }
 
   // 插入内容到Foxit编辑器
-  function handleInsertContent(content: string, mode: 'insert' | 'replace') {
+  function handleInsertContent(content: string, mode: 'insert' | 'replace', contentType: 'text' | 'html' = 'text') {
     try {
       const event = new CustomEvent('ai-insert-content', {
-        detail: { content, mode },
+        detail: { content, mode, contentType },
       });
       window.dispatchEvent(event);
       

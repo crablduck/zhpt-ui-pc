@@ -100,6 +100,7 @@
   import { ref, nextTick } from 'vue';
   import { CopyOutlined } from '@ant-design/icons-vue';
   import { message } from 'ant-design-vue';
+  import { markdownToHtml } from './utils/markdown';
 
   const DEFAULT_SYSTEM_PROMPT = '你是ETong公司的一个专业的AI助手';
   
@@ -122,7 +123,7 @@
 
   // Emits
   const emit = defineEmits<{
-    insertContent: [content: string, mode: 'insert' | 'replace'];
+    insertContent: [content: string, mode: 'insert' | 'replace', contentType?: 'text' | 'html'];
   }>();
 
   // 状态
@@ -293,7 +294,14 @@
       return;
     }
 
-    emit('insertContent', content, insertMode.value);
+    // 将 Markdown 转换为 HTML
+    const html = markdownToHtml(content);
+    
+    console.log('[AI文档助手] 原始 Markdown:', content);
+    console.log('[AI文档助手] 转换后 HTML:', html);
+
+    // 发送 HTML 内容并标记类型为 html
+    emit('insertContent', html, insertMode.value, 'html');
   }
 
   // 复制内容

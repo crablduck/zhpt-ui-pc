@@ -197,8 +197,9 @@
    * 在光标位置插入内容或替换选中内容
    * @param content 要插入的内容
    * @param mode 模式：'insert' 插入内容，'replace' 替换选中内容
+   * @param contentType 内容类型：'text' 纯文本，'html' HTML格式
    */
-  function addContent(content: string, mode: 'insert' | 'replace' = 'insert') {
+  function addContent(content: string, mode: 'insert' | 'replace' = 'insert', contentType: 'text' | 'html' = 'text') {
     try {
       const currentDocId = unref(docId);
       if (!currentDocId) {
@@ -210,22 +211,21 @@
         throw new Error('无法获取编辑器API');
       }
 
-      if (mode === 'replace') {
-        // 替换选中内容
-        // 使用 CallFrameAPI 调用 replaceSelectedText 方法
-        // fxapi.CallFrameAPI('replaceSelectedText', content, function(res: any) {
-        //   console.log('[FoxitDocEditor] 替换选中内容结果:', res);
-        //   if (res && res.success !== false) {
-        //     createMessage.success('已替换选中内容');
-        //   }
-        // });
-        fxapi.CallFrameAPI('AddContent', { content, type: 'html' });
-        console.log('[FoxitDocEditor] 正在替换选中内容...');
-      } else {
-        // 在光标位置插入内容
-        fxapi.CallFrameAPI('AddContent', { content, type: 'html' });
-        console.log('[FoxitDocEditor] 已插入内容');
-      }
+      console.log('[FoxitDocEditor] 插入内容:', {
+        mode,
+        contentType,
+        contentLength: content.length,
+        contentPreview: content.substring(0, 100),
+      });
+
+      // 调用 AddContent API，传入内容和类型
+      fxapi.CallFrameAPI('AddContent', { 
+        content, 
+        type: contentType 
+      });
+      
+      const modeText = mode === 'replace' ? '替换' : '插入';
+      console.log(`[FoxitDocEditor] 正在${modeText}内容（${contentType}格式）...`);
     } catch (error) {
       console.error('操作内容失败:', error);
       createMessage.error(mode === 'replace' ? '替换内容失败' : '插入内容失败');
@@ -678,11 +678,12 @@
   // 组件挂载时添加消息监听
   // 监听来自AI助手的插入内容事件
   function handleAIInsertContent(event: CustomEvent) {
-    const { content, mode } = event.detail || {};
+    const { content, mode, contentType } = event.detail || {};
     if (content && unref(visible)) {
       // 只有在编辑器打开时才响应
       // mode 可以是 'insert' 或 'replace'
-      addContent(content, mode || 'insert');
+      // contentType 可以是 'text' 或 'html'
+      addContent(content, mode || 'insert', contentType || 'text');
     }
   }
 
