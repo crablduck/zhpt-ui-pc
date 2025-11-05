@@ -34,10 +34,6 @@
             <span class="meta-label">发布时间：</span>
             <span class="meta-value">{{ state.publishTime }}</span>
           </div>
-          <div class="meta-item">
-            <span class="meta-label">截止期限：</span>
-            <span class="meta-value">{{ state.deadline || '无' }}</span>
-          </div>
         </div>
       </div>
 
@@ -665,10 +661,6 @@
           <div class="meta-item">
             <span class="meta-label">发布时间：</span>
             <span class="meta-value">${state.publishTime}</span>
-          </div>
-          <div class="meta-item">
-            <span class="meta-label">截止期限：</span>
-            <span class="meta-value">${state.deadline || '无'}</span>
           </div>
         </div>
         <div class="content">
