@@ -209,11 +209,12 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, computed } from 'vue';
+  import { ref, computed, watch, onMounted } from 'vue';
   import { useRoute, useRouter } from 'vue-router';
   import { Icon } from '/@/components/Icon';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useModal } from '/@/components/Modal';
+  import { useTabs } from '/@/hooks/web/useTabs';
   import { defHttp } from '/@/utils/http/axios';
   import MailList from './components/MailList.vue';
   import ComposeMail from './components/ComposeMail.vue';
@@ -239,6 +240,7 @@
   const route = useRoute();
   const router = useRouter();
   const { createMessage, createConfirm } = useMessage();
+  const { setTitle } = useTabs();
 
   // 从路由参数获取邮件类型，默认为收件箱
   const mailType = computed(() => route.query.type || 'inbox');
@@ -865,6 +867,42 @@
     // 跳转到写邮件页面
     router.push('/pub/mail?type=send');
   };
+
+  // 更新页面标题
+  function updatePageTitle() {
+    let title = '电子邮箱';
+    const type = mailType.value;
+
+    if (type === 'inbox') {
+      title = '收件箱';
+    } else if (type === 'send') {
+      title = '写邮件';
+    } else if (type === 'sended') {
+      title = '已发送邮件';
+    } else if (type === 'draft') {
+      title = '草稿箱';
+    } else if (type === 'deleted') {
+      title = '已删除邮件';
+    } else if (type === 'reply') {
+      title = '回复邮件';
+    } else if (type === 'forward') {
+      title = '转发邮件';
+    } else if (type === 'edit-draft') {
+      title = '编辑草稿';
+    }
+
+    setTitle(title);
+  }
+
+  // 监听邮件类型变化，更新标题
+  watch(mailType, () => {
+    updatePageTitle();
+  });
+
+  // 组件挂载时更新标题
+  onMounted(() => {
+    updatePageTitle();
+  });
 </script>
 
 <style lang="less" scoped>
