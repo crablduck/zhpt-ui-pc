@@ -207,7 +207,7 @@
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useRouter } from 'vue-router';
   import Editor from '/@/components/Tinymce/src/Editor.vue';
-  import { getUserList, getUserListByIds, sendMail } from '/@/api/pub/mail/index';
+  import { getUserList, getUserListByIds, sendMail, deleteMail } from '/@/api/pub/mail/index';
   import { uploadFile } from '/@/api/extend/knowledge';
   import { useUserStore } from '/@/store/modules/user';
   import { useModal } from '/@/components/Modal';
@@ -256,6 +256,8 @@
   // 转发邮件数据
   const forwardMailData = ref<any>(null);
   const editorInstance = ref<any>(null);
+  // 草稿ID（用于编辑草稿发送成功后删除）
+  const draftId = ref<string>('');
   const recipientOptions = ref<any[]>([]);
   const recipientLoading = ref(false);
   const searchTimer = ref<number | null>(null);
@@ -467,6 +469,38 @@
     showForwardInfo.value = !showForwardInfo.value;
   };
 
+  // 重置表单数据到初始状态
+  const resetForm = () => {
+    console.log('清空表单数据');
+    // 清空表单数据
+    formData.recipients = [];
+    formData.ccRecipients = [];
+    formData.bccRecipients = [];
+    formData.subject = '';
+    formData.importance = '一般';
+    formData.needFeedback = false;
+    formData.attachments = [];
+    formData.content = '';
+
+    // 重置其他状态
+    showCc.value = true;
+    showBcc.value = true;
+    showForwardInfo.value = true;
+    forwardMailData.value = null;
+    draftId.value = ''; // 清空草稿ID
+
+    // 清空编辑器内容
+    if (editorInstance.value) {
+      try {
+        editorInstance.value.setContent('');
+      } catch (e) {
+        console.warn('清空编辑器内容失败:', e);
+      }
+    }
+
+    console.log('表单数据已清空');
+  };
+
   const handleSend = async () => {
     // 验证必填字段
     if (!formData.recipients || formData.recipients.length === 0) {
@@ -550,6 +584,22 @@
     try {
       await sendMail(payload as any);
       createMessage.success('邮件发送成功！');
+
+      // 如果是编辑草稿模式，发送成功后删除草稿
+      if (props.mode === 'edit-draft' && draftId.value) {
+        try {
+          console.log('编辑草稿发送成功，删除草稿ID:', draftId.value);
+          await deleteMail(draftId.value);
+          console.log('草稿删除成功');
+        } catch (deleteError) {
+          console.error('删除草稿失败:', deleteError);
+          // 删除失败不影响发送成功的提示，只记录错误日志
+          createMessage.warning('邮件已发送，但删除草稿失败');
+        }
+      }
+
+      // 清空表单数据
+      resetForm();
       emit('success');
       // 编辑草稿发送后跳转到已发送列表，其他情况也跳转到已发送列表
       router.push('/pub/mail?type=sended');
@@ -657,6 +707,8 @@
     try {
       await sendMail(payload as any);
       createMessage.success('草稿已保存！');
+      // 清空表单数据
+      resetForm();
       emit('success');
       // 保存草稿后跳转到草稿箱
       router.push('/pub/mail?type=draft');
@@ -667,6 +719,8 @@
   };
 
   const handleCancel = () => {
+    // 清空表单数据
+    resetForm();
     emit('cancel');
     // 编辑草稿取消后返回草稿箱，其他情况返回收件箱
     if (props.mode === 'edit-draft') {
@@ -783,6 +837,12 @@
           // 读取后立即清除
           sessionStorage.removeItem('mailDraftData');
 
+          // 保存草稿ID（用于发送成功后删除草稿）
+          if (draftData.id) {
+            draftId.value = draftData.id;
+            console.log('已保存草稿ID:', draftId.value);
+          }
+
           // 设置主题
           if (draftData.subject) {
             formData.subject = draftData.subject;
@@ -886,6 +946,9 @@
 
   // 组件挂载时加载初始用户列表
   onMounted(async () => {
+    // 先清空表单数据，确保是干净的初始状态
+    resetForm();
+
     await loadUserList('', true);
     initialUserOptions.value = [...recipientOptions.value];
 
@@ -899,11 +962,13 @@
     await initDraftData();
   });
 
-  // 组件卸载前清理定时器
+  // 组件卸载前清理定时器和清空表单数据
   onBeforeUnmount(() => {
     if (searchTimer.value) {
       clearTimeout(searchTimer.value);
     }
+    // 清空表单数据，防止数据残留
+    resetForm();
   });
 </script>
 
