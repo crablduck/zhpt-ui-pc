@@ -80,6 +80,7 @@
   const emit = defineEmits(['register', 'confirm']);
 
   interface State {
+    detailId: string; // 传阅明细ID等
     bizId: string; // 业务ID(公告ID、传阅ID等)
     bizTitle: string; // 业务标题
     receiver: string; // 接收人
@@ -92,6 +93,7 @@
   }
 
   const state = reactive<State>({
+    detailId: '',
     bizId: '',
     bizTitle: '',
     receiver: '',
@@ -105,6 +107,7 @@
 
   const [registerModal, { closeModal }] = useModalInner(data => {
     // 重置表单
+    state.detailId = data.detailId || data.bizId || data.id || '';
     state.bizId = data.bizId || data.id || '';
     state.bizTitle = data.bizTitle || data.title || '';
     state.feedbackId = data.feedbackId;
@@ -145,6 +148,7 @@
 
     // 构造反馈数据
     const feedbackData = {
+      detailId: state.detailId,
       bizId: state.bizId,
       feedbackId: state.feedbackId,
       receiverId: state.receiverId,

@@ -1,45 +1,44 @@
 import { defHttp } from '/@/utils/http/axios';
 
 enum Api {
-  CirculationPage = '/api/oa/circulation/page',
-  CirculationDetail = '/api/oa/circulation/detail',
-  CirculationRecord = '/api/oa/circulation/record',
-  FeedbackRecord = '/api/oa/circulation/feedback',
-  FlowTemplateList = '/api/oa/circulation/flowTemplateList',
+  CirculationList = '/api/common/circulate/list',
+  CirculationDetail = '/api/common/circulate',
+  CirculationDetailFeedback = '/api/common/circulate/detail',
+  CirculationUnfeedbackUsers = '/api/common/circulate',
 }
 
 /**
  * 传阅管理分页列表
  */
-export const getCirculationPageApi = (params: any) => {
-  return defHttp.get({ url: Api.CirculationPage, params });
+export const getCirculationPageApi = (params: Record<string, any>) => {
+  return defHttp.get({ url: Api.CirculationList, params });
 };
 
 /**
- * 传阅详情
+ * 获取传阅批次详情
  */
-export const getCirculationDetailApi = (id: string) => {
-  return defHttp.get({ url: `${Api.CirculationDetail}/${id}` });
+export const getCirculationDetailApi = (batchId: string) => {
+  return defHttp.get({ url: `${Api.CirculationDetail}/${batchId}` });
 };
 
 /**
- * 传阅记录
+ * 获取传阅批次的接收人记录
  */
-export const getCirculationRecordApi = (id: string) => {
-  return defHttp.get({ url: `${Api.CirculationRecord}/${id}` });
+export const getCirculationRecordApi = (batchId: string) => {
+  return defHttp.get({ url: `${Api.CirculationDetail}/${batchId}` });
 };
 
 /**
- * 反馈记录
+ * 获取传阅明细的反馈列表
  */
-export const getFeedbackRecordApi = (id: string) => {
-  return defHttp.get({ url: `${Api.FeedbackRecord}/${id}` });
+export const getCirculationDetailFeedbackApi = (detailId: string, params?: Record<string, any>) => {
+  return defHttp.get({ url: `${Api.CirculationDetailFeedback}/${detailId}/feedback`, params });
 };
 
 /**
- * 获取流程模板列表(用于下拉选择)
+ * 获取传阅批次的未反馈人员列表
  */
-export const getFlowTemplateListApi = () => {
-  return defHttp.get({ url: Api.FlowTemplateList });
+export const getUnfeedbackUsersApi = (batchId: string, params?: Record<string, any>) => {
+  return defHttp.get({ url: `${Api.CirculationUnfeedbackUsers}/${batchId}/unfeedback-users`, params });
 };
 

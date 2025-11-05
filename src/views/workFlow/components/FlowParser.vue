@@ -413,13 +413,21 @@
     }
     if (opType == 1 || opType == 4) {
       // 文件编号按钮 - 在待办事宜和流程监控时显示
-      list.push({ id: 'fileNumber', fullName: properties.fileNumberBtnText || '文件编号' });
+      if (properties.hasFileNumberBtn) {
+        list.push({ id: 'fileNumber', fullName: properties.fileNumberBtnText || '文件编号' });
+      }
       // 套红按钮 - 在待办事宜和流程监控时显示
-      list.push({ id: 'redTemplate', fullName: properties.redTemplateBtnText || '套红' });
+      if (properties.hasRedTemplateBtn) {
+        list.push({ id: 'redTemplate', fullName: properties.redTemplateBtnText || '套红' });
+      }
       // 传阅按钮 - 在待办事宜和流程监控时显示
-      list.push({ id: 'circulation', fullName: properties.circulationBtnText || '传阅' });
+      if (properties.hasCirculateBtn) {
+        list.push({ id: 'circulation', fullName: properties.circulationBtnText || '传阅' });
+      }
       // 归档按钮 - 在待办事宜和流程监控时显示
-      list.push({ id: 'archive', fullName: properties.archiveBtnText || '归档' });
+      if (properties.hasArchiveBtn) {
+        list.push({ id: 'archive', fullName: properties.archiveBtnText || '归档' });
+      }
     }
     if (opType == 1) {
       if (properties.hasTransferBtn) list.push({ id: 'transfer', fullName: properties.transferBtnText || '转审' });

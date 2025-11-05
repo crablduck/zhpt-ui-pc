@@ -99,6 +99,22 @@
                 lastLevel
                 :showCheckedStrategy="TreeSelect.SHOW_CHILD" />
             </div>
+            <div class="btn-cell">
+              <a-checkbox v-model:checked="formConf.hasFileNumberBtn">文件编号</a-checkbox>
+              <a-input v-model:value="formConf.fileNumberBtnText" placeholder="请输入" />
+            </div>
+            <div class="btn-cell">
+              <a-checkbox v-model:checked="formConf.hasRedTemplateBtn">套红</a-checkbox>
+              <a-input v-model:value="formConf.redTemplateBtnText" placeholder="请输入" />
+            </div>
+            <div class="btn-cell">
+              <a-checkbox v-model:checked="formConf.hasCirculationBtn">传阅</a-checkbox>
+              <a-input v-model:value="formConf.circulationBtnText" placeholder="请输入" />
+            </div>
+            <div class="btn-cell">
+              <a-checkbox v-model:checked="formConf.hasArchiveBtn">归档</a-checkbox>
+              <a-input v-model:value="formConf.archiveBtnText" placeholder="请输入" />
+            </div>
           </a-form-item>
           <a-form-item label="标题设置">
             <zhpt-radio v-model:value="formConf.titleType" :options="titleTypeOptions" />
