@@ -7,7 +7,7 @@
         </template>
         预览
       </a-button>
-      <a-button @click="handleSaveDraft" class="mr-2" v-if="!unref(id)">
+      <a-button @click="handleSaveDraft" class="mr-2" v-if="!unref(id) || unref(flowStatus) === 0">
         <template #icon>
           <Icon icon="ant-design:save-outlined" />
         </template>
@@ -69,6 +69,7 @@
   import Preview from './Preview.vue';
 
   const id = ref('');
+  const flowStatus = ref<number>(0); // 流程状态：0-草稿，1-待审核，2-审核中，3-已发布
   const wordFileInput = ref<HTMLInputElement>();
   const editorInstance = ref<any>(null);
   const specificUsersObjects = ref<any[]>([]); // 存储特定人员的完整对象信息
@@ -1374,6 +1375,7 @@
     resetFields();
     clearValidate();
     id.value = data.id;
+    flowStatus.value = 0; // 默认为草稿状态
     
     // 保存传入的公告配置
     if (data.bulletinConfig) {
@@ -1412,6 +1414,10 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUsercurrentUser
       changeLoading(true);
       try {
         const res = await getAnnouncementInfoApi({ id: id.value });
+        
+        // 保存流程状态
+        flowStatus.value = res.data.flowStatus || 0; // 0-草稿，1-待审核，2-审核中，3-已发布
+        
         // 处理范围数据回显（同时会构建用户对象）
         const processedScopeData = processScopeDataForForm(res.data);
 
@@ -1694,6 +1700,14 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
         subject: (values as any).title || '', // 标题
         content: (values as any).content || '', // 内容
         bulletinType: parseInt((values as any).type) || 2, // 公告类型，数字
+        range: (values as any).scope === 'all' ? 0 : (values as any).scope === 'department' ? 1 : 2, // 可见范围
+        messagePushScope: (values as any).messagePush ? ((values as any).pushScope === 'all' ? 0 : (values as any).pushScope === 'department' ? 1 : 2) : 0, // 消息推送范围
+        feedbackScope: (values as any).needFeedback ? ((values as any).feedbackScope === 'all' ? 0 : (values as any).feedbackScope === 'department' ? 1 : 2) : 0, // 反馈范围
+        flowStatus: 0, // 流程状态：0-草稿
+        visibleScopeConfig: getVisibleScopeConfig(),
+        notifyScopeConfig: getNotifyScopeConfig(),
+        feedbackScopeConfig: getFeedbackScopeConfig(),
+        // 保留原有字段以兼容
         draftDept: draftDeptName, // 发布科室名称
         draftUser: draftUserName || '系统管理员', // 发布人姓名
         userId: (values as any).publisher || currentUser?.userId || '', // 发布人ID
@@ -1701,15 +1715,17 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
         draftTime: (values as any).publishTime || new Date().toISOString(), // 发布时间
         deadline: deadlineType, // 期限类型（key）
         deadTime: deadTime, // 截止日期（yyyy-MM-dd 格式或空字符串）
-        isTop: (values as any).isTop, // 是否置顶
+        topDate: (values as any).topDeadline, // 置顶期限
+        isTop: (values as any).isTop ? 1 : 0, // 是否置顶
         topSort: (values as any).topSort || 0, // 置顶排序号
-        isRoll: (values as any).isFloating, // 是否滚动（漂浮）
-        isSms: (values as any).messagePush, // 是否发送短信
-        range: (values as any).scope === 'all' ? 0 : (values as any).scope === 'department' ? 1 : 2, // 可见范围
-        flowStatus: 0, // 流程状态：0-草稿
+        isRoll: (values as any).isFloating ? 1 : 0, // 是否滚动（漂浮）
+        isMessagePush: (values as any).messagePush ? 1 : 0, // 是否发送短信
         enabledMark: 1, // 启用标记
         description: (values as any).description || '', // 描述
         attachment: attachmentFileId, // 附件 fileId
+        isRequireFeedback: (values as any).needFeedback ? 1 : 0, // 是否需要反馈
+        isWatermark: (values as any).watermark ? 1 : 0, // 是否水印
+        isAttachmentDownload: (values as any).attachmentDownload ? 1 : 0, // 是否允许附件下载
         feedbackUsers: (values as any).needFeedback ? (values as any).feedbackUsers || [] : [], // 需要反馈的人员列表
       };
 
