@@ -13,7 +13,7 @@
             <!-- Tab栏导航 -->
             <div class="tab-navigation">
               <a-tabs v-model:activeKey="activeTab" @change="handleTabChange" class="receipt-tabs" size="small">
-                <a-tab-pane key="published" tab="收文管理" />
+                <a-tab-pane v-if="showManagementTab" key="published" tab="收文管理" />
                 <a-tab-pane key="pending" tab="待办列表" />
                 <a-tab-pane key="completed" tab="已办列表" />
                 <a-tab-pane key="myDrafts" tab="我的发起" />
@@ -51,6 +51,7 @@
 
 <script lang="ts" setup>
   import { ref, computed, onMounted } from 'vue';
+  import { useRoute } from 'vue-router';
   import { BasicTable, useTable, TableAction, BasicColumn, ActionItem } from '/@/components/Table';
   import { FormSchema } from '/@/components/Form';
   import { usePopup } from '/@/components/Popup';
@@ -77,6 +78,7 @@
 
   defineOptions({ name: 'ReceiptManagement' });
 
+  const route = useRoute();
   const userStore = useUserStore();
   const { createMessage } = useMessage();
   const { flowStatusList, getUrgentText } = useDefineSetting();
@@ -92,8 +94,16 @@
   const selectedRowKeys = ref<string[]>([]);
   const hasSelected = computed(() => selectedRowKeys.value.length > 0);
   
+  // 判断是否显示"收文管理"标签页
+  // 只有当 programId 为 fe2b1ff9-359f-e6e8-def1-ab13eaf70928 时才显示
+  const showManagementTab = computed(() => {
+    const programId = route.query.programId as string;
+    return programId === 'fe2b1ff9-359f-e6e8-def1-ab13eaf70928';
+  });
+  
   // 当前激活的tab
-  const activeTab = ref<string>('published');
+  // 如果不显示管理标签页，默认显示待办列表
+  const activeTab = ref<string>(showManagementTab.value ? 'published' : 'pending');
 
   // 获取流程状态文本
   function getFlowStatusText(value: number) {
