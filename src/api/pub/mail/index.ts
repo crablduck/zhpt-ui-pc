@@ -155,6 +155,8 @@ export interface MailDetailItem extends MailItem {
   tenantId?: string;
   // 收件人字段
   allReceiver?: string; // 所有收件人（格式化后的字符串）
+  allCcReceiver?: string; // 所有抄送人（格式化后的字符串）
+  allCcReceiverId?: string; // 所有抄送人ID（逗号分隔）
   // 收件人、抄送、密送数组
   receivers?: Array<{ userId: string; userName: string }>;
   ccReceivers?: Array<{ userId: string; userName: string }>;

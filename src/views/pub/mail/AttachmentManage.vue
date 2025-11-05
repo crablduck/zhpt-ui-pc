@@ -89,12 +89,12 @@
 
   // 表格列配置
   const columns = computed((): BasicColumn[] => [
-    {
-      title: '序号',
-      dataIndex: 'attachSort',
-      width: 80,
-      align: 'center',
-    },
+    // {
+    //   title: '序号',
+    //   dataIndex: 'attachSort',
+    //   width: 80,
+    //   align: 'center',
+    // },
     {
       title: '附件名称',
       dataIndex: 'attachOriginName',

@@ -220,6 +220,8 @@
       senderName?: string;
       subject?: string;
       content?: string;
+      allCcReceiverId?: string; // 抄送人ID列表（逗号分隔）
+      attachments?: any[]; // 附件列表
     };
     forwardData?: {
       id?: string;
@@ -741,10 +743,25 @@
           // 读取后立即清除
           sessionStorage.removeItem('mailForwardData');
 
-          // 设置主题（添加 Fw: 前缀）
+          // 设置主题（添加 转发： 前缀）
           if (data.subject) {
             const subject = data.subject;
-            formData.subject = subject.startsWith('Fw:') ? subject : `Fw: ${subject}`;
+            formData.subject = subject.startsWith('转发：') || subject.startsWith('Fw:') ? subject : `转发：${subject}`;
+          }
+
+          // 设置附件（转发时带上原邮件的附件）
+          if (data.attachments && Array.isArray(data.attachments) && data.attachments.length > 0) {
+            formData.attachments = data.attachments.map((att, index) => ({
+              uid: att.attachId || `forward-${index}`,
+              name: att.attachOriginName || att.attachName,
+              status: 'done',
+              attachId: att.attachId,
+              attachName: att.attachName,
+              originalName: att.attachOriginName,
+              filePath: att.attachPath,
+              isExistingAttachment: true, // 标记为已存在的附件，不需要重新上传
+            }));
+            console.log('转发附件已加载:', formData.attachments);
           }
 
           console.log('已加载转发数据:', forwardMailData.value);
@@ -812,10 +829,10 @@
         }
       }
 
-      // 设置主题（添加 Re: 前缀）
+      // 设置主题（添加 回复： 前缀）
       if (replyData.subject) {
         const subject = replyData.subject;
-        formData.subject = subject.startsWith('Re:') ? subject : `Re: ${subject}`;
+        formData.subject = subject.startsWith('回复：') || subject.startsWith('Re:') ? subject : `回复：${subject}`;
         console.log('已设置主题:', formData.subject);
       }
 
@@ -823,6 +840,47 @@
       if (replyData.content) {
         formData.content = `<br/><br/>--- 原始邮件 ---<br/>${replyData.content}`;
         console.log('已设置引用内容');
+      }
+
+      // 处理抄送人（从allCcReceiverId获取）
+      if (replyData.allCcReceiverId) {
+        try {
+          // 将逗号分隔的ID字符串转换为数组
+          const ccUserIds = replyData.allCcReceiverId
+            .split(',')
+            .map(id => id.trim())
+            .filter(id => id);
+
+          if (ccUserIds.length > 0) {
+            console.log('开始加载抄送人，ID列表:', ccUserIds);
+            // 调用接口获取抄送人的详细信息
+            const ccUserRes = await getUserListByIds(ccUserIds);
+            if (ccUserRes.data && ccUserRes.data.list && ccUserRes.data.list.length > 0) {
+              formData.ccRecipients = ccUserRes.data.list.map(user => ({
+                label: `${user.realName}(${user.account || ''}##${user.organize || ''})`,
+                value: user.id,
+              }));
+              console.log('已设置抄送人（从接口获取）:', formData.ccRecipients);
+            }
+          }
+        } catch (error) {
+          console.error('获取抄送人信息失败:', error);
+        }
+      }
+
+      // 设置附件（回复时带上原邮件的附件）
+      if (replyData.attachments && Array.isArray(replyData.attachments) && replyData.attachments.length > 0) {
+        formData.attachments = replyData.attachments.map((att, index) => ({
+          uid: att.attachId || `reply-${index}`,
+          name: att.attachOriginName || att.attachName,
+          status: 'done',
+          attachId: att.attachId,
+          attachName: att.attachName,
+          originalName: att.attachOriginName,
+          filePath: att.attachPath,
+          isExistingAttachment: true, // 标记为已存在的附件，不需要重新上传
+        }));
+        console.log('回复附件已加载:', formData.attachments);
       }
     }
   };
