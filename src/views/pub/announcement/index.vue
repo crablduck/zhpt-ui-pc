@@ -33,7 +33,7 @@
                     {{ buttonConfig.labels.floating }}
                   </a-button>
                   <a-button
-                    v-if="activeTab === 'published' && buttonConfig.showTrackFeedback"
+                    v-if="activeTab === 'published' && buttonConfig.showTrackFeedback && showTrackFeedbackBtn"
                     type="primary"
                     ghost
                     preIcon="icon-zhpt icon-zhpt-chat"
@@ -76,7 +76,7 @@
                   {{ buttonConfig.labels.floating }}
                 </a-button>
                 <a-button
-                  v-if="buttonConfig.showTrackFeedback"
+                  v-if="buttonConfig.showTrackFeedback && showTrackFeedbackBtn"
                   type="primary"
                   ghost
                   preIcon="icon-zhpt icon-zhpt-chat"
@@ -301,6 +301,17 @@
 
   // 选中的部门ID
   const selectedDeptId = ref<string>('');
+
+  // 计算是否显示跟踪反馈按钮（当选中的公告需要反馈时才显示）
+  const showTrackFeedbackBtn = computed(() => {
+    if (!hasSelected.value) return false;
+    const selectedRows = getSelectRows();
+    if (selectedRows && selectedRows.length > 0) {
+      // needFeedback 为 1 或 true 时显示跟踪反馈按钮
+      return selectedRows[0].needFeedback === 1 || selectedRows[0].needFeedback === true;
+    }
+    return false;
+  });
 
   // 获取流程状态文本
   function getFlowStatusText(value: number) {

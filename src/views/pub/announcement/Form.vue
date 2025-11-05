@@ -84,7 +84,6 @@
 
   // 字典数据
   const noticeTypeOptions = ref<any[]>([]);
-  const deadlineOptions = ref<any[]>([]);
 
   // 加载字典数据
   async function loadDictionaryData() {
@@ -186,15 +185,30 @@
         placeholder: '请选择截止期限',
         options: [
           { id: 'forever', fullName: '永久' },
-          { id: '1day', fullName: '1天' },
-          { id: '3days', fullName: '3天' },
-          { id: '7days', fullName: '7天' },
-          { id: '30days', fullName: '30天' },
+          { id: '1week', fullName: '一周' },
+          { id: '2weeks', fullName: '两周' },
+          { id: 'thisMonth', fullName: '本月' },
+          { id: '1month', fullName: '一个月' },
+          { id: '2months', fullName: '两个月' },
+          { id: '6months', fullName: '半年' },
+          { id: '1year', fullName: '一年' },
           { id: 'custom', fullName: '自定义' },
         ],
       },
       defaultValue: 'forever',
-      colProps: { span: 12 },
+      colProps: { span: 6 },
+    },
+    {
+      field: 'deadTime',
+      label: '自定义截止日期',
+      component: 'DatePicker',
+      componentProps: {
+        placeholder: '请选择截止日期',
+        format: 'YYYY-MM-DD',
+        valueFormat: 'YYYY-MM-DD',
+      },
+      ifShow: ({ values }) => values.deadline === 'custom',
+      colProps: { span: 6 },
     },
     // 附件上传（使用统一的 FileManager 组件）
     {
@@ -706,6 +720,7 @@
       'publisher',
       'publishTime',
       'deadline',
+      'deadTime',
       'attachments',
       'attachmentDownload',
       'wordImportBtn',
@@ -752,6 +767,7 @@
         'publisher',
         'publishTime',
         'deadline',
+        'deadTime',
         'attachments',
         'attachmentDownload',
         'wordImportBtn',
@@ -967,11 +983,6 @@
       feedbackUsersObjects.value = [];
     }
 
-    console.log('处理后的范围数据:', result);
-    console.log('特定人员对象:', specificUsersObjects.value);
-    console.log('推送人员对象:', pushUsersObjects.value);
-    console.log('反馈人员对象:', feedbackUsersObjects.value);
-
     return result;
   }
 
@@ -1135,6 +1146,63 @@
   const toggleAdvancedCollapse = () => {
     isAdvancedCollapsed.value = !isAdvancedCollapsed.value;
   };
+
+  // 计算截止日期
+  function calculateDeadlineDate(deadlineType: string, publishTime: Date | string): string {
+    const baseDate = publishTime ? new Date(publishTime) : new Date();
+    
+    switch (deadlineType) {
+      case 'forever':
+        return ''; // 永久不设置截止日期
+      case '1week': {
+        const date = new Date(baseDate);
+        date.setDate(date.getDate() + 7);
+        return formatDate(date);
+      }
+      case '2weeks': {
+        const date = new Date(baseDate);
+        date.setDate(date.getDate() + 14);
+        return formatDate(date);
+      }
+      case 'thisMonth': {
+        const date = new Date(baseDate);
+        date.setMonth(date.getMonth() + 1, 0); // 设置为当月最后一天
+        return formatDate(date);
+      }
+      case '1month': {
+        const date = new Date(baseDate);
+        date.setMonth(date.getMonth() + 1);
+        return formatDate(date);
+      }
+      case '2months': {
+        const date = new Date(baseDate);
+        date.setMonth(date.getMonth() + 2);
+        return formatDate(date);
+      }
+      case '6months': {
+        const date = new Date(baseDate);
+        date.setMonth(date.getMonth() + 6);
+        return formatDate(date);
+      }
+      case '1year': {
+        const date = new Date(baseDate);
+        date.setFullYear(date.getFullYear() + 1);
+        return formatDate(date);
+      }
+      case 'custom':
+        return ''; // 自定义时由用户选择
+      default:
+        return '';
+    }
+  }
+
+  // 格式化日期为 yyyy-MM-dd
+  function formatDate(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
 
   // 导入Word文档
   function handleWordImport() {
@@ -1347,7 +1415,15 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUsercurrentUser
         // 处理范围数据回显（同时会构建用户对象）
         const processedScopeData = processScopeDataForForm(res.data);
 
-        // 将接口返回的字段映射到表单字段
+         // 将接口返回的字段映射到表单字段
+        const publishTime = res.data.draftTime ? new Date(res.data.draftTime) : res.data.creatorTime ? new Date(res.data.creatorTime) : new Date();
+        
+        // 处理截止期限 - 后端返回 deadline（key） 和 deadTime（时间戳）
+        const deadlineType = res.data.deadline || 'forever'; // 期限类型（key）
+        
+        // 处理 deadTime - 直接使用时间戳，DatePicker 可以自动处理
+        let deadlineDate = res.data.deadTime || '';
+        
         const formData = {
           // 基础信息字段映射
           title: res.data.subject, // 接口的subject映射到表单的title
@@ -1357,9 +1433,9 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUsercurrentUser
           publisher: res.data.userId || currentUser?.userId || '', // 发布人ID，优先使用接口数据
           userId: res.data.userId, // 发布人ID
           deptId: res.data.deptId, // 发布部门ID
-          publishTime: res.data.draftTime ? new Date(res.data.draftTime) : res.data.creatorTime ? new Date(res.data.creatorTime) : new Date(), // 发布时间，优先使用draftTime，其次creatorTime
-          deadline: res.data.deadline, // 期限类型
-          deadTime: res.data.deadTime ? new Date(res.data.deadTime) : null, // 截止时间
+          publishTime: publishTime, // 发布时间，优先使用draftTime，其次creatorTime
+          deadline: deadlineType, // 期限类型（key）
+          deadTime: deadlineDate, // 截止日期（yyyy-MM-dd格式），只有选择自定义时表单才会显示这个字段
 
           // 状态相关字段
           isTop: Number(res.data.isTop), // 是否置顶，转为数字
@@ -1409,8 +1485,7 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUsercurrentUser
               url: file.url || '',
               filePath: fullPath,
             },
-          ];
-          console.log('编辑回显 - 单个附件:', attachments[0]);
+           ];
         } else if (res.data.attachmentList && Array.isArray(res.data.attachmentList) && res.data.attachmentList.length > 0) {
           // 兼容旧版本的数组格式，只取第一个
           const file = res.data.attachmentList[0];
@@ -1430,10 +1505,7 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUsercurrentUser
               url: file.url || '',
               filePath: fullPath,
             },
-          ];
-          console.log('编辑回显 - 数组附件:', attachments[0]);
-        } else {
-          console.log('编辑回显 - 无附件数据');
+           ];
         }
 
         // 将附件数据设置到表单中
@@ -1443,15 +1515,6 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUsercurrentUser
         if (attachments.length > 0) {
           setFieldsValue({ attachments: attachments });
         }
-
-        // 调试日志：显示处理后的表单数据
-        console.log('=== 公告详情回显调试信息 ===');
-        console.log('原始后端数据:', res.data);
-        console.log('处理后的表单数据:', formData);
-        console.log('特定人员回显:', formData.specificUsers);
-        console.log('推送人员回显:', formData.pushUsers);
-        console.log('反馈人员回显:', formData.feedbackUsers);
-        console.log('=== 调试信息结束 ===');
       } catch (error) {
         createMessage.error('获取公告信息失败');
       } finally {
@@ -1517,17 +1580,20 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
         }
       }
 
-      // 获取截止期限的显示文本
-      const deadlineOptions = {
-        forever: '永久',
-        '1day': '1天',
-        '3days': '3天',
-        '7days': '7天',
-        '30days': '30天',
-        custom: '自定义',
-      };
-      const deadlineValue = (values as any).deadline || 'forever';
-      const deadlineText = deadlineOptions[deadlineValue] || deadlineValue;
+      // 计算截止日期（yyyy-MM-dd格式）
+      let deadlineDate = '';
+      const deadlineType = (values as any).deadline || 'forever';
+      if (deadlineType === 'custom') {
+        const customDeadTime = (values as any).deadTime;
+        // 如果是时间戳或 Date 对象，转换为 yyyy-MM-dd 格式
+        if (customDeadTime) {
+          deadlineDate = typeof customDeadTime === 'string' && customDeadTime.match(/^\d{4}-\d{2}-\d{2}$/)
+            ? customDeadTime
+            : formatDate(new Date(customDeadTime));
+        }
+      } else {
+        deadlineDate = calculateDeadlineDate(deadlineType, (values as any).publishTime);
+      }
 
       // 从 FileManager 组件获取附件 fileId
       let attachmentFileId = '';
@@ -1542,7 +1608,7 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
         draftUser: draftUserName, // 使用真实姓名
         draftDept: draftDeptName, // 使用真实部门名称
         draftTime: (values as any).publishTime || new Date().toISOString(), // 接口文档中是draftTime
-        deadline: deadlineText, // 使用显示文本而不是value
+        deadline: deadlineDate, // 使用 yyyy-MM-dd 格式
         content: (values as any).content || '',
         needFeedback: (values as any).needFeedback !== undefined ? (values as any).needFeedback : false,
         isTop: (values as any).isTop !== undefined ? (values as any).isTop : 0, // 直接使用数字值
@@ -1611,6 +1677,18 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
         }
       }
 
+       // 计算截止日期
+      const deadlineType = (values as any).deadline || 'forever';
+      let deadTime = '';
+      if (deadlineType === 'custom') {
+        // 自定义：直接使用日期选择器的值（yyyy-MM-dd 格式字符串）
+        deadTime = (values as any).deadTime || '';
+      } else if (deadlineType !== 'forever') {
+        // 非永久、非自定义：根据期限类型计算日期
+        deadTime = calculateDeadlineDate(deadlineType, (values as any).publishTime);
+      }
+      // 永久：deadTime 为空字符串
+
       // 准备草稿数据，字段名对应接口文档
       const draftData: any = {
         subject: (values as any).title || '', // 标题
@@ -1621,8 +1699,8 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
         userId: (values as any).publisher || currentUser?.userId || '', // 发布人ID
         deptId: (values as any).department || currentUser?.departmentId || currentUser?.organizeId || '', // 发布部门ID
         draftTime: (values as any).publishTime || new Date().toISOString(), // 发布时间
-        deadline: (values as any).deadline || 'eternal', // 期限类型，默认永久
-        deadTime: (values as any).deadTime || '', // 截止时间
+        deadline: deadlineType, // 期限类型（key）
+        deadTime: deadTime, // 截止日期（yyyy-MM-dd 格式或空字符串）
         isTop: (values as any).isTop, // 是否置顶
         topSort: (values as any).topSort || 0, // 置顶排序号
         isRoll: (values as any).isFloating, // 是否滚动（漂浮）
@@ -1853,24 +1931,14 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
       const values = getFieldsValue();
 
       // 调试日志：显示获取到的表单值
-      console.log('=== handleSubmit 调试信息 ===');
-      console.log('getFieldsValue() 返回的值:', values);
-      console.log('基础表单值:', getBasicFieldsValue());
-      console.log('高级表单值:', getAdvancedFieldsValue());
-      console.log('附件列表:', values.attachments);
-      console.log('=== 调试信息结束 ===');
-
       if (!values) return;
 
       changeOkLoading(true);
-
-      console.log(values, 'valuesvalues');
 
       // 从 FileManager 组件获取附件 fileId
       let attachmentFileId = '';
       if (values.attachments && Array.isArray(values.attachments) && values.attachments.length > 0) {
         attachmentFileId = values.attachments[0].fileId || '';
-        console.log('获取到的附件 fileId:', attachmentFileId);
       }
 
       // 获取部门和用户名称
@@ -1909,6 +1977,18 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
         }
       }
 
+       // 计算截止日期
+      const deadlineType = values.deadline || 'forever';
+      let deadTime = '';
+      if (deadlineType === 'custom') {
+        // 自定义：直接使用日期选择器的值（yyyy-MM-dd 格式字符串）
+        deadTime = values.deadTime || '';
+      } else if (deadlineType !== 'forever') {
+        // 非永久、非自定义：根据期限类型计算日期
+        deadTime = calculateDeadlineDate(deadlineType, values.publishTime);
+      }
+      // 永久：deadTime 为空字符串
+
       // 准备提交数据，字段名对应接口文档
       const submitData = {
         subject: values.title, // 标题
@@ -1927,8 +2007,8 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
         userId: values.publisher || currentUser?.userId || '', // 发布人ID
         deptId: values.department || currentUser?.departmentId || currentUser?.organizeId || '', // 发布部门ID
         draftTime: values.publishTime, // 发布时间
-        deadline: values.deadline, // 期限类型
-        deadTime: values.deadTime, // 截止时间
+        deadline: deadlineType, // 期限类型（key）
+        deadTime: deadTime, // 截止日期（yyyy-MM-dd 格式或空字符串）
         topDate: values.topDeadline, // 置顶期限
         isTop: values.isTop ? 1 : 0, // 是否置顶
         topSort: values.topSort || 0, // 置顶排序号
@@ -1942,13 +2022,6 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
         isAttachmentDownload: values.attachmentDownload ? 1 : 0, // 是否允许附件下载
         feedbackUsers: values.needFeedback ? values.feedbackUsers || [] : [], // 需要反馈的人员列表
       };
-
-      console.log('提交数据 - 完整格式:', submitData);
-      console.log('提交数据 - attachment字段:', submitData.attachment);
-      console.log('提交数据 - attachmentFileId:', attachmentFileId);
-      console.log('可见范围配置:', submitData.visibleScopeConfig);
-      console.log('推送范围配置:', submitData.notifyScopeConfig);
-      console.log('反馈范围配置:', submitData.feedbackScopeConfig);
 
       // 根据是否有ID决定是新增还是编辑
       let res;
