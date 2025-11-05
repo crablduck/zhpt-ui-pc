@@ -57,6 +57,26 @@ export interface ToolbarButton {
 }
 
 /**
+ * 选中文本右键菜单项
+ */
+export interface SelectedTextMenuItem {
+  /** 菜单项标题 */
+  title: string;
+  /** 菜单项标识（key） */
+  key: string;
+}
+
+/**
+ * 选中文本右键菜单配置
+ */
+export interface SelectedTextRightMenu {
+  /** 是否启用选中文本右键菜单 */
+  enable: boolean;
+  /** 菜单项列表 */
+  items: SelectedTextMenuItem[];
+}
+
+/**
  * 编辑器配置
  */
 export interface FoxitEditorConfig {
@@ -90,6 +110,8 @@ export interface FoxitEditorConfig {
   url?: string;
   /** 流程ID（套红模式使用） */
   flowId?: string;
+  /** 选中文本右键菜单配置 */
+  selectedTextRightMenu?: SelectedTextRightMenu;
 }
 
 /**

@@ -77,6 +77,17 @@ export function useFoxitEditor() {
           filePath: config.filePath || '',
         };
       } else {
+        // 准备选中文本右键菜单配置
+        const selectedTextRightMenu = config.selectedTextRightMenu || {
+          enable: true,
+          items: [
+            { title: '摘要', key: 'summary' },
+            { title: '扩写', key: 'expand' },
+            { title: '润色', key: 'polish' },
+            { title: '纠错', key: 'correct' },
+          ],
+        };
+
         const params: FoxitInitParams = {
           filePath: config.filePath || '',
           bizType: config.bizType,
@@ -90,6 +101,7 @@ export function useFoxitEditor() {
           const res = await preview({
             filePath: params.filePath,
             bizType: params.bizType,
+            selectedTextRightMenu,
           });
           apiResponse = res.data;
         } else if (config.mode === 'editById') {
@@ -97,6 +109,7 @@ export function useFoxitEditor() {
             fileId: config.fileId,
             bizType: config.bizType,
             createNewFile: config.createNewFile,
+            selectedTextRightMenu,
           });
           apiResponse = res.data;
         } else {
@@ -104,6 +117,7 @@ export function useFoxitEditor() {
             filePath: params.filePath,
             bizType: params.bizType,
             createNewFile: params.createNewFile,
+            selectedTextRightMenu,
           });
           apiResponse = res.data;
         }
