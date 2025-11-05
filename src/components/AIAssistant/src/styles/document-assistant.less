@@ -1,0 +1,312 @@
+// AI文档助手样式
+@medical-primary: #3772FF;
+@medical-primary-light: #5B8FFF;
+@medical-bg: #F8FAFB;
+@medical-border: #E5EAF0;
+@medical-text-primary: #2C3E50;
+@medical-text-secondary: #64748B;
+@medical-shadow: rgba(55, 114, 255, 0.15);
+
+.ai-write-section {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+
+  // 上半部分：输入区域
+  .ai-write-top {
+    flex-shrink: 0;
+    padding: 20px;
+    overflow-y: auto;
+    background: white;
+
+    .ai-toolbar {
+      margin-bottom: 18px;
+      padding-bottom: 16px;
+      border-bottom: 1px dashed @medical-border;
+
+      .ai-tool-label {
+        font-size: 14px;
+        font-weight: 600;
+        color: @medical-text-primary;
+        display: flex;
+        align-items: center;
+        margin-bottom: 12px;
+        
+        &::before {
+          content: '';
+          width: 4px;
+          height: 16px;
+          background: @medical-primary;
+          margin-right: 8px;
+          border-radius: 2px;
+        }
+      }
+
+      .ai-tool-buttons {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      :deep(.ant-btn) {
+        font-size: 13px;
+        color: @medical-text-secondary;
+        border-radius: 8px;
+        border: 1.5px solid @medical-border;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        padding: 5px 14px;
+        height: 32px;
+        font-weight: 500;
+        position: relative;
+        overflow: hidden;
+        line-height: 1.4;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+
+        &:hover {
+          color: @medical-primary;
+          background: rgba(55, 114, 255, 0.06);
+          border-color: @medical-primary;
+          transform: translateY(-1px);
+          box-shadow: 0 2px 8px rgba(55, 114, 255, 0.15);
+        }
+        
+        // 选中状态
+        &.tool-active {
+          color: white;
+          background: linear-gradient(135deg, @medical-primary 0%, @medical-primary-light 100%);
+          border-color: @medical-primary;
+          font-weight: 600;
+          box-shadow: 0 3px 12px rgba(55, 114, 255, 0.3),
+                      inset 0 1px 0 rgba(255, 255, 255, 0.2);
+          transform: scale(1.05);
+          
+          &::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, 
+              transparent 0%, 
+              rgba(255, 255, 255, 0.3) 50%, 
+              transparent 100%);
+            animation: shine 0.6s ease;
+          }
+          
+          &:hover {
+            transform: scale(1.05) translateY(-1px);
+            box-shadow: 0 4px 16px rgba(55, 114, 255, 0.4),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.2);
+          }
+        }
+      }
+      
+      @keyframes shine {
+        to {
+          left: 100%;
+        }
+      }
+    }
+
+    .ai-section-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: @medical-text-primary;
+      margin-bottom: 14px;
+      margin-top: 18px;
+      display: flex;
+      align-items: center;
+      
+      &::before {
+        content: '';
+        width: 4px;
+        height: 16px;
+        background: #00D9C0;
+        margin-right: 8px;
+        border-radius: 2px;
+      }
+    }
+
+    .ai-input-wrapper {
+      margin-bottom: 18px;
+
+      .ai-textarea {
+        border-radius: 12px;
+        resize: none;
+        border: 2px solid @medical-border;
+        transition: all 0.3s ease;
+        padding: 12px 14px;
+        font-size: 14px;
+        line-height: 1.6;
+
+        &:hover {
+          border-color: lighten(@medical-primary, 20%);
+        }
+
+        &:focus {
+          border-color: @medical-primary;
+          box-shadow: 0 0 0 4px rgba(55, 114, 255, 0.08);
+        }
+      }
+
+      .ai-input-hint {
+        margin-top: 10px;
+        font-size: 12px;
+        color: @medical-text-secondary;
+        padding-left: 4px;
+        
+        &::before {
+          content: '💡 ';
+          margin-right: 4px;
+        }
+      }
+    }
+
+    .ai-action-section {
+      margin-top: 24px;
+
+      :deep(.ant-btn-primary) {
+        background: linear-gradient(135deg, @medical-primary 0%, @medical-primary-light 100%);
+        border: none;
+        border-radius: 12px;
+        height: 44px;
+        font-size: 15px;
+        font-weight: 600;
+        box-shadow: 0 4px 12px rgba(55, 114, 255, 0.2);
+        transition: all 0.3s ease;
+
+        &:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 6px 20px rgba(55, 114, 255, 0.3);
+        }
+
+        &:active {
+          transform: translateY(0);
+        }
+      }
+
+      :deep(.ant-btn):not(.ant-btn-primary) {
+        border-radius: 12px;
+        height: 44px;
+        font-size: 15px;
+        font-weight: 500;
+        border: 2px solid @medical-border;
+        color: @medical-text-secondary;
+        transition: all 0.3s ease;
+
+        &:hover {
+          border-color: @medical-primary;
+          color: @medical-primary;
+          background: rgba(55, 114, 255, 0.04);
+        }
+      }
+    }
+  }
+
+  // 下半部分：生成结果区域
+  .ai-result-section {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    border-top: 2px solid @medical-border;
+    background: @medical-bg;
+    overflow: hidden;
+    margin: 0 20px 20px 20px;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+
+    .ai-result-header {
+      flex-shrink: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 16px;
+      background: linear-gradient(135deg, 
+        rgba(55, 114, 255, 0.05) 0%, 
+        rgba(55, 114, 255, 0.02) 100%);
+      border-bottom: 2px solid @medical-border;
+
+      .ai-result-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: @medical-text-primary;
+        display: flex;
+        align-items: center;
+        
+        &::before {
+          content: '✨';
+          margin-right: 6px;
+          font-size: 16px;
+        }
+      }
+
+      :deep(.ant-btn) {
+        color: @medical-primary;
+        border-radius: 8px;
+        transition: all 0.3s ease;
+
+        &:hover {
+          background: rgba(55, 114, 255, 0.1);
+          transform: scale(1.05);
+        }
+      }
+    }
+
+    .ai-result-content {
+      flex: 1;
+      padding: 18px;
+      overflow-y: auto;
+      background: #ffffff;
+      color: @medical-text-primary;
+      font-size: 14px;
+      line-height: 1.8;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      letter-spacing: 0.3px;
+      
+      &::after {
+        content: '|';
+        animation: blink 1s infinite;
+        margin-left: 2px;
+        color: @medical-primary;
+        font-weight: bold;
+      }
+
+      scroll-behavior: smooth;
+
+      &::-webkit-scrollbar {
+        width: 8px;
+      }
+
+      &::-webkit-scrollbar-track {
+        background: @medical-bg;
+        border-radius: 4px;
+      }
+
+      &::-webkit-scrollbar-thumb {
+        background: lighten(@medical-primary, 30%);
+        border-radius: 4px;
+        transition: background 0.3s ease;
+
+        &:hover {
+          background: @medical-primary;
+        }
+      }
+    }
+  }
+}
+
+@keyframes blink {
+  0%, 45% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0;
+  }
+}
+
