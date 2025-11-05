@@ -234,23 +234,23 @@
   }
 
   /**
-   * 设置 AI Continue 事件监听器
+   * 设置 AI 相关事件监听器
    */
   function setupAIContinueListener() {
     try {
       const currentDocId = unref(docId);
       if (!currentDocId) {
-        console.warn('[FoxitDocEditor] 编辑器未初始化，无法设置 AI Continue 监听器');
+        console.warn('[FoxitDocEditor] 编辑器未初始化，无法设置 AI 事件监听器');
         return;
       }
 
       const fxapi = (window as any).getFrameAPI(currentDocId);
       if (!fxapi) {
-        console.warn('[FoxitDocEditor] 无法获取编辑器API，无法设置 AI Continue 监听器');
+        console.warn('[FoxitDocEditor] 无法获取编辑器API，无法设置 AI 事件监听器');
         return;
       }
 
-      // 添加 ai-continue 事件监听器
+      // 添加 ai-continue 事件监听器（旧版兼容）
       fxapi.AddActionEventListener('ai-continue', function(data: any) {
         console.info('[FoxitDocEditor] ai-continue 事件触发:', data);
         
@@ -275,9 +275,38 @@
         }
       });
 
-      console.log('[FoxitDocEditor] AI Continue 事件监听器设置成功');
+      // 添加右键菜单项点击事件监听器（新版）
+      // 监听 summary, expand, polish, correct 等菜单项
+      const menuKeys = ['summary', 'expand', 'polish', 'correct'];
+      menuKeys.forEach(key => {
+        fxapi.AddActionEventListener(key, function(data: any) {
+          console.info(`[FoxitDocEditor] ${key} 事件触发:`, data);
+          
+          // 触发组件的自定义事件
+          emit('aiContinue', { ...data, actionType: key });
+          
+          // 获取选中的文本内容
+          const content = data?.content || data?.selectedText || '';
+          if (content) {
+            // 通过全局自定义事件通知智能助手打开并设置内容
+            const event = new CustomEvent('ai-assistant-open', {
+              detail: {
+                content,
+                mode: 'replace',
+                tool: key, // 传递工具类型，让 AI 助手知道要执行什么操作
+              },
+            });
+            window.dispatchEvent(event);
+            console.log(`[FoxitDocEditor] 已发送打开 AI 助手事件 (${key})，内容:`, content);
+          } else {
+            console.warn(`[FoxitDocEditor] ${key} 事件数据中没有 content`);
+          }
+        });
+      });
+
+      console.log('[FoxitDocEditor] AI 事件监听器设置成功');
     } catch (error) {
-      console.error('[FoxitDocEditor] 设置 AI Continue 监听器失败:', error);
+      console.error('[FoxitDocEditor] 设置 AI 事件监听器失败:', error);
     }
   }
 

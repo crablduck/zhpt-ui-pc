@@ -71,9 +71,9 @@
                 <a-button 
                   type="text" 
                   size="small"
-                  :class="{ 'tool-active': selectedTool === 'translate' }"
-                  @click="selectedTool = selectedTool === 'translate' ? '' : 'translate'">
-                  🌐 翻译
+                  :class="{ 'tool-active': selectedTool === 'correct' }"
+                  @click="selectedTool = selectedTool === 'correct' ? '' : 'correct'">
+                  ✅ 纠错
                 </a-button>
               </div>
             </div>
@@ -158,7 +158,7 @@
     summary: '你是一个专业的文本摘要助手。请用简洁准确的语言提取核心要点,保持客观中立,突出关键信息。摘要应该条理清晰、逻辑严谨。',
     expand: '你是一个专业的文本扩写助手。请在保持原意的基础上,丰富内容细节,添加合理的背景信息、具体例子和深入阐述,使文本更加充实完整,字数至少为原文的三倍。',
     polish: '你是一个专业的文本润色助手。请优化文字表达,使语言更加流畅优美、准确得体,提升整体质量和可读性,同时保持原文核心意思不变。',
-    translate: '你是一个专业的翻译助手。请提供准确、流畅、符合中文语言习惯的翻译,注意保持原文的语气、风格和专业术语的准确性,将原文翻译成中文。',
+    correct: '请扮演一位资深的公文写作与审校专家。请仔细检查以下公文内容，找出其中的错误并进行修正。',
   };
 
   // 状态
@@ -520,8 +520,10 @@
    * 打开面板并设置内容（通过事件打开，为一次性模式）
    * @param content - 要设置的内容
    * @param mode - 插入模式：'insert' 或 'replace'
+   * @param tool - 工具类型：'summary'、'expand'、'polish'、'correct'
+   * @param autoGenerate - 是否自动生成
    */
-  function openWithContent(content: string, mode: 'insert' | 'replace' = 'insert') {
+  function openWithContent(content: string, mode: 'insert' | 'replace' = 'insert', tool?: string, autoGenerate: boolean = false) {
     // 设置内容和模式
     inputContent.value = content;
     insertMode.value = mode;
@@ -535,20 +537,34 @@
     generatedContent.value = '';
     displayContent.value = '';
     
+    // 设置工具类型
+    if (tool && ['summary', 'expand', 'polish', 'correct'].includes(tool)) {
+      selectedTool.value = tool;
+    } else {
+      selectedTool.value = '';
+    }
+    
     // 打开面板
     visible.value = true;
     activeTab.value = 'ai';
     
-    console.log('[AIAssistant] 已打开面板（一次性模式），内容:', content, '模式:', mode);
+    console.log('[AIAssistant] 已打开面板（一次性模式），内容:', content, '模式:', mode, '工具:', tool, '自动生成:', autoGenerate);
+    
+    // 如果需要自动生成，延迟执行以确保面板已完全打开
+    if (autoGenerate) {
+      nextTick(() => {
+        handleGenerate();
+      });
+    }
   }
 
   /**
    * 监听全局事件：打开 AI 助手
    */
   function handleAIAssistantOpen(event: CustomEvent) {
-    const { content, mode } = event.detail || {};
+    const { content, mode, tool, autoGenerate = true } = event.detail || {};
     if (content) {
-      openWithContent(content, mode || 'insert');
+      openWithContent(content, mode || 'insert', tool, autoGenerate);
     }
   }
 
