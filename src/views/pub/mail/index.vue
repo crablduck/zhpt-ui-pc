@@ -228,6 +228,7 @@
   import { useModal } from '/@/components/Modal';
   import { useTabs } from '/@/hooks/web/useTabs';
   import { defHttp } from '/@/utils/http/axios';
+  import JSZip from 'jszip';
   import MailList from './components/MailList.vue';
   import ComposeMail from './components/ComposeMail.vue';
   import FeedbackModal from './components/FeedbackModal.vue';
@@ -787,22 +788,73 @@
       loading.value = true;
       const attachments = selectedMail.value.attachments;
 
-      // 依次下载所有附件
+      // 创建 JSZip 实例
+      const zip = new JSZip();
+      const hideLoading = createMessage.loading('正在打包附件，请稍候...', 0);
+
+      // 下载所有附件并添加到压缩包
       for (let i = 0; i < attachments.length; i++) {
         const attachment = attachments[i];
         if (attachment.attachId) {
-          await downloadSingleAttachment(attachment.attachId, attachment.attachOriginName);
-          // 添加短暂延迟，避免同时下载太多文件
-          if (i < attachments.length - 1) {
-            await new Promise(resolve => setTimeout(resolve, 300));
+          try {
+            // 下载附件数据（Blob格式）
+            const response = await defHttp.get(
+              {
+                url: `/api/common/upload/${attachment.attachId}`,
+                responseType: 'blob',
+              },
+              {
+                isTransformResponse: false,
+              },
+            );
+
+            // 将附件添加到压缩包，使用原始文件名
+            const fileName = attachment.attachOriginName || `attachment_${i + 1}`;
+            zip.file(fileName, response);
+
+            console.log(`已添加附件到压缩包: ${fileName}`);
+          } catch (error) {
+            console.error(`下载附件 ${attachment.attachOriginName} 失败:`, error);
+            hideLoading();
+            createMessage.error(`下载附件 ${attachment.attachOriginName} 失败`);
+            return;
           }
         }
       }
 
-      createMessage.success(`成功下载 ${attachments.length} 个附件！`);
+      hideLoading();
+
+      // 生成压缩包
+      const showProgress = createMessage.loading('正在生成压缩包...', 0);
+      const zipBlob = await zip.generateAsync({ type: 'blob' });
+      showProgress();
+
+      // 创建下载链接
+      const url = window.URL.createObjectURL(zipBlob);
+      const link = document.createElement('a');
+      link.href = url;
+
+      // 生成压缩包文件名（使用第一个附件的名称）
+      const firstAttachmentName = attachments[0].attachOriginName || '附件';
+      // 移除第一个附件名称的扩展名（如果有）
+      const firstNameWithoutExt = firstAttachmentName.includes('.')
+        ? firstAttachmentName.substring(0, firstAttachmentName.lastIndexOf('.'))
+        : firstAttachmentName;
+      const zipFileName = `${firstNameWithoutExt}等文件压缩包.zip`;
+      link.download = zipFileName;
+
+      // 触发下载
+      document.body.appendChild(link);
+      link.click();
+
+      // 清理
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      createMessage.success(`成功打包下载 ${attachments.length} 个附件！`);
     } catch (error) {
-      console.error('下载附件失败:', error);
-      createMessage.error('下载附件失败，请重试');
+      console.error('打包下载附件失败:', error);
+      createMessage.error('打包下载失败，请重试');
     } finally {
       loading.value = false;
     }

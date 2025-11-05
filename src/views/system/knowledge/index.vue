@@ -121,7 +121,13 @@
                   :checked="selectedRowKeys.includes(item.key)"
                   @change="e => onItemSelectChange(item.key, e.target.checked)"
                   @click.stop />
-                <Icon :icon="getItemIcon(item)" :class="['kb-item-icon', getItemIconClass(item)]" />
+                <!-- 文件类型根据扩展名显示自定义图标 -->
+                <img
+                  v-if="hasCustomFileIcon(item)"
+                  :src="getFileIconPath(item.originalData?.fileName || '')"
+                  :class="['kb-item-icon', 'kb-item-file-icon']"
+                  alt="文件图标" />
+                <Icon v-else :icon="getItemIcon(item)" :class="['kb-item-icon', getItemIconClass(item)]" />
                 <div class="kb-item-title">{{ item.name }}</div>
               </div>
             </div>
@@ -139,7 +145,13 @@
               <template #bodyCell="{ column, record }">
                 <template v-if="column.key === 'name'">
                   <div class="table-name-cell" @dblclick="handleItemDoubleClick(record)">
-                    <Icon :icon="getItemIcon(record)" :class="['table-icon', getItemIconClass(record)]" />
+                    <!-- 文件类型根据扩展名显示自定义图标 -->
+                    <img
+                      v-if="hasCustomFileIcon(record)"
+                      :src="getFileIconPath(record.originalData?.fileName || '')"
+                      :class="['table-icon', 'table-file-icon']"
+                      alt="文件图标" />
+                    <Icon v-else :icon="getItemIcon(record)" :class="['table-icon', getItemIconClass(record)]" />
                     <span>{{ record.name }}</span>
                   </div>
                 </template>
@@ -273,17 +285,86 @@
     return `${(size / (1024 * 1024 * 1024)).toFixed(1)} GB`;
   }
 
+  // 预加载所有文件类型图标（使用 /src 开头的绝对路径）
+  const fileIcons = import.meta.glob('/src/assets/file/*.png', { eager: true, as: 'url' });
+
+  // 从文件名中提取扩展名
+  function getFileExtension(fileName: string): string {
+    if (!fileName || !fileName.includes('.')) return '';
+    const ext = fileName.substring(fileName.lastIndexOf('.') + 1).toLowerCase();
+    return ext;
+  }
+
+  // 获取文件图标路径（根据扩展名）
+  function getFileIconPath(fileName: string): string | null {
+    const ext = getFileExtension(fileName);
+    if (!ext) return null;
+
+    // 扩展名映射表（某些扩展名映射到同一个图标）
+    const extensionMap: { [key: string]: string } = {
+      // 图片格式映射到 jpg
+      jpg: 'jpg',
+      jpeg: 'jpg',
+      png: 'jpg',
+      gif: 'jpg',
+      bmp: 'jpg',
+      webp: 'jpg',
+      // 压缩格式
+      '7z': '7z',
+      rar: 'rar',
+      zip: 'zip',
+      // Office 文档
+      doc: 'doc',
+      docx: 'docx',
+      xls: 'xls',
+      xlsx: 'xlsx',
+      ppt: 'ppt',
+      pptx: 'pptx',
+      // WPS 格式
+      wps: 'wps',
+      et: 'et',
+      // PDF 和 OFD
+      pdf: 'pdf',
+      ofd: 'ofd',
+      // 设计文件
+      psd: 'psd',
+      cdr: 'cdr',
+      svg: 'svg',
+      // 其他
+      jar: 'jar',
+    };
+
+    // 获取映射后的图标名称
+    const iconName = extensionMap[ext];
+    if (iconName) {
+      // 从预加载的图标中查找（使用 /src 开头的绝对路径）
+      const searchKey = `/src/assets/file/${iconName}.png`;
+      const iconPath = fileIcons[searchKey];
+      return iconPath || null;
+    }
+
+    return null;
+  }
+
   // 根据项目类型获取图标
   function getItemIcon(item: any): string {
     const objType = item.originalData?.objType || '';
     if (objType === 'FOLDER') {
       return 'ant-design:folder-filled';
     } else if (objType === 'FILE') {
-      return 'ant-design:file-text-filled'; // 文件使用文档的蓝色图标
+      return 'ant-design:file-text-filled'; // 文件使用文档的蓝色图标（作为默认）
     } else if (objType === 'DOC') {
       return 'ant-design:container-outlined'; // 文档使用新的容器图标
     }
     return 'ant-design:file-text-filled';
+  }
+
+  // 判断文件是否有自定义图标
+  function hasCustomFileIcon(item: any): boolean {
+    const objType = item.originalData?.objType || '';
+    if (objType !== 'FILE') return false;
+    const fileName = item.originalData?.fileName || '';
+    return getFileIconPath(fileName) !== null;
   }
 
   // 根据项目类型获取图标样式类
@@ -2239,6 +2320,13 @@
           &.container-icon {
             color: #52c41a; // 文档图标为紫色（新的容器图标）
           }
+
+          // 文件类型的图片图标
+          &.kb-item-file-icon {
+            width: 36px;
+            height: 36px;
+            object-fit: contain;
+          }
         }
 
         .kb-item-title {
@@ -2377,6 +2465,13 @@
 
     &.container-icon {
       color: #52c41a; // 文档图标为紫色（新的容器图标）
+    }
+
+    // 文件类型的图片图标
+    &.table-file-icon {
+      width: 16px;
+      height: 16px;
+      object-fit: contain;
     }
   }
 
