@@ -493,6 +493,7 @@
       }
     }
     // 公告管理或非流程模式使用原有API
+    params.menuType = anID.value;
     return getAnnouncementListApi(params);
   };
 
