@@ -81,7 +81,7 @@
                   <Icon icon="ant-design:forward-outlined" style="color: #fff" />
                   转发
                 </a-button>
-                <a-button v-if="selectedMail && selectedMail.isNeedReport === 1" type="primary" @click="handleFeedback">
+                <a-button v-if="selectedMail && selectedMail.isNeedReport === 1 && selectedMail.receiverType === 1" type="primary" @click="handleFeedback">
                   <Icon icon="ant-design:message-outlined" style="color: #fff" />
                   反馈
                 </a-button>
@@ -136,7 +136,19 @@
               <span class="info-label">收件人：</span>
               <span class="info-value">{{ displayMailData.allReceiver || formatRecipients(displayMailData.receivers) || '-' }}</span>
             </div>
-            <div class="info-row" v-if="displayMailData.ccReceivers && displayMailData.ccReceivers.length > 0">
+            <!-- 收件箱显示抄送人（使用allCcReceiver） -->
+            <div v-if="(mailType === 'inbox' || (mailType === 'deleted' && deletedActiveTab === 'inbox')) && displayMailData.allCcReceiver" class="info-row">
+              <span class="info-label">抄送：</span>
+              <span class="info-value">{{ displayMailData.allCcReceiver }}</span>
+            </div>
+            <!-- 其他情况显示原有的ccReceivers -->
+            <div
+              v-else-if="
+                !(mailType === 'inbox' || (mailType === 'deleted' && deletedActiveTab === 'inbox')) &&
+                displayMailData.ccReceivers &&
+                displayMailData.ccReceivers.length > 0
+              "
+              class="info-row">
               <span class="info-label">抄送：</span>
               <span class="info-value">{{ formatRecipients(displayMailData.ccReceivers) }}</span>
             </div>
@@ -576,6 +588,10 @@
       senderName: selectedMail.value.senderName,
       subject: mailData?.title || mailData?.subject || '',
       content: mailData?.content || '',
+      // 添加抄送人ID列表（收件箱会有allCcReceiverId字段）
+      allCcReceiverId: selectedMail.value.allCcReceiverId || '',
+      // 添加附件列表（回复时带上原邮件的附件）
+      attachments: mailData?.attachments || selectedMail.value.attachments || [],
     };
 
     sessionStorage.setItem('mailReplyData', JSON.stringify(replyData));

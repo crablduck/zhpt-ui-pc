@@ -25,19 +25,32 @@
         :class="['mail-item', { active: mail.id === selectedMailId, unread: props.mailType === 'inbox' && mail.isRead === 0 }]"
         @click="handleSelectMail(mail)">
         <div class="mail-icon">
-          <!-- 收件箱根据已读状态显示不同图标，未读时用填充图标，已读用轮廓图标 -->
-          <Icon v-if="props.mailType === 'inbox' && mail.isRead === 0" icon="ant-design:mail-filled" :size="22" />
-          <Icon v-else-if="props.mailType === 'inbox' && mail.isRead === 1" icon="ant-design:mail-outlined" :size="22" />
+          <!-- 收件箱和已删除收件箱根据已读状态显示不同图标 -->
+          <img v-if="(props.mailType === 'inbox' || props.mailType === 'deleted') && mail.isRead === 0" :src="unreadSvg" class="mail-svg-icon" alt="未读" />
+          <img v-else-if="(props.mailType === 'inbox' || props.mailType === 'deleted') && mail.isRead === 1" :src="readSvg" class="mail-svg-icon" alt="已读" />
           <Icon v-else icon="ant-design:mail-outlined" :size="22" />
         </div>
         <div class="mail-info">
           <!-- 只在收件箱和已删除收件箱显示发件人，已发送和已删除已发送不显示 -->
-          <div v-if="props.mailType === 'inbox' || props.mailType === 'deleted'" class="mail-sender" :class="{ 'unread-text': mail.isRead === 0 }">
-            【{{ mail.receiverDeptName || mail.senderDept || '' }}】{{ mail.senderName }}
+          <div v-if="props.mailType === 'inbox' || props.mailType === 'deleted'" class="mail-sender-row">
+            <div class="mail-sender" :class="{ 'unread-text': mail.isRead === 0 }">
+              【{{ mail.receiverDeptName || mail.senderDept || '' }}】{{ mail.senderName }}
+            </div>
+            <div class="mail-badges">
+              <img v-if="mail.isNeedReport === 1" :src="recordSvg" class="badge-icon" alt="需要反馈" title="需要反馈" />
+              <img v-if="mail.hasAttachment === 1" :src="nailSvg" class="badge-icon" alt="有附件" title="有附件" />
+            </div>
           </div>
-          <div class="mail-subject" :class="{ 'unread-text': (props.mailType === 'inbox' || props.mailType === 'deleted') && mail.isRead === 0 }">{{
-            mail.title || mail.subject
-          }}</div>
+          <div class="mail-subject-row">
+            <div class="mail-subject" :class="{ 'unread-text': (props.mailType === 'inbox' || props.mailType === 'deleted') && mail.isRead === 0 }">
+              {{ mail.title || mail.subject }}
+            </div>
+            <!-- 对于不显示发件人的邮件类型，图标显示在主题旁边 -->
+            <div v-if="props.mailType !== 'inbox' && props.mailType !== 'deleted'" class="mail-badges">
+              <img v-if="mail.isNeedReport === 1" :src="recordSvg" class="badge-icon" alt="需要反馈" title="需要反馈" />
+              <img v-if="mail.hasAttachment === 1" :src="nailSvg" class="badge-icon" alt="有附件" title="有附件" />
+            </div>
+          </div>
           <div class="mail-date" :class="{ 'unread-text': (props.mailType === 'inbox' || props.mailType === 'deleted') && mail.isRead === 0 }">{{
             formatDate(mail.lastModifyTime || mail.sendTime)
           }}</div>
@@ -65,6 +78,10 @@
     type MailFilterParams,
   } from '/@/api/pub/mail';
   import MailFilterModal from './MailFilterModal.vue';
+  import unreadSvg from '/@/assets/svg/unread.svg';
+  import readSvg from '/@/assets/svg/read.svg';
+  import recordSvg from '/@/assets/svg/record.svg';
+  import nailSvg from '/@/assets/svg/nail.svg';
 
   interface Props {
     title?: string;
@@ -411,9 +428,15 @@
         color: #1890ff;
         display: flex;
         align-items: center;
+
+        .mail-svg-icon {
+          width: 22px;
+          height: 22px;
+          display: block;
+        }
       }
 
-      // 已读邮件的图标颜色更淡
+      // 已读邮件的图标颜色更淡（仅影响 Icon 组件）
       &.unread .mail-icon {
         color: #1890ff; // 未读时保持蓝色
       }
@@ -426,10 +449,17 @@
         flex: 1;
         min-width: 0;
 
+        .mail-sender-row {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          margin-bottom: 4px;
+          min-height: 18px;
+        }
+
         .mail-sender {
           font-size: 12px;
           color: #8c8c8c;
-          margin-bottom: 4px;
           overflow: hidden;
           text-overflow: ellipsis;
           white-space: nowrap;
@@ -440,11 +470,32 @@
           }
         }
 
+        .mail-badges {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+          flex-shrink: 0;
+
+          .badge-icon {
+            width: 16px;
+            height: 16px;
+            display: block;
+            cursor: help;
+          }
+        }
+
+        .mail-subject-row {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          margin-bottom: 4px;
+          min-height: 20px;
+        }
+
         .mail-subject {
           font-size: 14px;
           color: #262626;
           font-weight: 500;
-          margin-bottom: 4px;
           overflow: hidden;
           text-overflow: ellipsis;
           white-space: nowrap;
