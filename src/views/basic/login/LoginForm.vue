@@ -32,10 +32,10 @@
       </FormItem>
       
       <!-- 自动登录和忘记密码 -->
-      <div class="form-options">
+      <!-- <div class="form-options">
         <a-checkbox class="auto-login">自动登录</a-checkbox>
         <a class="forgot-password">忘记密码</a>
-      </div>
+      </div> -->
       
       <!-- 登录按钮 -->
       <div class="form-button">

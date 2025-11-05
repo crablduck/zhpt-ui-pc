@@ -8,7 +8,7 @@
       @mousedown="handleFloatButtonMouseDown"
       :style="floatButtonStyle">
       <span class="ai-icon">🤖</span>
-      <span class="ai-text">智能助理</span>
+      <span class="ai-text">智能助理小亿</span>
     </div>
 
     <!-- 对话面板 -->
@@ -17,7 +17,7 @@
       <div class="ai-header">
         <div class="ai-header-left">
           <span class="ai-logo">🤖</span>
-          <span class="ai-title">智能助理</span>
+          <span class="ai-title">智能助理小亿</span>
         </div>
         <div class="ai-header-right">
           <a-button type="text" size="small" @click="handleMinimize">
@@ -31,8 +31,8 @@
 
       <!-- 标签页 -->
       <div class="ai-tabs">
-        <div class="ai-tab-item" :class="{ active: activeTab === 'ai' }" @click="activeTab = 'ai'"> AI帮我写 </div>
-        <div class="ai-tab-item" :class="{ active: activeTab === 'template' }" @click="activeTab = 'template'"> 如有 </div>
+        <div class="ai-tab-item" :class="{ active: activeTab === 'ai' }" @click="handleTabClick('ai')"> AI文档助手 </div>
+        <div class="ai-tab-item" :class="{ active: activeTab === 'template' }" @click="handleTabClick('template')"> AI智能助理 </div>
         <!-- <div class="ai-tab-item" :class="{ active: activeTab === 'content' }" @click="activeTab = 'content'"> 如有 </div>
         <div class="ai-tab-item" :class="{ active: activeTab === 'help' }" @click="activeTab = 'help'"> 如有 </div> -->
       </div>
@@ -244,6 +244,13 @@
 
     document.addEventListener('mousemove', handleMouseMove);
     document.addEventListener('mouseup', handleMouseUp);
+  }
+
+  function handleTabClick(tab: string) {
+    if (tab === 'template') {
+      message.info('AI智能助理功能建设中，敬请期待');
+    }
+    activeTab.value = tab;
   }
 
   // 处理悬浮按钮点击事件

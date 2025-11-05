@@ -79,7 +79,9 @@ enum Api {
   DeleteDispatch = '/api/oa/doc/dispath',
   ArchiveDispatch = '/api/oa/doc/dispath/archive',
   GetFlowInfo = '/api/dispatch/flow',
-  GetDocKeyList = '/api/oa/doc/key/docKeyList',
+  GetDocKeyList = '/api/oa/doc/dispath/docKeyList',
+  CheckDocKey = '/api/oa/doc/dispath/checkDocKey',
+  UpdateRedDoc = '/api/oa/doc/dispath/updateRedDoc',
 }
 
 // Mock实现的API函数
@@ -383,4 +385,15 @@ export const getDispatchFlowInfoApi = (id: string) => {
  */
 export const getDocKeyListApi = () => {
   return defHttp.get({ url: Api.GetDocKeyList });
+};
+
+export const checkDocKeyApi = (params: { docId: string; keyId: string; docNo: string }) => {
+  return defHttp.post({ url: Api.CheckDocKey, params });
+};
+
+/**
+ * 更新发文文号
+ */
+export const updateRedDocApi = (params: { docId: string; keyId: string; maxYear: string; maxSeq: string; docNo: string }) => {
+  return defHttp.post({ url: Api.UpdateRedDoc, params });
 };

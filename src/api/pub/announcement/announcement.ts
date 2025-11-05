@@ -90,6 +90,21 @@ export function trackFeedbackApi(ids) {
   return defHttp.post({ url: Api.Prefix + '/Actions/TrackFeedback', data: { ids } });
 }
 
+// 保存置顶排序
+// TODO: 这是一个临时接口，后续需要替换为真实的后端接口地址
+export function saveTopSortApi(data: TopSortItem[]) {
+  return defHttp.post({
+    url: Api.Prefix + '/top-sort/save', // 临时接口地址，待后端提供
+    data,
+  });
+}
+
+// 置顶排序项类型
+export interface TopSortItem {
+  id: string;
+  sortCode: number;
+}
+
 // ==================== 公告反馈相关接口（根据接口文档） ====================
 
 // 1.获取某公告的所有反馈信息

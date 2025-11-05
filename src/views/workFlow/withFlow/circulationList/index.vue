@@ -24,7 +24,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, reactive, computed, onMounted } from 'vue';
+  import { ref } from 'vue';
   import { BasicTable, useTable, TableAction } from '/@/components/Table';
   import { useModal } from '/@/components/Modal';
   import { usePopup } from '/@/components/Popup';
@@ -33,8 +33,7 @@
   import { 
     getCirculationListApi,
     submitFeedbackApi,
-    getFlowTemplateListApi 
-  } from '/@/api/pub/withFlow/circulationList';
+  } from '../../../../api/workFlow/withFlow/circulationList';
   import FlowParser from '/@/views/workFlow/components/FlowParser.vue';
   import { FeedbackModal } from '/@/components/CommonModal';
 
@@ -43,21 +42,20 @@
   const { createMessage } = useMessage();
   const userStore = useUserStore();
   const activeTab = ref('pending');
-  const flowTemplateOptions = ref<any[]>([]);
   const [registerFlowParser, { openPopup: openFlowParser }] = usePopup();
   const [registerFeedbackModal, { openModal: openFeedbackModal }] = useModal();
 
   // 表格列配置
   const columns = [
     {
-      title: '流程标题',
+      title: '业务标题',
       dataIndex: 'flowTitle',
       width: 300,
     },
     {
-      title: '所属流程',
+      title: '业务类型',
       dataIndex: 'flowTemplateName',
-      width: 120,
+      width: 150,
     },
     {
       title: '发起传阅人',
@@ -93,7 +91,7 @@
   ];
 
   // 注册表格
-  const [registerTable, { reload, setProps }] = useTable({
+  const [registerTable, { reload }] = useTable({
     api: getCirculationListApi,
     columns,
     useSearchForm: true,
@@ -101,8 +99,8 @@
       labelWidth: 100,
       schemas: [
         {
-          field: 'flowTitle',
-          label: '流程标题',
+          field: 'bizTitle',
+          label: '业务标题',
           component: 'Input',
           colProps: { span: 6 },
           componentProps: {
@@ -110,21 +108,7 @@
           },
         },
         {
-          field: 'flowTemplateId',
-          label: '所属流程',
-          component: 'Select',
-          colProps: { span: 6 },
-          componentProps: {
-            placeholder: '请选择所属流程',
-            options: flowTemplateOptions,
-            fieldNames: {
-              label: 'fullName',
-              value: 'id',
-            },
-          },
-        },
-        {
-          field: 'circulationTimeRange',
+          field: 'circulateTimeRange',
           label: '传阅时间',
           component: 'RangePicker',
           colProps: { span: 6 },
@@ -135,7 +119,7 @@
           },
         },
         {
-          field: 'initiator',
+          field: 'circulateUserName',
           label: '发起传阅人',
           component: 'Input',
           colProps: { span: 6 },
@@ -144,7 +128,7 @@
           },
         },
         {
-          field: 'circulationOpinion',
+          field: 'opinions',
           label: '传阅意见',
           component: 'Input',
           colProps: { span: 6 },
@@ -181,12 +165,63 @@
         },
       ],
     },
-    beforeFetch: (params) => {
-      // 添加tab状态参数
-      return {
-        ...params,
-        readStatus: activeTab.value === 'pending' ? 0 : 1,
+    beforeFetch: params => {
+      const userInfo = userStore.getUserInfo || {};
+      const query: Record<string, any> = {
+        userId: userInfo.userId || '',
+        status: activeTab.value === 'pending' ? 0 : 1,
       };
+
+      if (params.bizTitle) {
+        query.bizTitle = params.bizTitle.trim();
+      }
+      if (params.circulateUserName) {
+        query.circulateUserName = params.circulateUserName.trim();
+      }
+      if (params.opinions) {
+        query.opinions = params.opinions.trim();
+      }
+      if (params.needFeedback !== undefined && params.needFeedback !== '') {
+        query.needFeedback = params.needFeedback;
+      }
+      if (params.feedbackStatus !== undefined && params.feedbackStatus !== '' && activeTab.value === 'read') {
+        query.feedbackStatus = params.feedbackStatus;
+      }
+
+      const [start, end] = params.circulateTimeRange || [];
+      if (start) {
+        query.circulateTimeStart = typeof start.format === 'function' ? start.format('YYYY-MM-DD HH:mm:ss') : start;
+      }
+      if (end) {
+        query.circulateTimeEnd = typeof end.format === 'function' ? end.format('YYYY-MM-DD HH:mm:ss') : end;
+      }
+
+      return query;
+    },
+    afterFetch: list => {
+      if (!Array.isArray(list)) return [];
+      return list.map(item => {
+        const needFeedback = Number(item.needFeedback);
+        const feedbackStatus = Number(item.feedbackStatus);
+        return {
+          ...item,
+          id: item.id || item.detailId || item.relationId,
+          detailId: item.id || item.detailId || item.relationId,
+          batchId: item.batchId || item.circulateId || item.bizId,
+          flowTitle: item.flowTitle || item.bizTitle || '-',
+          flowTemplateName: item.flowTemplateName || item.bizType || item.nodeName || '-',
+          initiator: item.initiator || item.circulateUserName || '-',
+          initiatorId: item.initiatorId || item.circulateUserId || '',
+          circulationTime: item.circulationTime || item.circulateTime || '',
+          circulationOpinion: item.circulationOpinion || item.opinions || '',
+          needFeedback,
+          needFeedbackText: needFeedback === 1 ? '是' : '否',
+          feedbackStatus,
+          feedbackStatusText: feedbackStatus === 1 ? '已反馈' : '未反馈',
+          bizId: item.bizId || '',
+          flowId: item.flowId || item.bizId || '',
+        };
+      });
     },
     immediate: true,
     showIndexColumn: false,
@@ -223,8 +258,8 @@
   // 查看流程详情
   function handleView(record: any) {
     const data = {
-      id: record.taskId || record.id,
-      flowId: record.flowId,
+      id: record.taskId || record.detailId || record.id,
+      flowId: record.flowId || record.bizId,
       opType: '0',
       taskId: record.taskId,
       taskNodeId: record.taskNodeId,
@@ -235,7 +270,8 @@
   // 反馈
   function handleFeedback(record: any) {
     openFeedbackModal(true, {
-      bizId: record.id,
+      detailId: record.detailId || record.id,
+      bizId: record.batchId || record.bizId || record.id,
       bizTitle: record.flowTitle,
       initiator: record.initiator,
       receiverId: record.initiatorId,
@@ -250,17 +286,17 @@
       
       // 构造反馈数据
       const feedbackData = {
-        circulationId: data.bizId,
         receiverId: data.receiverId,
         receiverName: data.receiverName,
         feedbackUserId: userInfo.userId || '',
         feedbackUserName: userInfo.userName || '',
         feedbackContent: data.feedbackContent,
+        feedbackSource: 'manual',
         attachment: data.attachment || '',
         attachmentInfo: data.attachmentInfo || '',
       };
       
-      await submitFeedbackApi(feedbackData);
+      await submitFeedbackApi(data.detailId || data.bizId, feedbackData);
       createMessage.success('反馈成功');
       reload();
     } catch (error) {
@@ -268,20 +304,6 @@
       createMessage.error('反馈失败');
     }
   }
-
-  // 加载流程模板列表
-  async function loadFlowTemplateList() {
-    try {
-      const res = await getFlowTemplateListApi();
-      flowTemplateOptions.value = res.data || [];
-    } catch (error) {
-      console.error('加载流程模板失败:', error);
-    }
-  }
-
-  onMounted(() => {
-    loadFlowTemplateList();
-  });
 </script>
 
 <style lang="less" scoped>

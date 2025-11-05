@@ -410,7 +410,13 @@
 
   // 暴露打开文号弹窗的方法，供外部调用
   function openFileNumberDialog() {
-    openFileNumberModal(true, {});
+    openFileNumberModal(true, {
+      docId: state.dataForm?.id || props.config?.id || '',
+      docType: '',
+      year: state.dataForm?.docTime ? new Date(state.dataForm.docTime).getFullYear().toString() : new Date().getFullYear().toString(),
+      serialNumber: '',
+      docNumber: state.dataForm?.docNo || '',
+    });
   }
 
   defineExpose({ dataFormSubmit, openFileNumberDialog });

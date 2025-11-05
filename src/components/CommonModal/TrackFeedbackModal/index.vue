@@ -8,7 +8,7 @@
     :showCancelBtn="false">
     <div class="track-feedback-container">
       <div class="tabs-wrapper">
-        <a-tabs default-active-key="feedback" @change="handleTabChange">
+        <a-tabs v-model:activeKey="activeTabKey" @change="handleTabChange">
           <a-tab-pane key="feedback" tab="反馈信息">
             <BasicTable @register="registerFeedbackTable">
               <template #tableTitle>
@@ -127,6 +127,7 @@
 
   const bizId = ref<string>('');
   const bizTitle = ref<string>('');
+  const activeTabKey = ref<string>('feedback');
   const feedbackDetailData = ref<any>({});
 
   // 反馈列表表格
@@ -198,7 +199,12 @@
   });
 
   // 未反馈人员表格
-  const [registerUnfeedbackTable, { reload: reloadUnfeedbackTable, getSelectRows }] = useTable({
+  const [registerUnfeedbackTable, {
+    reload: reloadUnfeedbackTable,
+    getSelectRows,
+    setTableData: setUnfeedbackTableData,
+    clearSelectedRowKeys,
+  }] = useTable({
     api: async (params) => {
       if (!props.getUnfeedbackListApi) return { items: [], total: 0 };
       const { currentPage = 1, pageSize = 10 } = params || {};
@@ -248,9 +254,14 @@
   const [registerModal, { closeModal }] = useModalInner(data => {
     bizId.value = data.bizId || data.id || '';
     bizTitle.value = data.bizTitle || data.title || '';
+    activeTabKey.value = 'feedback';
     
     nextTick(() => {
       reloadFeedbackTable();
+      if (props.showUnfeedback) {
+        setUnfeedbackTableData([]);
+        clearSelectedRowKeys();
+      }
     });
   });
 
@@ -262,6 +273,7 @@
       if (activeKey === 'feedback') {
         reloadFeedbackTable();
       } else if (activeKey === 'unfeedback') {
+        clearSelectedRowKeys();
         reloadUnfeedbackTable();
       }
     });
