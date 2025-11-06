@@ -25,7 +25,11 @@
 
           <a-col :span="8">
             <a-form-item label="缓急程度" name="docUrgent">
-              <a-select v-model:value="dataForm.docUrgent" placeholder="请选择缓急程度" :options="urgencyOptions" />
+              <a-select
+                v-model:value="dataForm.docUrgent"
+                placeholder="请选择缓急程度"
+                :options="urgencyOptions"
+                :field-names="{ label: 'label', value: 'value' }" />
             </a-form-item>
           </a-col>
 
@@ -35,7 +39,7 @@
                 v-model:value="dataForm.docSecurity"
                 placeholder="请选择密级"
                 :options="securityOptions"
-              />
+                :field-names="{ label: 'label', value: 'value' }" />
             </a-form-item>
           </a-col>
 
@@ -46,8 +50,8 @@
                 v-model:value="dataForm.docFromCompany"
                 placeholder="请选择来文单位"
                 :options="fromUnitOptions"
-                show-search
-              />
+                :field-names="{ label: 'label', value: 'value' }"
+                show-search />
             </a-form-item>
           </a-col>
 
@@ -64,7 +68,7 @@
                 v-model:value="dataForm.docType"
                 placeholder="请选择文种"
                 :options="docTypeOptions"
-              />
+                :field-names="{ label: 'label', value: 'value' }" />
             </a-form-item>
           </a-col>
 
@@ -203,8 +207,7 @@
                 v-model:value="dataForm.docKeepperiod"
                 placeholder="请选择保管期限"
                 :options="keepPeriodOptions"
-                :field-names="{ label: 'fullName', value: 'enCode' }"
-              />
+                :field-names="{ label: 'label', value: 'value' }" />
             </a-form-item>
           </a-col>
 
@@ -214,8 +217,7 @@
                 v-model:value="dataForm.archiveYear"
                 placeholder="请选择归档年度"
                 :options="archiveYearOptions"
-                :field-names="{ label: 'fullName', value: 'enCode' }"
-              />
+                :field-names="{ label: 'label', value: 'value' }" />
             </a-form-item>
           </a-col>
 
@@ -225,9 +227,8 @@
               <a-select
                 v-model:value="dataForm.docCatagory"
                 placeholder="请选择所属分类"
-                :options="docCategoryOptions"
-                :field-names="{ label: 'fullName', value: 'enCode' }"
-              />
+                :options="categoryOptions"
+                :field-names="{ label: 'label', value: 'value' }" />
             </a-form-item>
           </a-col>
 
@@ -364,31 +365,41 @@
         getDictionaryDataSelector('OaDocCatagory'),
       ]);
 
-      // 这些字典使用 id 作为 value
+      // 所有字典统一使用 enCode 作为 value
       urgencyOptions.value = urgentRes?.data?.list?.map((item: any) => ({
         label: item.fullName,
-        value: item.id,
+        value: item.enCode,
       })) || [];
       
       securityOptions.value = securityRes?.data?.list?.map((item: any) => ({
         label: item.fullName,
-        value: item.id,
+        value: item.enCode,
       })) || [];
       
       docTypeOptions.value = docTypeRes?.data?.list?.map((item: any) => ({
         label: item.fullName,
-        value: item.id,
+        value: item.enCode,
       })) || [];
       
       fromUnitOptions.value = fromUnitRes?.data?.list?.map((item: any) => ({
         label: item.fullName,
-        value: item.id,
+        value: item.enCode,
       })) || [];
       
-      // 这些字典直接存储原始数组，通过 field-names 指定使用 enCode
-      keepPeriodOptions.value = keepPeriodRes?.data?.list || [];
-      archiveYearOptions.value = archiveYearRes?.data?.list || [];
-      categoryOptions.value = categoryRes?.data?.list || [];
+      keepPeriodOptions.value = keepPeriodRes?.data?.list?.map((item: any) => ({
+        label: item.fullName,
+        value: item.enCode,
+      })) || [];
+      
+      archiveYearOptions.value = archiveYearRes?.data?.list?.map((item: any) => ({
+        label: item.fullName,
+        value: item.enCode,
+      })) || [];
+      
+      categoryOptions.value = categoryRes?.data?.list?.map((item: any) => ({
+        label: item.fullName,
+        value: item.enCode,
+      })) || [];
       
       console.log('字典加载完成:', {
         urgency: urgencyOptions.value.length,

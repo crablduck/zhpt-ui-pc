@@ -11,20 +11,34 @@
 
         <a-col :span="8">
           <a-form-item label="缓急程度" name="docUrgent">
-            <a-select v-model:value="dataForm.docUrgent" placeholder="请选择缓急程度" :options="urgencyOptions" />
+            <a-select
+              v-model:value="dataForm.docUrgent"
+              placeholder="请选择缓急程度"
+              :options="urgencyOptions"
+              :field-names="{ label: 'label', value: 'value' }" />
           </a-form-item>
         </a-col>
 
         <a-col :span="8">
           <a-form-item label="密级" name="docSecurity">
-            <a-select v-model:value="dataForm.docSecurity" placeholder="请选择密级" :options="securityOptions" />
+            <a-select
+              v-model:value="dataForm.docSecurity"
+              placeholder="请选择密级"
+              :options="securityOptions"
+              :field-names="{ label: 'label', value: 'value' }" />
           </a-form-item>
         </a-col>
 
         <!-- 第二行：来文信息 -->
         <a-col :span="8">
           <a-form-item label="来文单位" name="docFromCompany">
-            <a-select v-model:value="dataForm.docFromCompany" placeholder="请选择来文单位" :options="fromUnitOptions" show-search :filter-option="filterOption" />
+            <a-select
+              v-model:value="dataForm.docFromCompany"
+              placeholder="请选择来文单位"
+              :options="fromUnitOptions"
+              :field-names="{ label: 'label', value: 'value' }"
+              show-search
+              :filter-option="filterOption" />
           </a-form-item>
         </a-col>
 
@@ -37,7 +51,11 @@
         <!-- 第三行：文件信息 -->
         <a-col :span="8">
           <a-form-item label="文种" name="docType">
-            <a-select v-model:value="dataForm.docType" placeholder="请选择文种" :options="docTypeOptions" />
+            <a-select
+              v-model:value="dataForm.docType"
+              placeholder="请选择文种"
+              :options="docTypeOptions"
+              :field-names="{ label: 'label', value: 'value' }" />
           </a-form-item>
         </a-col>
 
@@ -133,8 +151,7 @@
               :showDelete="!config.disabled"
               :showUploadButton="!config.disabled"
               :enableOfficePreview="true"
-              :disabled="config.disabled"
-            />
+              :disabled="config.disabled" />
           </a-form-item>
         </a-col>
 
@@ -153,8 +170,7 @@
               :showDelete="!config.disabled"
               :showUploadButton="!config.disabled"
               :enableOfficePreview="true"
-              :disabled="config.disabled"
-            />
+              :disabled="config.disabled" />
           </a-form-item>
         </a-col>
 
@@ -166,15 +182,14 @@
             </a-radio-group>
           </a-form-item>
         </a-col>
-        
+
         <a-col :span="8">
           <a-form-item label="保管期限" name="docKeepperiod">
             <a-select
               v-model:value="dataForm.docKeepperiod"
               placeholder="请选择保管期限"
               :options="retentionPeriodOptions"
-              :field-names="{ label: 'fullName', value: 'enCode' }"
-            />
+              :field-names="{ label: 'label', value: 'value' }" />
           </a-form-item>
         </a-col>
 
@@ -184,8 +199,7 @@
               v-model:value="dataForm.archiveYear"
               placeholder="请选择归档年度"
               :options="archiveYearOptions"
-              :field-names="{ label: 'fullName', value: 'enCode' }"
-            />
+              :field-names="{ label: 'label', value: 'value' }" />
           </a-form-item>
         </a-col>
 
@@ -196,8 +210,7 @@
               v-model:value="dataForm.docCatagory"
               placeholder="请选择所属分类"
               :options="categoryOptions"
-              :field-names="{ label: 'fullName', value: 'enCode' }"
-            />
+              :field-names="{ label: 'label', value: 'value' }" />
           </a-form-item>
         </a-col>
 
@@ -266,9 +279,9 @@
   const docTypeOptions = ref<any[]>([]);
   const fromUnitOptions = ref<any[]>([]); // 来文单位 - OaDocFromUnit
   const docCategoryOptions = ref([
-          { label: '行政发文', value: '行政发文' },
-          { label: '党委发文', value: '党委发文' },
-          { label: '行政办公室', value: '行政办公室' },
+    { label: '行政发文', value: '行政发文' },
+    { label: '党委发文', value: '党委发文' },
+    { label: '行政办公室', value: '行政办公室' },
   ]);
   const retentionPeriodOptions = ref<any[]>([]); // 保管期限 - OaDocKeepperiod
   const archiveYearOptions = ref<any[]>([]); // 归档年度 - OaDocArchiveYear
@@ -339,9 +352,7 @@
 
     // 缓急程度 (urgency) - 需要匹配字典值
     if (ocrData.urgency) {
-      const urgentOption = urgencyOptions.value.find(opt => 
-        opt.label.includes(ocrData.urgency) || ocrData.urgency.includes(opt.label)
-      );
+      const urgentOption = urgencyOptions.value.find(opt => opt.label.includes(ocrData.urgency) || ocrData.urgency.includes(opt.label));
       if (urgentOption) {
         state.dataForm.docUrgent = urgentOption.value;
       }
@@ -349,9 +360,7 @@
 
     // 密级 (secret) - 需要匹配字典值
     if (ocrData.secret) {
-      const securityOption = securityOptions.value.find(opt => 
-        opt.label.includes(ocrData.secret) || ocrData.secret.includes(opt.label)
-      );
+      const securityOption = securityOptions.value.find(opt => opt.label.includes(ocrData.secret) || ocrData.secret.includes(opt.label));
       if (securityOption) {
         state.dataForm.docSecurity = securityOption.value;
       }
@@ -359,9 +368,7 @@
 
     // 来文单位 (sender) - 需要匹配字典值
     if (ocrData.sender) {
-      const fromUnitOption = fromUnitOptions.value.find(opt => 
-        opt.label.includes(ocrData.sender) || ocrData.sender.includes(opt.label)
-      );
+      const fromUnitOption = fromUnitOptions.value.find(opt => opt.label.includes(ocrData.sender) || ocrData.sender.includes(opt.label));
       if (fromUnitOption) {
         state.dataForm.docFromCompany = fromUnitOption.value;
       }
@@ -374,9 +381,7 @@
 
     // 文种 (kind) - 需要匹配字典值
     if (ocrData.kind) {
-      const typeOption = docTypeOptions.value.find(opt => 
-        opt.label.includes(ocrData.kind) || ocrData.kind.includes(opt.label)
-      );
+      const typeOption = docTypeOptions.value.find(opt => opt.label.includes(ocrData.kind) || ocrData.kind.includes(opt.label));
       if (typeOption) {
         state.dataForm.docType = typeOption.value;
       }
@@ -414,12 +419,14 @@
 
     // 如果有上传的文件，自动填充到正文附件
     if (uploadedFile && uploadedFile.fileId && uploadedFile.filePath) {
-      state.contentFileList = [{
-        fileId: uploadedFile.fileId,
-        filePath: uploadedFile.filePath,
-        fileName: uploadedFile.fileName || '正文文件',
-        fileExtension: uploadedFile.fileName?.split('.').pop() || '',
-      }];
+      state.contentFileList = [
+        {
+          fileId: uploadedFile.fileId,
+          filePath: uploadedFile.filePath,
+          fileName: uploadedFile.fileName || '正文文件',
+          fileExtension: uploadedFile.fileName?.split('.').pop() || '',
+        },
+      ];
     }
 
     console.log('表单数据已填充:', state.dataForm);
@@ -455,23 +462,23 @@
   // 提交前处理数据
   function beforeSubmit() {
     const formData = { ...state.dataForm };
-    
+
     // 将协办科室数组转换为逗号分割的字符串
     if (formData.xbDept && Array.isArray(formData.xbDept)) {
       formData.xbDept = formData.xbDept.join(',');
     }
-    
+
     // 处理文件列表
     if (state.contentFileList && state.contentFileList.length > 0) {
       formData.mainDoc = state.contentFileList[0].fileId;
       formData.contentFilePath = state.contentFileList[0].filePath;
     }
-    
+
     if (state.attachmentFileList && state.attachmentFileList.length > 0) {
       formData.attachment = state.attachmentFileList.map(file => file.fileId).join(',');
       formData.attachmentPath = state.attachmentFileList.map(file => file.filePath).join(',');
     }
-    
+
     return formData;
   }
 
@@ -491,36 +498,48 @@
       urgencyOptions.value =
         urgentRes?.data?.list?.map((item: any) => ({
           label: item.fullName,
-          value: item.id,
+          value: item.enCode,
         })) || [];
 
       securityOptions.value =
         securityRes?.data?.list?.map((item: any) => ({
           label: item.fullName,
-          value: item.id,
+          value: item.enCode,
         })) || [];
 
       docTypeOptions.value =
         typeRes?.data?.list?.map((item: any) => ({
           label: item.fullName,
-          value: item.id,
+          value: item.enCode,
         })) || [];
 
       // 来文单位选项（从字典获取）
       fromUnitOptions.value =
         fromUnitRes?.data?.list?.map((item: any) => ({
           label: item.fullName,
-          value: item.id,
+          value: item.enCode,
         })) || [];
 
       // 保管期限选项（从字典获取）
-      retentionPeriodOptions.value = retentionRes?.data?.list || [];
+      retentionPeriodOptions.value =
+        retentionRes?.data?.list?.map((item: any) => ({
+          label: item.fullName,
+          value: item.enCode,
+        })) || [];
 
       // 归档年度选项（从字典获取）
-      archiveYearOptions.value = archiveYearRes?.data?.list || [];
+      archiveYearOptions.value =
+        archiveYearRes?.data?.list?.map((item: any) => ({
+          label: item.fullName,
+          value: item.enCode,
+        })) || [];
 
       // 所属分类选项（从字典获取）
-      categoryOptions.value = categoryRes?.data?.list || [];
+      categoryOptions.value =
+        categoryRes?.data?.list?.map((item: any) => ({
+          label: item.fullName,
+          value: item.enCode,
+        })) || [];
     } catch (error) {
       console.error('加载字典数据失败:', error);
     }
@@ -545,17 +564,19 @@
     if (formData.xbDept && typeof formData.xbDept === 'string') {
       state.dataForm.xbDept = formData.xbDept.split(',').filter(item => item);
     }
-    
+
     // 处理正文文件回显
     if (formData.mainDoc && formData.contentFilePath) {
-      state.contentFileList = [{
-        fileId: formData.mainDoc,
-        filePath: formData.contentFilePath,
-        fileName: formData.contentFilePath.split('/').pop() || '正文文件',
-        fileExtension: formData.contentFilePath.split('.').pop() || '',
-      }];
+      state.contentFileList = [
+        {
+          fileId: formData.mainDoc,
+          filePath: formData.contentFilePath,
+          fileName: formData.contentFilePath.split('/').pop() || '正文文件',
+          fileExtension: formData.contentFilePath.split('.').pop() || '',
+        },
+      ];
     }
-    
+
     // 处理附件文件回显
     if (formData.attachment && formData.attachmentPath) {
       const attachmentIds = formData.attachment.split(',');
@@ -600,7 +621,7 @@
    */
   function generateArchiveNo() {
     const { archiveYear, docKeepperiod, docCatagory } = state.dataForm;
-    
+
     // 如果任一必需字段为空，则不生成
     if (!archiveYear || !docKeepperiod || !docCatagory) {
       state.dataForm.fondsId = '';
@@ -618,7 +639,7 @@
     () => {
       generateArchiveNo();
     },
-    { deep: true }
+    { deep: true },
   );
 
   onMounted(() => {
