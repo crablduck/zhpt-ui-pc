@@ -7,7 +7,8 @@
           <a-input v-model:value="formData.keyword" placeholder="请输入文档标题" />
         </div>
 
-        <div class="form-row" v-if="isDept === '2'">
+        <!-- 专题信息库和个人知识库显示发布科室选择 -->
+        <div class="form-row" v-if="isDept === '2' || isDept === '3'">
           <div class="form-item">
             <label class="form-label">发布科室:</label>
             <a-input v-model:value="selectedDeptName" placeholder="请选择发布科室" readonly class="dept-input" @click="openDeptSelect" />
@@ -18,6 +19,7 @@
           </div>
         </div>
 
+        <!-- 科室资料库只显示发布人 -->
         <div class="form-item" v-else>
           <label class="form-label">发布人:</label>
           <a-input v-model:value="formData.publishUser" placeholder="请输入发布人" />

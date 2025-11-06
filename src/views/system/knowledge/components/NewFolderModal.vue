@@ -206,7 +206,7 @@
         docViewAuthType: formData.value.docViewAuthType,
         deptId: props.deptId,
         parentId: props.parentId,
-        // 文档类型(DEPT-科室资料库,TOPIC-专题信息库)
+        // 文档类型(DEPT-科室资料库,TOPIC-专题信息库,PRIVATE-个人知识库)
         docType: props.docType || 'DEPT',
         // 对象类型，文件夹固定为FOLDER
         objType: 'FOLDER',

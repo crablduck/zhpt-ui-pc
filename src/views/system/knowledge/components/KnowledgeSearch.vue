@@ -107,7 +107,8 @@
 
   // 搜索知识库数据
   async function searchKnowledgeData(keyword: string) {
-    if (!props.deptId) {
+    // 只有科室资料库需要检查 deptId
+    if (props.isDept === '1' && !props.deptId) {
       searchResults.value = [];
       showSearchResults.value = false;
       return;
@@ -126,7 +127,7 @@
         pageSize: 100,
         currentPage: 1,
         // 搜索时不传parentId，让后端进行全局搜索
-        docType: props.docType || 'DEPT', // 文档类型(DEPT-科室资料库,TOPIC-专题信息库)
+        docType: props.docType || 'DEPT', // 文档类型(DEPT-科室资料库,TOPIC-专题信息库,PRIVATE-个人知识库)
         deptId: props.deptId,
         ...filterParams.value, // 合并筛选参数
       };

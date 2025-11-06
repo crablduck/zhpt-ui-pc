@@ -366,7 +366,7 @@
         docViewAuthType: formData.docViewAuthType,
         deptId: currentFolder.value.deptId,
         parentId: currentFolder.value.parentId,
-        // 文档类型(DEPT-科室资料库,TOPIC-专题信息库)
+        // 文档类型(DEPT-科室资料库,TOPIC-专题信息库,PRIVATE-个人知识库)
         docType: currentDocType.value,
         // 对象类型，文件夹固定为FOLDER
         objType: 'FOLDER',

@@ -61,17 +61,19 @@
   const currentItems = ref<any[]>([]);
   const deptFolderSelectModalRef = ref();
   const currentDocType = ref<string>('DEPT');
+  const currentIsDept = ref<string>('1');
 
   // 迁移动作
   const migrateAction = ref('copy');
   const selectedDirectoryPath = ref('');
 
   // 打开弹窗（支持单个或多个项目）
-  function open(items: any | any[], docType?: string) {
+  function open(items: any | any[], docType?: string, isDept?: string) {
     // 统一转换为数组格式
     currentItems.value = Array.isArray(items) ? items : [items];
-    // 保存 docType
+    // 保存 docType 和 isDept
     currentDocType.value = docType || 'DEPT';
+    currentIsDept.value = isDept || '1';
     resetForm();
     openModal(true);
   }
@@ -86,7 +88,7 @@
 
   // 打开科室和文件夹选择弹窗
   function openFolderSelect() {
-    deptFolderSelectModalRef.value?.open(currentDocType.value);
+    deptFolderSelectModalRef.value?.open(currentDocType.value, currentIsDept.value);
   }
 
   // 处理科室和文件夹选择
