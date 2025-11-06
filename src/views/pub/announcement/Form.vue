@@ -1446,7 +1446,7 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUsercurrentUser
           // 状态相关字段
           isTop: Number(res.data.isTop), // 是否置顶，转为数字
           topSort: res.data.topSort, // 置顶排序号
-          topDeadline: res.data.topDate ? new Date(res.data.topDate) : null, // 置顶日期
+          topDeadline: res.data.topExpireDate ? new Date(res.data.topExpireDate) : null, // 置顶日期
           isFloating: Number(res.data.isRoll), // 是否滚动（漂浮），转为数字
           messagePush: Number(res.data.isMessagePush), // 是否消息推送
           pushScope: res.data.messagePushScope === 0 ? 'all' : res.data.messagePushScope === 1 ? 'department' : 'specific', // 推送范围
@@ -1715,7 +1715,7 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
         draftTime: (values as any).publishTime || new Date().toISOString(), // 发布时间
         deadline: deadlineType, // 期限类型（key）
         deadTime: deadTime, // 截止日期（yyyy-MM-dd 格式或空字符串）
-        topDate: (values as any).topDeadline, // 置顶期限
+        topExpireDate: (values as any).topDeadline, // 置顶期限
         isTop: (values as any).isTop ? 1 : 0, // 是否置顶
         topSort: (values as any).topSort || 0, // 置顶排序号
         isRoll: (values as any).isFloating ? 1 : 0, // 是否滚动（漂浮）
@@ -1859,7 +1859,7 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
             draftTime: values.publishTime, // 发布时间
             deadline: values.deadline, // 期限类型
             deadTime: values.deadTime, // 截止时间
-            topDate: values.topDeadline, // 置顶期限
+            topExpireDate: values.topDeadline, // 置顶期限
             isTop: values.isTop ? 1 : 0, // 是否置顶
             topSort: values.topSort || 0, // 置顶排序号
             isRoll: values.isFloating ? 1 : 0, // 是否滚动（漂浮）
@@ -2025,7 +2025,7 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
         draftTime: values.publishTime, // 发布时间
         deadline: deadlineType, // 期限类型（key）
         deadTime: deadTime, // 截止日期（yyyy-MM-dd 格式或空字符串）
-        topDate: values.topDeadline, // 置顶期限
+        topExpireDate: values.topDeadline, // 置顶期限
         isTop: values.isTop ? 1 : 0, // 是否置顶
         topSort: values.topSort || 0, // 置顶排序号
         isRoll: values.isFloating ? 1 : 0, // 是否滚动（漂浮）

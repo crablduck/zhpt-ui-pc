@@ -7,7 +7,7 @@
       @click="handleFloatButtonClick"
       @mousedown="handleFloatButtonMouseDown"
       :style="floatButtonStyle">
-      <span class="ai-icon">🤖</span>
+      <img src="/@/assets/images/AI-logo.png" class="ai-icon" alt="AI助理" />
       <span class="ai-text">智能助理e小通</span>
     </div>
 
@@ -16,7 +16,7 @@
       <!-- 头部 -->
       <div class="ai-header">
         <div class="ai-header-left">
-          <span class="ai-logo">🤖</span>
+          <img src="/@/assets/images/AI-logo.png" class="ai-logo" alt="AI助理" />
           <span class="ai-title">智能助理e小通</span>
         </div>
         <div class="ai-header-right">
@@ -77,8 +77,6 @@
 
   // 拖拽相关状态
   const isDragging = ref(false);
-  const dragStartX = ref(0);
-  const dragStartY = ref(0);
   const floatButtonPosition = ref({
     right: 20,
     bottom: 20,
@@ -91,6 +89,7 @@
     bottom: `${floatButtonPosition.value.bottom}px`,
     zIndex: 99999,
     cursor: isDragging.value ? 'grabbing' : 'grab',
+    transition: isDragging.value ? 'none' : 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
   }));
 
   // 面板样式
@@ -104,24 +103,33 @@
 
   // 处理悬浮按钮鼠标按下事件
   function handleFloatButtonMouseDown(e: MouseEvent) {
+    e.preventDefault(); // 防止文本选择等默认行为
+    
     isDragging.value = false;
-    dragStartX.value = e.clientX;
-    dragStartY.value = e.clientY;
-
+    const startX = e.clientX;
+    const startY = e.clientY;
     const startRight = floatButtonPosition.value.right;
     const startBottom = floatButtonPosition.value.bottom;
 
     function handleMouseMove(moveEvent: MouseEvent) {
-      const deltaX = dragStartX.value - moveEvent.clientX;
-      const deltaY = dragStartY.value - moveEvent.clientY;
+      moveEvent.preventDefault();
+      
+      // 计算鼠标移动的距离
+      const deltaX = startX - moveEvent.clientX; // 向左移动为正，向右移动为负
+      const deltaY = moveEvent.clientY - startY; // 向下移动为正，向上移动为负
 
+      // 如果移动距离超过阈值，标记为拖动状态
       if (Math.abs(deltaX) > 5 || Math.abs(deltaY) > 5) {
         isDragging.value = true;
       }
 
+      // 计算新的位置
+      // right: 向左移动增加right，向右移动减少right
       const newRight = startRight + deltaX;
-      const newBottom = startBottom + deltaY;
+      // bottom: 向下移动减少bottom，向上移动增加bottom
+      const newBottom = startBottom - deltaY;
 
+      // 限制在窗口范围内
       const maxRight = window.innerWidth - 60;
       const maxBottom = window.innerHeight - 48;
 
@@ -135,6 +143,7 @@
       document.removeEventListener('mousemove', handleMouseMove);
       document.removeEventListener('mouseup', handleMouseUp);
       
+      // 延迟重置拖动状态，避免点击事件触发
       setTimeout(() => {
         isDragging.value = false;
       }, 100);
@@ -288,7 +297,6 @@
       border-radius: 28px;
       cursor: pointer;
       box-shadow: 0 4px 16px @medical-shadow, 0 2px 8px rgba(55, 114, 255, 0.08);
-      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
       user-select: none;
       overflow: hidden;
       border: 2px solid rgba(255, 255, 255, 0.3);
@@ -310,7 +318,9 @@
       }
 
       .ai-icon {
-        font-size: 22px;
+        width: 32px;
+        height: 32px;
+        object-fit: contain;
         filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
       }
 
@@ -371,7 +381,9 @@
           gap: 10px;
 
           .ai-logo {
-            font-size: 22px;
+            width: 28px;
+            height: 28px;
+            object-fit: contain;
             filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
           }
 
