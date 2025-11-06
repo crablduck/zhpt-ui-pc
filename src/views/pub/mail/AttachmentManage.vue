@@ -3,47 +3,30 @@
     <div class="zhpt-content-wrapper-center">
       <div class="zhpt-content-wrapper-content">
         <a-tabs v-model:activeKey="activeTab" @change="handleTabChange">
-          <a-tab-pane key="receive" tab="收件箱附件">
-            <BasicTable @register="registerTable">
-              <template #tableTitle>
-                <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-download" @click="handleBatchDownload" :disabled="!hasSelected">
-                  打包下载附件
-                </a-button>
-              </template>
-              <template #bodyCell="{ column, record }">
-                <template v-if="column.key === 'lastModifyTime'">
-                  {{ formatDate(record.lastModifyTime) }}
-                </template>
-                <template v-if="column.key === 'attachSize'">
-                  {{ formatSize(record.attachSize) }}
-                </template>
-                <template v-if="column.key === 'action'">
-                  <TableAction :actions="getTableActions(record)" />
-                </template>
-              </template>
-            </BasicTable>
-          </a-tab-pane>
-          <a-tab-pane key="send" tab="发件箱附件">
-            <BasicTable @register="registerTable">
-              <template #tableTitle>
-                <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-download" @click="handleBatchDownload" :disabled="!hasSelected">
-                  打包下载附件
-                </a-button>
-              </template>
-              <template #bodyCell="{ column, record }">
-                <template v-if="column.key === 'lastModifyTime'">
-                  {{ formatDate(record.lastModifyTime) }}
-                </template>
-                <template v-if="column.key === 'attachSize'">
-                  {{ formatSize(record.attachSize) }}
-                </template>
-                <template v-if="column.key === 'action'">
-                  <TableAction :actions="getTableActions(record)" />
-                </template>
-              </template>
-            </BasicTable>
-          </a-tab-pane>
+          <a-tab-pane key="receive" tab="收件箱附件"></a-tab-pane>
+          <a-tab-pane key="send" tab="发件箱附件"></a-tab-pane>
         </a-tabs>
+
+        <div class="table-container">
+          <BasicTable @register="registerTable">
+            <template #tableTitle>
+              <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-download" @click="handleBatchDownload" :disabled="!hasSelected">
+                打包下载附件
+              </a-button>
+            </template>
+            <template #bodyCell="{ column, record }">
+              <template v-if="column.key === 'lastModifyTime'">
+                {{ formatDate(record.lastModifyTime) }}
+              </template>
+              <template v-if="column.key === 'attachSize'">
+                {{ formatSize(record.attachSize) }}
+              </template>
+              <template v-if="column.key === 'action'">
+                <TableAction :actions="getTableActions(record)" />
+              </template>
+            </template>
+          </BasicTable>
+        </div>
       </div>
     </div>
   </div>
@@ -219,13 +202,12 @@
         {
           field: 'attachType',
           label: '附件类型',
-          component: 'Select',
+          component: 'Input',
           componentProps: {
-            placeholder: '请选择',
-            allowClear: true,
-            options: [],
+            placeholder: '请输入附件类型，如docx等',
+            submitOnPressEnter: true,
           },
-          colProps: { span: 6 },
+          colProps: { span: 7 },
         },
       ],
     },
@@ -369,22 +351,19 @@
 
   // Tab样式调整
   :deep(.ant-tabs) {
-    height: 100%;
-    display: flex;
-    flex-direction: column;
+    flex-shrink: 0;
   }
 
   :deep(.ant-tabs-content-holder) {
+    display: none;
+  }
+
+  .table-container {
     flex: 1;
+    min-height: 0;
     overflow: hidden;
-  }
-
-  :deep(.ant-tabs-content) {
-    height: 100%;
-  }
-
-  :deep(.ant-tabs-tabpane) {
-    height: 100%;
+    display: flex;
+    flex-direction: column;
   }
 
   // 确保表格容器有足够空间显示分页

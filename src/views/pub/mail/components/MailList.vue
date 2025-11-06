@@ -34,7 +34,7 @@
           <!-- 只在收件箱和已删除收件箱显示发件人，已发送和已删除已发送不显示 -->
           <div v-if="props.mailType === 'inbox' || props.mailType === 'deleted'" class="mail-sender-row">
             <div class="mail-sender" :class="{ 'unread-text': mail.isRead === 0 }">
-              【{{ mail.receiverDeptName || mail.senderDept || '' }}】{{ mail.senderName }}
+              【{{ mail.senderDeptName || mail.senderDept || '' }}】{{ mail.senderName }}
             </div>
             <div class="mail-badges">
               <img v-if="mail.isNeedReport === 1" :src="recordSvg" class="badge-icon" alt="需要反馈" title="需要反馈" />
@@ -61,7 +61,7 @@
     </div>
 
     <!-- 高级搜索弹窗 -->
-    <MailFilterModal ref="filterModalRef" @filterChange="handleFilterChange" />
+    <MailFilterModal ref="filterModalRef" :mailType="props.mailType" @filterChange="handleFilterChange" />
   </div>
 </template>
 
@@ -125,6 +125,8 @@
       filters.title ||
       filters.receiveTimeStart ||
       filters.receiveTimeEnd ||
+      filters.sendTimeStart ||
+      filters.sendTimeEnd ||
       filters.content
     );
   });

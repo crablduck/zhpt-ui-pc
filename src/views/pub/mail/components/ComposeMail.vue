@@ -207,7 +207,7 @@
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useRouter } from 'vue-router';
   import Editor from '/@/components/Tinymce/src/Editor.vue';
-  import { getUserList, getUserListByIds, sendMail, deleteMail } from '/@/api/pub/mail/index';
+  import { getUserList, getUserListByIds, sendMail, deleteDraftMail } from '/@/api/pub/mail/index';
   import { uploadFile } from '/@/api/extend/knowledge';
   import { useUserStore } from '/@/store/modules/user';
   import { useModal } from '/@/components/Modal';
@@ -591,7 +591,7 @@
       if (props.mode === 'edit-draft' && draftId.value) {
         try {
           console.log('编辑草稿发送成功，删除草稿ID:', draftId.value);
-          await deleteMail(draftId.value);
+          await deleteDraftMail(draftId.value);
           console.log('草稿删除成功');
         } catch (deleteError) {
           console.error('删除草稿失败:', deleteError);
