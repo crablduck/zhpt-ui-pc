@@ -2,8 +2,8 @@
   <BasicModal @register="registerModal" title="高级搜索" :width="600" :showOkBtn="false" :showCancelBtn="false">
     <div class="modal-content">
       <div class="filter-form">
-        <!-- 发件人和科室 -->
-        <div class="form-row">
+        <!-- 发件人和科室（仅收件箱和已删除收件箱显示） -->
+        <div v-if="isInboxType" class="form-row">
           <div class="form-item">
             <label class="form-label">发件人:</label>
             <a-input v-model:value="formData.senderName" placeholder="请输入发件人" />
@@ -16,7 +16,8 @@
 
         <!-- 阅读状态和是否有附件 -->
         <div class="form-row">
-          <div class="form-item">
+          <!-- 阅读状态（仅收件箱和已删除收件箱显示） -->
+          <div v-if="isInboxType" class="form-item">
             <label class="form-label">阅读状态:</label>
             <a-select v-model:value="formData.isRead" placeholder="全部" allow-clear>
               <a-select-option value="">全部</a-select-option>
@@ -24,7 +25,7 @@
               <a-select-option value="1">已读</a-select-option>
             </a-select>
           </div>
-          <div class="form-item">
+          <div class="form-item" :class="{ 'full-width': !isInboxType }">
             <label class="form-label">是否有附件:</label>
             <a-select v-model:value="formData.hasAttach" placeholder="全部" allow-clear>
               <a-select-option value="">全部</a-select-option>
@@ -40,10 +41,10 @@
           <a-input v-model:value="formData.title" placeholder="请输入主题" />
         </div>
 
-        <!-- 收件时间 -->
+        <!-- 时间范围（收件箱显示收件时间，其他显示发件时间） -->
         <div class="form-item">
-          <label class="form-label">收件时间:</label>
-          <ZhptDateRange v-model:value="receiveDateRange" format="YYYY-MM-DD" :placeholder="['开始日期', '结束日期']" style="width: 100%" />
+          <label class="form-label">{{ isInboxType ? '收件时间' : '发件时间' }}:</label>
+          <ZhptDateRange v-model:value="dateRange" format="YYYY-MM-DD" :placeholder="['开始日期', '结束日期']" style="width: 100%" />
         </div>
 
         <!-- 正文 -->
@@ -65,16 +66,27 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, reactive, watch } from 'vue';
+  import { ref, reactive, watch, computed } from 'vue';
   import { BasicModal, useModal } from '/@/components/Modal';
   import { ZhptDateRange } from '/@/components/Zhpt/DatePicker';
   import type { MailFilterParams } from '/@/api/pub/mail';
+
+  interface Props {
+    mailType?: 'inbox' | 'sended' | 'draft' | 'deleted' | 'deleted-sent';
+  }
+
+  const props = withDefaults(defineProps<Props>(), {
+    mailType: 'inbox',
+  });
 
   const [registerModal, { openModal, closeModal }] = useModal();
 
   const emit = defineEmits<{
     filterChange: [filters: Partial<MailFilterParams>];
   }>();
+
+  // 判断是否为收件箱类型（收件箱、已删除收件箱）
+  const isInboxType = computed(() => props.mailType === 'inbox' || props.mailType === 'deleted');
 
   // 表单数据
   const formData = reactive<Partial<MailFilterParams>>({
@@ -85,17 +97,19 @@
     title: '',
     receiveTimeStart: undefined,
     receiveTimeEnd: undefined,
+    sendTimeStart: undefined,
+    sendTimeEnd: undefined,
     content: '',
   });
 
   // 日期范围选择器
-  const receiveDateRange = ref<number[] | undefined>(undefined);
+  const dateRange = ref<number[] | undefined>(undefined);
 
   // 日期范围的自动回显记忆
   const dateMemoryDisabled = ref(false);
 
   // 监听日期范围的变化，如果用户手动清除，则禁止自动回显
-  watch(receiveDateRange, (newValue, oldValue) => {
+  watch(dateRange, (newValue, oldValue) => {
     // 如果从有值变为无值，说明用户手动清除了
     if (oldValue && oldValue.length > 0 && (!newValue || newValue.length === 0)) {
       dateMemoryDisabled.value = true;
@@ -110,11 +124,20 @@
     // 设置表单数据
     Object.assign(formData, filtersToUse);
 
-    // 收件时间范围的自动回显（未被清空标记才自动）
-    if (!dateMemoryDisabled.value && filtersToUse.receiveTimeStart && filtersToUse.receiveTimeEnd) {
-      receiveDateRange.value = [new Date(filtersToUse.receiveTimeStart).getTime(), new Date(filtersToUse.receiveTimeEnd).getTime()];
+    // 时间范围的自动回显（未被清空标记才自动）
+    if (!dateMemoryDisabled.value) {
+      // 收件箱类型使用收件时间
+      if (isInboxType.value && filtersToUse.receiveTimeStart && filtersToUse.receiveTimeEnd) {
+        dateRange.value = [new Date(filtersToUse.receiveTimeStart).getTime(), new Date(filtersToUse.receiveTimeEnd).getTime()];
+      }
+      // 其他类型使用发件时间
+      else if (!isInboxType.value && filtersToUse.sendTimeStart && filtersToUse.sendTimeEnd) {
+        dateRange.value = [new Date(filtersToUse.sendTimeStart).getTime(), new Date(filtersToUse.sendTimeEnd).getTime()];
+      } else {
+        dateRange.value = undefined;
+      }
     } else {
-      receiveDateRange.value = undefined;
+      dateRange.value = undefined;
     }
 
     openModal(true);
@@ -130,9 +153,11 @@
       title: '',
       receiveTimeStart: undefined,
       receiveTimeEnd: undefined,
+      sendTimeStart: undefined,
+      sendTimeEnd: undefined,
       content: '',
     });
-    receiveDateRange.value = undefined;
+    dateRange.value = undefined;
     // 用户主动重置后禁止后续自动回显
     dateMemoryDisabled.value = true;
   }
@@ -142,8 +167,13 @@
     // 过滤空值并处理日期范围
     const filters: Partial<MailFilterParams> = {};
 
-    // 处理非日期字段
+    // 处理非日期字段（排除时间字段，单独处理）
     Object.keys(formData).forEach(key => {
+      // 跳过时间字段，单独处理
+      if (key === 'receiveTimeStart' || key === 'receiveTimeEnd' || key === 'sendTimeStart' || key === 'sendTimeEnd') {
+        return;
+      }
+
       const value = formData[key as keyof typeof formData];
 
       if (value !== null && value !== undefined && value !== '') {
@@ -155,11 +185,22 @@
       }
     });
 
-    // 处理收件日期范围
-    if (receiveDateRange.value && receiveDateRange.value.length === 2) {
+    // 处理日期范围
+    if (dateRange.value && dateRange.value.length === 2) {
       // 将时间戳转换为YYYY-MM-DD格式的字符串
-      filters.receiveTimeStart = new Date(receiveDateRange.value[0]).toISOString().split('T')[0];
-      filters.receiveTimeEnd = new Date(receiveDateRange.value[1]).toISOString().split('T')[0];
+      const startDate = new Date(dateRange.value[0]).toISOString().split('T')[0];
+      const endDate = new Date(dateRange.value[1]).toISOString().split('T')[0];
+
+      // 收件箱类型使用收件时间
+      if (isInboxType.value) {
+        filters.receiveTimeStart = startDate;
+        filters.receiveTimeEnd = endDate;
+      }
+      // 其他类型使用发件时间
+      else {
+        filters.sendTimeStart = startDate;
+        filters.sendTimeEnd = endDate;
+      }
     }
 
     emit('filterChange', filters);
@@ -208,6 +249,10 @@
       .form-item {
         flex: 1;
         margin-bottom: 20px;
+
+        &.full-width {
+          flex: 1 1 100%;
+        }
       }
     }
   }

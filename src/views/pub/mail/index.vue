@@ -239,6 +239,7 @@
     getSentMailDetail,
     getDeletedMailDetail,
     deleteMail,
+    deleteDraftMail,
     getFeedbackList,
     getUnfeedbackUsers,
     remindSingle,
@@ -316,7 +317,11 @@
   // 获取要显示的邮件数据（转发邮件显示 forwardInfo，否则显示原始数据）
   const displayMailData = computed(() => {
     if (isForwardedMail.value && selectedMail.value?.forwardInfo) {
-      return selectedMail.value.forwardInfo;
+      // 转发邮件时，使用 forwardInfo 的数据，但附件从外层获取
+      return {
+        ...selectedMail.value.forwardInfo,
+        attachments: selectedMail.value.attachments,
+      };
     }
     return selectedMail.value || {};
   });
@@ -529,7 +534,7 @@
       onOk: async () => {
         try {
           loading.value = true;
-          await deleteMail(selectedMail.value!.id);
+          await deleteDraftMail(selectedMail.value!.id);
           createMessage.success('草稿删除成功！');
 
           // 清空选中的邮件
@@ -607,19 +612,28 @@
       return;
     }
 
+    // 获取要显示的邮件数据（如果是转发邮件，使用 forwardInfo 中的数据）
+    const mailData = displayMailData.value;
+
     // 准备转发数据并存储到 sessionStorage
     const forwardData = {
       id: selectedMail.value.id,
-      senderName: selectedMail.value.senderName,
-      senderDeptName: selectedMail.value.senderDeptName,
-      sendTime: selectedMail.value.lastModifyTime || selectedMail.value.sendTime || selectedMail.value.creatorTime,
-      subject: selectedMail.value.title || selectedMail.value.subject,
-      content: selectedMail.value.content,
-      importance: selectedMail.value.importance,
-      isNeedReport: selectedMail.value.isNeedReport,
-      receivers: selectedMail.value.receivers,
-      ccReceivers: selectedMail.value.ccReceivers,
-      attachments: selectedMail.value.attachments,
+      senderName: mailData.senderName || selectedMail.value.senderName,
+      senderDeptName: mailData.senderDeptName || selectedMail.value.senderDeptName,
+      sendTime:
+        mailData.lastModifyTime ||
+        mailData.sendTime ||
+        mailData.creatorTime ||
+        selectedMail.value.lastModifyTime ||
+        selectedMail.value.sendTime ||
+        selectedMail.value.creatorTime,
+      subject: mailData.title || mailData.subject || selectedMail.value.title || selectedMail.value.subject,
+      content: mailData.content || selectedMail.value.content,
+      importance: mailData.importance || selectedMail.value.importance,
+      isNeedReport: mailData.isNeedReport ?? selectedMail.value.isNeedReport,
+      receivers: mailData.receivers || selectedMail.value.receivers,
+      ccReceivers: mailData.ccReceivers || selectedMail.value.ccReceivers,
+      attachments: mailData.attachments || selectedMail.value.attachments,
     };
 
     sessionStorage.setItem('mailForwardData', JSON.stringify(forwardData));

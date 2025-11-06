@@ -49,6 +49,8 @@ export interface MailFilterParams {
   title?: string; // 主题
   receiveTimeStart?: string; // 收件开始时间
   receiveTimeEnd?: string; // 收件结束时间
+  sendTimeStart?: string; // 发件开始时间
+  sendTimeEnd?: string; // 发件结束时间
   content?: string; // 正文
 }
 
@@ -253,6 +255,11 @@ export function sendMail(data: SendMailParams) {
 // 删除邮件
 export function deleteMail(id: string) {
   return defHttp.delete({ url: Api.Prefix + '/receive/' + id });
+}
+
+// 删除草稿
+export function deleteDraftMail(id: string) {
+  return defHttp.delete({ url: Api.Prefix + '/' + id });
 }
 
 // 获取反馈列表
