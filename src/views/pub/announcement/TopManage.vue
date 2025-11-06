@@ -23,6 +23,8 @@
           format="YYYY/MM/DD H:mm:ss"
           placeholder="请选择置顶期限"
           style="width: 100%;"
+          :disabledDate="disabledDate"
+          :disabledTime="disabledTime"
         />
       </a-form-item>
     </a-form>
@@ -55,6 +57,70 @@
     isTop: true,
     topExpireDate: '',
   });
+
+  // 禁用当前日期之前的日期
+  const disabledDate = (current: any) => {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return current && current < today;
+  };
+
+  // 只有选择今天时，才禁用当前时间之前的时间（精确到秒）
+  const disabledTime = (current: any) => {
+    if (!current) return {};
+    
+    const now = new Date();
+    const selectedDate = new Date(current);
+    const isToday = selectedDate.getFullYear() === now.getFullYear() &&
+                   selectedDate.getMonth() === now.getMonth() &&
+                   selectedDate.getDate() === now.getDate();
+    
+    // 如果不是今天，不禁用任何时间
+    if (!isToday) return {};
+    
+    const currentHour = now.getHours();
+    const currentMinute = now.getMinutes();
+    const currentSecond = now.getSeconds();
+    
+    return {
+      disabledHours: () => {
+        const hours: number[] = [];
+        for (let i = 0; i < currentHour; i++) {
+          hours.push(i);
+        }
+        return hours;
+      },
+      disabledMinutes: (selectedHour: number) => {
+        if (selectedHour < currentHour) {
+          return Array.from({ length: 60 }, (_, i) => i);
+        }
+        if (selectedHour === currentHour) {
+          const minutes: number[] = [];
+          for (let i = 0; i < currentMinute; i++) {
+            minutes.push(i);
+          }
+          return minutes;
+        }
+        return [];
+      },
+      disabledSeconds: (selectedHour: number, selectedMinute: number) => {
+        if (selectedHour < currentHour) {
+          return Array.from({ length: 60 }, (_, i) => i);
+        }
+        if (selectedHour === currentHour && selectedMinute < currentMinute) {
+          return Array.from({ length: 60 }, (_, i) => i);
+        }
+        if (selectedHour === currentHour && selectedMinute === currentMinute) {
+          const seconds: number[] = [];
+          for (let i = 0; i <= currentSecond; i++) {
+            seconds.push(i);
+          }
+          return seconds;
+        }
+        return [];
+      },
+    };
+  };
 
   const [registerModal, { closeModal }] = useModalInner((data) => {
     formState.id = data.id;

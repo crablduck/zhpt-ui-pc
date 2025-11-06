@@ -127,6 +127,8 @@
   const searchKeyword = ref('');
   const selectedUsers = ref<User[]>([]);
   const fetchedUsers = ref<User[]>([]); // 通过API获取的用户信息
+  const hasLoadedDeptUsers = ref(false); // 是否已加载部门用户
+  const hasLoadedAllUsers = ref(false); // 是否已加载全院用户
 
   const [registerModal, { setModalProps, closeModal }] = useModalInner(() => {
     // 模态框打开时的初始化逻辑
@@ -178,6 +180,11 @@
   watch(
     () => props.availableUserIds,
     async (newUserIds) => {
+      // 如果使用了全院或部门范围，不应该清空数据
+      if (props.isAllUsersScope || props.isDepartmentScope) {
+        return;
+      }
+      
       if (!newUserIds || !newUserIds.length) {
         fetchedUsers.value = [];
         return;
@@ -195,7 +202,8 @@
         if (res && res.data && res.data.list) {
           fetchedUsers.value = res.data.list.map(user => ({
             id: user.id + '--user', // 保持与原始ID格式一致
-            fullName: user.fullName || user.realName || user.id,
+            // 仅显示姓名，去掉账号（如 全名/username → 全名）
+            fullName: (user.fullName || user.realName || user.id)?.split('/')?.[0],
             headIcon: user.headIcon || '/api/file/Image/userAvatar/001.png',
             organize: user.organize || user.organizeName || '未知组织'
           }));
@@ -220,7 +228,8 @@
   watch(
     () => props.isDepartmentScope,
     async (isDept) => {
-      if (isDept) {
+      // 只在为 true 且未加载过时才加载
+      if (isDept && !hasLoadedDeptUsers.value) {
         try {
           loading.value = true;
           
@@ -256,12 +265,14 @@
               
               const users = userData.map((user: any) => ({
                 id: user.id,
-                fullName: user.fullName || user.realName || user.userName || user.account,
+                // 仅显示姓名，去掉账号
+                fullName: (user.fullName || user.realName || user.userName || user.account)?.split('/')?.[0],
                 headIcon: user.headIcon ? (user.headIcon.startsWith('/api/') ? user.headIcon : `/api/file/Image/userAvatar/${user.headIcon}`) : '/api/file/Image/userAvatar/001.png',
                 organize: user.organize || user.organizeName || user.departmentName || '未知组织'
               }));
               
               fetchedUsers.value = users;
+              hasLoadedDeptUsers.value = true; // 标记已加载
             } else {
               console.warn('未找到有效的用户数据');
               fetchedUsers.value = [];
@@ -282,7 +293,8 @@
   watch(
     () => props.isAllUsersScope,
     async (isAllUsers) => {
-      if (isAllUsers) {
+      // 只在为 true 且未加载过时才加载
+      if (isAllUsers && !hasLoadedAllUsers.value) {
         try {
           loading.value = true;
           
@@ -297,12 +309,14 @@
               
               const users = userData.map((user: any) => ({
                 id: user.id,
-                fullName: user.fullName,
+                // 仅显示姓名，去掉账号
+                fullName: (user.fullName || user.realName || user.userName || user.account)?.split('/')?.[0],
                 headIcon: user.headIcon ? (user.headIcon.startsWith('/api/') ? user.headIcon : `/api/file/Image/userAvatar/${user.headIcon}`) : '/api/file/Image/userAvatar/001.png',
                 organize: user.organize
               }));
               
               fetchedUsers.value = users;
+              hasLoadedAllUsers.value = true; // 标记已加载
             } else {
               console.warn('未找到有效的全院用户数据');
               fetchedUsers.value = [];
@@ -338,7 +352,8 @@
           
           users.push({
             id: node.id,
-            fullName: node.fullName || node.realName || node.userName || node.account,
+            // 仅显示姓名，去掉账号
+            fullName: (node.fullName || node.realName || node.userName || node.account)?.split('/')?.[0],
             headIcon: node.headIcon,
             organize: organizePath.length > 0 ? organizePath.join('/') : (node.organize || ''),
             type: node.type

@@ -128,10 +128,11 @@
               <!-- 特定人员 -->
               <a-col :span="24" v-if="dataForm.scope === 'specific'">
                 <a-form-item label="特定人员" name="specificUsers" :rules="[{ required: true, message: '请选择特定人员', trigger: 'change' }]">
-                  <zhpt-users-select 
+                  <zhpt-user-select 
                     v-model:value="dataForm.specificUsers" 
                     placeholder="请选择人员" 
                     :multiple="true"
+                    modalTitle="选择特定人员"
                     @change="handleSpecificUsersChange"
                   />
                 </a-form-item>
@@ -176,7 +177,13 @@
               <!-- 置顶期限 -->
               <a-col :span="24" v-if="dataForm.isTop === 1">
                 <a-form-item label="置顶期限" name="topDeadline">
-                  <zhpt-date-picker v-model:value="dataForm.topDeadline" placeholder="请选择置顶期限" format="YYYY/MM/DD HH:mm:ss" :show-time="true" />
+                  <zhpt-date-picker
+                    v-model:value="dataForm.topDeadline"
+                    placeholder="请选择置顶期限"
+                    format="YYYY/MM/DD HH:mm:ss"
+                    :show-time="true"
+                    :disabledDate="disabledDate"
+                    :disabledTime="disabledTime" />
                 </a-form-item>
               </a-col>
 
@@ -305,6 +312,70 @@
 
   const { dataForm, attachmentFileList, isAdvancedCollapsed } = toRefs(state);
 
+  // 禁用当前日期之前的日期
+  const disabledDate = (current: any) => {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return current && current < today;
+  };
+
+  // 只有选择今天时，才禁用当前时间之前的时间（精确到秒）
+  const disabledTime = (current: any) => {
+    if (!current) return {};
+    
+    const now = new Date();
+    const selectedDate = new Date(current);
+    const isToday = selectedDate.getFullYear() === now.getFullYear() &&
+                   selectedDate.getMonth() === now.getMonth() &&
+                   selectedDate.getDate() === now.getDate();
+    
+    // 如果不是今天，不禁用任何时间
+    if (!isToday) return {};
+    
+    const currentHour = now.getHours();
+    const currentMinute = now.getMinutes();
+    const currentSecond = now.getSeconds();
+    
+    return {
+      disabledHours: () => {
+        const hours: number[] = [];
+        for (let i = 0; i < currentHour; i++) {
+          hours.push(i);
+        }
+        return hours;
+      },
+      disabledMinutes: (selectedHour: number) => {
+        if (selectedHour < currentHour) {
+          return Array.from({ length: 60 }, (_, i) => i);
+        }
+        if (selectedHour === currentHour) {
+          const minutes: number[] = [];
+          for (let i = 0; i < currentMinute; i++) {
+            minutes.push(i);
+          }
+          return minutes;
+        }
+        return [];
+      },
+      disabledSeconds: (selectedHour: number, selectedMinute: number) => {
+        if (selectedHour < currentHour) {
+          return Array.from({ length: 60 }, (_, i) => i);
+        }
+        if (selectedHour === currentHour && selectedMinute < currentMinute) {
+          return Array.from({ length: 60 }, (_, i) => i);
+        }
+        if (selectedHour === currentHour && selectedMinute === currentMinute) {
+          const seconds: number[] = [];
+          for (let i = 0; i <= currentSecond; i++) {
+            seconds.push(i);
+          }
+          return seconds;
+        }
+        return [];
+      },
+    };
+  };
+
   // 推送人员选择器配置
   const pushUsersSelectProps = computed(() => {
     const pushScope = state.dataForm.pushScope || 'all';
@@ -423,10 +494,10 @@
 
   // 特定人员变化处理
   function handleSpecificUsersChange(ids: string[], selectedObjects: any[]) {
-    // 过滤只保留用户类型
-    const userObjects = (selectedObjects || []).filter(obj => obj.type === 'user');
+    // ZhptUserSelect 只能选择用户，无需过滤
+    const userObjects = selectedObjects || [];
     specificUsersObjects.value = userObjects;
-    state.dataForm.specificUsers = userObjects.map(obj => obj.id);
+    state.dataForm.specificUsers = ids;
     
     // 当特定人员变化时，需要清空依赖于特定人员的推送和反馈人员
     if (state.dataForm.messagePush === 1 && state.dataForm.pushScope === 'specific') {

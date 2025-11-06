@@ -25,7 +25,11 @@
 
           <a-col :span="8">
             <a-form-item label="缓急程度" name="docUrgent">
-              <a-select v-model:value="dataForm.docUrgent" placeholder="请选择缓急程度" :options="urgencyOptions" />
+              <a-select
+                v-model:value="dataForm.docUrgent"
+                placeholder="请选择缓急程度"
+                :options="urgencyOptions"
+                :field-names="{ label: 'label', value: 'value' }" />
             </a-form-item>
           </a-col>
 
@@ -35,7 +39,7 @@
                 v-model:value="dataForm.docSecurity"
                 placeholder="请选择密级"
                 :options="securityOptions"
-              />
+                :field-names="{ label: 'label', value: 'value' }" />
             </a-form-item>
           </a-col>
 
@@ -46,7 +50,7 @@
                 v-model:value="dataForm.openProperty"
                 placeholder="请选择公开属性"
                 :options="publicAttributeOptions"
-              />
+                :field-names="{ label: 'label', value: 'value' }" />
             </a-form-item>
           </a-col>
 
@@ -56,7 +60,7 @@
                 v-model:value="dataForm.outDoc"
                 placeholder="请选择发往"
                 :options="sendToOptions"
-              />
+                :field-names="{ label: 'label', value: 'value' }" />
             </a-form-item>
           </a-col>
 
@@ -66,7 +70,7 @@
                 v-model:value="dataForm.docType"
                 placeholder="请选择文种"
                 :options="docTypeOptions"
-              />
+                :field-names="{ label: 'label', value: 'value' }" />
             </a-form-item>
           </a-col>
 
@@ -77,8 +81,8 @@
                 v-model:value="dataForm.docClass"
                 placeholder="请选择公文类型"
                 :options="docCategoryOptions"
-                @change="handleDocClassChange"
-              />
+                :field-names="{ label: 'label', value: 'value' }"
+                @change="handleDocClassChange" />
             </a-form-item>
           </a-col>
 
@@ -86,7 +90,8 @@
             <a-form-item label="拟稿部门" name="docDept">
               <zhpt-dep-select 
                 v-model:value="dataForm.docDept" 
-                placeholder="请选择拟稿部门" />
+                placeholder="请选择拟稿部门"
+                @change="handleDeptChange" />
             </a-form-item>
           </a-col>
 
@@ -241,7 +246,7 @@
                 v-model:value="dataForm.docKeepperiod"
                 placeholder="请选择存档期限"
                 :options="archivePeriodOptions"
-              />
+                :field-names="{ label: 'label', value: 'value' }" />
             </a-form-item>
           </a-col>
 
@@ -447,6 +452,13 @@
   function handleDocClassChange(value: string) {
     dataForm.templateId = '';
     loadTemplateList(value);
+  }
+
+  // 处理部门变化
+  function handleDeptChange(value: string, option: any) {
+    dataForm.docDept = value;
+    dataForm.docDeptName = option?.label || option?.fullName || '';
+    console.log('部门已选择:', { id: value, name: dataForm.docDeptName });
   }
 
   const [registerPopup, { closePopup }] = usePopupInner(async (data) => {

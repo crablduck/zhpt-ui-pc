@@ -83,16 +83,18 @@
         </a-radio-group>
       </div>
     </div>
+  </BasicModal>
 
-    <!-- 人员选择弹窗 -->
-    <ZhptUsersSelect
+  <!-- 人员选择弹窗（隐藏在视野外） -->
+  <div class="circulation-hidden-select" style="position: fixed; left: -9999px; top: -9999px; visibility: hidden;">
+    <ZhptUserSelect
       v-model:value="selectedUsers"
       :multiple="true"
-      buttonType="modal"
+      buttonType="button"
       modalTitle="选择传阅人员"
       @change="handleUserChange"
       ref="userSelectRef" />
-  </BasicModal>
+  </div>
 </template>
 
 <script lang="ts" setup>
@@ -100,18 +102,30 @@
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { CloseOutlined } from '@ant-design/icons-vue';
   import { useMessage } from '/@/hooks/web/useMessage';
-  import { ZhptUsersSelect } from '/@/components/Zhpt/Organize';
+  import { ZhptUserSelect } from '/@/components/Zhpt/Organize';
+  import { useUserStore } from '/@/store/modules/user';
   import dayjs from 'dayjs';
+  import { sendCirculationWithHistoryApi } from '/@/api/workFlow/withFlow/circulation';
 
   defineOptions({ name: 'CirculationSendModal' });
 
-  const emit = defineEmits(['register', 'confirm']);
+  const emit = defineEmits(['register', 'confirm', 'success']);
   const { createMessage } = useMessage();
+  const userStore = useUserStore();
 
   const userSelectRef = ref();
   const selectedUsers = ref<string[]>([]);
   const pendingUserList = ref<any[]>([]);
   const readUserList = ref<any[]>([]);
+  
+  // 业务数据
+  const bizData = ref({
+    bizType: '',
+    bizId: '',
+    bizTitle: '',
+    nodeCode: '',
+    nodeName: '',
+  });
   
   const formState = reactive({
     circulationOpinion: '',
@@ -181,6 +195,15 @@
     pendingUserList.value = [];
     selectedUsers.value = [];
     
+    // 保存业务数据
+    bizData.value = {
+      bizType: data?.bizType || '',
+      bizId: data?.bizId || '',
+      bizTitle: data?.bizTitle || '',
+      nodeCode: data?.nodeCode || '',
+      nodeName: data?.nodeName || '',
+    };
+    
     // 加载已阅人员列表(如果是查看历史传阅记录)
     if (data?.readUserList) {
       readUserList.value = data.readUserList;
@@ -204,7 +227,14 @@
   // 打开人员选择
   function handleSelectUser() {
     nextTick(() => {
-      userSelectRef.value?.openModal?.();
+      // 直接通过 DOM 查找并点击隐藏的按钮
+      const hiddenContainer = document.querySelector('.circulation-hidden-select');
+      if (hiddenContainer) {
+        const btn = hiddenContainer.querySelector('button');
+        if (btn) {
+          btn.click();
+        }
+      }
     });
   }
 
@@ -251,7 +281,7 @@
   }
 
   // 提交
-  function handleSubmit() {
+  async function handleSubmit() {
     // 验证
     if (pendingUserList.value.length === 0) {
       createMessage.warning('请选择传阅人员');
@@ -262,16 +292,59 @@
       createMessage.warning('请输入传阅意见');
       return;
     }
-    
-    // 提交数据
-    const data = {
-      userList: pendingUserList.value,
-      circulationOpinion: formState.circulationOpinion,
-      needFeedback: formState.needFeedback,
-    };
-    
-    emit('confirm', data);
-    closeModal();
+
+    if (!bizData.value.bizId) {
+      createMessage.error('缺少业务ID');
+      return;
+    }
+
+    try {
+      setModalProps({ confirmLoading: true });
+
+      // 获取当前用户信息
+      const currentUser = userStore.getUserInfo;
+      
+      // 构建接收人列表
+      const receivers = pendingUserList.value.map(u => ({
+        userId: u.userId,
+        userName: u.userName,
+      }));
+
+      // 调用传阅接口
+      await sendCirculationWithHistoryApi({
+        bizType: bizData.value.bizType,
+        bizId: bizData.value.bizId,
+        bizTitle: bizData.value.bizTitle,
+        nodeCode: bizData.value.nodeCode,
+        nodeName: bizData.value.nodeName,
+        circulateUserName: currentUser?.userName || '',
+        circulateUserId: currentUser?.userId || '',
+        audienceType: 'user', // 受众类型，根据实际需求填充
+        audienceDesc: '', // 受众描述，根据实际需求填充
+        receivers,
+        circulateTime: Date.now(),
+        remarks: '', // 备注，根据实际需求填充
+        NeedFeedback: formState.needFeedback,
+        opinions: formState.circulationOpinion,
+      });
+
+      createMessage.success('传阅成功');
+      
+      // 触发成功事件
+      emit('success');
+      emit('confirm', {
+        userList: pendingUserList.value,
+        circulationOpinion: formState.circulationOpinion,
+        needFeedback: formState.needFeedback,
+      });
+
+      closeModal();
+    } catch (error) {
+      console.error('传阅失败:', error);
+      createMessage.error('传阅失败');
+    } finally {
+      setModalProps({ confirmLoading: false });
+    }
   }
 
   // 取消
