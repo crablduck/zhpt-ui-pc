@@ -128,28 +128,32 @@
     securityOptions: any[];
     typeOptions: any[];
     docStatusOptions: any[];
+    fromUnitOptions: any[];
   }>({
     urgentOptions: [],
     securityOptions: [],
     typeOptions: [],
-    docStatusOptions: []
+    docStatusOptions: [],
+    fromUnitOptions: []
   });
 
   // 加载字典数据
   async function loadDictData() {
     try {
-      const [urgentRes, securityRes, typeRes, docStatusRes] = await Promise.all([
+      const [urgentRes, securityRes, typeRes, docStatusRes, fromUnitRes] = await Promise.all([
         getDictionaryDataSelector('OADocUrgent'),
         getDictionaryDataSelector('OaDocSecurity'),
         getDictionaryDataSelector('OaDocType'),
-        getDictionaryDataSelector('OaDocStatus')
+        getDictionaryDataSelector('OaDocStatus'),
+        getDictionaryDataSelector('OaDocFromUnit')
       ]);
       
       dictOptions.value = {
         urgentOptions: urgentRes?.data?.list?.map((item: any) => ({ id: item.id, fullName: item.fullName })) || [],
         securityOptions: securityRes?.data?.list?.map((item: any) => ({ id: item.id, fullName: item.fullName })) || [],
         typeOptions: typeRes?.data?.list?.map((item: any) => ({ id: item.id, fullName: item.fullName })) || [],
-        docStatusOptions: docStatusRes?.data?.list?.map((item: any) => ({ id: item.id, fullName: item.fullName })) || []
+        docStatusOptions: docStatusRes?.data?.list?.map((item: any) => ({ id: item.id, fullName: item.fullName })) || [],
+        fromUnitOptions: fromUnitRes?.data?.list?.map((item: any) => ({ id: item.id, fullName: item.fullName })) || []
       };
       
       console.log('字典数据加载成功:', dictOptions.value);
@@ -455,6 +459,12 @@
       // 对收文管理列表进行字典转换
       if (activeTab.value === 'published') {
         return data.map(record => {
+          // 来文单位转换
+          if (record.docFromCompany) {
+            const fromUnitOption = dictOptions.value.fromUnitOptions.find(opt => opt.id === record.docFromCompany);
+            record.docFromCompany = fromUnitOption?.fullName || record.docFromCompany;
+          }
+          
           // 公文类型转换（docClass 是 ID，需要转换为名称）
           if (record.docClass) {
             const typeOption = dictOptions.value.typeOptions.find(opt => opt.id === record.docClass);
