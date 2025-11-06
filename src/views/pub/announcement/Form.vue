@@ -453,7 +453,11 @@
         else if (pushScope === 'specific' && scope === 'specific' && specificUsers.length > 0) {
           modalTitle = '从公告人员中选择推送人员';
           scopeTitle = '公告范围人员';
-          availableUsers = specificUsersObjects.value || [];
+          // 处理 specificUsersObjects，确保 fullName 只显示姓名
+          availableUsers = (specificUsersObjects.value || []).map((obj: any) => ({
+            ...obj,
+            fullName: (obj.fullName || obj.userName || '').split('/')[0],
+          }));
           availableUserIds = [];
         }
         // 3. 全院范围
@@ -533,6 +537,68 @@
         placeholder: '请选择置顶期限',
         format: 'YYYY/MM/DD H:mm:ss',
         showTime: true,
+        disabledDate: (current: any) => {
+          // 禁用当前日期之前的日期
+          const now = new Date();
+          const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+          return current && current < today;
+        },
+        disabledTime: (current: any) => {
+          // 只有选择今天时，才禁用当前时间之前的时间（精确到秒）
+          if (!current) return {};
+          
+          const now = new Date();
+          const selectedDate = new Date(current);
+          const isToday = selectedDate.getFullYear() === now.getFullYear() &&
+                         selectedDate.getMonth() === now.getMonth() &&
+                         selectedDate.getDate() === now.getDate();
+          
+          // 如果不是今天，不禁用任何时间
+          if (!isToday) return {};
+          
+          const currentHour = now.getHours();
+          const currentMinute = now.getMinutes();
+          const currentSecond = now.getSeconds();
+          
+          return {
+            disabledHours: () => {
+              const hours: number[] = [];
+              for (let i = 0; i < currentHour; i++) {
+                hours.push(i);
+              }
+              return hours;
+            },
+            disabledMinutes: (selectedHour: number) => {
+              if (selectedHour < currentHour) {
+                return Array.from({ length: 60 }, (_, i) => i);
+              }
+              if (selectedHour === currentHour) {
+                const minutes: number[] = [];
+                for (let i = 0; i < currentMinute; i++) {
+                  minutes.push(i);
+                }
+                return minutes;
+              }
+              return [];
+            },
+            disabledSeconds: (selectedHour: number, selectedMinute: number) => {
+              if (selectedHour < currentHour) {
+                return Array.from({ length: 60 }, (_, i) => i);
+              }
+              if (selectedHour === currentHour && selectedMinute < currentMinute) {
+                return Array.from({ length: 60 }, (_, i) => i);
+              }
+              if (selectedHour === currentHour && selectedMinute === currentMinute) {
+                const seconds: number[] = [];
+                for (let i = 0; i <= currentSecond; i++) {
+                  seconds.push(i);
+                }
+                return seconds;
+              }
+              return [];
+            },
+          };
+        },
       },
       ifShow: ({ values }) => values.isTop === 1,
       colProps: { span: 24 },
@@ -609,7 +675,11 @@
         else if (feedbackScope === 'specific' && scope === 'specific' && specificUsers.length > 0) {
           modalTitle = '从公告人员中选择反馈人员';
           scopeTitle = '公告范围人员';
-          availableUsers = specificUsersObjects.value || [];
+          // 处理 specificUsersObjects，确保 fullName 只显示姓名
+          availableUsers = (specificUsersObjects.value || []).map((obj: any) => ({
+            ...obj,
+            fullName: (obj.fullName || obj.userName || '').split('/')[0],
+          }));
           availableUserIds = [];
         }
         // 3. 全院范围

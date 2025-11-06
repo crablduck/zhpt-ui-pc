@@ -176,7 +176,13 @@
               <!-- 置顶期限 -->
               <a-col :span="24" v-if="dataForm.isTop === 1">
                 <a-form-item label="置顶期限" name="topDeadline">
-                  <zhpt-date-picker v-model:value="dataForm.topDeadline" placeholder="请选择置顶期限" format="YYYY/MM/DD HH:mm:ss" :show-time="true" />
+                  <zhpt-date-picker
+                    v-model:value="dataForm.topDeadline"
+                    placeholder="请选择置顶期限"
+                    format="YYYY/MM/DD HH:mm:ss"
+                    :show-time="true"
+                    :disabledDate="disabledDate"
+                    :disabledTime="disabledTime" />
                 </a-form-item>
               </a-col>
 
@@ -304,6 +310,70 @@
   });
 
   const { dataForm, attachmentFileList, isAdvancedCollapsed } = toRefs(state);
+
+  // 禁用当前日期之前的日期
+  const disabledDate = (current: any) => {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return current && current < today;
+  };
+
+  // 只有选择今天时，才禁用当前时间之前的时间（精确到秒）
+  const disabledTime = (current: any) => {
+    if (!current) return {};
+    
+    const now = new Date();
+    const selectedDate = new Date(current);
+    const isToday = selectedDate.getFullYear() === now.getFullYear() &&
+                   selectedDate.getMonth() === now.getMonth() &&
+                   selectedDate.getDate() === now.getDate();
+    
+    // 如果不是今天，不禁用任何时间
+    if (!isToday) return {};
+    
+    const currentHour = now.getHours();
+    const currentMinute = now.getMinutes();
+    const currentSecond = now.getSeconds();
+    
+    return {
+      disabledHours: () => {
+        const hours: number[] = [];
+        for (let i = 0; i < currentHour; i++) {
+          hours.push(i);
+        }
+        return hours;
+      },
+      disabledMinutes: (selectedHour: number) => {
+        if (selectedHour < currentHour) {
+          return Array.from({ length: 60 }, (_, i) => i);
+        }
+        if (selectedHour === currentHour) {
+          const minutes: number[] = [];
+          for (let i = 0; i < currentMinute; i++) {
+            minutes.push(i);
+          }
+          return minutes;
+        }
+        return [];
+      },
+      disabledSeconds: (selectedHour: number, selectedMinute: number) => {
+        if (selectedHour < currentHour) {
+          return Array.from({ length: 60 }, (_, i) => i);
+        }
+        if (selectedHour === currentHour && selectedMinute < currentMinute) {
+          return Array.from({ length: 60 }, (_, i) => i);
+        }
+        if (selectedHour === currentHour && selectedMinute === currentMinute) {
+          const seconds: number[] = [];
+          for (let i = 0; i <= currentSecond; i++) {
+            seconds.push(i);
+          }
+          return seconds;
+        }
+        return [];
+      },
+    };
+  };
 
   // 推送人员选择器配置
   const pushUsersSelectProps = computed(() => {
