@@ -477,8 +477,11 @@
           isAllUsersScope,
           // 添加onChange回调，确保值被正确设置
           onChange: (ids: string[], selectedObjects: any[]) => {
-            // 存储推送人员的完整对象信息
-            pushUsersObjects.value = selectedObjects || [];
+            // 存储推送人员的完整对象信息（仅显示姓名，去掉账号）
+            pushUsersObjects.value = (selectedObjects || []).map((obj: any) => ({
+              ...obj,
+              fullName: (obj.fullName || obj.userName || '').split('/')[0],
+            }));
 
             // 手动更新表单值，确保验证能正确识别
             setTimeout(() => {
@@ -630,8 +633,11 @@
           isAllUsersScope,
           // 添加onChange回调，获取完整对象信息
           onChange: (ids: string[], selectedObjects: any[]) => {
-            // 存储反馈人员的完整对象信息
-            feedbackUsersObjects.value = selectedObjects || [];
+            // 存储反馈人员的完整对象信息（仅显示姓名，去掉账号）
+            feedbackUsersObjects.value = (selectedObjects || []).map((obj: any) => ({
+              ...obj,
+              fullName: (obj.fullName || obj.userName || '').split('/')[0],
+            }));
 
             // 手动更新表单值，确保验证能正确识别
             setTimeout(() => {
