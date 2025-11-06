@@ -1104,6 +1104,7 @@
       id: record.id,
       title: record.subject, // 根据接口文档使用subject字段
       isTop: record.isTop,
+      topExpireDate: record.topExpireDate,
     });
   }
 

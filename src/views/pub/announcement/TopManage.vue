@@ -19,7 +19,7 @@
       
       <a-form-item label="置顶期限" v-if="formState.isTop">
         <ZhptDatePicker
-          v-model:value="formState.topDeadline"
+          v-model:value="formState.topExpireDate"
           format="YYYY/MM/DD H:mm:ss"
           placeholder="请选择置顶期限"
           style="width: 100%;"
@@ -46,14 +46,14 @@
     id: string;
     title: string;
     isTop: boolean;
-    topDeadline: string;
+    topExpireDate: string;
   }
 
   const formState = reactive<FormState>({
     id: '',
     title: '',
     isTop: true,
-    topDeadline: '',
+    topExpireDate: '',
   });
 
   const [registerModal, { closeModal }] = useModalInner((data) => {
@@ -62,13 +62,13 @@
     // 根据传入的数据设置是否置顶
     formState.isTop = data.isTop !== undefined ? data.isTop : true;
     // 清空置顶期限，让用户选择
-    formState.topDeadline = '';
+    formState.topExpireDate = data.topExpireDate;
   });
 
   async function handleSubmit() {
     try {
       // 如果选择置顶但没有设置期限，则提示
-      if (formState.isTop && !formState.topDeadline) {
+      if (formState.isTop && !formState.topExpireDate) {
         createMessage.warning('请选择置顶期限');
         return;
       }
@@ -77,7 +77,7 @@
       const res = await setAnnouncementTopApi(
         formState.id, 
         formState.isTop, 
-        formState.isTop ? formState.topDeadline : ''
+        formState.isTop ? formState.topExpireDate : ''
       );
 
       createMessage.success(res.msg || '操作成功');

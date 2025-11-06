@@ -34,10 +34,6 @@
             <span class="meta-label">发布时间：</span>
             <span class="meta-value">{{ state.publishTime }}</span>
           </div>
-          <div class="meta-item">
-            <span class="meta-label">截止期限：</span>
-            <span class="meta-value">{{ state.deadline || '无' }}</span>
-          </div>
         </div>
       </div>
 
@@ -60,8 +56,7 @@
             :showDownload="state.attachmentDownload"
             :showFileSize="true"
             :enableOfficePreview="true"
-            :simple="true"
-          />
+            :simple="true" />
         </div>
       </div>
 
@@ -99,7 +94,13 @@
   import { reactive, ref, computed } from 'vue';
   import { BasicModal, useModalInner, useModal } from '/@/components/Modal';
   import { Icon } from '/@/components/Icon';
-  import { getAnnouncementInfoApi, recordViewLogApi, getCurrentUserFeedbackApi, submitFeedbackApi, type BulletinFeedbackForm } from '../../../api/pub/announcement/announcement';
+  import {
+    getAnnouncementInfoApi,
+    recordViewLogApi,
+    getCurrentUserFeedbackApi,
+    submitFeedbackApi,
+    type BulletinFeedbackForm,
+  } from '../../../api/pub/announcement/announcement';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useUserStore } from '/@/store/modules/user';
   import { FeedbackModal } from '/@/components/CommonModal';
@@ -373,7 +374,7 @@
             draftUser: resData.draftUser || '', // 发布人姓名
           });
 
-        updateAttachmentFileList(resData);
+          updateAttachmentFileList(resData);
 
           console.log('最终设置的导航状态:', {
             hasPrev: state.hasPrev,
@@ -474,7 +475,7 @@
 
       // 查询当前用户是否已有反馈记录
       const feedbackRes = await getCurrentUserFeedbackApi(state.id, currentUserId);
-      
+
       let feedbackData: any = {
         bizId: state.id,
         bizTitle: state.title,
@@ -491,14 +492,18 @@
           ...feedbackData,
           feedbackId: existingFeedback.id,
           feedbackContent: existingFeedback.feedbackContent || '',
-          attachments: existingFeedback.attachmentInfo ? [{
-            fileId: existingFeedback.attachment,
-            name: existingFeedback.attachmentInfo.originalFilename || existingFeedback.attachmentInfo.fileName,
-            fileName: existingFeedback.attachmentInfo.originalFilename || existingFeedback.attachmentInfo.fileName,
-            fileExtension: existingFeedback.attachmentInfo.ext,
-            fileSize: existingFeedback.attachmentInfo.size,
-            filePath: `${existingFeedback.attachmentInfo.path}${existingFeedback.attachmentInfo.fileName}`,
-          }] : [],
+          attachments: existingFeedback.attachmentInfo
+            ? [
+                {
+                  fileId: existingFeedback.attachment,
+                  name: existingFeedback.attachmentInfo.originalFilename || existingFeedback.attachmentInfo.fileName,
+                  fileName: existingFeedback.attachmentInfo.originalFilename || existingFeedback.attachmentInfo.fileName,
+                  fileExtension: existingFeedback.attachmentInfo.ext,
+                  fileSize: existingFeedback.attachmentInfo.size,
+                  filePath: `${existingFeedback.attachmentInfo.path}${existingFeedback.attachmentInfo.fileName}`,
+                },
+              ]
+            : [],
         };
       }
 
@@ -542,7 +547,7 @@
 
       await submitFeedbackApi(feedbackData);
       createMessage.success('反馈提交成功');
-      
+
       // 更新反馈状态
       state.hasFeedback = true;
       // 重置提示标记
@@ -600,6 +605,7 @@
           .meta-info {
             display: flex;
             align-items: center;
+            justify-content: space-between;
             gap: 20px;
             margin-bottom: 20px;
             padding: 10px 0;
@@ -665,10 +671,6 @@
           <div class="meta-item">
             <span class="meta-label">发布时间：</span>
             <span class="meta-value">${state.publishTime}</span>
-          </div>
-          <div class="meta-item">
-            <span class="meta-label">截止期限：</span>
-            <span class="meta-value">${state.deadline || '无'}</span>
           </div>
         </div>
         <div class="content">
@@ -774,6 +776,7 @@
       .meta-info {
         display: flex;
         align-items: center;
+        justify-content: space-between;
         gap: 30px;
         padding: 15px 0 20px;
         font-size: 14px;
@@ -800,7 +803,7 @@
       min-height: 0;
       overflow-y: auto;
       padding: 30px 40px;
-      
+
       // 自定义滚动条样式
       &::-webkit-scrollbar {
         width: 8px;
@@ -814,7 +817,7 @@
       &::-webkit-scrollbar-thumb {
         background: #888;
         border-radius: 4px;
-        
+
         &:hover {
           background: #555;
         }
