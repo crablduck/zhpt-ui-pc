@@ -46,14 +46,25 @@ export const getUnfeedbackUsersApi = (batchId: string, params?: Record<string, a
 /**
  * 发起传阅（带历史记录）
  * @param data 传阅数据
- * @param data.taskId - 任务ID
- * @param data.circulateUserIds - 传阅人员ID列表
- * @param data.needFeedback - 是否需要反馈（0-否，1-是）
  */
 export const sendCirculationWithHistoryApi = (data: {
-  taskId: string;
-  circulateUserIds: string[];
-  needFeedback: number;
+  bizType: string;          // 业务类型
+  bizId: string;            // 业务ID
+  bizTitle: string;         // 业务标题
+  nodeCode?: string;        // 节点编码
+  nodeName?: string;        // 节点名称
+  circulateUserName: string; // 传阅人姓名
+  circulateUserId: string;   // 传阅人ID
+  audienceType?: string;     // 受众类型
+  audienceDesc?: string;     // 受众描述
+  receivers: Array<{         // 接收人列表
+    userId: string;
+    userName: string;
+  }>;
+  circulateTime: number;     // 传阅时间(时间戳)
+  remarks?: string;          // 备注
+  NeedFeedback: number;      // 是否需要反馈（0-否，1-是）
+  opinions?: string;         // 传阅意见
 }) => {
   return defHttp.post({ url: Api.CirculationWithHistory, data });
 };

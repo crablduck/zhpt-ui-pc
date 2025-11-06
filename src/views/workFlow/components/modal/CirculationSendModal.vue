@@ -103,6 +103,7 @@
   import { CloseOutlined } from '@ant-design/icons-vue';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { ZhptUserSelect } from '/@/components/Zhpt/Organize';
+  import { useUserStore } from '/@/store/modules/user';
   import dayjs from 'dayjs';
   import { sendCirculationWithHistoryApi } from '/@/api/workFlow/withFlow/circulation';
 
@@ -110,12 +111,21 @@
 
   const emit = defineEmits(['register', 'confirm', 'success']);
   const { createMessage } = useMessage();
+  const userStore = useUserStore();
 
   const userSelectRef = ref();
   const selectedUsers = ref<string[]>([]);
   const pendingUserList = ref<any[]>([]);
   const readUserList = ref<any[]>([]);
-  const taskId = ref<string>('');
+  
+  // 业务数据
+  const bizData = ref({
+    bizType: '',
+    bizId: '',
+    bizTitle: '',
+    nodeCode: '',
+    nodeName: '',
+  });
   
   const formState = reactive({
     circulationOpinion: '',
@@ -184,12 +194,15 @@
     formState.needFeedback = 1;
     pendingUserList.value = [];
     selectedUsers.value = [];
-    taskId.value = '';
     
-    // 保存任务ID
-    if (data?.taskId) {
-      taskId.value = data.taskId;
-    }
+    // 保存业务数据
+    bizData.value = {
+      bizType: data?.bizType || '',
+      bizId: data?.bizId || '',
+      bizTitle: data?.bizTitle || '',
+      nodeCode: data?.nodeCode || '',
+      nodeName: data?.nodeName || '',
+    };
     
     // 加载已阅人员列表(如果是查看历史传阅记录)
     if (data?.readUserList) {
@@ -280,22 +293,39 @@
       return;
     }
 
-    if (!taskId.value) {
-      createMessage.error('缺少任务ID');
+    if (!bizData.value.bizId) {
+      createMessage.error('缺少业务ID');
       return;
     }
 
     try {
       setModalProps({ confirmLoading: true });
 
-      // 提取用户ID列表
-      const circulateUserIds = pendingUserList.value.map(u => u.userId).filter(Boolean);
+      // 获取当前用户信息
+      const currentUser = userStore.getUserInfo;
+      
+      // 构建接收人列表
+      const receivers = pendingUserList.value.map(u => ({
+        userId: u.userId,
+        userName: u.userName,
+      }));
 
       // 调用传阅接口
       await sendCirculationWithHistoryApi({
-        taskId: taskId.value,
-        circulateUserIds,
-        needFeedback: formState.needFeedback,
+        bizType: bizData.value.bizType,
+        bizId: bizData.value.bizId,
+        bizTitle: bizData.value.bizTitle,
+        nodeCode: bizData.value.nodeCode,
+        nodeName: bizData.value.nodeName,
+        circulateUserName: currentUser?.userName || '',
+        circulateUserId: currentUser?.userId || '',
+        audienceType: 'user', // 受众类型，根据实际需求填充
+        audienceDesc: '', // 受众描述，根据实际需求填充
+        receivers,
+        circulateTime: Date.now(),
+        remarks: '', // 备注，根据实际需求填充
+        NeedFeedback: formState.needFeedback,
+        opinions: formState.circulationOpinion,
       });
 
       createMessage.success('传阅成功');

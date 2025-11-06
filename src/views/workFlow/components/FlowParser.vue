@@ -1120,7 +1120,11 @@
   // 传阅
   function handleCirculation() {
     openCirculationModal(true, {
-      taskId: state.config.id, // 传入任务ID
+      bizType: 'workflow', // 业务类型
+      bizId: state.config.id, // 业务ID（任务ID）
+      bizTitle: state.config.fullName || state.flowFormInfo.flowTitle || '流程传阅', // 业务标题
+      nodeCode: state.thisStep || '', // 节点编码
+      nodeName: state.thisStep || '', // 节点名称（暂无独立名称，先用编码占位）
       pendingUserList: [],
       readUserList: [],
     });
