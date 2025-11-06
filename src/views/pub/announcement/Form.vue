@@ -317,19 +317,16 @@
       field: 'specificUsers',
       label: '特定人员',
       required: true,
-      component: 'UsersSelect',
+      component: 'UserSelect',
       componentProps: ({ formModel }) => {
         const scope = formModel?.scope || 'all';
 
         // 根据公告范围设置选人组件的配置
-        let selectType = 'all';
         let modalTitle = '选择特定人员';
 
         if (scope === 'department') {
-          selectType = 'dept'; // 只能选择本科室人员
           modalTitle = '选择本科室人员';
         } else if (scope === 'specific') {
-          selectType = 'all'; // 可以选择所有人员
           modalTitle = '选择特定人员';
         }
 
@@ -338,26 +335,11 @@
           multiple: true,
           buttonType: 'button',
           modalTitle,
-          hasSys: true,
-          selectType,
           onChange: (ids: string[], selectedObjects: any[]) => {
-            // 过滤掉非用户类型的选择，只保留用户
-            const userObjects = (selectedObjects || []).filter(obj => obj.type === 'user');
-            const userIds = userObjects.map(obj => obj.id);
+            // ZhptUserSelect 只能选择用户，无需过滤
+            const userObjects = selectedObjects || [];
 
-            // 如果有非用户类型被选择，给出提示并重新设置值
-            if (userObjects.length !== (selectedObjects || []).length) {
-              console.warn('只能选择用户类型，已自动过滤其他类型');
-              // 这里可以添加消息提示
-              // createMessage.warning('只能选择用户，其他类型已被过滤');
-
-              // 重新设置表单值，只保留用户类型
-              setTimeout(() => {
-                setFieldsValue({ specificUsers: userIds });
-              }, 50);
-            }
-
-            // 存储过滤后的用户完整对象信息
+            // 存储用户完整对象信息
             specificUsersObjects.value = userObjects;
             console.log('选中的用户完整对象:', userObjects);
 

@@ -5,6 +5,7 @@ enum Api {
   CirculationDetail = '/api/common/circulate',
   CirculationDetailFeedback = '/api/common/circulate/detail',
   CirculationUnfeedbackUsers = '/api/common/circulate',
+  CirculationWithHistory = '/api/common/circulate/with-history',
 }
 
 /**
@@ -40,5 +41,20 @@ export const getCirculationDetailFeedbackApi = (detailId: string, params?: Recor
  */
 export const getUnfeedbackUsersApi = (batchId: string, params?: Record<string, any>) => {
   return defHttp.get({ url: `${Api.CirculationUnfeedbackUsers}/${batchId}/unfeedback-users`, params });
+};
+
+/**
+ * 发起传阅（带历史记录）
+ * @param data 传阅数据
+ * @param data.taskId - 任务ID
+ * @param data.circulateUserIds - 传阅人员ID列表
+ * @param data.needFeedback - 是否需要反馈（0-否，1-是）
+ */
+export const sendCirculationWithHistoryApi = (data: {
+  taskId: string;
+  circulateUserIds: string[];
+  needFeedback: number;
+}) => {
+  return defHttp.post({ url: Api.CirculationWithHistory, data });
 };
 

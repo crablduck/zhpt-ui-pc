@@ -119,7 +119,7 @@
   <PrintSelect @register="registerPrintSelect" @change="handleShowBrowse" />
   <PrintBrowse @register="registerPrintBrowse" />
   <FileNumberModal @register="registerFileNumber" @confirm="fileNumberReceiver" />
-  <CirculationSendModal @register="registerCirculation" @confirm="circulationReceiver" />
+  <CirculationSendModal @register="registerCirculation" @confirm="circulationReceiver" @success="circulationSuccess" />
   <ArchiveModal @register="registerArchive" @confirm="archiveReceiver" />
   <RedTemplateSelectModal @register="registerRedTemplate" @select="redTemplateReceiver" />
   <FoxitDocEditor ref="foxitRedheadEditorRef" @save="handleRedheadSave" @taohong="handleRedheadTaohong" />
@@ -1120,30 +1120,19 @@
   // 传阅
   function handleCirculation() {
     openCirculationModal(true, {
+      taskId: state.config.id, // 传入任务ID
       pendingUserList: [],
       readUserList: [],
     });
   }
-  // 传阅弹窗确认
+  // 传阅成功回调
+  function circulationSuccess() {
+    // 传阅成功后的处理（如果需要刷新列表等）
+    console.log('传阅成功');
+  }
+  // 传阅弹窗确认（保留用于兼容，但实际逻辑已在 CirculationSendModal 中处理）
   function circulationReceiver(data) {
-    setCirculationModalProps({ confirmLoading: true });
-
-    // TODO: 调用传阅 API
-    // circulationApi(state.config.id, data)
-    //   .then(res => {
-    //     createMessage.success(res.msg || '传阅成功');
-    //     closeCirculationModal();
-    //     setCirculationModalProps({ confirmLoading: false });
-    //   })
-    //   .catch(() => {
-    //     setCirculationModalProps({ confirmLoading: false });
-    //   });
-
-    // 临时处理：直接显示成功消息
     console.log('传阅数据:', data);
-    createMessage.success('传阅成功');
-    closeCirculationModal();
-    setCirculationModalProps({ confirmLoading: false });
   }
   // 归档
   function handleArchive() {

@@ -128,10 +128,11 @@
               <!-- 特定人员 -->
               <a-col :span="24" v-if="dataForm.scope === 'specific'">
                 <a-form-item label="特定人员" name="specificUsers" :rules="[{ required: true, message: '请选择特定人员', trigger: 'change' }]">
-                  <zhpt-users-select 
+                  <zhpt-user-select 
                     v-model:value="dataForm.specificUsers" 
                     placeholder="请选择人员" 
                     :multiple="true"
+                    modalTitle="选择特定人员"
                     @change="handleSpecificUsersChange"
                   />
                 </a-form-item>
@@ -493,10 +494,10 @@
 
   // 特定人员变化处理
   function handleSpecificUsersChange(ids: string[], selectedObjects: any[]) {
-    // 过滤只保留用户类型
-    const userObjects = (selectedObjects || []).filter(obj => obj.type === 'user');
+    // ZhptUserSelect 只能选择用户，无需过滤
+    const userObjects = selectedObjects || [];
     specificUsersObjects.value = userObjects;
-    state.dataForm.specificUsers = userObjects.map(obj => obj.id);
+    state.dataForm.specificUsers = ids;
     
     // 当特定人员变化时，需要清空依赖于特定人员的推送和反馈人员
     if (state.dataForm.messagePush === 1 && state.dataForm.pushScope === 'specific') {
