@@ -154,19 +154,25 @@
         <div v-show="showOriginalInfo" class="forward-mail-info">
           <div class="info-row">
             <span class="info-label">发件人：</span>
-            <span class="info-value">【{{ originalMailData.senderDeptName || '' }}】{{ originalMailData.senderName || originalMailData.sender }}</span>
+            <span class="info-value">
+              【{{ originalMailData.senderDeptName || originalMailData.senderDept || '' }}】{{ originalMailData.senderName || originalMailData.sender }}
+            </span>
           </div>
           <div class="info-row">
             <span class="info-label">时间：</span>
             <span class="info-value">{{ formatFullDate(originalMailData.sendTime || originalMailData.lastModifyTime || originalMailData.creatorTime) }}</span>
           </div>
-          <div class="info-row" v-if="originalMailData.receivers && originalMailData.receivers.length > 0">
+          <div class="info-row" v-if="originalMailData.allReceiver || (originalMailData.receivers && originalMailData.receivers.length > 0)">
             <span class="info-label">收件人：</span>
-            <span class="info-value">{{ formatRecipients(originalMailData.receivers) }}</span>
+            <span class="info-value">{{ originalMailData.allReceiver || formatRecipients(originalMailData.receivers) }}</span>
           </div>
-          <div class="info-row" v-if="originalMailData.ccReceivers && originalMailData.ccReceivers.length > 0">
+          <div class="info-row" v-if="originalMailData.allCcReceiver || (originalMailData.ccReceivers && originalMailData.ccReceivers.length > 0)">
             <span class="info-label">抄送：</span>
-            <span class="info-value">{{ formatRecipients(originalMailData.ccReceivers) }}</span>
+            <span class="info-value">{{ originalMailData.allCcReceiver || formatRecipients(originalMailData.ccReceivers) }}</span>
+          </div>
+          <div class="info-row" v-if="originalMailData.allBccReceiver || (originalMailData.bccReceivers && originalMailData.bccReceivers.length > 0)">
+            <span class="info-label">密送：</span>
+            <span class="info-value">{{ originalMailData.allBccReceiver || formatRecipients(originalMailData.bccReceivers) }}</span>
           </div>
           <div class="info-row">
             <span class="info-label">其他：</span>
@@ -217,8 +223,19 @@
     replyData?: {
       senderId?: string;
       senderName?: string;
+      senderDeptName?: string;
+      senderDept?: string;
       subject?: string;
       content?: string;
+      sendTime?: string | number;
+      importance?: string | number;
+      isNeedReport?: number;
+      allReceiver?: string;
+      allCcReceiver?: string;
+      allBccReceiver?: string;
+      receivers?: Array<{ userId: string; userName: string }>;
+      ccReceivers?: Array<{ userId: string; userName: string }>;
+      bccReceivers?: Array<{ userId: string; userName: string }>;
       allCcReceiverId?: string; // 抄送人ID列表（逗号分隔）
       attachments?: any[]; // 附件列表
     };
@@ -226,13 +243,18 @@
       id?: string;
       senderName?: string;
       senderDeptName?: string;
+      senderDept?: string;
       sendTime?: string | number;
       subject?: string;
       content?: string;
       importance?: string | number;
       isNeedReport?: number;
+      allReceiver?: string;
+      allCcReceiver?: string;
+      allBccReceiver?: string;
       receivers?: Array<{ userId: string; userName: string }>;
       ccReceivers?: Array<{ userId: string; userName: string }>;
+      bccReceivers?: Array<{ userId: string; userName: string }>;
       attachments?: any[];
     };
   }
