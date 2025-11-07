@@ -608,8 +608,25 @@
     const replyData = {
       senderId: selectedMail.value.senderId,
       senderName: selectedMail.value.senderName,
+      senderDeptName: mailData.senderDeptName || selectedMail.value.senderDeptName,
+      senderDept: mailData.senderDept || selectedMail.value.senderDept,
       subject: mailData?.title || mailData?.subject || '',
       content: mailData?.content || '',
+      sendTime:
+        mailData.lastModifyTime ||
+        mailData.sendTime ||
+        mailData.creatorTime ||
+        selectedMail.value.lastModifyTime ||
+        selectedMail.value.sendTime ||
+        selectedMail.value.creatorTime,
+      importance: mailData.importance ?? selectedMail.value.importance,
+      isNeedReport: mailData.isNeedReport ?? selectedMail.value.isNeedReport,
+      allReceiver: mailData.allReceiver || selectedMail.value.allReceiver,
+      allCcReceiver: mailData.allCcReceiver || selectedMail.value.allCcReceiver,
+      allBccReceiver: mailData.allBccReceiver || selectedMail.value.allBccReceiver,
+      receivers: mailData.receivers || selectedMail.value.receivers,
+      ccReceivers: mailData.ccReceivers || selectedMail.value.ccReceivers,
+      bccReceivers: mailData.bccReceivers || selectedMail.value.bccReceivers,
       // 添加抄送人ID列表（收件箱会有allCcReceiverId字段）
       allCcReceiverId: selectedMail.value.allCcReceiverId || '',
       // 添加附件列表（回复时带上原邮件的附件）
@@ -635,7 +652,8 @@
     const forwardData = {
       id: selectedMail.value.id,
       senderName: mailData.senderName || selectedMail.value.senderName,
-      senderDeptName: mailData.senderDeptName || selectedMail.value.senderDeptName,
+      senderDeptName: mailData.senderDeptName || mailData.senderDept || selectedMail.value.senderDeptName || selectedMail.value.senderDept,
+      senderDept: mailData.senderDept || selectedMail.value.senderDept,
       sendTime:
         mailData.lastModifyTime ||
         mailData.sendTime ||
@@ -647,8 +665,12 @@
       content: mailData.content || selectedMail.value.content,
       importance: mailData.importance || selectedMail.value.importance,
       isNeedReport: mailData.isNeedReport ?? selectedMail.value.isNeedReport,
+      allReceiver: mailData.allReceiver || selectedMail.value.allReceiver,
+      allCcReceiver: mailData.allCcReceiver || selectedMail.value.allCcReceiver,
+      allBccReceiver: mailData.allBccReceiver || selectedMail.value.allBccReceiver,
       receivers: mailData.receivers || selectedMail.value.receivers,
       ccReceivers: mailData.ccReceivers || selectedMail.value.ccReceivers,
+      bccReceivers: mailData.bccReceivers || selectedMail.value.bccReceivers,
       attachments: mailData.attachments || selectedMail.value.attachments,
     };
 
