@@ -1,5 +1,6 @@
 import AIAssistant from './src/AIAssistant.vue';
+import AIAssistantNew from './src/AIAssistantNew.vue';
 
-export { AIAssistant };
-export default AIAssistant;
+export { AIAssistant, AIAssistantNew };
+export default AIAssistantNew;
 

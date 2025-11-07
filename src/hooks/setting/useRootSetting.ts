@@ -46,6 +46,8 @@ export function useRootSetting() {
 
   const getShowDarkModeToggle = computed(() => appStore.getProjectConfig.showDarkModeToggle);
 
+  const getAiAssistantVersion = computed(() => appStore.getProjectConfig.aiAssistantVersion || 'old');
+
   const getDarkMode = computed(() => appStore.getDarkMode);
 
   const getLayoutContentMode = computed(() => (appStore.getProjectConfig.contentMode === ContentEnum.FULL ? ContentEnum.FULL : ContentEnum.FIXED));
@@ -81,5 +83,6 @@ export function useRootSetting() {
     getDarkMode,
     setDarkMode,
     getShowDarkModeToggle,
+    getAiAssistantVersion,
   };
 }
