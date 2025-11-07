@@ -132,7 +132,7 @@
               <a-input v-model:value="dataForm.docCopyto" placeholder="请输入抄送单位" />
             </a-form-item>
 
-            <a-form-item label="正文">
+            <a-form-item label="正文" name="content">
               <a-button type="primary" @click="handleContentClick">
                 {{ dataForm.approveDocUrl ? '编辑正文' : '创建正文' }}
               </a-button>
@@ -355,7 +355,7 @@
       docDept: [{ required: true, message: '拟稿部门不能为空', trigger: 'change' }],
       docUserName: [{ required: true, message: '拟稿人不能为空', trigger: 'blur' }],
       docTitle: [{ required: true, message: '标题不能为空', trigger: 'blur' }],
-      content: [{ required: true, message: '正文台账不能为空', trigger: 'blur' }],
+      content: [{ required: true, message: '正文不能为空', trigger: 'change' }],
     },
     billEnCode: 'WF_DispatchNo',
     attachmentFileList: [],
@@ -542,6 +542,11 @@
     } else {
       console.warn('[发文表单] 保存回调未包含文档路径:', savedData);
     }
+
+    // 校验正文必填
+    try {
+      formRef.value?.validateFields?.(['content']);
+    } catch (e) {}
   }
 
   // 加载字典数据
