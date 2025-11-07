@@ -145,7 +145,7 @@
         multiple: false,
         showAddButton: true,
         addButtonText: '+',
-        disabled: false,
+        disabled: true,
       },
       colProps: { span: 8 },
     },
@@ -219,10 +219,10 @@
       component: 'FileManager',
       componentProps: {
         type: 'annex',
-        limit: 1,
+        limit: 10,
         maxSize: 50,
         buttonText: '上传附件',
-        tipText: '支持所有类型文件，单个文件不超过50MB，只能上传1个',
+        tipText: '支持所有类型文件，单个文件不超过50MB，能上传多个',
         enableOfficePreview: true,
         showPreview: true,
         showDownload: true,
@@ -428,7 +428,8 @@
         if (scope === 'department') {
           modalTitle = '选择本科室推送人员';
           scopeTitle = '本科室人员';
-          availableUsers = [];
+          // 编辑时，如果有已选的推送人员，将其作为可用用户列表（用于回显）
+          availableUsers = pushUsersObjects.value.length > 0 ? pushUsersObjects.value : [];
           availableUserIds = [];
         }
         // 2. 公告范围是特定人群，推送范围是特定人群（从公告范围人员中选）
@@ -650,7 +651,8 @@
         if (scope === 'department') {
           modalTitle = '选择本科室反馈人员';
           scopeTitle = '本科室人员';
-          availableUsers = [];
+          // 编辑时，如果有已选的反馈人员，将其作为可用用户列表（用于回显）
+          availableUsers = feedbackUsersObjects.value.length > 0 ? feedbackUsersObjects.value : [];
           availableUserIds = [];
         }
         // 2. 公告范围是特定人群，反馈范围是特定人群（从公告范围人员中选）
@@ -1530,8 +1532,26 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUsercurrentUser
 
         // 处理附件数据，转换为 FileManager 组件需要的格式
         let attachments: any[] = [];
-        if (res.data.attachment && res.data.attachmentUrl) {
-          // 单个附件对象
+        
+        // 优先处理 attachmentUrl 数组（多文件）
+        if (res.data.attachmentUrl && Array.isArray(res.data.attachmentUrl) && res.data.attachmentUrl.length > 0) {
+          attachments = res.data.attachmentUrl.map((file: any) => {
+            const fullPath = file.path && file.fileName 
+              ? `${file.path}${file.fileName}` 
+              : file.filePath || '';
+            
+            return {
+              fileId: file.id,
+              name: file.originalFilename || file.fileName || '未命名文件',
+              fileName: file.originalFilename || file.fileName,
+              fileExtension: file.ext || (file.fileName || '').split('.').pop() || '',
+              fileSize: file.size || 0,
+              url: file.url || '',
+              filePath: fullPath,
+            };
+          });
+        } else if (res.data.attachment && res.data.attachmentUrl && !Array.isArray(res.data.attachmentUrl)) {
+          // 兼容单个附件对象（attachmentUrl 是对象而非数组）
           const file = res.data.attachmentUrl;
           
           // 构建完整的文件路径：path + fileName
@@ -1551,16 +1571,13 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUsercurrentUser
             },
            ];
         } else if (res.data.attachmentList && Array.isArray(res.data.attachmentList) && res.data.attachmentList.length > 0) {
-          // 兼容旧版本的数组格式，只取第一个
-          const file = res.data.attachmentList[0];
-          
-          // 构建完整的文件路径
-          const fullPath = file.path && file.fileName 
-            ? `${file.path}${file.fileName}` 
-            : file.filePath || '';
-          
-          attachments = [
-            {
+          // 兼容旧版本的 attachmentList 字段
+          attachments = res.data.attachmentList.map((file: any) => {
+            const fullPath = file.path && file.fileName 
+              ? `${file.path}${file.fileName}` 
+              : file.filePath || '';
+            
+            return {
               fileId: file.fileId || file.id,
               name: file.originalFilename || file.name || file.fileName || '未命名文件',
               fileName: file.originalFilename || file.name || file.fileName,
@@ -1568,8 +1585,11 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUsercurrentUser
               fileSize: file.size || file.fileSize || 0,
               url: file.url || '',
               filePath: fullPath,
-            },
-           ];
+            };
+          });
+        } else if (res.data.attachment && typeof res.data.attachment === 'string' && res.data.attachment.includes(',')) {
+          // 如果 attachment 是逗号分隔的字符串，但没有 attachmentUrl/attachmentList，暂时无法构建完整的文件对象
+          console.warn('附件ID为逗号分隔字符串，但缺少 attachmentUrl/attachmentList 数据，无法完整回显');
         }
 
         // 将附件数据设置到表单中
@@ -1659,10 +1679,10 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
         deadlineDate = calculateDeadlineDate(deadlineType, (values as any).publishTime);
       }
 
-      // 从 FileManager 组件获取附件 fileId
+      // 从 FileManager 组件获取附件 fileId（支持多文件，逗号分隔）
       let attachmentFileId = '';
       if ((values as any).attachments && Array.isArray((values as any).attachments) && (values as any).attachments.length > 0) {
-        attachmentFileId = (values as any).attachments[0].fileId || '';
+        attachmentFileId = (values as any).attachments.map((file: any) => file.fileId).filter(Boolean).join(',');
       }
 
       // 构造预览数据，使用默认值填充空字段，字段名对应接口文档
@@ -1678,7 +1698,7 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
         isTop: (values as any).isTop !== undefined ? (values as any).isTop : 0, // 直接使用数字值
         bulletinType: parseInt((values as any).type) || 2, // 接口文档中是bulletinType，数字类型
         range: (values as any).scope === 'all' ? 0 : (values as any).scope === 'department' ? 1 : 2, // 接口文档中是range，数字类型
-        attachment: attachmentFileId, // 附件 fileId
+        attachment: attachmentFileId, // 附件 fileId（多个以逗号分隔）
       };
 
       console.log('构造的预览数据:', previewData);
@@ -1699,10 +1719,10 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
       // 获取表单当前值，不进行验证
       const values = getFieldsValue();
 
-      // 从 FileManager 组件获取附件 fileId
+      // 从 FileManager 组件获取附件 fileId（支持多文件，逗号分隔）
       let attachmentFileId = '';
       if ((values as any).attachments && Array.isArray((values as any).attachments) && (values as any).attachments.length > 0) {
-        attachmentFileId = (values as any).attachments[0].fileId || '';
+        attachmentFileId = (values as any).attachments.map((file: any) => file.fileId).filter(Boolean).join(',');
       }
 
       // 获取部门和用户名称
@@ -1780,7 +1800,7 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
         isMessagePush: (values as any).messagePush ? 1 : 0, // 是否发送短信
         enabledMark: 1, // 启用标记
         description: (values as any).description || '', // 描述
-        attachment: attachmentFileId, // 附件 fileId
+        attachment: attachmentFileId, // 附件 fileId（多个以逗号分隔）
         isRequireFeedback: (values as any).needFeedback ? 1 : 0, // 是否需要反馈
         isWatermark: (values as any).watermark ? 1 : 0, // 是否水印
         isAttachmentDownload: (values as any).attachmentDownload ? 1 : 0, // 是否允许附件下载
@@ -1820,7 +1840,7 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
       // 从 FileManager 组件获取附件 fileId
       let attachmentFileId = '';
       if (values.attachments && Array.isArray(values.attachments) && values.attachments.length > 0) {
-        attachmentFileId = values.attachments[0].fileId || '';
+        attachmentFileId = values.attachments.map((file: any) => file.fileId).filter(Boolean).join(',');
       }
 
       // 获取部门和用户名称
@@ -2012,7 +2032,7 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
       // 从 FileManager 组件获取附件 fileId
       let attachmentFileId = '';
       if (values.attachments && Array.isArray(values.attachments) && values.attachments.length > 0) {
-        attachmentFileId = values.attachments[0].fileId || '';
+        attachmentFileId = values.attachments.map((file: any) => file.fileId).filter(Boolean).join(',');
       }
 
       // 获取部门和用户名称

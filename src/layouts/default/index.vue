@@ -11,7 +11,7 @@
     </Layout>
     
     <!-- 全局智能助理 -->
-    <AIAssistant />
+    <component :is="aiAssistantComponent" />
   </Layout>
 </template>
 
@@ -24,7 +24,8 @@
   import LayoutContent from './content/index.vue';
   import LayoutSideBar from './sider/index.vue';
   import LayoutMultipleHeader from './header/MultipleHeader.vue';
-  import AIAssistant from '/@/components/AIAssistant';
+  import AIAssistant from '/@/components/AIAssistant/src/AIAssistant.vue';
+  import { AIAssistantNew } from '/@/components/AIAssistant';
 
   import { useHeaderSetting } from '/@/hooks/setting/useHeaderSetting';
   import { useMenuSetting } from '/@/hooks/setting/useMenuSetting';
@@ -33,6 +34,7 @@
 
   import { useAppInject } from '/@/hooks/web/useAppInject';
   import { useWebSocket } from '/@/hooks/web/useWebSocket';
+  import { useRootSetting } from '/@/hooks/setting/useRootSetting';
 
   export default defineComponent({
     name: 'DefaultLayout',
@@ -43,9 +45,17 @@
       LayoutSideBar,
       LayoutMultipleHeader,
       AIAssistant,
+      AIAssistantNew,
       Layout,
     },
     setup() {
+      const { getAiAssistantVersion } = useRootSetting();
+      
+      // 根据配置决定使用哪个版本的AI助理
+      const aiAssistantComponent = computed(() => {
+        const version = unref(getAiAssistantVersion);
+        return version === 'new' ? 'AIAssistantNew' : 'AIAssistant';
+      });
       const { prefixCls } = useDesign('default-layout');
       const { getIsMobile } = useAppInject();
       const { getShowFullHeaderRef } = useHeaderSetting();
@@ -75,6 +85,7 @@
         getIsMixSidebar,
         layoutClass,
         lockEvents,
+        aiAssistantComponent,
       };
     },
   });

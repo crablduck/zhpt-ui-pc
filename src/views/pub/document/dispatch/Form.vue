@@ -106,8 +106,8 @@
           <div class="content-section">
             <div class="section-docTitle">公文内容</div>
 
-            <!-- 公文模板 -->
-            <a-form-item label="公文模板" name="templateId">
+            <!-- 公文模板 - 仅新建时显示 -->
+            <a-form-item v-if="!dataForm.id" label="公文模板" name="templateId">
               <a-select
                 v-model:value="dataForm.templateId"
                 placeholder="请选择公文模板"
@@ -132,7 +132,7 @@
               <a-input v-model:value="dataForm.docCopyto" placeholder="请输入抄送单位" />
             </a-form-item>
 
-            <a-form-item label="正文">
+            <a-form-item label="正文" name="content">
               <a-button type="primary" @click="handleContentClick">
                 {{ dataForm.approveDocUrl ? '编辑正文' : '创建正文' }}
               </a-button>
@@ -261,7 +261,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { reactive, toRefs, onMounted, ref, unref } from 'vue';
+  import { reactive, toRefs, onMounted, ref, unref, watch } from 'vue';
   import { message } from 'ant-design-vue';
   import { useFlowForm } from '/@/views/workFlow/workFlowForm/hooks/useFlowForm';
   import type { FormInstance } from 'ant-design-vue';
@@ -344,6 +344,9 @@
       bakStatus: '',
       docKeepperiod: '',
       categoryName: '',
+      // 多附件以逗号分隔的 fileId 字符串
+      attachment: '',
+      seeMaterials: '',
       remark: '',
       flowStatus: 0,
       flowStatusName: '',
@@ -355,7 +358,8 @@
       docDept: [{ required: true, message: '拟稿部门不能为空', trigger: 'change' }],
       docUserName: [{ required: true, message: '拟稿人不能为空', trigger: 'blur' }],
       docTitle: [{ required: true, message: '标题不能为空', trigger: 'blur' }],
-      content: [{ required: true, message: '正文台账不能为空', trigger: 'blur' }],
+      docSendto: [{ required: true, message: '主送不能为空', trigger: 'blur' }],
+      content: [{ required: true, message: '正文不能为空', trigger: 'change' }],
     },
     billEnCode: 'WF_DispatchNo',
     attachmentFileList: [],
@@ -364,12 +368,33 @@
 
   const { dataForm, dataRule, attachmentFileList, referenceFileList } = toRefs(state);
 
+  // 将附件列表映射为以逗号分隔的 fileId 字符串
+  watch(
+    attachmentFileList,
+    (list: any[]) => {
+      const ids = (list || []).map((f: any) => f.fileId || f.id).filter(Boolean);
+      state.dataForm.attachment = ids.join(',');
+    },
+    { deep: true, immediate: true },
+  );
+
+  // 将参阅文件列表映射为以逗号分隔的 fileId 字符串
+  watch(
+    referenceFileList,
+    (list: any[]) => {
+      const ids = (list || []).map((f: any) => f.fileId || f.id).filter(Boolean);
+      state.dataForm.seeMaterials = ids.join(',');
+    },
+    { deep: true, immediate: true },
+  );
+
   const { init, getUserInfo, dataFormSubmit } = useFlowForm({
     config: props.config,
     selfState: state,
     emit,
     formRef,
     selfInit,
+    selfGetInfo,
   });
 
   // 归档目录选择
@@ -497,6 +522,7 @@
           const docInfo = foxitEditorRef.value?.getDocInfo();
           if (docInfo && docInfo.filePath) {
             state.dataForm.approveDocUrl = docInfo.filePath;
+            state.dataForm.content = '正文已新建';
             console.log('[发文表单] 新建文档路径已保存:', state.dataForm.approveDocUrl);
           }
         }
@@ -532,7 +558,7 @@
     // 保存文档路径到表单数据
     if (savedData && savedData.filePath) {
       state.dataForm.approveDocUrl = savedData.filePath;
-      state.dataForm.content = savedData.content || '正文已编辑';
+      state.dataForm.content = '正文已编辑';
       console.log('[发文表单] 文档路径已更新:', state.dataForm.approveDocUrl);
     } else if (savedData && savedData.downUrl) {
       // 兼容 downUrl 字段
@@ -541,6 +567,42 @@
       console.log('[发文表单] 文档路径已更新(downUrl):', state.dataForm.approveDocUrl);
     } else {
       console.warn('[发文表单] 保存回调未包含文档路径:', savedData);
+    }
+
+    // 校验正文必填
+    try {
+      formRef.value?.validateFields?.(['content']);
+    } catch (e) {}
+  }
+
+  // 编辑回显：处理附件与参阅文件对象数组
+  function selfGetInfo(formData: any) {
+    try {
+      // 兼容后端返回 attachmentObj / seeMaterialsObj 为对象数组
+      const toFileManagerItem = (f: any) => ({
+        fileId: f.fileId || f.id,
+        name: f.originalFilename || f.name || f.fileName || '未命名文件',
+        fileName: f.originalFilename || f.name || f.fileName,
+        fileExtension: f.ext || (f.fileName || f.name || '').split('.').pop() || '',
+        fileSize: f.size || f.fileSize || 0,
+        url: f.url || '',
+        filePath: f.filePath || (f.path && f.fileName ? `${f.path}${f.fileName}` : ''),
+      });
+
+    if (Array.isArray(formData.attachmentObj) && formData.attachmentObj.length) {
+      const files = formData.attachmentObj.map((f: any) => toFileManagerItem(f));
+      attachmentFileList.value = files;
+      state.dataForm.attachment = files.map(f => f.fileId).filter(Boolean).join(',');
+    }
+    if (Array.isArray(formData.seeMaterialsObj) && formData.seeMaterialsObj.length) {
+      const files = formData.seeMaterialsObj.map((f: any) => toFileManagerItem(f));
+      referenceFileList.value = files;
+      state.dataForm.seeMaterials = files.map(f => f.fileId).filter(Boolean).join(',');
+    }
+
+    // 若仅返回逗号分隔的字符串且无对象数组，保持现状（无法构建列表项）
+    } catch (e) {
+      console.warn('[发文表单] 附件回显处理失败:', e);
     }
   }
 

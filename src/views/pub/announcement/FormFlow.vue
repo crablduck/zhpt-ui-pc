@@ -68,10 +68,10 @@
                 <FileManager
                   v-model:value="attachmentFileList"
                   type="annex"
-                  :limit="1"
+                  :limit="10"
                   :maxSize="50"
                   buttonText="上传附件"
-                  tipText="支持所有类型文件，单个文件不超过50MB，只能上传1个"
+                  tipText="支持所有类型文件，单个文件不超过50MB，能上传多个"
                   :enableOfficePreview="true"
                   :showPreview="true"
                   :showDownload="true"
@@ -574,8 +574,23 @@
 
   // 编辑回显时处理数据
   function selfGetInfo(formData: any) {
-    // 处理附件回显
-    if (formData.attachment && formData.attachmentUrl) {
+    // 处理附件回显（支持多文件）
+    if (formData.attachmentUrl && Array.isArray(formData.attachmentUrl) && formData.attachmentUrl.length > 0) {
+      // 优先使用 attachmentUrl（多文件数组）
+      state.attachmentFileList = formData.attachmentUrl.map((file: any) => {
+        const fullPath = file.path && file.fileName ? `${file.path}${file.fileName}` : file.filePath || '';
+        return {
+          fileId: file.id,
+          name: file.originalFilename || file.fileName || '未命名文件',
+          fileName: file.originalFilename || file.fileName,
+          fileExtension: file.ext || (file.fileName || '').split('.').pop() || '',
+          fileSize: file.size || 0,
+          url: file.url || '',
+          filePath: fullPath,
+        };
+      });
+    } else if (formData.attachment && formData.attachmentUrl && !Array.isArray(formData.attachmentUrl)) {
+      // 兼容单个附件对象（attachmentUrl 是对象而非数组）
       const file = formData.attachmentUrl;
       const fullPath = file.path && file.fileName ? `${file.path}${file.fileName}` : '';
       state.attachmentFileList = [
@@ -589,6 +604,20 @@
           filePath: fullPath,
         },
       ];
+    } else if (formData.attachmentList && Array.isArray(formData.attachmentList) && formData.attachmentList.length > 0) {
+      // 兼容旧版本的 attachmentList 字段
+      state.attachmentFileList = formData.attachmentList.map((file: any) => {
+        const fullPath = file.path && file.fileName ? `${file.path}${file.fileName}` : file.filePath || '';
+        return {
+          fileId: file.fileId || file.id,
+          name: file.originalFilename || file.name || file.fileName || '未命名文件',
+          fileName: file.originalFilename || file.name || file.fileName,
+          fileExtension: file.ext || (file.fileName || '').split('.').pop() || '',
+          fileSize: file.size || file.fileSize || 0,
+          url: file.url || '',
+          filePath: fullPath,
+        };
+      });
     }
 
     // 处理范围数据
@@ -753,9 +782,9 @@
   function beforeSubmit() {
     const formData = { ...state.dataForm };
 
-    // 处理附件
+    // 处理附件（支持多文件，逗号分隔）
     if (state.attachmentFileList && state.attachmentFileList.length > 0) {
-      formData.attachment = state.attachmentFileList[0].fileId || '';
+      formData.attachment = state.attachmentFileList.map((file: any) => file.fileId).filter(Boolean).join(',');
     }
 
     // 数据映射：将前端字段映射到后端字段

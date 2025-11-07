@@ -97,6 +97,8 @@ export interface ProjectConfig {
   fullContent: boolean;
   // content width
   contentMode: ContentEnum;
+  // AI Assistant version: 'old' | 'new'
+  aiAssistantVersion?: 'old' | 'new';
   // Whether to display the logo
   showLogo: boolean;
   // Whether to show the global footer

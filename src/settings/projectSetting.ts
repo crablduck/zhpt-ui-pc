@@ -39,6 +39,11 @@ const setting: ProjectConfig = {
   // 是否取消菜单,顶部,多标签页显示, 用于可能内嵌在别的系统内
   fullContent: false,
 
+  // AI智能助理版本: 'old' | 'new'
+  // 'old': 使用旧版AI助理（悬浮面板，带AI文档助手和AI智能助理两个标签页）
+  // 'new': 使用新版AI助理（右侧弹窗，新UI设计）
+  aiAssistantVersion: 'old',
+
   // 主题内容宽度
   contentMode: ContentEnum.FULL,
 

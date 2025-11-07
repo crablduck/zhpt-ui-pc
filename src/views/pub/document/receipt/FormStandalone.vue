@@ -161,7 +161,7 @@
                 :maxSize="50"
                 accept=".ofd,.pdf,.doc,.docx"
                 buttonText="上传正文"
-                tipText="支持 PDF、Word 格式，文件大小不超过50MB，仅支持上传1个文件"
+                tipText="支持 PDF、Word 格式，文件大小不超过50MB，支持上传多个文件"
                 :showPreview="true"
                 :showDownload="true"
                 :showDelete="mode !== 'view'"
