@@ -161,7 +161,7 @@
                 :maxSize="50"
                 accept=".ofd,.pdf,.doc,.docx"
                 buttonText="上传正文"
-                tipText="支持 PDF、Word 格式，文件大小不超过50MB，支持上传多个文件"
+                tipText="支持 PDF、Word、OFD 格式，文件大小不超过50MB，仅支持单个文件"
                 :showPreview="true"
                 :showDownload="true"
                 :showDelete="mode !== 'view'"
@@ -302,7 +302,7 @@
     docDuetime: '', // 办理期限
     docIdentifier: '办件', // 办阅件标识
     zbDept: '', // 主办科室
-    xbDept: [], // 协办科室（多选）
+    xbDept: [] as string[], // 协办科室（多选）
     docClass: '', // 公文类型
     docCopies: undefined, // 来文份数
     docTotalnum: undefined, // 页数
@@ -310,7 +310,9 @@
     remark: '', // 摘要
     mainDoc: '', // 正文文件ID
     contentFilePath: '', // 正文文件路径
-    attachments: [], // 附件
+    attachment: '', // 附件ID（逗号分隔）
+    attachmentPath: '', // 附件路径（逗号分隔）
+    attachments: [] as any[], // 附件数组（兼容格式）
     bakStatus: 2, // 是否存档（1是/2否）
     docKeepperiod: '', // 保管期限
     archiveYear: '', // 归档年度
@@ -318,6 +320,8 @@
     fondsId: '', // 件号
     docArchiveDirectory: '', // 存档目录
     docArchiveDirectoryId: '', // 存档目录ID
+    docPrintnum: '', // 打印份数
+    flowStatus: undefined, // 流程状态
   });
 
   // 表单验证规则
@@ -443,82 +447,153 @@
         const responseData = res.data || res;
         console.log('收文数据回显:', responseData);
         
-        // 字段映射：后端字段名 -> 表单字段名
-        const fieldMapping: Record<string, string> = {
-          'id': 'id',
-          'docNo': 'docNumber', // 收文编号（后端 docNo -> 前端 docNumber）
-          'urgency': 'docUrgent', // 缓急程度
-          'securityLevel': 'docSecurity', // 密级
-          'senderUnit': 'docFromCompany', // 来文单位
-          'docUnit': 'docNo', // 文件字号（后端 docUnit -> 前端 docNo）
-          'docType': 'docType', // 文种
-          'receiveDate': 'docReceivetime', // 收文时间
-          'registrar': 'docUser', // 登记人
-          'handleDeadline': 'docDuetime', // 办理期限
-          'docIdentifier': 'docIdentifier', // 办阅件标识
-          'mainDepartment': 'zbDept', // 主办科室
-          'assistDepartment': 'xbDept', // 协办科室
-          'docCategory': 'docClass', // 公文类型
-          'docCopies': 'docCopies', // 来文份数
-          'pageCount': 'docTotalnum', // 页数
-          'title': 'docTitle', // 来文标题
-          'content': 'remark', // 摘要
-          'isArchived': 'bakStatus', // 是否存档
-          'retentionPeriod': 'docKeepperiod', // 保管期限
-          'archiveDegree': 'archiveYear', // 归档年度
-          'category': 'docCatagory', // 所属分类
-          'fondsId': 'fondsId', // 件号
-          'archivePath': 'docArchiveDirectory', // 存档目录
+        // 简化的字段直接赋值，兼容多种后端字段命名
+        const simpleFields = [
+          'id', 'docIdentifier', 'fondsId', 'docType', 'docCopies', 
+          'mainDoc', 'contentFilePath', 'attachment', 'attachmentPath',
+          'docPrintnum', 'flowStatus'
+        ];
+        
+        // 字段映射（支持后端不同的命名方式）
+        const fieldMapping = {
+          docNumber: responseData.docNumber || responseData.docNo,
+          docUrgent: responseData.docUrgent || responseData.urgency,
+          docSecurity: responseData.docSecurity || responseData.securityLevel,
+          docFromCompany: responseData.docFromCompany || responseData.senderUnit,
+          docNo: responseData.docNo || responseData.docUnit,
+          docReceivetime: responseData.docReceivetime || responseData.receiveDate,
+          docUser: responseData.docUser || responseData.registrar,
+          docDuetime: responseData.docDuetime || responseData.handleDeadline,
+          zbDept: responseData.zbDept || responseData.mainDepartment,
+          docClass: responseData.docClass || responseData.docCategory,
+          docTotalnum: responseData.docTotalnum || responseData.pageCount,
+          docTitle: responseData.docTitle || responseData.title,
+          remark: responseData.remark || responseData.content,
+          bakStatus: responseData.bakStatus !== undefined ? responseData.bakStatus : responseData.isArchived,
+          docKeepperiod: responseData.docKeepperiod || responseData.retentionPeriod,
+          archiveYear: responseData.archiveYear || responseData.archiveDegree,
+          docCatagory: responseData.docCatagory || responseData.category,
+          docArchiveDirectory: responseData.docArchiveDirectory || responseData.archivePath,
         };
         
-        // 使用字段映射填充表单
-        Object.entries(fieldMapping).forEach(([backendKey, formKey]) => {
-          if (responseData[backendKey] !== undefined && responseData[backendKey] !== null) {
-            // 特殊处理协办科室（需要转为数组）
-            if (formKey === 'xbDept') {
-              if (Array.isArray(responseData[backendKey])) {
-                (dataForm as any)[formKey] = responseData[backendKey];
-              } else if (typeof responseData[backendKey] === 'string' && responseData[backendKey]) {
-                (dataForm as any)[formKey] = responseData[backendKey].split(',').filter(Boolean);
-              } else {
-                (dataForm as any)[formKey] = [];
-              }
-            } else {
-              (dataForm as any)[formKey] = responseData[backendKey];
-            }
+        // 直接赋值简单字段
+        simpleFields.forEach(field => {
+          if (responseData[field] !== undefined && responseData[field] !== null) {
+            (dataForm as any)[field] = responseData[field];
           }
         });
         
+        // 使用字段映射填充表单
+        Object.entries(fieldMapping).forEach(([formKey, value]) => {
+          if (value !== undefined && value !== null) {
+            (dataForm as any)[formKey] = value;
+          }
+        });
+        
+        // 特殊处理协办科室（需要转为数组）
+        const xbDeptValue = responseData.xbDept || responseData.assistDepartment;
+        if (xbDeptValue) {
+          if (Array.isArray(xbDeptValue)) {
+            dataForm.xbDept = xbDeptValue;
+          } else if (typeof xbDeptValue === 'string' && xbDeptValue) {
+            dataForm.xbDept = xbDeptValue.split(',').filter(Boolean);
+          }
+        }
+        
         // 处理正文文件回显
-        if (responseData.mainDoc && responseData.contentFilePath) {
+        if (responseData.objMainDoc) {
+          // 格式1: objMainDoc 对象（包含完整文件信息）
+          const mainDocObj = responseData.objMainDoc;
+          const filePath = mainDocObj.path + mainDocObj.fileName;
+          const displayName = mainDocObj.originalFilename || mainDocObj.fileName;
+          contentFileList.value = [{
+            fileId: mainDocObj.id,
+            name: displayName, // 必须字段
+            fileName: displayName,
+            filePath: filePath,
+            fileExtension: mainDocObj.ext,
+          }];
+          // 同步到 dataForm
+          dataForm.mainDoc = mainDocObj.id;
+          dataForm.contentFilePath = filePath;
+        } else if (responseData.mainDoc && responseData.contentFilePath) {
+          // 格式2: mainDoc 和 contentFilePath 字段
+          const displayName = responseData.contentFilePath.split('/').pop() || '正文文件';
           contentFileList.value = [{
             fileId: responseData.mainDoc,
+            name: displayName, // 必须字段
+            fileName: displayName,
             filePath: responseData.contentFilePath,
-            fileName: responseData.contentFilePath.split('/').pop() || '正文文件',
             fileExtension: responseData.contentFilePath.split('.').pop() || '',
           }];
+          // 同步到 dataForm
+          dataForm.mainDoc = responseData.mainDoc;
+          dataForm.contentFilePath = responseData.contentFilePath;
         }
         
         // 处理附件回显 - 兼容多种格式
-        // 后端可能返回 attachment/attachmentPath 或 attachments
-        if (responseData.attachment && responseData.attachmentPath) {
-          // 格式1: attachment 和 attachmentPath 字段（逗号分隔的字符串）
+        if (responseData.objAttachment && Array.isArray(responseData.objAttachment)) {
+          // 格式1: objAttachment 对象数组（包含完整文件信息）
+          attachmentFileList.value = responseData.objAttachment.map((item: any) => {
+            const displayName = item.originalFilename || item.fileName;
+            return {
+              fileId: item.id,
+              name: displayName, // 必须字段
+              fileName: displayName,
+              filePath: item.path + item.fileName,
+              fileExtension: item.ext,
+            };
+          });
+          // 同步到 dataForm
+          dataForm.attachment = responseData.objAttachment.map((item: any) => item.id).join(',');
+          dataForm.attachmentPath = responseData.objAttachment.map((item: any) => item.path + item.fileName).join(',');
+        } else if (responseData.attachment && responseData.attachmentPath) {
+          // 格式2: attachment 和 attachmentPath 字段（逗号分隔的字符串）
           const attachmentIds = responseData.attachment.split(',').filter(Boolean);
           const attachmentPaths = responseData.attachmentPath.split(',').filter(Boolean);
-          attachmentFileList.value = attachmentIds.map((id, index) => ({
-            fileId: id,
-            filePath: attachmentPaths[index] || '',
-            fileName: (attachmentPaths[index] || '').split('/').pop() || `附件${index + 1}`,
-            fileExtension: (attachmentPaths[index] || '').split('.').pop() || '',
-          }));
+          attachmentFileList.value = attachmentIds.map((id, index) => {
+            const displayName = (attachmentPaths[index] || '').split('/').pop() || `附件${index + 1}`;
+            return {
+              fileId: id,
+              name: displayName, // 必须字段
+              fileName: displayName,
+              filePath: attachmentPaths[index] || '',
+              fileExtension: (attachmentPaths[index] || '').split('.').pop() || '',
+            };
+          });
+          // 同步到 dataForm
+          dataForm.attachment = responseData.attachment;
+          dataForm.attachmentPath = responseData.attachmentPath;
         } else if (responseData.attachments) {
-          // 格式2: attachments 字段（数组或JSON字符串）
+          // 格式3: attachments 字段（数组或JSON字符串）
           if (Array.isArray(responseData.attachments)) {
-            attachmentFileList.value = responseData.attachments;
+            // 确保每个文件项都有name字段
+            attachmentFileList.value = responseData.attachments.map((item: any) => ({
+              ...item,
+              name: item.name || item.fileName || item.filePath?.split('/').pop() || '附件',
+            }));
+            // 同步到 dataForm
+            if (responseData.attachments.length > 0) {
+              dataForm.attachment = responseData.attachments.map((item: any) => item.fileId).join(',');
+              dataForm.attachmentPath = responseData.attachments.map((item: any) => item.filePath).join(',');
+            }
           } else if (typeof responseData.attachments === 'string') {
             try {
               const parsed = JSON.parse(responseData.attachments);
-              attachmentFileList.value = Array.isArray(parsed) ? parsed : [];
+              if (Array.isArray(parsed)) {
+                // 确保每个文件项都有name字段
+                attachmentFileList.value = parsed.map((item: any) => ({
+                  ...item,
+                  name: item.name || item.fileName || item.filePath?.split('/').pop() || '附件',
+                }));
+                // 同步到 dataForm
+                if (parsed.length > 0) {
+                  dataForm.attachment = parsed.map((item: any) => item.fileId).join(',');
+                  dataForm.attachmentPath = parsed.map((item: any) => item.filePath).join(',');
+                }
+              } else {
+                attachmentFileList.value = [];
+              }
             } catch {
               attachmentFileList.value = [];
             }
