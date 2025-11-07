@@ -88,8 +88,10 @@
   const [registerMethodModal, { openModal: openMethodModal }] = useModal();
   const [registerArchiveModal, { openModal: openArchiveModal, setModalProps: setArchiveModalProps }] = useModal();
 
-  // 收文登记流程ID（需要从系统配置中获取，这里先硬编码）
-  const RECEIPT_FLOW_ID = ref('752486478541502213');
+  // 收文登记流程模板ID
+  const RECEIPT_TEMPLATE_ID = '752445426279397125';
+  // 收文登记流程ID（从API动态获取）
+  const RECEIPT_FLOW_ID = ref('');
 
   const selectedRowKeys = ref<string[]>([]);
   const hasSelected = computed(() => selectedRowKeys.value.length > 0);
@@ -162,9 +164,28 @@
     }
   }
 
-  // 组件挂载时加载字典数据
+  // 加载收文流程ID
+  async function loadReceiptFlowId() {
+    try {
+      const res = await defHttp.get({
+        url: `/api/workflow/Engine/flowTemplate/FlowJsonList/${RECEIPT_TEMPLATE_ID}`,
+      });
+      
+      if (res && res.data && res.data.length > 0) {
+        RECEIPT_FLOW_ID.value = res.data[0].id;
+        console.log('收文流程ID加载成功:', RECEIPT_FLOW_ID.value);
+      } else {
+        console.warn('未获取到收文流程ID');
+      }
+    } catch (error) {
+      console.error('加载收文流程ID失败:', error);
+    }
+  }
+
+  // 组件挂载时加载字典数据和流程ID
   onMounted(() => {
     loadDictData();
+    loadReceiptFlowId();
   });
 
   // 动态计算表格列配置
@@ -396,13 +417,13 @@
     switch (activeTab.value) {
       case 'pending':
         // 待办列表使用 flowBefore API (category: 1)
-        return getFlowBeforeList({ ...params, category: 1, templateId: '752445426279397125' });
+        return getFlowBeforeList({ ...params, category: 1, templateId: RECEIPT_TEMPLATE_ID });
       case 'completed':
         // 已办列表使用 flowBefore API (category: 2)
-        return getFlowBeforeList({ ...params, category: 2, templateId: '752445426279397125' });
+        return getFlowBeforeList({ ...params, category: 2, templateId: RECEIPT_TEMPLATE_ID });
       case 'myDrafts':
         // 我的发起使用 flowLaunch API
-        return getFlowLaunchList({ ...params, templateId: '752445426279397125' });
+        return getFlowLaunchList({ ...params, templateId: RECEIPT_TEMPLATE_ID });
       default:
         // 收文管理使用原有API
         return getReceiptListApi(params);

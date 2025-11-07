@@ -654,7 +654,6 @@
         // 文档加载完成
         const status = event.data.content;
         console.log('[FoxitDocEditor] DocumentLoaded, status ===>', status);
-        createMessage.success('文档加载完成');
         break;
 
       case 'downloadSuccess':

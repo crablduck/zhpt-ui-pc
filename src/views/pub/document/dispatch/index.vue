@@ -61,6 +61,7 @@
   import { getDispatchListApi, deleteDispatchApi, archiveDispatchApi } from '../../../../api/pub/document/dispatch';
   import { getFlowBeforeList } from '/@/api/workFlow/flowBefore';
   import { getFlowLaunchList, delFlowLaunch } from '/@/api/workFlow/flowLaunch';
+  import { defHttp } from '/@/utils/http/axios';
   import FormStandalone from './FormStandalone.vue';
   import FlowParser from '/@/views/workFlow/components/FlowParser.vue';
   import ArchiveModal from '/@/views/workFlow/components/modal/ArchiveModal.vue';
@@ -75,8 +76,10 @@
   const [registerFlowParser, { openPopup: openFlowParser }] = usePopup();
   const [registerArchiveModal, { openModal: openArchiveModal, setModalProps: setArchiveModalProps }] = useModal();
 
-  // 发文管理流程ID（需要从系统配置中获取，这里先硬编码）
-  const DISPATCH_FLOW_ID = ref('752498763624363781');
+  // 发文管理流程模板ID
+  const DISPATCH_TEMPLATE_ID = '752445186281322245';
+  // 发文管理流程ID（从API动态获取）
+  const DISPATCH_FLOW_ID = ref('');
 
   const selectedRowKeys = ref<string[]>([]);
   const hasSelected = computed(() => selectedRowKeys.value.length > 0);
@@ -138,6 +141,24 @@
       console.log('字典数据加载成功:', dictOptions.value);
     } catch (error) {
       console.error('加载字典数据失败:', error);
+    }
+  }
+
+  // 加载发文流程ID
+  async function loadDispatchFlowId() {
+    try {
+      const res = await defHttp.get({
+        url: `/api/workflow/Engine/flowTemplate/FlowJsonList/${DISPATCH_TEMPLATE_ID}`,
+      });
+      
+      if (res && res.data && res.data.length > 0) {
+        DISPATCH_FLOW_ID.value = res.data[0].id;
+        console.log('发文流程ID加载成功:', DISPATCH_FLOW_ID.value);
+      } else {
+        console.warn('未获取到发文流程ID');
+      }
+    } catch (error) {
+      console.error('加载发文流程ID失败:', error);
     }
   }
 
@@ -376,13 +397,13 @@
     switch (activeTab.value) {
       case 'pending':
         // 待办列表使用 flowBefore API (category: 1)
-        return getFlowBeforeList({ ...params, category: 1, templateId: '752445186281322245' });
+        return getFlowBeforeList({ ...params, category: 1, templateId: DISPATCH_TEMPLATE_ID });
       case 'completed':
         // 已办列表使用 flowBefore API (category: 2)
-        return getFlowBeforeList({ ...params, category: 2, templateId: '752445186281322245' });
+        return getFlowBeforeList({ ...params, category: 2, templateId: DISPATCH_TEMPLATE_ID });
       case 'myDrafts':
         // 我的发起使用 flowLaunch API
-        return getFlowLaunchList({ ...params, templateId: '752445186281322245' });
+        return getFlowLaunchList({ ...params, templateId: DISPATCH_TEMPLATE_ID });
       default:
         // 发文管理使用原有API
         return getDispatchListApi(params);
@@ -686,9 +707,10 @@
     reload({ searchInfo: searchParams });
   }
 
-  // 组件挂载时加载字典数据
+  // 组件挂载时加载字典数据和流程ID
   onMounted(() => {
     loadDictData();
+    loadDispatchFlowId();
   });
 </script>
 
