@@ -428,7 +428,8 @@
         if (scope === 'department') {
           modalTitle = '选择本科室推送人员';
           scopeTitle = '本科室人员';
-          availableUsers = [];
+          // 编辑时，如果有已选的推送人员，将其作为可用用户列表（用于回显）
+          availableUsers = pushUsersObjects.value.length > 0 ? pushUsersObjects.value : [];
           availableUserIds = [];
         }
         // 2. 公告范围是特定人群，推送范围是特定人群（从公告范围人员中选）
@@ -650,7 +651,8 @@
         if (scope === 'department') {
           modalTitle = '选择本科室反馈人员';
           scopeTitle = '本科室人员';
-          availableUsers = [];
+          // 编辑时，如果有已选的反馈人员，将其作为可用用户列表（用于回显）
+          availableUsers = feedbackUsersObjects.value.length > 0 ? feedbackUsersObjects.value : [];
           availableUserIds = [];
         }
         // 2. 公告范围是特定人群，反馈范围是特定人群（从公告范围人员中选）

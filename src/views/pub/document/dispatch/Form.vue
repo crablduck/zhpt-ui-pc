@@ -106,8 +106,8 @@
           <div class="content-section">
             <div class="section-docTitle">公文内容</div>
 
-            <!-- 公文模板 -->
-            <a-form-item label="公文模板" name="templateId">
+            <!-- 公文模板 - 仅新建时显示 -->
+            <a-form-item v-if="!dataForm.id" label="公文模板" name="templateId">
               <a-select
                 v-model:value="dataForm.templateId"
                 placeholder="请选择公文模板"
@@ -358,6 +358,7 @@
       docDept: [{ required: true, message: '拟稿部门不能为空', trigger: 'change' }],
       docUserName: [{ required: true, message: '拟稿人不能为空', trigger: 'blur' }],
       docTitle: [{ required: true, message: '标题不能为空', trigger: 'blur' }],
+      docSendto: [{ required: true, message: '主送不能为空', trigger: 'blur' }],
       content: [{ required: true, message: '正文不能为空', trigger: 'change' }],
     },
     billEnCode: 'WF_DispatchNo',

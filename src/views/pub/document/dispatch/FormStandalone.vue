@@ -125,7 +125,8 @@
             <div style="font-weight: bold; margin: 16px 0;">公文内容</div>
           </a-col>
 
-          <a-col :span="24">
+          <!-- 公文模板 - 仅新建时显示 -->
+          <a-col v-if="!recordId" :span="24">
             <a-form-item label="公文模板" name="templateId">
               <a-select
                 v-model:value="dataForm.templateId"
