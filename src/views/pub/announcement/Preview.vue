@@ -496,22 +496,41 @@
       // 如果有反馈记录，则回填数据
       if (feedbackRes && feedbackRes.data) {
         const existingFeedback = feedbackRes.data;
+        
+        // 处理多附件回显
+        const attachments: any[] = [];
+        
+        if (existingFeedback.attachmentInfo) {
+          // 判断 attachmentInfo 是数组还是单个对象
+          const attachmentInfoArray = Array.isArray(existingFeedback.attachmentInfo) 
+            ? existingFeedback.attachmentInfo 
+            : [existingFeedback.attachmentInfo];
+          
+          // 获取 attachment（可能是逗号分隔的字符串）
+          const attachmentIds = existingFeedback.attachment 
+            ? existingFeedback.attachment.split(',').map((id: string) => id.trim()).filter(Boolean)
+            : [];
+          
+          // 遍历 attachmentInfo 数组，构建附件对象
+          attachmentInfoArray.forEach((info: any, index: number) => {
+            if (info) {
+              attachments.push({
+                fileId: attachmentIds[index] || info.fileId || info.id,
+                name: info.originalFilename || info.fileName || info.name || '附件',
+                fileName: info.originalFilename || info.fileName || info.name || '附件',
+                fileExtension: info.ext || info.fileExtension || '',
+                fileSize: info.size || info.fileSize || 0,
+                filePath: info.filePath || (info.path && info.fileName ? `${info.path}${info.fileName}` : ''),
+              });
+            }
+          });
+        }
+        
         feedbackData = {
           ...feedbackData,
           feedbackId: existingFeedback.id,
           feedbackContent: existingFeedback.feedbackContent || '',
-          attachments: existingFeedback.attachmentInfo
-            ? [
-                {
-                  fileId: existingFeedback.attachment,
-                  name: existingFeedback.attachmentInfo.originalFilename || existingFeedback.attachmentInfo.fileName,
-                  fileName: existingFeedback.attachmentInfo.originalFilename || existingFeedback.attachmentInfo.fileName,
-                  fileExtension: existingFeedback.attachmentInfo.ext,
-                  fileSize: existingFeedback.attachmentInfo.size,
-                  filePath: `${existingFeedback.attachmentInfo.path}${existingFeedback.attachmentInfo.fileName}`,
-                },
-              ]
-            : [],
+          attachments: attachments,
         };
       }
 
