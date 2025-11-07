@@ -516,8 +516,32 @@
           }
         });
         
-        // 处理参阅文件回显
-        if (responseData.seeMaterials) {
+        // 处理附件对象数组回显（attachmentObj）
+        if (Array.isArray(responseData.attachmentObj) && responseData.attachmentObj.length) {
+          dataForm.attachments = responseData.attachmentObj.map((f: any) => ({
+            fileId: f.id,
+            name: f.originalFilename || f.fileName,
+            fileName: f.originalFilename || f.fileName,
+            fileSize: f.size,
+            fileExtension: f.ext,
+            filePath: f.path ? `${f.path}${f.fileName}` : undefined,
+            url: f.url,
+          }));
+        }
+        
+        // 处理参阅文件对象数组回显（seeMaterialsObj）
+        if (Array.isArray(responseData.seeMaterialsObj) && responseData.seeMaterialsObj.length) {
+          referenceFileList.value = responseData.seeMaterialsObj.map((f: any) => ({
+            fileId: f.id,
+            name: f.originalFilename || f.fileName,
+            fileName: f.originalFilename || f.fileName,
+            fileSize: f.size,
+            fileExtension: f.ext,
+            filePath: f.path ? `${f.path}${f.fileName}` : undefined,
+            url: f.url,
+          }));
+        } else if (responseData.seeMaterials) {
+          // 兼容旧的字符串格式
           if (Array.isArray(responseData.seeMaterials)) {
             referenceFileList.value = responseData.seeMaterials;
           } else if (typeof responseData.seeMaterials === 'string') {
