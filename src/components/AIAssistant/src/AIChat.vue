@@ -10,56 +10,48 @@
         <span class="close-icon">✕</span>
       </button>
     </div>
-    
+
     <!-- 对话区域 -->
     <div class="chat-messages" ref="messagesRef">
-      <!-- AI欢迎消息 -->
-      <div v-if="messages.length === 0" class="message-group assistant-group">
-        <AIAvatar size="small" class="message-avatar" />
-        <div class="message-bubble assistant-bubble welcome-bubble">
-          <div class="welcome-header">
-            <span class="wave-emoji">👋</span>
+      <!-- 欢迎卡片容器 -->
+      <div v-if="showWelcomeMessage || showQuickQuestions" class="welcome-container">
+        <!-- AI欢迎消息卡片 -->
+        <div v-if="showWelcomeMessage" class="welcome-message-card">
+          <AIAvatar size="small" class="welcome-avatar" />
+          <div class="welcome-bubble">
             <span class="welcome-text">Hi~ 我是e小通，很高兴为您服务！</span>
-            <button class="close-welcome-btn" @click="hideWelcome">✕</button>
+          </div>
+        </div>
+
+        <!-- 猜您想问卡片 -->
+        <div v-if="showQuickQuestions" class="guess-questions-card">
+          <div class="card-header" @click="toggleQuestions">
+            <div class="card-title">
+              <img src="/@/assets/AI-icons/guess.png" class="question-icon" alt="猜您想问" />
+              <span class="title-text">猜您想问</span>
+              <span class="toggle-icon" :class="{ collapsed: !questionsExpanded }">▼</span>
+            </div>
+            <button class="refresh-questions-btn" v-show="questionsExpanded" @click.stop="handleRefreshQuestions">
+              <img src="/@/assets/AI-icons/change-blue.png" class="refresh-icon-img" alt="换一批" />
+              <span class="refresh-text">换一批</span>
+            </button>
+          </div>
+
+          <div v-show="questionsExpanded" class="card-content">
+            <QuickQuestions ref="quickQuestionsRef" :show-arrows="true" :show-refresh="false" :count="3" @question-click="handleQuestionClick" />
           </div>
         </div>
       </div>
-      
-      <!-- 猜您想问卡片 -->
-      <div v-if="showQuickQuestions" class="guess-questions-card">
-        <div class="card-header" @click="toggleQuestions">
-          <div class="card-title">
-            <img src="/@/assets/AI-icons/guess.png" class="question-icon" alt="猜您想问" />
-            <span class="title-text">猜您想问</span>
-            <span class="toggle-icon" :class="{ collapsed: !questionsExpanded }">▼</span>
-          </div>
-          <button class="refresh-questions-btn" @click.stop="handleRefreshQuestions">
-            <img src="/@/assets/AI-icons/change-blue.png" class="refresh-icon-img" alt="换一批" />
-            <span class="refresh-text">换一批</span>
-          </button>
-        </div>
-        
-        <div v-show="questionsExpanded" class="card-content">
-          <QuickQuestions 
-            ref="quickQuestionsRef"
-            :show-arrows="true"
-            :show-refresh="false"
-            :count="3"
-            @question-click="handleQuestionClick" />
-        </div>
-      </div>
-      
+
       <!-- 对话消息列表 -->
       <div v-for="(message, index) in messages" :key="index" :class="['message-group', `${message.role}-group`]">
-        <AIAvatar v-if="message.role === 'assistant'" size="small" class="message-avatar" />
         <div :class="['message-bubble', `${message.role}-bubble`]">
           <div class="message-text">{{ message.content }}</div>
         </div>
       </div>
-      
+
       <!-- AI正在生成 -->
       <div v-if="generating" class="message-group assistant-group">
-        <AIAvatar size="small" class="message-avatar" />
         <div class="message-bubble assistant-bubble">
           <div class="typing-indicator">
             <span class="typing-dot"></span>
@@ -69,7 +61,7 @@
         </div>
       </div>
     </div>
-    
+
     <!-- 底部输入区 -->
     <div class="chat-input-area">
       <!-- 生成状态提示 -->
@@ -83,7 +75,7 @@
           <span class="stop-text">停止回答</span>
         </button>
       </div>
-      
+
       <!-- 输入框 -->
       <div class="input-container">
         <textarea
@@ -95,10 +87,7 @@
           :disabled="generating"
           @keydown.enter.exact="handleSendMessage"
           @input="handleInput"></textarea>
-        <button 
-          class="send-btn"
-          :disabled="!inputText.trim() || generating"
-          @click="handleSendMessage">
+        <button class="send-btn" :disabled="!inputText.trim() || generating" @click="handleSendMessage">
           <img src="/@/assets/AI-icons/submit.png" alt="发送" />
         </button>
       </div>
@@ -147,11 +136,6 @@
     });
   }
 
-  // 隐藏欢迎消息
-  function hideWelcome() {
-    showWelcomeMessage.value = false;
-  }
-
   // 切换问题卡片展开/折叠
   function toggleQuestions() {
     questionsExpanded.value = !questionsExpanded.value;
@@ -190,7 +174,7 @@
     });
 
     inputText.value = '';
-    
+
     // 重置输入框高度
     if (inputRef.value) {
       inputRef.value.style.height = 'auto';
@@ -203,7 +187,7 @@
 
     try {
       const response = await fetchAiResponse(text);
-      
+
       if (response) {
         // 添加AI回复（打字机效果可选）
         messages.value.push({
@@ -211,22 +195,22 @@
           content: response,
           timestamp: Date.now(),
         });
-        
+
         scrollToBottom();
-        
+
         // 保存到历史记录
         saveToHistory(text, response);
       }
     } catch (error) {
       console.error('AI回复失败:', error);
       antMessage.error('回复失败，请稍后再试');
-      
+
       messages.value.push({
         role: 'assistant',
         content: '抱歉，我遇到了一些问题，请稍后再试。',
         timestamp: Date.now(),
       });
-      
+
       scrollToBottom();
     } finally {
       generating.value = false;
@@ -236,7 +220,7 @@
   // 调用AI接口
   async function fetchAiResponse(query: string): Promise<string> {
     const { defHttp } = await import('/@/utils/http/axios');
-    
+
     const response = await defHttp.get(
       {
         url: '/AiApi/client/simple/chat',
@@ -304,24 +288,24 @@
   function saveToHistory(userMessage: string, aiResponse: string) {
     try {
       const history = JSON.parse(localStorage.getItem('ai-chat-history') || '[]');
-      const today = new Date().toLocaleDateString('zh-CN', { 
-        month: 'long', 
-        day: 'numeric' 
+      const today = new Date().toLocaleDateString('zh-CN', {
+        month: 'long',
+        day: 'numeric',
       });
-      
+
       const newEntry = {
         date: today,
         timestamp: Date.now(),
         messages: [userMessage, aiResponse],
       };
-      
+
       history.unshift(newEntry);
-      
+
       // 只保留最近100条
       if (history.length > 100) {
         history.length = 100;
       }
-      
+
       localStorage.setItem('ai-chat-history', JSON.stringify(history));
     } catch (error) {
       console.error('保存历史记录失败:', error);
@@ -361,20 +345,19 @@
 </script>
 
 <style lang="less" scoped>
-  @ai-primary: #3D7AFF;
-  @ai-bg-gradient-start: #E8EFFD;
-  @ai-bg-gradient-end: #F5F7FB;
-  @ai-message-user: #FFFFFF;
-  @ai-message-bot: #E8F1FF;
-  @ai-text-primary: #1A1A1A;
+  @ai-primary: #3d7aff;
+  @ai-bg-gradient-start: #e8effd;
+  @ai-bg-gradient-end: #f5f7fb;
+  @ai-message-user: #ffffff;
+  @ai-message-bot: #e8f1ff;
+  @ai-text-primary: #1a1a1a;
   @ai-text-secondary: #999999;
-  @ai-border: #E5E5E5;
+  @ai-border: #e5e5e5;
 
   .ai-chat {
     width: 100%;
     height: 100%;
-    background: url('/@/assets/AI-icons/background2.png') center/cover no-repeat,
-                linear-gradient(180deg, @ai-bg-gradient-start 0%, @ai-bg-gradient-end 100%);
+    background: url('/@/assets/AI-icons/background2.png') center/cover no-repeat, linear-gradient(180deg, @ai-bg-gradient-start 0%, @ai-bg-gradient-end 100%);
     display: flex;
     flex-direction: column;
   }
@@ -387,10 +370,10 @@
     padding: 12px 16px;
     background: transparent;
     flex-shrink: 0;
-    
+
     .header-btn {
-      width: 16px;
-      height: 16px;
+      width: 36px;
+      height: 36px;
       border: none;
       background: transparent;
       cursor: pointer;
@@ -399,23 +382,23 @@
       justify-content: center;
       border-radius: 8px;
       transition: background 0.3s ease;
-      
+
       &:hover {
-        background: #F5F5F5;
+        background: rgba(0, 0, 0, 0.05);
       }
-      
+
       .history-icon {
         width: 16px;
         height: 16px;
         object-fit: contain;
       }
-      
+
       .close-icon {
         font-size: 16px;
         color: #666666;
       }
     }
-    
+
     .header-title {
       font-size: 17px;
       font-weight: 600;
@@ -431,7 +414,134 @@
     padding: 20px 16px;
     display: flex;
     flex-direction: column;
-    gap: 16px;
+  }
+
+  // 欢迎卡片容器
+  .welcome-container {
+    margin-bottom: 16px;
+    position: relative;
+  }
+
+  // AI欢迎消息卡片
+  .welcome-message-card {
+    background: transparent;
+    height: 65px;
+    position: relative;
+
+    .welcome-avatar {
+      position: absolute;
+      flex-shrink: 0;
+      width: 73px;
+      height: 65px;
+      z-index: 1;
+      left: -7px;
+      bottom: -7px;
+    }
+
+    .welcome-bubble {
+      left: 0px;
+      position: absolute;
+      bottom: 0px;
+      background: linear-gradient(186.41deg, rgba(202, 222, 253, 1), rgba(255, 255, 255, 1) 100%);
+      background-size: 100% 100%;
+      padding: 12px 16px 12px 70px;
+      width: 100%;
+      height: 46px;
+      border-top-left-radius: 20px;
+      border-top-right-radius: 20px;
+      display: flex;
+      align-items: center;
+      flex: 1;
+      border: 1.04px solid rgba(255, 255, 255, 1);
+      .welcome-text {
+        font-size: 15px;
+        color: #002851;
+        line-height: 1.5;
+      }
+    }
+  }
+
+  // 猜您想问卡片
+  .guess-questions-card {
+    background: #ffffff;
+    border-bottom-left-radius: 16px;
+    border-bottom-right-radius: 16px;
+    border: 1.04px solid rgba(255, 255, 255, 1);
+    background: linear-gradient(140.19deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.6) 50%, rgba(255, 255, 255, 0) 100%);
+    margin-bottom: 12px;
+    overflow: hidden;
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px;
+      cursor: pointer;
+      user-select: none;
+
+      .card-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: 1;
+
+        .question-icon {
+          width: 18px;
+          height: 18px;
+          object-fit: contain;
+          flex-shrink: 0;
+        }
+
+        .title-text {
+          font-size: 16px;
+          font-weight: 600;
+          color: @ai-primary;
+        }
+
+        .toggle-icon {
+          font-size: 12px;
+          color: @ai-primary;
+          transition: transform 0.3s ease;
+
+          &.collapsed {
+            transform: rotate(-180deg);
+          }
+        }
+      }
+
+      .refresh-questions-btn {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 6px 12px;
+        background: transparent;
+        border: none;
+        cursor: pointer;
+        border-radius: 8px;
+        transition: background 0.3s ease;
+
+        &:hover {
+          background: #f5f5f5;
+        }
+
+        .refresh-icon-img {
+          width: 15px;
+          height: 15px;
+          object-fit: contain;
+        }
+
+        .refresh-text {
+          font-size: 14px;
+          color: #2962ed;
+          font-weight: 500;
+        }
+      }
+    }
+
+    .card-content {
+      padding: 8px 16px 12px;
+      border-top: 1px solid rgba(240, 240, 240, 0.5);
+    }
   }
 
   // 消息组
@@ -439,11 +549,12 @@
     display: flex;
     gap: 10px;
     align-items: flex-start;
-    
+    margin-bottom: 12px;
+
     &.user-group {
       flex-direction: row-reverse;
     }
-    
+
     &.assistant-group {
       flex-direction: row;
     }
@@ -456,150 +567,28 @@
 
   // 消息气泡
   .message-bubble {
-    max-width: 70%;
+    max-width: 80%;
     padding: 12px 16px;
-    border-radius: 20px;
+    border-radius: 8px;
     word-wrap: break-word;
-    
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+
     &.user-bubble {
       background: @ai-primary;
-      color: #FFFFFF;
-      border-bottom-right-radius: 4px;
+      color: #ffffff;
+      border-bottom-right-radius: 2px;
     }
-    
+
     &.assistant-bubble {
-      background: @ai-message-bot;
+      background: #ffffff;
       color: @ai-text-primary;
-      border-bottom-left-radius: 4px;
+      border-bottom-left-radius: 2px;
     }
-    
+
     .message-text {
-      font-size: 15px;
+      font-size: 14px;
       line-height: 1.6;
       white-space: pre-wrap;
-    }
-  }
-
-  // 欢迎消息
-  .welcome-bubble {
-    max-width: 90%;
-    background: @ai-message-bot;
-    
-    .welcome-header {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      
-      .wave-emoji {
-        font-size: 20px;
-        flex-shrink: 0;
-      }
-      
-      .welcome-text {
-        flex: 1;
-        font-size: 15px;
-        color: @ai-text-primary;
-      }
-      
-      .close-welcome-btn {
-        width: 24px;
-        height: 24px;
-        border: none;
-        background: transparent;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 50%;
-        font-size: 14px;
-        color: #999999;
-        flex-shrink: 0;
-        transition: all 0.3s ease;
-        
-        &:hover {
-          background: rgba(0, 0, 0, 0.05);
-          color: #666666;
-        }
-      }
-    }
-  }
-
-  // 猜您想问卡片
-  .guess-questions-card {
-    background: #FFFFFF;
-    border-radius: 16px;
-    padding: 16px;
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
-    margin-bottom: 8px;
-    
-    .card-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      cursor: pointer;
-      user-select: none;
-      
-      .card-title {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        flex: 1;
-        
-        .question-icon {
-          width: 24px;
-          height: 24px;
-          object-fit: contain;
-          flex-shrink: 0;
-        }
-        
-        .title-text {
-          font-size: 16px;
-          font-weight: 600;
-          color: @ai-primary;
-        }
-        
-        .toggle-icon {
-          font-size: 12px;
-          color: @ai-primary;
-          transition: transform 0.3s ease;
-          
-          &.collapsed {
-            transform: rotate(-90deg);
-          }
-        }
-      }
-      
-      .refresh-questions-btn {
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        padding: 6px 12px;
-        background: transparent;
-        border: none;
-        cursor: pointer;
-        border-radius: 8px;
-        transition: background 0.3s ease;
-        
-        &:hover {
-          background: #F5F5F5;
-        }
-        
-        .refresh-icon-img {
-          width: 16px;
-          height: 16px;
-          object-fit: contain;
-        }
-        
-        .refresh-text {
-          font-size: 14px;
-          color: #00C853;
-          font-weight: 500;
-        }
-      }
-    }
-    
-    .card-content {
-      margin-top: 12px;
     }
   }
 
@@ -608,22 +597,22 @@
     display: flex;
     gap: 6px;
     padding: 4px 0;
-    
+
     .typing-dot {
       width: 8px;
       height: 8px;
       background: @ai-primary;
       border-radius: 50%;
       animation: typingAnimation 1.4s infinite;
-      
+
       &:nth-child(1) {
         animation-delay: 0s;
       }
-      
+
       &:nth-child(2) {
         animation-delay: 0.2s;
       }
-      
+
       &:nth-child(3) {
         animation-delay: 0.4s;
       }
@@ -631,7 +620,9 @@
   }
 
   @keyframes typingAnimation {
-    0%, 60%, 100% {
+    0%,
+    60%,
+    100% {
       opacity: 0.3;
       transform: scale(0.8);
     }
@@ -644,7 +635,7 @@
   // 底部输入区
   .chat-input-area {
     flex-shrink: 0;
-    padding: 12px 16px 24px;
+    padding: 20px 24px 32px;
     background: linear-gradient(to top, rgba(245, 247, 251, 0.98) 70%, transparent);
   }
 
@@ -654,17 +645,17 @@
     align-items: center;
     justify-content: space-between;
     padding: 12px 16px;
-    background: #FFFFFF;
+    background: #ffffff;
     border-radius: 12px;
     margin-bottom: 12px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-    
+
     .status-left {
       display: flex;
       align-items: center;
       gap: 10px;
       flex: 1;
-      
+
       .loading-spinner {
         width: 20px;
         height: 20px;
@@ -673,32 +664,32 @@
         border-radius: 50%;
         animation: spin 0.8s linear infinite;
       }
-      
+
       .status-text {
         font-size: 14px;
         color: @ai-text-secondary;
       }
     }
-    
+
     .stop-btn {
       display: flex;
       align-items: center;
       gap: 4px;
       padding: 6px 12px;
-      background: #F5F5F5;
+      background: #f5f5f5;
       border: none;
       border-radius: 8px;
       cursor: pointer;
       transition: background 0.3s ease;
-      
+
       &:hover {
-        background: #E8E8E8;
+        background: #e8e8e8;
       }
-      
+
       .stop-icon {
         font-size: 14px;
       }
-      
+
       .stop-text {
         font-size: 13px;
         color: @ai-text-secondary;
@@ -715,11 +706,11 @@
   // 输入容器
   .input-container {
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     gap: 12px;
-    background: #FFFFFF;
-    border-radius: 24px;
-    padding: 8px 8px 8px 20px;
+    background: #f5f9ff;
+    border-radius: 28px;
+    padding: 4px 6px 5px 14px;
     box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
   }
 
@@ -727,19 +718,19 @@
     flex: 1;
     border: none;
     outline: none;
-    font-size: 15px;
+    font-size: 14px;
     color: @ai-text-primary;
-    background: transparent;
+    background: #f5f9ff;
     resize: none;
     line-height: 1.5;
     max-height: 120px;
     overflow-y: auto;
     font-family: inherit;
-    
+
     &::placeholder {
-      color: #CCCCCC;
+      color: rgba(141, 156, 176, 1);
     }
-    
+
     &:disabled {
       opacity: 0.5;
       cursor: not-allowed;
@@ -747,10 +738,10 @@
   }
 
   .send-btn {
-    width: 40px;
-    height: 40px;
+    width: 31px;
+    height: 31px;
     border-radius: 50%;
-    background: linear-gradient(135deg, @ai-primary 0%, #5B8FFF 100%);
+    background: linear-gradient(180deg, rgba(39, 76, 245, 1), rgba(65, 143, 247, 1) 50%, rgba(158, 200, 250, 1) 100%);
     border: none;
     display: flex;
     align-items: center;
@@ -759,33 +750,26 @@
     transition: all 0.3s ease;
     box-shadow: 0 4px 12px rgba(61, 122, 255, 0.3);
     flex-shrink: 0;
-    
+    padding: 0;
+
     &:hover:not(:disabled) {
       transform: scale(1.05);
       box-shadow: 0 6px 16px rgba(61, 122, 255, 0.4);
     }
-    
+
     &:active:not(:disabled) {
       transform: scale(0.95);
     }
-    
+
     &:disabled {
       opacity: 0.4;
       cursor: not-allowed;
     }
-    
-    .arrow-icon {
-      font-size: 24px;
-      color: #FFFFFF;
-      font-weight: bold;
-      line-height: 1;
-    }
-    
+
     img {
-      width: 20px;
-      height: 20px;
+      width: 16px;
+      height: 16px;
       object-fit: contain;
     }
   }
 </style>
-

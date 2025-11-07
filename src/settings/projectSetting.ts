@@ -42,7 +42,7 @@ const setting: ProjectConfig = {
   // AI智能助理版本: 'old' | 'new'
   // 'old': 使用旧版AI助理（悬浮面板，带AI文档助手和AI智能助理两个标签页）
   // 'new': 使用新版AI助理（右侧弹窗，新UI设计）
-  aiAssistantVersion: 'old',
+  aiAssistantVersion: 'new',
 
   // 主题内容宽度
   contentMode: ContentEnum.FULL,
