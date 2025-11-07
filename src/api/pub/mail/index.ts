@@ -257,6 +257,11 @@ export function deleteMail(id: string) {
   return defHttp.delete({ url: Api.Prefix + '/receive/' + id });
 }
 
+// 删除已发送邮件
+export function deleteSentMail(id: string) {
+  return defHttp.delete({ url: Api.Prefix + '/' + id });
+}
+
 // 删除草稿
 export function deleteDraftMail(id: string) {
   return defHttp.delete({ url: Api.Prefix + '/' + id });

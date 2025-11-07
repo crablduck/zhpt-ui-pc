@@ -12,3 +12,4 @@ export { default as KnowledgeFilterModal } from './KnowledgeFilterModal.vue';
 export { default as DeptSelectModal } from './DeptSelectModal.vue';
 export { default as UsersSelectModal } from './UsersSelectModal.vue';
 export { default as AdvancedUsersSelectModal } from './AdvancedUsersSelectModal.vue';
+export { default as ShareModal } from './ShareModal.vue';

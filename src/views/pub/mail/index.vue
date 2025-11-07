@@ -239,6 +239,7 @@
     getSentMailDetail,
     getDeletedMailDetail,
     deleteMail,
+    deleteSentMail,
     deleteDraftMail,
     getFeedbackList,
     getUnfeedbackUsers,
@@ -316,14 +317,28 @@
 
   // 获取要显示的邮件数据（转发邮件显示 forwardInfo，否则显示原始数据）
   const displayMailData = computed(() => {
-    if (isForwardedMail.value && selectedMail.value?.forwardInfo) {
-      // 转发邮件时，使用 forwardInfo 的数据，但附件从外层获取
+    const mail = selectedMail.value || {};
+
+    if (isForwardedMail.value && mail.forwardInfo) {
+      const forwardInfo = mail.forwardInfo || {};
+      const contentParts: string[] = [];
+
+      if (mail.content) {
+        contentParts.push(mail.content);
+      }
+
+      if (forwardInfo.content) {
+        contentParts.push(forwardInfo.content);
+      }
+
       return {
-        ...selectedMail.value.forwardInfo,
-        attachments: selectedMail.value.attachments,
+        ...mail,
+        content: contentParts.join('<br/><br/>'),
+        attachments: mail.attachments,
       };
     }
-    return selectedMail.value || {};
+
+    return mail;
   });
 
   const formatFullDate = (dateStr: string | number) => {
@@ -500,7 +515,8 @@
       onOk: async () => {
         try {
           loading.value = true;
-          await deleteMail(selectedMail.value!.id);
+          const deleteApi = mailType.value === 'sended' ? deleteSentMail : deleteMail;
+          await deleteApi(selectedMail.value!.id);
           createMessage.success('邮件删除成功！');
 
           // 清空选中的邮件

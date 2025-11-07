@@ -89,6 +89,11 @@
             :class="['kb-icon', 'collect-icon', { disabled: !canCollect, collected: isCollected }]"
             @click="handleCollect"
             :title="canCollect ? (isCollected ? '取消收藏' : '收藏') : '请选择一个项目'" />
+          <Icon
+            icon="ant-design:share-alt-outlined"
+            :class="['kb-icon', { disabled: !canShare }]"
+            @click="handleShare"
+            :title="canShare ? '分享' : '请选择一个项目'" />
         </div>
 
         <div class="toolbar-right">
@@ -192,6 +197,9 @@
   <!-- Foxit 文档编辑器 -->
   <FoxitDocEditor ref="foxitEditorRef" />
 
+  <!-- 分享弹窗 -->
+  <ShareModal ref="shareModalRef" @success="handleShareSuccess" />
+
   <!-- 全屏加载遮罩 -->
   <div v-if="loading" class="loading-overlay">
     <div class="loading-content">
@@ -226,6 +234,7 @@
     MigrateModal,
     FolderSelectModal,
     KnowledgeSearch,
+    ShareModal,
   } from './components';
   import {
     getKnowledgeList,
@@ -492,6 +501,7 @@
   const migrateModalRef = ref();
   const folderSelectModalRef = ref();
   const foxitEditorRef = ref();
+  const shareModalRef = ref();
 
   // 注册文档预览弹窗
   const [registerDocumentPreview, { openModal: openDocumentPreview }] = useModal();
@@ -613,13 +623,24 @@
   });
 
   // 计算属性：是否可以迁移（选中了一个或多个项目）
+  // 计算属性：是否包含个人项目（ID 含 USER_）
+  const hasUserSelection = computed(() => {
+    if (selectedRowKeys.value.length === 0) return false;
+    return tableData.value.some(item => {
+      if (!selectedRowKeys.value.includes(item.key)) return false;
+      const key = item.key || '';
+      const originalId = item.originalData?.id || '';
+      return key.includes('USER_') || originalId.includes('USER_');
+    });
+  });
+
   const canMigrate = computed(() => {
-    return selectedRowKeys.value.length > 0;
+    return selectedRowKeys.value.length > 0 && !hasUserSelection.value;
   });
 
   // 计算属性：是否可以删除（选中了一个或多个项目）
   const canDelete = computed(() => {
-    return selectedRowKeys.value.length > 0;
+    return selectedRowKeys.value.length > 0 && !hasUserSelection.value;
   });
 
   // 计算属性：是否可以下载（选中了文件类型的项目）
@@ -632,6 +653,11 @@
 
   // 计算属性：是否可以收藏（只选中一个项目时）
   const canCollect = computed(() => {
+    return selectedRowKeys.value.length === 1;
+  });
+
+  // 计算属性：是否可以分享（只选中一个项目时）
+  const canShare = computed(() => {
     return selectedRowKeys.value.length === 1;
   });
 
@@ -1306,6 +1332,11 @@
       return;
     }
 
+    if (hasUserSelection.value) {
+      createMessage.warning('包含个人项目，无法执行迁移');
+      return;
+    }
+
     // 只有科室资料库（isDept=1）才需要检查科室 ID
     if (isDept.value === '1' && !currentDeptId.value) {
       createMessage.warning('请先选择科室');
@@ -1407,6 +1438,29 @@
     }
   }
 
+  // 处理分享按钮点击
+  function handleShare() {
+    if (!canShare.value || !selectedItem.value) {
+      createMessage.warning('请先选择一个项目');
+      return;
+    }
+
+    const item = selectedItem.value;
+    shareModalRef.value?.open({
+      id: item.key,
+      docType: docType.value,
+      shareType: item.originalData?.shareType || 'ALL',
+      shareIds: item.originalData?.shareIds || [],
+    });
+  }
+
+  // 分享成功回调
+  async function handleShareSuccess() {
+    createMessage.success('分享设置已更新！');
+    await loadKnowledgeTreeData(false);
+    await loadKnowledgeData(selectedFolderId.value, false);
+  }
+
   // 下载单个文件
   async function downloadFile(fileItem: any) {
     const fileId = fileItem.originalData?.relationId || fileItem.key;
@@ -1458,6 +1512,11 @@
   function handleDelete() {
     if (selectedRowKeys.value.length === 0) {
       createMessage.warning('请先选择要删除的项目');
+      return;
+    }
+
+    if (hasUserSelection.value) {
+      createMessage.warning('包含个人项目，无法删除');
       return;
     }
 
