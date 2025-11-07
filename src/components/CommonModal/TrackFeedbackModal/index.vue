@@ -283,11 +283,42 @@
   function parseAttachments(record): any[] {
     let attachments: any[] = [];
     
-    if (record.attachment && record.attachment !== '[]' && record.attachment !== '') {
-      try {
+    try {
+      // 优先处理 attachmentInfo 对象数组（多文件）
+      if (record.attachmentInfo && typeof record.attachmentInfo === 'object' && !Array.isArray(record.attachmentInfo)) {
+        // 单个附件对象
+        const file = record.attachmentInfo;
+        const fullPath = file.path && file.fileName ? `${file.path}${file.fileName}` : file.filePath || '';
+        attachments.push({
+          fileId: record.attachment || file.id,
+          name: file.originalFilename || file.fileName || '附件',
+          fileName: file.originalFilename || file.fileName || '附件',
+          fileExtension: (file.ext || '').toLowerCase(),
+          fileSize: file.size || 0,
+          filePath: fullPath,
+          url: file.url || '',
+        });
+      } else if (Array.isArray(record.attachmentInfo) && record.attachmentInfo.length > 0) {
+        // 多个附件对象数组
+        attachments = record.attachmentInfo.map((file: any) => {
+          const fullPath = file.path && file.fileName ? `${file.path}${file.fileName}` : file.filePath || '';
+          return {
+            fileId: file.id,
+            name: file.originalFilename || file.fileName || '附件',
+            fileName: file.originalFilename || file.fileName || '附件',
+            fileExtension: (file.ext || '').toLowerCase(),
+            fileSize: file.size || 0,
+            filePath: fullPath,
+            url: file.url || '',
+          };
+        });
+      } else if (record.attachment && record.attachment !== '[]' && record.attachment !== '') {
+        // 兼容旧格式：逗号分隔的文件ID字符串
         if (typeof record.attachment === 'string') {
           const fileIds = record.attachment.split(',').filter(Boolean);
-          const fileNames = record.attachmentInfo ? record.attachmentInfo.split(',').filter(Boolean) : [];
+          const fileNames = record.attachmentInfo && typeof record.attachmentInfo === 'string' 
+            ? record.attachmentInfo.split(',').filter(Boolean) 
+            : [];
           
           fileIds.forEach((fileId, index) => {
             const fileName = fileNames[index] || `附件${index + 1}`;
@@ -303,18 +334,20 @@
             });
           });
         } else if (Array.isArray(record.attachment)) {
+          // 兼容：attachment 本身是数组
           attachments = record.attachment.map(item => ({
             fileId: item.fileId || item.id || '',
             name: item.name || item.fileName || '附件',
             fileName: item.name || item.fileName || '附件',
             fileExtension: (item.fileExtension || item.ext || '').toLowerCase(),
-            filePath: item.filePath || item.path || '',
+            fileSize: item.size || item.fileSize || 0,
+            filePath: item.filePath || (item.path && item.fileName ? `${item.path}${item.fileName}` : ''),
             url: item.url || '',
           }));
         }
-      } catch (error) {
-        console.error('解析附件信息失败:', error);
       }
+    } catch (error) {
+      console.error('解析附件信息失败:', error);
     }
     
     return attachments;

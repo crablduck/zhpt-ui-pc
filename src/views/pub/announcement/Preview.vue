@@ -197,12 +197,20 @@
     const files: FileItem[] = [];
 
     if (source) {
-      if (source.attachment && source.attachmentUrl) {
+      // 优先处理 attachmentUrl 数组（多文件）
+      if (Array.isArray(source.attachmentUrl) && source.attachmentUrl.length > 0) {
+        source.attachmentUrl.forEach((item: any) => {
+          const fileItem = buildFileItem(item, item.id);
+          if (fileItem) files.push(fileItem);
+        });
+      } else if (source.attachment && source.attachmentUrl && !Array.isArray(source.attachmentUrl)) {
+        // 兼容单个附件对象（attachmentUrl 是对象而非数组）
         const fileItem = buildFileItem(source.attachmentUrl, source.attachment);
         if (fileItem) files.push(fileItem);
       } else if (Array.isArray(source.attachmentList)) {
+        // 兼容旧版本的 attachmentList 字段
         source.attachmentList.forEach((item: any) => {
-          const fileItem = buildFileItem(item, item.fileId || source.attachment);
+          const fileItem = buildFileItem(item, item.fileId || item.id || source.attachment);
           if (fileItem) files.push(fileItem);
         });
       }
