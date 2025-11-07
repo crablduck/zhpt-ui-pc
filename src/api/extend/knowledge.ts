@@ -241,3 +241,8 @@ export function updateDocument(relationId: string, params: UpdateDocumentParams)
 export function collectKnowledgeItem(id: string) {
   return defHttp.get({ url: `${Api.Prefix}/collect/${id}` });
 }
+
+// 分享知识库项目
+export function shareKnowledgeItem(id: string, data: { shareType: string; shareIds?: string[] }) {
+  return defHttp.post({ url: `${Api.Prefix}/share/${id}`, data });
+}

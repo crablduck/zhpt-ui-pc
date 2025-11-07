@@ -129,8 +129,12 @@
         </div>
       </div>
 
-      <!-- 转发邮件展示区域 -->
-      <div v-if="isForwardMode && forwardMailData" class="forward-mail-section">
+      <!-- 富文本编辑器 -->
+      <div class="editor-section">
+        <Editor v-model:value="formData.content" :height="400" placeholder="请输入邮件内容" @inited="handleEditorInited" />
+      </div>
+      <!-- 原始邮件展示区域（转发/回复） -->
+      <div v-if="originalMailData" class="forward-mail-section">
         <!-- 分隔标题 -->
         <div class="forward-divider">
           <span class="divider-line"></span>
@@ -139,47 +143,47 @@
         </div>
 
         <div class="forward-mail-header">
-          <div class="forward-mail-title">{{ forwardMailData.subject }}</div>
-          <a class="toggle-info" @click="toggleForwardInfo">
-            {{ showForwardInfo ? '隐藏信息' : '详细信息' }}
-            <Icon :icon="showForwardInfo ? 'ant-design:up-outlined' : 'ant-design:down-outlined'" />
+          <div class="forward-mail-title">{{ originalMailData.subject }}</div>
+          <a class="toggle-info" @click="toggleOriginalInfo">
+            {{ showOriginalInfo ? '隐藏信息' : '详细信息' }}
+            <Icon :icon="showOriginalInfo ? 'ant-design:up-outlined' : 'ant-design:down-outlined'" />
           </a>
         </div>
 
         <!-- 转发邮件详细信息 -->
-        <div v-show="showForwardInfo" class="forward-mail-info">
+        <div v-show="showOriginalInfo" class="forward-mail-info">
           <div class="info-row">
             <span class="info-label">发件人：</span>
-            <span class="info-value">【{{ forwardMailData.senderDeptName || '' }}】{{ forwardMailData.senderName }}</span>
+            <span class="info-value">【{{ originalMailData.senderDeptName || '' }}】{{ originalMailData.senderName || originalMailData.sender }}</span>
           </div>
           <div class="info-row">
             <span class="info-label">时间：</span>
-            <span class="info-value">{{ formatFullDate(forwardMailData.sendTime) }}</span>
+            <span class="info-value">{{ formatFullDate(originalMailData.sendTime || originalMailData.lastModifyTime || originalMailData.creatorTime) }}</span>
           </div>
-          <div class="info-row" v-if="forwardMailData.receivers && forwardMailData.receivers.length > 0">
+          <div class="info-row" v-if="originalMailData.receivers && originalMailData.receivers.length > 0">
             <span class="info-label">收件人：</span>
-            <span class="info-value">{{ formatRecipients(forwardMailData.receivers) }}</span>
+            <span class="info-value">{{ formatRecipients(originalMailData.receivers) }}</span>
           </div>
-          <div class="info-row" v-if="forwardMailData.ccReceivers && forwardMailData.ccReceivers.length > 0">
+          <div class="info-row" v-if="originalMailData.ccReceivers && originalMailData.ccReceivers.length > 0">
             <span class="info-label">抄送：</span>
-            <span class="info-value">{{ formatRecipients(forwardMailData.ccReceivers) }}</span>
+            <span class="info-value">{{ formatRecipients(originalMailData.ccReceivers) }}</span>
           </div>
           <div class="info-row">
             <span class="info-label">其他：</span>
-            <a-radio-group :value="formatImportance(forwardMailData.importance)" disabled>
+            <a-radio-group :value="formatImportance(originalMailData.importance)" disabled>
               <a-radio-button value="一般">一般</a-radio-button>
               <a-radio-button value="重要">重要</a-radio-button>
               <a-radio-button value="紧急">紧急</a-radio-button>
             </a-radio-group>
-            <a-checkbox :checked="forwardMailData.isNeedReport === 1" disabled style="margin-left: 12px"> 需要反馈 </a-checkbox>
+            <a-checkbox :checked="originalMailData.isNeedReport === 1" disabled style="margin-left: 12px"> 需要反馈 </a-checkbox>
           </div>
         </div>
 
         <!-- 转发邮件附件 -->
-        <div v-if="forwardMailData.attachments && forwardMailData.attachments.length > 0" class="forward-mail-attachments">
-          <div class="attachments-count">附件: {{ forwardMailData.attachments.length }}个</div>
+        <div v-if="originalMailData.attachments && originalMailData.attachments.length > 0" class="forward-mail-attachments">
+          <div class="attachments-count">附件: {{ originalMailData.attachments.length }}个</div>
           <div class="attachments-list">
-            <span v-for="(attachment, index) in forwardMailData.attachments" :key="attachment.attachId || index" class="attachment-link">
+            <span v-for="(attachment, index) in originalMailData.attachments" :key="attachment.attachId || index" class="attachment-link">
               <Icon icon="ant-design:paper-clip-outlined" />
               {{ attachment.attachOriginName }}
             </span>
@@ -187,12 +191,7 @@
         </div>
 
         <!-- 转发邮件正文 -->
-        <div class="forward-mail-body" v-html="forwardMailData.content"></div>
-      </div>
-
-      <!-- 富文本编辑器 -->
-      <div class="editor-section">
-        <Editor v-model:value="formData.content" :height="400" placeholder="请输入邮件内容" @inited="handleEditorInited" />
+        <div class="forward-mail-body" v-html="originalMailData.content || ''"></div>
       </div>
     </div>
   </div>
@@ -249,7 +248,7 @@
 
   const showCc = ref(true);
   const showBcc = ref(true);
-  const showForwardInfo = ref(true);
+  const showOriginalInfo = ref(true);
 
   // 是否为回复模式
   const isReplyMode = computed(() => props.mode === 'reply');
@@ -257,6 +256,14 @@
   const isForwardMode = computed(() => props.mode === 'forward');
   // 转发邮件数据
   const forwardMailData = ref<any>(null);
+  // 回复邮件数据
+  const replyMailData = ref<any>(null);
+  // 原始邮件数据（回复/转发）
+  const originalMailData = computed(() => {
+    if (isForwardMode.value) return forwardMailData.value;
+    if (isReplyMode.value) return replyMailData.value;
+    return null;
+  });
   const editorInstance = ref<any>(null);
   // 草稿ID（用于编辑草稿发送成功后删除）
   const draftId = ref<string>('');
@@ -467,8 +474,8 @@
   };
 
   // 切换转发邮件信息显示
-  const toggleForwardInfo = () => {
-    showForwardInfo.value = !showForwardInfo.value;
+  const toggleOriginalInfo = () => {
+    showOriginalInfo.value = !showOriginalInfo.value;
   };
 
   // 重置表单数据到初始状态
@@ -487,8 +494,9 @@
     // 重置其他状态
     showCc.value = true;
     showBcc.value = true;
-    showForwardInfo.value = true;
+    showOriginalInfo.value = true;
     forwardMailData.value = null;
+    replyMailData.value = null;
     draftId.value = ''; // 清空草稿ID
 
     // 清空编辑器内容
@@ -793,6 +801,15 @@
     console.log('initReplyData - mode:', props.mode, 'replyData:', replyData);
 
     if (props.mode === 'reply' && replyData) {
+      // 设置原始邮件数据
+      replyMailData.value = {
+        ...replyData,
+        attachments: replyData.attachments || [],
+        receivers: replyData.receivers || [],
+        ccReceivers: replyData.ccReceivers || [],
+        bccReceivers: replyData.bccReceivers || [],
+      };
+
       // 设置收件人（回复时收件人为原邮件的发件人）
       if (replyData.senderId) {
         try {
@@ -836,11 +853,11 @@
         console.log('已设置主题:', formData.subject);
       }
 
-      // 设置引用内容
-      if (replyData.content) {
-        formData.content = `<br/><br/>--- 原始邮件 ---<br/>${replyData.content}`;
-        console.log('已设置引用内容');
-      }
+      // // 设置引用内容
+      // if (replyData.content) {
+      //   formData.content = `<br/><br/>--- 原始邮件 ---<br/>${replyData.content}`;
+      //   console.log('已设置引用内容');
+      // }
 
       // 处理抄送人（从allCcReceiverId获取）
       if (replyData.allCcReceiverId) {
@@ -868,20 +885,7 @@
         }
       }
 
-      // 设置附件（回复时带上原邮件的附件）
-      if (replyData.attachments && Array.isArray(replyData.attachments) && replyData.attachments.length > 0) {
-        formData.attachments = replyData.attachments.map((att, index) => ({
-          uid: att.attachId || `reply-${index}`,
-          name: att.attachOriginName || att.attachName,
-          status: 'done',
-          attachId: att.attachId,
-          attachName: att.attachName,
-          originalName: att.attachOriginName,
-          filePath: att.attachPath,
-          isExistingAttachment: true, // 标记为已存在的附件，不需要重新上传
-        }));
-        console.log('回复附件已加载:', formData.attachments);
-      }
+      // 回复模式不自动带入原邮件附件
     }
   };
 

@@ -33,7 +33,7 @@
 <script lang="ts" setup>
   import { ref, onMounted, watch, computed } from 'vue';
   import { BasicTree } from '/@/components/Tree';
-  import { getDepartmentSelectorByAuth } from '/@/api/permission/organize';
+  import { getAllDepartmentTree } from '/@/api/permission/organize';
   import { Icon } from '/@/components/Icon';
 
   interface Props {
@@ -74,9 +74,10 @@
   const loadOrganizeData = async () => {
     try {
       loading.value = true;
-      const res = await getDepartmentSelectorByAuth();
-      if (res.data && res.data.list) {
-        treeData.value = res.data.list.map((item: any) => ({
+      const res = await getAllDepartmentTree();
+      if (res.data) {
+        const dataList = Array.isArray(res.data) ? res.data : res.data.list || [];
+        treeData.value = dataList.map((item: any) => ({
           ...item,
           title: item.fullName,
           key: item.id,
