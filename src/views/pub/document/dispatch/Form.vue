@@ -121,11 +121,11 @@
 
             <a-form-item label="正文" name="content">
               <a-button type="primary" @click="handleContentClick">
-                {{ dataForm.approveDocUrl ? '编辑正文' : '创建正文' }}
+                {{ (dataForm.redheadDocUrl || dataForm.approveDocUrl) ? '编辑正文' : '创建正文' }}
               </a-button>
-              <span v-if="dataForm.approveDocUrl" style="margin-left: 8px; color: #52c41a">
+              <span v-if="dataForm.redheadDocUrl || dataForm.approveDocUrl" style="margin-left: 8px; color: #52c41a">
                 <Icon icon="ant-design:check-circle-filled" />
-                正文已创建
+                {{ dataForm.redheadDocUrl ? '正文已套红' : '正文已创建' }}
               </span>
             </a-form-item>
           </div>
@@ -317,6 +317,7 @@
       content: '',
       contentFilePath: '',
       approveDocUrl: '', // 公文模板创建的正文路径
+      redheadDocUrl: '', // 套红后的正文文件路径
       templateId: undefined, // 选中的模板ID
       linkPhone: '',
       docPrintnum: undefined,
@@ -478,17 +479,20 @@
     }
 
     try {
-      // 判断是新建还是编辑模式（根据是否有 approveDocUrl 判断）
-      const isNewDocument = !state.dataForm.approveDocUrl;
+      // 确定要编辑的文件路径：优先使用套红后的文件 redheadDocUrl，否则使用原始文件 approveDocUrl
+      const editFilePath = state.dataForm.redheadDocUrl || state.dataForm.approveDocUrl;
+      const isNewDocument = !editFilePath;
 
-      console.log('正文编辑模式:', isNewDocument ? '新建' : '编辑', 'approveDocUrl:', state.dataForm.approveDocUrl);
+      console.log('正文编辑模式:', isNewDocument ? '新建' : '编辑');
+      console.log('使用文件路径:', editFilePath);
+      console.log('是否为套红文件:', !!state.dataForm.redheadDocUrl);
 
       // 使用 FoxitDocEditor 打开编辑器，内部会根据 mode 自动调用对应的 API
       await foxitEditorRef.value?.open(
         {
           mode: isNewDocument ? 'editById' : 'edit',
           fileId: isNewDocument ? selectedTemplate.attachId : undefined,
-          filePath: isNewDocument ? undefined : state.dataForm.approveDocUrl,
+          filePath: isNewDocument ? undefined : editFilePath,
           bizType: selectedTemplate.docClassType,
           createNewFile: isNewDocument,
           disableAutoSave: isNewDocument, // 创建正文时关闭自动保存，编辑时开启
