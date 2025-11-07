@@ -1,9 +1,9 @@
 <template>
   <BasicModal @register="registerModal" :title="modalTitle" :width="modalWidth" :height="600" :showOkBtn="false" :showCancelBtn="false">
     <div class="modal-content">
-      <div class="select-container" :class="{ 'topic-mode': currentDocType === 'TOPIC' }">
+      <div class="select-container" :class="{ 'topic-mode': isNonDeptMode }">
         <!-- 左侧：科室选择 -->
-        <div v-if="currentDocType !== 'TOPIC'" class="dept-section">
+        <div v-if="currentDocType === 'DEPT'" class="dept-section">
           <div class="section-header">
             <h3>选择科室</h3>
             <span class="section-subtitle">选择科室后可直接确定或继续选择具体文件夹</span>
@@ -14,28 +14,27 @@
         </div>
 
         <!-- 右侧：文件夹选择 -->
-        <div class="folder-section" :class="{ 'full-width': currentDocType === 'TOPIC' }">
+        <div class="folder-section" :class="{ 'full-width': isNonDeptMode }">
           <div class="section-header">
-            <h3>{{ currentDocType === 'TOPIC' ? '选择文件夹（可选）' : '选择文件夹（可选）' }}</h3>
+            <h3>选择文件夹（可选）</h3>
             <span class="section-subtitle" v-if="currentDocType === 'TOPIC'">专题信息库的文件夹，不选择则默认迁移到根目录</span>
+            <span class="section-subtitle" v-else-if="currentDocType === 'PRIVATE'">个人知识库的文件夹，不选择则默认迁移到根目录</span>
             <span class="section-subtitle" v-else-if="selectedDept">{{ selectedDept.fullName }} 的文件夹，不选择则默认迁移到根目录</span>
             <span class="section-subtitle" v-else>请先选择科室</span>
           </div>
           <div class="folder-tree-container">
-            <div v-if="!selectedDept && currentDocType !== 'TOPIC'" class="empty-state">
+            <div v-if="!selectedDept && currentDocType === 'DEPT'" class="empty-state">
               <Icon icon="ant-design:folder-open-outlined" class="empty-icon" />
               <p>请先选择左侧的科室</p>
             </div>
             <div v-else-if="folderTreeData.length === 0 && !loading" class="empty-state">
               <Icon icon="ant-design:info-circle-outlined" class="empty-icon" style="color: #1890ff" />
-              <p>{{ currentDocType === 'TOPIC' ? '专题信息库暂无文件夹' : '该科室暂无文件夹' }}</p>
-              <p style="font-size: 12px; color: #999; margin-top: 8px">{{
-                currentDocType === 'TOPIC' ? '可直接点击确定迁移到专题信息库根目录' : '可直接点击确定迁移到科室根目录'
-              }}</p>
+              <p>{{ libraryName }}暂无文件夹</p>
+              <p style="font-size: 12px; color: #999; margin-top: 8px">可直接点击确定迁移到{{ libraryName }}根目录</p>
             </div>
             <div v-else class="folder-tree">
               <div class="tree-header">
-                <span class="tree-title">{{ currentDocType === 'TOPIC' ? '专题信息库' : selectedDept.fullName + '知识库' }}</span>
+                <span class="tree-title">{{ treeTitle }}</span>
               </div>
               <div class="tree-content">
                 <TreeNode v-for="item in folderTreeData" :key="item.id" :node="item" :level="0" />
@@ -77,10 +76,29 @@
   const loading = ref(false);
   const currentDocType = ref<string>('DEPT');
 
+  // 计算属性：是否为非科室模式（专题信息库或个人知识库）
+  const isNonDeptMode = computed(() => {
+    return currentDocType.value === 'TOPIC' || currentDocType.value === 'PRIVATE';
+  });
+
+  // 计算属性：知识库名称
+  const libraryName = computed(() => {
+    if (currentDocType.value === 'TOPIC') return '专题信息库';
+    if (currentDocType.value === 'PRIVATE') return '个人知识库';
+    return '该科室';
+  });
+
+  // 计算属性：树标题
+  const treeTitle = computed(() => {
+    if (currentDocType.value === 'TOPIC') return '专题信息库';
+    if (currentDocType.value === 'PRIVATE') return '个人知识库';
+    return selectedDept.value ? selectedDept.value.fullName + '知识库' : '知识库';
+  });
+
   // 计算属性：是否可以确认
   const canConfirm = computed(() => {
-    if (currentDocType.value === 'TOPIC') {
-      // TOPIC 模式下，不需要选择科室，直接可以确认
+    if (isNonDeptMode.value) {
+      // 非科室模式下，不需要选择科室，直接可以确认
       return true;
     }
     // DEPT 模式下，需要选择科室
@@ -89,30 +107,33 @@
 
   // 计算属性：弹窗标题
   const modalTitle = computed(() => {
-    return currentDocType.value === 'TOPIC' ? '选择目标专题信息库（可选择具体文件夹）' : '选择目标科室（可选择具体文件夹）';
+    if (currentDocType.value === 'TOPIC') return '选择目标专题信息库（可选择具体文件夹）';
+    if (currentDocType.value === 'PRIVATE') return '选择目标个人知识库（可选择具体文件夹）';
+    return '选择目标科室（可选择具体文件夹）';
   });
 
   // 计算属性：弹窗宽度
   const modalWidth = computed(() => {
-    return currentDocType.value === 'TOPIC' ? 600 : 800;
+    return isNonDeptMode.value ? 600 : 800;
   });
 
   // 打开弹窗
-  async function open(docType?: string) {
+  async function open(docType?: string, isDept?: string) {
     // 重置状态
     selectedFolder.value = null;
     selectedFolderId.value = '';
     folderTreeData.value = [];
     currentDocType.value = docType || 'DEPT';
 
-    // 如果是 TOPIC 模式，直接加载专题信息库的文件夹
-    if (currentDocType.value === 'TOPIC') {
-      // TOPIC 模式下设置一个虚拟的科室对象，避免模板渲染错误
+    // 如果是非科室模式（专题信息库或个人知识库），直接加载文件夹
+    if (isNonDeptMode.value) {
+      // 设置一个虚拟的科室对象，避免模板渲染错误
+      const libraryNameText = currentDocType.value === 'PRIVATE' ? '个人知识库' : '专题信息库';
       selectedDept.value = {
         id: '0',
-        fullName: '专题信息库',
+        fullName: libraryNameText,
       };
-      await loadTopicFolderData();
+      await loadNonDeptFolderData();
     } else {
       // DEPT 模式下重置科室选择
       selectedDept.value = null;
@@ -143,18 +164,19 @@
     };
   }
 
-  // 加载专题信息库文件夹数据
-  async function loadTopicFolderData() {
+  // 加载非科室模式（专题信息库或个人知识库）文件夹数据
+  async function loadNonDeptFolderData() {
     try {
       loading.value = true;
-      // 专题信息库不传递 deptId 参数
+      // 专题信息库和个人知识库不传递 deptId 参数
       const res = await getKnowledgeTree('0', '', currentDocType.value);
       const treeData = res.data || [];
 
       // 递归转换数据格式，支持无限层级
       folderTreeData.value = treeData.map((item: any) => convertTreeNode(item));
     } catch (error) {
-      console.error('加载专题信息库文件夹数据失败:', error);
+      const libraryNameText = currentDocType.value === 'PRIVATE' ? '个人知识库' : '专题信息库';
+      console.error(`加载${libraryNameText}文件夹数据失败:`, error);
       createMessage.error('加载文件夹数据失败');
       folderTreeData.value = [];
     } finally {
@@ -198,13 +220,14 @@
 
   // 构建完整路径
   function buildFullPath(): string {
-    if (currentDocType.value === 'TOPIC') {
-      // TOPIC 模式下，不需要科室名称
+    if (isNonDeptMode.value) {
+      // 非科室模式下（专题信息库或个人知识库），不需要科室名称
+      const libraryNameText = libraryName.value;
       if (!selectedFolder.value) {
-        return '专题信息库';
+        return libraryNameText;
       }
       const folderPath = buildFolderPath(selectedFolder.value);
-      return `专题信息库 > ${folderPath}`;
+      return `${libraryNameText} > ${folderPath}`;
     }
 
     if (!selectedDept.value) return '';
@@ -247,17 +270,19 @@
   // 确认选择
   function handleConfirm() {
     if (!canConfirm.value) {
-      createMessage.warning(currentDocType.value === 'TOPIC' ? '请选择文件夹' : '请选择科室');
+      const warningText = isNonDeptMode.value ? '请选择文件夹' : '请选择科室';
+      createMessage.warning(warningText);
       return;
     }
 
     const fullPath = buildFullPath();
 
-    if (currentDocType.value === 'TOPIC') {
-      // TOPIC 模式下，没有科室概念
+    if (isNonDeptMode.value) {
+      // 非科室模式（专题信息库或个人知识库）下，没有科室概念
+      const libraryNameText = libraryName.value;
       const targetFolder = selectedFolder.value || {
         id: '0',
-        name: '专题信息库',
+        name: libraryNameText,
       };
 
       emit('select', {

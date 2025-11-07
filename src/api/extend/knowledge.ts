@@ -36,7 +36,7 @@ export interface CreateFolderParams {
   docViewAuthType: string;
   deptId: string;
   parentId: string;
-  // 文档类型(DEPT-科室资料库,TOPIC-专题信息库)
+  // 文档类型(DEPT-科室资料库,TOPIC-专题信息库,PRIVATE-个人知识库)
   docType: string;
   // 对象类型，文件夹固定为FOLDER
   objType: string;
@@ -55,7 +55,7 @@ export function getKnowledgeTree(parentId: string, deptId: string, docType?: str
       pageSize: 100,
       currentPage: 1,
       deptId: deptId,
-      docType: docType, // 文档类型(DEPT-科室资料库,TOPIC-专题信息库)
+      docType: docType, // 文档类型(DEPT-科室资料库,TOPIC-专题信息库,PRIVATE-个人知识库)
     },
   });
 }
@@ -119,7 +119,7 @@ export interface UpdateFileParams {
   collaborative: string;
   collaborativeAuthType: string;
   collaborativeAuthIds: string[];
-  docType: string; // 文档类型(DEPT-科室资料库,TOPIC-专题信息库)
+  docType: string; // 文档类型(DEPT-科室资料库,TOPIC-专题信息库,PRIVATE-个人知识库)
   objType: string; // 对象类型
 }
 
@@ -144,7 +144,7 @@ export interface UpdateFolderParams {
   docViewAuthType: string;
   deptId: string;
   parentId: string;
-  // 文档类型(DEPT-科室资料库,TOPIC-专题信息库)
+  // 文档类型(DEPT-科室资料库,TOPIC-专题信息库,PRIVATE-个人知识库)
   docType: string;
   // 对象类型，文件夹固定为FOLDER
   objType: string;
@@ -235,4 +235,9 @@ export function getDocumentDetail(relationId: string) {
 // 更新文档
 export function updateDocument(relationId: string, params: UpdateDocumentParams) {
   return defHttp.put({ url: '/api/pub/knowledgeDoc/' + relationId, data: params });
+}
+
+// 收藏/取消收藏知识库项目
+export function collectKnowledgeItem(id: string) {
+  return defHttp.get({ url: `${Api.Prefix}/collect/${id}` });
 }

@@ -84,6 +84,11 @@
             :class="['kb-icon', { disabled: !canDownload }]"
             @click="handleDownload"
             :title="canDownload ? '下载文件' : '请选择文件进行下载'" />
+          <Icon
+            :icon="isCollected ? 'ant-design:heart-filled' : 'ant-design:heart-outlined'"
+            :class="['kb-icon', 'collect-icon', { disabled: !canCollect, collected: isCollected }]"
+            @click="handleCollect"
+            :title="canCollect ? (isCollected ? '取消收藏' : '收藏') : '请选择一个项目'" />
         </div>
 
         <div class="toolbar-right">
@@ -228,6 +233,7 @@
     uploadFile,
     createFile,
     deleteKnowledgeItem,
+    collectKnowledgeItem,
     type KnowledgeListParams,
     type CreateFileParams,
   } from '/@/api/extend/knowledge';
@@ -235,7 +241,7 @@
   // 获取路由参数
   const route = useRoute();
   const { setTitle } = useTabs();
-  const isDept = ref<string>('1'); // 1-科室资料库, 2-专题信息库
+  const isDept = ref<string>('1'); // 1-科室资料库, 2-专题信息库, 3-个人知识库
 
   // 视图模式状态
   const viewMode = ref<'grid' | 'list'>('grid');
@@ -422,8 +428,8 @@
       searchKeyword.value = keyword;
       searchFilters.value = filters;
 
-      // 构建搜索参数
-      const deptId = isDept.value === '2' ? '' : currentDeptId.value;
+      // 构建搜索参数（专题信息库和个人知识库不需要部门ID）
+      const deptId = isDept.value === '2' || isDept.value === '3' ? '' : currentDeptId.value;
       const params: KnowledgeListParams = {
         keyword: keyword.trim(),
         pageSize: 100,
@@ -624,10 +630,21 @@
     return selectedItems.every(item => item.originalData?.objType === 'FILE');
   });
 
-  // 计算属性：是否可以新建（科室资料库需要选择科室，专题信息库直接可用）
+  // 计算属性：是否可以收藏（只选中一个项目时）
+  const canCollect = computed(() => {
+    return selectedRowKeys.value.length === 1;
+  });
+
+  // 计算属性：当前选中项是否已收藏
+  const isCollected = computed(() => {
+    if (!canCollect.value || !selectedItem.value) return false;
+    return selectedItem.value.originalData?.isCollected === 1;
+  });
+
+  // 计算属性：是否可以新建（科室资料库需要选择科室，专题信息库和个人知识库直接可用）
   const canCreate = computed(() => {
-    if (isDept.value === '2') {
-      return true; // 专题信息库直接可用
+    if (isDept.value === '2' || isDept.value === '3') {
+      return true; // 专题信息库和个人知识库直接可用
     }
     return !!currentDeptId.value; // 科室资料库需要选择科室
   });
@@ -654,12 +671,14 @@
     return currentDeptName.value ? currentDeptName.value + '知识库' : '知识库';
   });
 
-  // 计算属性：文档类型(DEPT-科室资料库,TOPIC-专题信息库)
+  // 计算属性：文档类型(DEPT-科室资料库,TOPIC-专题信息库,PRIVATE-个人知识库)
   const docType = computed(() => {
-    return isDept.value === '2' ? 'TOPIC' : 'DEPT';
+    if (isDept.value === '2') return 'TOPIC';
+    if (isDept.value === '3') return 'PRIVATE';
+    return 'DEPT';
   });
 
-  // 计算属性：是否显示组织树
+  // 计算属性：是否显示组织树（只有科室资料库显示）
   const showOrgTree = computed(() => {
     return isDept.value === '1';
   });
@@ -742,7 +761,7 @@
 
   // 从API加载知识库树形结构
   async function loadKnowledgeTreeData(showLoading: boolean = true) {
-    // 专题信息库不需要部门ID，科室资料库需要部门ID
+    // 专题信息库和个人知识库不需要部门ID，科室资料库需要部门ID
     if (isDept.value === '1' && !currentDeptId.value) {
       // 科室资料库如果没有选中部门，清空树形数据
       fileTreeData.value = [];
@@ -753,8 +772,8 @@
       if (showLoading) {
         loading.value = true;
       }
-      // 专题信息库使用空字符串作为deptId，科室资料库使用选中的部门ID
-      const deptId = isDept.value === '2' ? '' : currentDeptId.value;
+      // 专题信息库和个人知识库使用空字符串作为deptId，科室资料库使用选中的部门ID
+      const deptId = isDept.value === '2' || isDept.value === '3' ? '' : currentDeptId.value;
       const res = await getKnowledgeTree('0', deptId, docType.value);
       // 处理API返回的树形数据，直接使用返回的树形结构
       const treeData = res.data || [];
@@ -791,7 +810,7 @@
 
   // 从API加载知识库数据
   async function loadKnowledgeData(folderId?: string, showLoading: boolean = true) {
-    // 专题信息库不需要部门ID，科室资料库需要部门ID
+    // 专题信息库和个人知识库不需要部门ID，科室资料库需要部门ID
     if (isDept.value === '1' && !currentDeptId.value) {
       // 科室资料库如果没有选中部门，清空数据
       tableData.value = [];
@@ -802,15 +821,15 @@
       if (showLoading) {
         loading.value = true;
       }
-      // 专题信息库使用空字符串作为deptId，科室资料库使用选中的部门ID
-      const deptId = isDept.value === '2' ? '' : currentDeptId.value;
+      // 专题信息库和个人知识库使用空字符串作为deptId，科室资料库使用选中的部门ID
+      const deptId = isDept.value === '2' || isDept.value === '3' ? '' : currentDeptId.value;
 
       const params: KnowledgeListParams = {
         keyword: '', // 空值
         pageSize: 100, // 固定100
         currentPage: 1, // 固定1
         parentId: folderId || '0', // 文件夹ID，默认为'0'
-        docType: docType.value, // 文档类型(DEPT-科室资料库,TOPIC-专题信息库)
+        docType: docType.value, // 文档类型(DEPT-科室资料库,TOPIC-专题信息库,PRIVATE-个人知识库)
         deptId: deptId, // 当前选中的部门ID
         // objType 先不传
       };
@@ -867,6 +886,8 @@
       title = '科室资料库';
     } else if (isDept.value === '2') {
       title = '专题信息库';
+    } else if (isDept.value === '3') {
+      title = '个人知识库';
     }
     setTitle(title);
   }
@@ -887,23 +908,25 @@
     // 初始化面包屑导航
     updateBreadcrumb('0');
 
-    // 如果是专题信息库（isDept=2），直接加载数据，不需要选择科室
-    if (isDept.value === '2') {
+    // 如果是专题信息库（isDept=2）或个人知识库（isDept=3），直接加载数据，不需要选择科室
+    if (isDept.value === '2' || isDept.value === '3') {
       try {
         loading.value = true;
-        // 设置默认值，专题信息库使用空字符串作为 deptId
+        // 设置默认值，专题信息库和个人知识库使用空字符串作为 deptId
         currentDeptId.value = '';
-        currentDeptName.value = '专题信息库';
+        currentDeptName.value = isDept.value === '3' ? '个人知识库' : '专题信息库';
         // 设置根目录的 selectedFolderId 为 '0'
         selectedFolderId.value = '0';
 
-        // 加载数据 - 专题信息库初始化时就调用接口
+        // 加载数据
         await Promise.all([loadKnowledgeTreeData(false), loadKnowledgeData('0', false)]);
 
-        createMessage.success('已进入专题信息库');
+        const libraryName = isDept.value === '3' ? '个人知识库' : '专题信息库';
+        createMessage.success(`已进入${libraryName}`);
       } catch (error) {
-        console.error('加载专题信息库失败:', error);
-        createMessage.error('加载专题信息库失败');
+        const libraryName = isDept.value === '3' ? '个人知识库' : '专题信息库';
+        console.error(`加载${libraryName}失败:`, error);
+        createMessage.error(`加载${libraryName}失败`);
       } finally {
         loading.value = false;
       }
@@ -1086,8 +1109,8 @@
     // 获取当前路径（从面包屑）
     const currentPath = breadcrumbItems.value.map(item => item.name).join(' > ');
 
-    // 当 isDept 为 2（专题信息库）时，deptId 应该为空字符串
-    const finalDeptId = isDept.value === '2' ? '' : currentDeptId.value;
+    // 专题信息库和个人知识库 deptId 为空字符串
+    const finalDeptId = isDept.value === '2' || isDept.value === '3' ? '' : currentDeptId.value;
 
     newDocumentModalRef.value?.open({
       deptId: finalDeptId,
@@ -1176,7 +1199,7 @@
       // 第二步：创建文件记录
       const fileParams: CreateFileParams = {
         fileTitle: finalFileName,
-        // 文档类型(DEPT-科室资料库,TOPIC-专题信息库)
+        // 文档类型(DEPT-科室资料库,TOPIC-专题信息库,PRIVATE-个人知识库)
         docType: docType.value,
         // 对象类型，文件固定为FILE
         objType: 'FILE',
@@ -1291,8 +1314,8 @@
 
     // 获取所有选中的项
     const selectedItems = tableData.value.filter(item => selectedRowKeys.value.includes(item.key));
-    // 打开迁移弹窗，传递 docType
-    migrateModalRef.value?.open(selectedItems, docType.value);
+    // 打开迁移弹窗，传递 docType 和 isDept
+    migrateModalRef.value?.open(selectedItems, docType.value, isDept.value);
   }
 
   // 处理迁移成功
@@ -1346,6 +1369,39 @@
     } catch (error) {
       console.error('下载失败:', error);
       createMessage.error('文件下载失败，请重试');
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  // 处理收藏按钮点击
+  async function handleCollect() {
+    if (!canCollect.value || !selectedItem.value) {
+      createMessage.warning('请先选择一个项目');
+      return;
+    }
+
+    const item = selectedItem.value;
+    const itemId = item.key;
+    const currentCollected = item.originalData?.isCollected === 1;
+    const actionText = currentCollected ? '取消收藏' : '收藏';
+
+    try {
+      loading.value = true;
+
+      // 调用收藏接口
+      await collectKnowledgeItem(itemId);
+
+      createMessage.success(`${actionText}成功！`);
+
+      // 刷新文件结构树形导航
+      await loadKnowledgeTreeData(false);
+
+      // 刷新当前文件夹内容
+      await loadKnowledgeData(selectedFolderId.value, false);
+    } catch (error) {
+      console.error(`${actionText}失败:`, error);
+      createMessage.error(`${actionText}失败，请重试`);
     } finally {
       loading.value = false;
     }
@@ -2108,6 +2164,16 @@
           &.disabled {
             color: #d9d9d9;
             cursor: not-allowed;
+          }
+
+          &.collect-icon {
+            &.collected {
+              color: #ff4d4f;
+            }
+
+            &:hover:not(.disabled) {
+              color: #ff4d4f;
+            }
           }
         }
       }

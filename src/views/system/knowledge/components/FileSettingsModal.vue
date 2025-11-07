@@ -359,7 +359,7 @@
         collaborative: formData.collaborative,
         collaborativeAuthType: formData.collaborativeAuthType,
         collaborativeAuthIds: collaborativeUsers.value.map(user => user.id),
-        // 文档类型(DEPT-科室资料库,TOPIC-专题信息库)
+        // 文档类型(DEPT-科室资料库,TOPIC-专题信息库,PRIVATE-个人知识库)
         docType: currentDocType.value,
         // 对象类型，文件固定为FILE
         objType: 'FILE',
