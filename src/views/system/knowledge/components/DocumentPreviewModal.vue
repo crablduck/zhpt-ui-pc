@@ -1,5 +1,13 @@
 <template>
-  <BasicModal @register="registerModal" title="文档详情" :width="1000" :minHeight="500" :showOkBtn="false" :showCancelBtn="false" :canFullscreen="true">
+  <BasicModal
+    @register="registerModal"
+    title="文档详情"
+    :width="1000"
+    :minHeight="500"
+    :maxHeight="'80vh'"
+    :showOkBtn="false"
+    :showCancelBtn="false"
+    :canFullscreen="true">
     <div class="document-preview">
       <!-- 文档标题 -->
       <h1 class="document-title">{{ state.title }}</h1>
@@ -225,6 +233,7 @@
 <style lang="less" scoped>
   .document-preview {
     padding: 20px;
+    overflow-y: hidden;
 
     .document-title {
       text-align: center;
