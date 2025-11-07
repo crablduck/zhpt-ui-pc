@@ -21,8 +21,7 @@
               v-model:value="dataForm.docSecurity"
               placeholder="请选择密级"
               :options="securityOptions"
-              :field-names="{ label: 'fullName', value: 'enCode' }"
-            />
+              :field-names="{ label: 'fullName', value: 'enCode' }" />
           </a-form-item>
         </a-col>
 
@@ -33,19 +32,13 @@
               v-model:value="dataForm.openProperty"
               placeholder="请选择公开属性"
               :options="publicAttributeOptions"
-              :field-names="{ label: 'fullName', value: 'enCode' }"
-            />
+              :field-names="{ label: 'fullName', value: 'enCode' }" />
           </a-form-item>
         </a-col>
 
         <a-col :span="8">
           <a-form-item label="发往" name="outDoc">
-            <a-select
-              v-model:value="dataForm.outDoc"
-              placeholder="请选择发往"
-              :options="sendToOptions"
-              :field-names="{ label: 'fullName', value: 'enCode' }"
-            />
+            <a-select v-model:value="dataForm.outDoc" placeholder="请选择发往" :options="sendToOptions" :field-names="{ label: 'fullName', value: 'enCode' }" />
           </a-form-item>
         </a-col>
 
@@ -55,8 +48,7 @@
               v-model:value="dataForm.docType"
               placeholder="请选择文种"
               :options="docTypeOptions"
-              :field-names="{ label: 'fullName', value: 'enCode' }"
-            />
+              :field-names="{ label: 'fullName', value: 'enCode' }" />
           </a-form-item>
         </a-col>
 
@@ -68,17 +60,13 @@
               placeholder="请选择公文类型"
               :options="docCategoryOptions"
               :field-names="{ label: 'fullName', value: 'enCode' }"
-              @change="handleDocClassChange"
-            />
+              @change="handleDocClassChange" />
           </a-form-item>
         </a-col>
 
         <a-col :span="8">
           <a-form-item label="拟稿部门" name="docDept">
-            <zhpt-dep-select 
-              v-model:value="dataForm.docDept" 
-              placeholder="请选择拟稿部门"
-              @change="handleDraftDeptChange" />
+            <zhpt-dep-select v-model:value="dataForm.docDept" placeholder="请选择拟稿部门" @change="handleDraftDeptChange" />
           </a-form-item>
         </a-col>
 
@@ -113,8 +101,7 @@
                 placeholder="请选择公文模板"
                 :options="templateOptions"
                 :field-names="{ label: 'headerName', value: 'id' }"
-                allow-clear
-              />
+                allow-clear />
             </a-form-item>
 
             <!-- 标题 -->
@@ -134,11 +121,11 @@
 
             <a-form-item label="正文" name="content">
               <a-button type="primary" @click="handleContentClick">
-                {{ dataForm.approveDocUrl ? '编辑正文' : '创建正文' }}
+                {{ (dataForm.redheadDocUrl || dataForm.approveDocUrl) ? '编辑正文' : '创建正文' }}
               </a-button>
-              <span v-if="dataForm.approveDocUrl" style="margin-left: 8px; color: #52c41a;">
+              <span v-if="dataForm.redheadDocUrl || dataForm.approveDocUrl" style="margin-left: 8px; color: #52c41a">
                 <Icon icon="ant-design:check-circle-filled" />
-                正文已创建
+                {{ dataForm.redheadDocUrl ? '正文已套红' : '正文已创建' }}
               </span>
             </a-form-item>
           </div>
@@ -159,8 +146,7 @@
               :showDelete="!config.disabled"
               :showUploadButton="!config.disabled"
               :enableOfficePreview="true"
-              :disabled="config.disabled"
-            />
+              :disabled="config.disabled" />
           </a-form-item>
         </a-col>
 
@@ -179,8 +165,7 @@
               :showDelete="!config.disabled"
               :showUploadButton="!config.disabled"
               :enableOfficePreview="true"
-              :disabled="config.disabled"
-            />
+              :disabled="config.disabled" />
           </a-form-item>
         </a-col>
 
@@ -216,8 +201,7 @@
               v-model:value="dataForm.docKeepperiod"
               placeholder="请选择存档期限"
               :options="archivePeriodOptions"
-              :field-names="{ label: 'fullName', value: 'enCode' }"
-            />
+              :field-names="{ label: 'fullName', value: 'enCode' }" />
           </a-form-item>
         </a-col>
 
@@ -246,11 +230,7 @@
     </a-form>
 
     <!-- Foxit 文档编辑器 -->
-    <FoxitDocEditor 
-      ref="foxitEditorRef" 
-      @save="handleDocumentSave"
-      @error="(error) => console.error('Foxit 编辑器错误:', error)"
-    />
+    <FoxitDocEditor ref="foxitEditorRef" @save="handleDocumentSave" @error="error => console.error('Foxit 编辑器错误:', error)" />
 
     <!-- 归档目录选择弹窗 -->
     <ArchiveDirectorySelectModal @register="registerArchiveDirectoryModal" @select="handleArchiveDirectorySelect" />
@@ -337,6 +317,7 @@
       content: '',
       contentFilePath: '',
       approveDocUrl: '', // 公文模板创建的正文路径
+      redheadDocUrl: '', // 套红后的正文文件路径
       templateId: undefined, // 选中的模板ID
       linkPhone: '',
       docPrintnum: undefined,
@@ -423,13 +404,13 @@
   // 文号生成确认回调
   function handleFileNumberConfirm(data: any) {
     console.log('[DispatchForm] 收到文号生成结果:', data);
-    
+
     // 自动填入文号到表单
     state.dataForm.docNo = data.docNumber;
-    
+
     // 可以选择是否存储其他信息到表单中
     // state.dataForm.docKeyId = data.docKeyInfo?.id; // 如果需要存储文件字ID
-    
+
     message.success('文号已自动填入');
   }
 
@@ -444,12 +425,12 @@
     });
   }
 
-  defineExpose({ dataFormSubmit, openFileNumberDialog });
+  defineExpose({ dataFormSubmit, openFileNumberDialog, dataForm: state.dataForm });
 
   function selfInit() {
     const userInfo = unref(getUserInfo);
     if (!userInfo) return;
-    
+
     // 初始化基本信息
     state.dataForm.docUserName = userInfo.userName;
     state.dataForm.docUser = userInfo.userId;
@@ -457,7 +438,6 @@
     state.dataForm.docDeptName = userInfo.organizeName; // 使用组织名称
     state.dataForm.docTime = +new Date();
     state.dataForm.flowTitle = userInfo.userName + '的发文起草';
-    
     // 确保文件列表初始化
     if (!state.attachmentFileList) {
       state.attachmentFileList = [];
@@ -499,52 +479,57 @@
     }
 
     try {
-      // 判断是新建还是编辑模式（根据是否有 approveDocUrl 判断）
-      const isNewDocument = !state.dataForm.approveDocUrl;
-      
-      console.log('正文编辑模式:', isNewDocument ? '新建' : '编辑', 'approveDocUrl:', state.dataForm.approveDocUrl);
-      
-      // 使用 FoxitDocEditor 打开编辑器，内部会根据 mode 自动调用对应的 API
-      await foxitEditorRef.value?.open({
-        mode: isNewDocument ? 'editById' : 'edit',
-        fileId: isNewDocument ? selectedTemplate.attachId : undefined,
-        filePath: isNewDocument ? undefined : state.dataForm.approveDocUrl,
-        bizType: selectedTemplate.docClassType,
-        createNewFile: isNewDocument,
-        disableAutoSave: isNewDocument,  // 创建正文时关闭自动保存，编辑时开启
-        name: state.dataForm.docTitle ? `${state.dataForm.docTitle}.docx` : '发文正文.docx',
-        title: isNewDocument ? '创建正文' : '编辑正文',
-      }, (editor: any) => {
-        console.log('Foxit 编辑器已打开', editor);
-        
-        // 新建文档时，立即获取并保存文档路径
-        if (isNewDocument) {
-          const docInfo = foxitEditorRef.value?.getDocInfo();
-          if (docInfo && docInfo.filePath) {
-            state.dataForm.approveDocUrl = docInfo.filePath;
-            state.dataForm.content = '正文已新建';
-            console.log('[发文表单] 新建文档路径已保存:', state.dataForm.approveDocUrl);
-          }
-        }
-        
-        // 设置书签内容
-        if (state.dataForm.docTitle) {
-          foxitEditorRef.value?.setBookmarkValue('标题', state.dataForm.docTitle);
-        }
-        if (state.dataForm.docDeptName) {
-          foxitEditorRef.value?.setBookmarkValue('docDept', state.dataForm.docDeptName);
-        }
-        if (state.dataForm.docUserName) {
-          foxitEditorRef.value?.setBookmarkValue('docUserName', state.dataForm.docUserName);
-        }
-        if (state.dataForm.docSendto) {
-          foxitEditorRef.value?.setBookmarkValue('主送', state.dataForm.docSendto);
-        }
-        if (state.dataForm.docCopyto) {
-          foxitEditorRef.value?.setBookmarkValue('抄送', state.dataForm.docCopyto);
-        }
-      });
+      // 确定要编辑的文件路径：优先使用套红后的文件 redheadDocUrl，否则使用原始文件 approveDocUrl
+      const editFilePath = state.dataForm.redheadDocUrl || state.dataForm.approveDocUrl;
+      const isNewDocument = !editFilePath;
 
+      console.log('正文编辑模式:', isNewDocument ? '新建' : '编辑');
+      console.log('使用文件路径:', editFilePath);
+      console.log('是否为套红文件:', !!state.dataForm.redheadDocUrl);
+
+      // 使用 FoxitDocEditor 打开编辑器，内部会根据 mode 自动调用对应的 API
+      await foxitEditorRef.value?.open(
+        {
+          mode: isNewDocument ? 'editById' : 'edit',
+          fileId: isNewDocument ? selectedTemplate.attachId : undefined,
+          filePath: isNewDocument ? undefined : editFilePath,
+          bizType: selectedTemplate.docClassType,
+          createNewFile: isNewDocument,
+          disableAutoSave: isNewDocument, // 创建正文时关闭自动保存，编辑时开启
+          name: state.dataForm.docTitle ? `${state.dataForm.docTitle}.docx` : '发文正文.docx',
+          title: isNewDocument ? '创建正文' : '编辑正文',
+        },
+        (editor: any) => {
+          console.log('Foxit 编辑器已打开', editor);
+
+          // 新建文档时，立即获取并保存文档路径
+          if (isNewDocument) {
+            const docInfo = foxitEditorRef.value?.getDocInfo();
+            if (docInfo && docInfo.filePath) {
+              state.dataForm.approveDocUrl = docInfo.filePath;
+              state.dataForm.content = '正文已新建';
+              console.log('[发文表单] 新建文档路径已保存:', state.dataForm.approveDocUrl);
+            }
+          }
+
+          // 设置书签内容
+          if (state.dataForm.docTitle) {
+            foxitEditorRef.value?.setBookmarkValue('标题', state.dataForm.docTitle);
+          }
+          if (state.dataForm.docDeptName) {
+            foxitEditorRef.value?.setBookmarkValue('docDept', state.dataForm.docDeptName);
+          }
+          if (state.dataForm.docUserName) {
+            foxitEditorRef.value?.setBookmarkValue('docUserName', state.dataForm.docUserName);
+          }
+          if (state.dataForm.docSendto) {
+            foxitEditorRef.value?.setBookmarkValue('主送', state.dataForm.docSendto);
+          }
+          if (state.dataForm.docCopyto) {
+            foxitEditorRef.value?.setBookmarkValue('抄送', state.dataForm.docCopyto);
+          }
+        },
+      );
     } catch (error) {
       console.error('正文编辑失败:', error);
       message.error('正文编辑失败，请重试');
@@ -554,7 +539,7 @@
   // 处理文档保存
   function handleDocumentSave(savedData: any) {
     console.log('[发文表单] 文档保存回调:', savedData);
-    
+
     // 保存文档路径到表单数据
     if (savedData && savedData.filePath) {
       state.dataForm.approveDocUrl = savedData.filePath;
@@ -589,18 +574,28 @@
         filePath: f.filePath || (f.path && f.fileName ? `${f.path}${f.fileName}` : ''),
       });
 
-    if (Array.isArray(formData.attachmentObj) && formData.attachmentObj.length) {
-      const files = formData.attachmentObj.map((f: any) => toFileManagerItem(f));
-      attachmentFileList.value = files;
-      state.dataForm.attachment = files.map(f => f.fileId).filter(Boolean).join(',');
-    }
-    if (Array.isArray(formData.seeMaterialsObj) && formData.seeMaterialsObj.length) {
-      const files = formData.seeMaterialsObj.map((f: any) => toFileManagerItem(f));
-      referenceFileList.value = files;
-      state.dataForm.seeMaterials = files.map(f => f.fileId).filter(Boolean).join(',');
-    }
+      if (Array.isArray(formData.attachmentObj) && formData.attachmentObj.length) {
+        const files = formData.attachmentObj.map((f: any) => toFileManagerItem(f));
+        attachmentFileList.value = files;
+        state.dataForm.attachment = files
+          .map(f => f.fileId)
+          .filter(Boolean)
+          .join(',');
+      }
+      if (Array.isArray(formData.seeMaterialsObj) && formData.seeMaterialsObj.length) {
+        const files = formData.seeMaterialsObj.map((f: any) => toFileManagerItem(f));
+        referenceFileList.value = files;
+        state.dataForm.seeMaterials = files
+          .map(f => f.fileId)
+          .filter(Boolean)
+          .join(',');
+      }
 
-    // 若仅返回逗号分隔的字符串且无对象数组，保持现状（无法构建列表项）
+      if (formData.approveDocUrl) {
+        state.dataForm.content = '有内容';
+      }
+
+      // 若仅返回逗号分隔的字符串且无对象数组，保持现状（无法构建列表项）
     } catch (e) {
       console.warn('[发文表单] 附件回显处理失败:', e);
     }
@@ -645,14 +640,14 @@
     try {
       // 构建请求参数
       const params: any = { tempType: 2 };
-      
+
       // 如果指定了公文类型，添加到请求参数中
       if (docClassType) {
         params.docClassType = docClassType;
       }
 
       templateOptions.value = [];
-      
+
       const res = await getRedTempByTypeApi(params);
       if (res && res.code === 200 && Array.isArray(res.data)) {
         templateOptions.value = res.data;

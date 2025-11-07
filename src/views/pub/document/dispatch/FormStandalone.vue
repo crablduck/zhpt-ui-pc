@@ -164,12 +164,12 @@
                   查看正文
                 </template>
                 <template v-else>
-                  {{ dataForm.approveDocUrl ? '编辑正文' : '创建正文' }}
+                  {{ (dataForm.redheadDocUrl || dataForm.approveDocUrl) ? '编辑正文' : '创建正文' }}
                 </template>
               </a-button>
-              <span v-if="dataForm.approveDocUrl" style="margin-left: 8px; color: #52c41a;">
+              <span v-if="dataForm.redheadDocUrl || dataForm.approveDocUrl" style="margin-left: 8px; color: #52c41a;">
                 <Icon icon="ant-design:check-circle-filled" />
-                正文已创建
+                {{ dataForm.redheadDocUrl ? '正文已套红' : '正文已创建' }}
               </span>
             </a-form-item>
           </a-col>
@@ -343,6 +343,7 @@
     docCopyto: '', // 抄送
     content: '', // 正文内容描述
     approveDocUrl: '', // 正文文件路径
+    redheadDocUrl: '', // 套红后的正文文件路径
     templateId: '', // 公文模板ID
     attachments: [],
     linkPhone: '', // 联系电话
@@ -564,9 +565,12 @@
 
   // 处理正文编辑点击
   async function handleContentClick() {
+    // 确定要使用的文件路径：优先使用套红后的文件 redheadDocUrl，否则使用原始文件 approveDocUrl
+    const viewFilePath = dataForm.redheadDocUrl || dataForm.approveDocUrl;
+    
     // 查看模式：直接打开已有正文
     if (mode.value === 'view') {
-      if (!dataForm.approveDocUrl) {
+      if (!viewFilePath) {
         createMessage.warning('暂无正文');
         return;
       }
@@ -574,7 +578,7 @@
       try {
         await foxitEditorRef.value?.open({
           mode: 'view',
-          filePath: dataForm.approveDocUrl,
+          filePath: viewFilePath,
           title: '查看正文',
           name: dataForm.docTitle ? `${dataForm.docTitle}.docx` : '发文正文.docx',
         });
@@ -587,14 +591,15 @@
 
     // 编辑模式
     try {
-      // 判断是新建还是编辑已有文档
-      const isNewDocument = !dataForm.approveDocUrl;
+      // 判断是新建还是编辑已有文档（优先使用套红文件）
+      const editFilePath = dataForm.redheadDocUrl || dataForm.approveDocUrl;
+      const isNewDocument = !editFilePath;
       
       // 如果是编辑已有文档，直接打开
       if (!isNewDocument) {
         await foxitEditorRef.value?.open({
           mode: 'edit',
-          filePath: dataForm.approveDocUrl,
+          filePath: editFilePath,
           title: '编辑正文',
           name: dataForm.docTitle ? `${dataForm.docTitle}.docx` : '发文正文.docx',
         });

@@ -458,6 +458,24 @@
     state.formData.flowId = state.config.flowId;
     state.formData.id = state.config.id;
     state.eventType = eventType;
+    
+    // 尝试从多个位置同步套红文件路径
+    let redheadDocUrl = null;
+    
+    // 方法1: 从 formRef.value.dataForm 获取（现在 Form.vue 已暴露 dataForm）
+    if (formRef.value?.dataForm?.redheadDocUrl) {
+      redheadDocUrl = formRef.value.dataForm.redheadDocUrl;
+    }
+    
+    // 方法2: 从 state.config.formData 获取（套红时保存到这里）
+    if (!redheadDocUrl && state.config.formData?.redheadDocUrl) {
+      redheadDocUrl = state.config.formData.redheadDocUrl;
+    }
+    
+    // 同步 redheadDocUrl 到 state.formData
+    if (redheadDocUrl) {
+      state.formData.redheadDocUrl = redheadDocUrl;
+    }
 
     if (eventType === 'save' || eventType === 'submit') {
       return submitOrSave();
@@ -595,6 +613,12 @@
     state.formData.candidateType = state.candidateType;
     state.formData.countersignOver = state.countersignOver;
     if (!state.formData.id) delete state.formData.id;
+    
+    // 提交前，从 formRef.dataForm 同步套红文件路径（如果存在）
+    if (formRef.value?.dataForm?.redheadDocUrl) {
+      state.formData.redheadDocUrl = formRef.value.dataForm.redheadDocUrl;
+    }
+    
     state.allBtnDisabled = true;
     
     try {
@@ -604,14 +628,6 @@
         const keyId = state.fileNumberData.docKeyInfo?.id || state.fileNumberData.docKeyInfo?.keyId;
         
         if (docId && keyId) {
-          console.log('[FlowParser] 调用文号更新接口:', {
-            docId,
-            keyId,
-            maxYear: state.fileNumberData.year || '',
-            maxSeq: state.fileNumberData.serialNumber || '',
-            docNo: state.fileNumberData.docNumber,
-          });
-          
           await updateRedDocApi({
             docId,
             keyId,
@@ -619,8 +635,6 @@
             maxSeq: state.fileNumberData.serialNumber || '',
             docNo: state.fileNumberData.docNumber,
           });
-          
-          console.log('[FlowParser] 文号更新成功');
         }
       }
       
@@ -670,6 +684,11 @@
   }
   // 审批通过/审批退回/加签
   async function handleApproval() {
+    // 审批前，从 formRef.dataForm 同步套红文件路径（如果存在）
+    if (formRef.value?.dataForm?.redheadDocUrl) {
+      state.formData.redheadDocUrl = formRef.value.dataForm.redheadDocUrl;
+    }
+    
     const query = {
       candidateType: state.candidateType,
       countersignOver: state.countersignOver,
@@ -688,14 +707,6 @@
         const keyId = state.fileNumberData.docKeyInfo?.id || state.fileNumberData.docKeyInfo?.keyId;
         
         if (docId && keyId) {
-          console.log('[FlowParser] 审批前调用文号更新接口:', {
-            docId,
-            keyId,
-            maxYear: state.fileNumberData.year || '',
-            maxSeq: state.fileNumberData.serialNumber || '',
-            docNo: state.fileNumberData.docNumber,
-          });
-          
           await updateRedDocApi({
             docId,
             keyId,
@@ -703,8 +714,6 @@
             maxSeq: state.fileNumberData.serialNumber || '',
             docNo: state.fileNumberData.docNumber,
           });
-          
-          console.log('[FlowParser] 文号更新成功');
         }
       }
       
@@ -900,8 +909,6 @@
   // 文件编号弹窗确认
   function fileNumberReceiver(data) {
     try {
-      console.log('[FlowParser] 文件编号确认数据:', data);
-      
       // 保存文件编号数据到 state，用于回显
       state.fileNumberData = {
         docType: data.docType,
@@ -916,7 +923,6 @@
         state.config.formData.docNo = data.docNumber;
         createMessage.success('文号已自动填入');
       } else {
-        console.warn('[FlowParser] 表单数据不存在，无法填入文号');
         createMessage.warning('表单加载中，请稍后重试');
       }
     } catch (error) {
@@ -938,9 +944,6 @@
         return;
       }
       
-      console.log('[套红] 正文路径:', approveDocUrl);
-      console.log('[套红] 当前表单数据:', formData);
-      
       // 1. 先调用 edit API 创建新文件副本
       createMessage.loading({ content: '正在创建临时文件...', key: 'redhead', duration: 0 });
       
@@ -960,8 +963,6 @@
       const newFilePath = editRes.data.filePath;
       const editorUrl = editRes.data.editorUrl;
       const docId = editRes.data.docId;
-      
-      console.log('[套红] 新文件信息:', { newFilePath, editorUrl, docId });
       
       // 2. 打开福昕编辑器套红模式
       await foxitRedheadEditorRef.value?.open({
@@ -984,12 +985,18 @@
   
   // 套红保存回调
   function handleRedheadSave(result: any) {
-    console.log('[套红] 保存结果:', result);
-    
-    // 将套红后的文件路径保存到表单
-    if (formRef.value?.dataForm && result.filePath) {
-      formRef.value.dataForm.redheadDocUrl = result.filePath;
-      console.log('[套红] 已保存套红文件路径:', result.filePath);
+    // 将套红后的文件路径保存到多个位置，确保提交时能获取到
+    if (result.filePath) {
+      // 保存到 formRef.value.dataForm（子表单数据）
+      if (formRef.value?.dataForm) {
+        formRef.value.dataForm.redheadDocUrl = result.filePath;
+      }
+      // 保存到 state.config.formData（配置数据）
+      if (state.config.formData) {
+        state.config.formData.redheadDocUrl = result.filePath;
+      }
+      // 保存到 state.formData（提交数据）
+      state.formData.redheadDocUrl = result.filePath;
     }
     
     createMessage.success('套红文件已保存');
@@ -997,12 +1004,18 @@
   
   // 套红完成回调
   function handleRedheadTaohong(type: string, config: any) {
-    console.log('[套红] 套红完成:', type, config);
-    
     // 更新表单中的套红文件路径
-    if (formRef.value?.dataForm && config.resultFilePath) {
-      formRef.value.dataForm.redheadDocUrl = config.resultFilePath;
-      console.log('[套红] 已更新套红文件路径:', config.resultFilePath);
+    if (config.resultFilePath) {
+      // 保存到 formRef.value.dataForm（子表单数据）
+      if (formRef.value?.dataForm) {
+        formRef.value.dataForm.redheadDocUrl = config.resultFilePath;
+      }
+      // 保存到 state.config.formData（配置数据）
+      if (state.config.formData) {
+        state.config.formData.redheadDocUrl = config.resultFilePath;
+      }
+      // 保存到 state.formData（提交数据）
+      state.formData.redheadDocUrl = config.resultFilePath;
     }
   }
   
@@ -1031,11 +1044,6 @@
       
       const templatePath = attachmentObj.path + attachmentObj.fileName;
       
-      console.log('[套红] 使用模板:', template.headerName);
-      console.log('[套红] 模板路径:', templatePath);
-      console.log('[套红] 正文路径:', approveDocUrl);
-      console.log('[套红] 流程ID:', state.config.id);
-      
       // 关闭模板选择弹窗
       closeRedTemplateModal();
       setRedTemplateModalProps({ confirmLoading: false });
@@ -1051,8 +1059,6 @@
           bizType: formData?.docClassType || '',
         });
         
-        console.log('[套红] 编辑API返回:', editRes);
-        
         if (!editRes || !editRes.data || !editRes.data.filePath) {
           createMessage.destroy('redTemplateLoading');
           createMessage.error('创建新文件失败');
@@ -1062,10 +1068,6 @@
         const newFilePath = editRes.data.filePath;
         const editorUrl = editRes.data.editorUrl;
         const docId = editRes.data.docId;
-        
-        console.log('[套红] 新文件路径:', newFilePath);
-        console.log('[套红] 编辑器URL:', editorUrl);
-        console.log('[套红] 文档ID:', docId);
         
         // 2. 静默执行套红接口
         createMessage.loading({ content: '正在执行套红，请稍候...', key: 'redTemplateLoading', duration: 0 });
@@ -1079,23 +1081,31 @@
         
         createMessage.destroy('redTemplateLoading');
         
-        console.log('[套红] 套红API返回结果:', taohongRes);
-        
         if (!taohongRes || taohongRes.code !== 200) {
           createMessage.error(taohongRes?.msg || '套红失败');
           return;
         }
         
         // 3. 套红成功，获取套红后的文件路径
-        const taohongFilePath = taohongRes.data?.filePath || newFilePath;
+        // 尝试多个可能的字段名
+        const taohongFilePath = taohongRes.data?.resultFilePath || 
+                                taohongRes.data?.taohongFilePath || 
+                                taohongRes.data?.filePath || 
+                                newFilePath;
         
-        console.log('[套红] 套红后的文件路径:', taohongFilePath);
-        
-        // 4. 将套红后的文件路径保存到表单的 redheadDocUrl 字段
+        // 4. 将套红后的文件路径保存到多个位置，确保提交时能获取到
+        // 保存到 formRef.value.dataForm（子表单数据）
         if (formRef.value?.dataForm) {
           formRef.value.dataForm.redheadDocUrl = taohongFilePath;
-          console.log('[套红] 已保存套红文件路径到 redheadDocUrl:', taohongFilePath);
         }
+        
+        // 保存到 state.config.formData（配置数据）
+        if (state.config.formData) {
+          state.config.formData.redheadDocUrl = taohongFilePath;
+        }
+        
+        // 保存到 state.formData（提交数据）
+        state.formData.redheadDocUrl = taohongFilePath;
         
         // 同时更新 approveDocUrl（如果需要的话）
         // if (formRef.value?.dataForm) {
