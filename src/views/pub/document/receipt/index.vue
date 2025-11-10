@@ -572,7 +572,7 @@
         );
 
         // 只有草稿状态才可以编辑和删除
-        if (record.flowStatus === 0) {
+        // if (record.flowStatus === 0) {
           actions.push(
             {
               label: '编辑',
@@ -587,7 +587,7 @@
               },
             },
           );
-        }
+        // }
 
         // 已提交但未通过的可以撤回
         if ((record.flowStatus === 1 || record.flowStatus === 2) && activeTab.value != 'published') {
