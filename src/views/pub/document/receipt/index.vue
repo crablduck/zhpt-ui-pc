@@ -292,7 +292,7 @@
             customRender: ({ text }) => text || '-',
           },
           {
-            title: '流程状态',
+            title: '公文状态',
             dataIndex: 'flowStatus',
             width: 90,
             customRender: ({ text }) => {
@@ -306,12 +306,12 @@
               return flowStatusMap[text] || '-';
             },
           },
-          {
-            title: '文档状态',
-            dataIndex: 'docStatus',
-            width: 90,
-            customRender: ({ text }) => text || '-',
-          },
+          // {
+          //   title: '文档状态',
+          //   dataIndex: 'docStatus',
+          //   width: 90,
+          //   customRender: ({ text }) => text || '-',
+          // },
           {
             title: '是否归档',
             dataIndex: 'isArchive',
@@ -590,7 +590,7 @@
         }
 
         // 已提交但未通过的可以撤回
-        if (record.flowStatus === 1 || record.flowStatus === 2) {
+        if ((record.flowStatus === 1 || record.flowStatus === 2) && activeTab.value != 'published') {
           actions.push({
             label: '撤回',
             color: 'warning',
