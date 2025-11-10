@@ -270,7 +270,7 @@
   // 下载单个附件
   async function handleDownload(record: any) {
     try {
-      await downloadSingleAttachment(record.id, record.attachName);
+      await downloadSingleAttachment(record.attachId, record.attachName);
       createMessage.success('下载成功！');
     } catch (error) {
       console.error('下载附件失败:', error);
@@ -295,8 +295,8 @@
       // 依次下载所有选中的附件
       for (let i = 0; i < selectedRows.length; i++) {
         const attachment = selectedRows[i];
-        if (attachment.id) {
-          await downloadSingleAttachment(attachment.id, attachment.attachName);
+        if (attachment.attachId) {
+          await downloadSingleAttachment(attachment.attachId, attachment.attachName);
           // 添加短暂延迟，避免同时下载太多文件
           if (i < selectedRows.length - 1) {
             await new Promise(resolve => setTimeout(resolve, 300));

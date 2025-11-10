@@ -1488,7 +1488,7 @@
 
   // 分享成功回调
   async function handleShareSuccess() {
-    createMessage.success('分享设置已更新！');
+    createMessage.success('分享成功！');
     await loadKnowledgeTreeData(false);
     await loadKnowledgeData(selectedFolderId.value, false);
   }
