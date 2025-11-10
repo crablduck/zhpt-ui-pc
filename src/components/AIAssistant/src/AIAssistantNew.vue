@@ -8,7 +8,9 @@
     :style="floatButtonStyle">
     <div class="float-button-content">
       <AIAvatar size="small" class="float-avatar" />
-      <span class="float-text">智能助理</span>
+      <div class="float-text-bubble">
+        <span class="float-text">智能助理e小通</span>
+      </div>
     </div>
   </div>
 
@@ -205,50 +207,67 @@
 <style lang="less" scoped>
   // 悬浮按钮
   .ai-float-button {
-    width: 72px;
-    height: 72px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, #3D7AFF 0%, #5B8FFF 100%);
-    box-shadow: 
-      0 8px 24px rgba(61, 122, 255, 0.35),
-      0 4px 12px rgba(0, 0, 0, 0.12);
     display: flex;
     align-items: center;
-    justify-content: center;
     user-select: none;
     overflow: visible;
     
-    &:hover {
-      transform: scale(1.05);
-      box-shadow: 
-        0 12px 32px rgba(61, 122, 255, 0.4),
-        0 6px 16px rgba(0, 0, 0, 0.15);
-    }
-    
-    &:active {
-      transform: scale(0.95);
-    }
-    
     .float-button-content {
       display: flex;
-      flex-direction: column;
       align-items: center;
-      justify-content: center;
-      gap: 4px;
+      position: relative;
       
       .float-avatar {
-        transform: scale(0.65);
+        width: 60px;
+        height: 60px;
+        flex-shrink: 0;
+        transition: all 0.3s ease;
+        cursor: pointer;
+        z-index: 2;
+        
+        &:hover {
+          transform: scale(1.05);
+        }
       }
       
-      .float-text {
-        font-size: 11px;
-        color: #FFFFFF;
-        font-weight: 600;
+      .float-text-bubble {
+        position: absolute;
+        left: 35px;
+        top: 50%;
+        transform: translateY(-50%) translateX(-15px);
+        opacity: 0;
+        visibility: hidden;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         white-space: nowrap;
-        text-align: center;
-        line-height: 1;
-        margin-top: -8px;
+        background: #FFFFFF;
+        border-radius: 20px;
+        padding: 8px 16px 8px 40px;
+        box-shadow: 
+          0 4px 12px rgba(0, 0, 0, 0.1),
+          0 2px 6px rgba(0, 0, 0, 0.08);
+        z-index: 1;
+        pointer-events: none;
+        
+        .float-text {
+          font-size: 14px;
+          color: #333333;
+          font-weight: 500;
+          line-height: 1.5;
+        }
       }
+    }
+    
+    // 悬停时显示文本气泡
+    &:hover .float-button-content {
+      .float-text-bubble {
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(-50%) translateX(0);
+      }
+    }
+    
+    &:active .float-avatar {
+      transform: scale(0.95);
     }
   }
 

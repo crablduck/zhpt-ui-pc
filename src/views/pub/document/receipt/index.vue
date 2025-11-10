@@ -782,7 +782,7 @@
     // 查看流程信息（详情模式）
     const data = {
       id: record.id,
-      flowId: RECEIPT_FLOW_ID.value,
+      flowId: record.flowId,
       opType: '0', // 0 表示查看详情
     };
     openFlowParser(true, data);

@@ -54,6 +54,7 @@
       // 根据配置决定使用哪个版本的AI助理
       const aiAssistantComponent = computed(() => {
         const version = unref(getAiAssistantVersion);
+        // return 'AIAssistantNew';
         return version === 'new' ? 'AIAssistantNew' : 'AIAssistant';
       });
       const { prefixCls } = useDesign('default-layout');

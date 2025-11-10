@@ -29,7 +29,7 @@
     <!-- 底部输入框 -->
     <div class="welcome-input-wrapper">
       <div class="input-container">
-        <input v-model="inputText" type="text" class="welcome-input" placeholder="请输入入需要生成的要求" @keydown.enter="handleSend" />
+        <input v-model="inputText" type="text" class="welcome-input" placeholder="请输入需要生成的要求" @keydown.enter="handleSend" />
         <button class="send-btn" :disabled="!inputText.trim()" @click="handleSend">
           <img style="width: 16px; height: 16px" src="/@/assets/AI-icons/submit.png" alt="发送" />
         </button>
@@ -84,7 +84,9 @@
   .ai-welcome {
     width: 100%;
     height: 100%;
-    background: url('/@/assets/AI-icons/background1.png') center/cover no-repeat, linear-gradient(180deg, #e8effd 0%, #f5f7fb 100%);
+    background: url('/@/assets/AI-icons/background1.png') no-repeat;
+    background-color: #ffffff;
+    background-size: 100% 100%;
     display: flex;
     flex-direction: column;
     position: relative;
@@ -167,17 +169,15 @@
     left: 0;
     right: 0;
     padding: 20px 24px 32px;
-    background: linear-gradient(to top, rgba(245, 247, 251, 0.95) 80%, transparent);
   }
 
   .input-container {
     display: flex;
     align-items: center;
     gap: 12px;
-    background: #ffffff;
+    background: #f5f9ff;
     border-radius: 28px;
     padding: 4px 6px 5px 14px;
-    box-shadow: 0 2px 16px rgba(0, 0, 0, 0.08);
   }
 
   .welcome-input {
@@ -186,10 +186,10 @@
     outline: none;
     font-size: 14px;
     color: #1a1a1a;
-    background: transparent;
+    background: #f5f9ff;
 
     &::placeholder {
-      color: #cccccc;
+      color: rgba(141, 156, 176, 1);
     }
   }
 

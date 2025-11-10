@@ -11,7 +11,7 @@
         <button v-if="editMode" class="action-btn delete-btn" @click="handleDeleteMode">
           <span class="delete-icon">🗑</span>
         </button>
-        <button class="action-btn done-btn" @click="editMode ? finishEdit() : handleBack()">完成</button>
+        <!-- <button class="action-btn done-btn" @click="editMode ? finishEdit() : handleBack()">完成</button> -->
       </div>
     </div>
     
@@ -29,11 +29,6 @@
           class="history-card">
           <div class="card-header">
             <span class="card-date">{{ group.date }}</span>
-            <button 
-              class="delete-card-btn"
-              @click="handleDeleteGroup(groupIndex)">
-              <span class="delete-icon-circle">✕</span>
-            </button>
           </div>
           
           <div class="card-items">
@@ -42,7 +37,12 @@
               :key="itemIndex"
               class="history-item"
               @click="handleItemClick(item)">
-              {{ item.text }}
+              <span class="item-text">{{ item.text }}</span>
+              <button 
+                class="delete-item-btn"
+                @click.stop="handleDeleteItem(item.entry.timestamp)">
+                <span class="delete-icon-circle">✕</span>
+              </button>
             </div>
           </div>
         </div>
@@ -61,9 +61,14 @@
     messages: string[];
   }
 
+  interface HistoryItem {
+    text: string;
+    entry: HistoryEntry;
+  }
+
   interface HistoryGroup {
     date: string;
-    items: Array<{ text: string; entry: HistoryEntry }>;
+    items: HistoryItem[];
   }
 
   const emit = defineEmits<{
@@ -74,7 +79,7 @@
   const historyData = ref<HistoryEntry[]>([]);
   const editMode = ref(false);
 
-  // 按日期分组
+  // 按日期分组，只显示第一条消息
   const groupedHistory = computed<HistoryGroup[]>(() => {
     const groups: Record<string, HistoryGroup> = {};
     
@@ -86,13 +91,13 @@
         };
       }
       
-      // 添加每条消息作为独立项
-      entry.messages.forEach((msg) => {
+      // 只添加第一条消息
+      if (entry.messages.length > 0) {
         groups[entry.date].items.push({
-          text: msg,
+          text: entry.messages[0],
           entry,
         });
-      });
+      }
     });
     
     return Object.values(groups);
@@ -150,28 +155,26 @@
     editMode.value = false;
   }
 
-  // 删除分组
-  function handleDeleteGroup(groupIndex: number) {
-    const group = groupedHistory.value[groupIndex];
-    
+  // 删除单条记录
+  function handleDeleteItem(timestamp: number) {
     Modal.confirm({
       title: '确认删除',
-      content: `确定要删除 ${group.date} 的所有记录吗？`,
+      content: '确定要删除这条历史记录吗？',
       okText: '确定',
       cancelText: '取消',
       onOk: () => {
-        // 过滤掉该日期的所有记录
-        historyData.value = historyData.value.filter(
-          (entry) => entry.date !== group.date
-        );
-        saveHistory();
-        message.success('已删除');
+        const index = historyData.value.findIndex(entry => entry.timestamp === timestamp);
+        if (index !== -1) {
+          historyData.value.splice(index, 1);
+          saveHistory();
+          message.success('已删除');
+        }
       },
     });
   }
 
   // 点击历史项
-  function handleItemClick(item: { text: string; entry: HistoryEntry }) {
+  function handleItemClick(item: HistoryItem) {
     if (editMode.value) return;
     
     // 恢复对话
@@ -336,39 +339,12 @@
     .card-header {
       display: flex;
       align-items: center;
-      justify-content: space-between;
       margin-bottom: 12px;
       
       .card-date {
         font-size: 15px;
         font-weight: 500;
         color: @ai-text-secondary;
-      }
-      
-      .delete-card-btn {
-        width: 28px;
-        height: 28px;
-        border: none;
-        background: #F5F5F5;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        transition: all 0.3s ease;
-        
-        .delete-icon-circle {
-          font-size: 14px;
-          color: #999999;
-        }
-        
-        &:hover {
-          background: #FFEBEE;
-          
-          .delete-icon-circle {
-            color: #F44336;
-          }
-        }
       }
     }
     
@@ -380,10 +356,12 @@
     .history-item {
       padding: 14px 0;
       border-top: 1px solid #F5F5F5;
-      font-size: 15px;
-      color: @ai-text-primary;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
       cursor: pointer;
-      transition: color 0.3s ease;
+      transition: all 0.3s ease;
       
       &:first-child {
         border-top: none;
@@ -394,8 +372,53 @@
         padding-bottom: 0;
       }
       
+      .item-text {
+        flex: 1;
+        font-size: 15px;
+        color: @ai-text-primary;
+        transition: color 0.3s ease;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      
+      .delete-item-btn {
+        width: 16px;
+        height: 16px;
+        border: none;
+        background: transparent;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        flex-shrink: 0;
+        opacity: 0;
+        
+        .delete-icon-circle {
+          font-size: 16px;
+          color: #999999;
+          transition: color 0.3s ease;
+        }
+        
+        &:hover {
+          background: #666666;
+          
+          .delete-icon-circle {
+            color: #ffffff;
+          }
+        }
+      }
+      
       &:hover {
-        color: @ai-primary;
+        .item-text {
+          color: @ai-primary;
+        }
+        
+        .delete-item-btn {
+          opacity: 1;
+        }
       }
     }
   }

@@ -145,7 +145,7 @@
               :maxSize="50"
               accept=".ofd,.pdf,.doc,.docx"
               buttonText="上传正文"
-              tipText="支持 PDF、Word 格式，文件大小不超过50MB，支持上传多个文件"
+              tipText="支持 PDF、Word、OFD 格式，文件大小不超过50MB，仅支持单个文件"
               :showPreview="true"
               :showDownload="true"
               :showDelete="!config.disabled"
@@ -566,27 +566,60 @@
     }
 
     // 处理正文文件回显
-    if (formData.mainDoc && formData.contentFilePath) {
+    if (formData.objMainDoc) {
+      // 格式1: objMainDoc 对象（包含完整文件信息）
+      const mainDocObj = formData.objMainDoc;
+      const displayName = mainDocObj.originalFilename || mainDocObj.fileName;
+      state.contentFileList = [
+        {
+          fileId: mainDocObj.id,
+          name: displayName, // 必须字段
+          fileName: displayName,
+          filePath: mainDocObj.path + mainDocObj.fileName,
+          fileExtension: mainDocObj.ext,
+        },
+      ];
+    } else if (formData.mainDoc && formData.contentFilePath) {
+      // 格式2: mainDoc 和 contentFilePath 字段
+      const displayName = formData.contentFilePath.split('/').pop() || '正文文件';
       state.contentFileList = [
         {
           fileId: formData.mainDoc,
+          name: displayName, // 必须字段
+          fileName: displayName,
           filePath: formData.contentFilePath,
-          fileName: formData.contentFilePath.split('/').pop() || '正文文件',
           fileExtension: formData.contentFilePath.split('.').pop() || '',
         },
       ];
     }
 
     // 处理附件文件回显
-    if (formData.attachment && formData.attachmentPath) {
+    if (formData.objAttachment && Array.isArray(formData.objAttachment)) {
+      // 格式1: objAttachment 对象数组（包含完整文件信息）
+      state.attachmentFileList = formData.objAttachment.map((item: any) => {
+        const displayName = item.originalFilename || item.fileName;
+        return {
+          fileId: item.id,
+          name: displayName, // 必须字段
+          fileName: displayName,
+          filePath: item.path + item.fileName,
+          fileExtension: item.ext,
+        };
+      });
+    } else if (formData.attachment && formData.attachmentPath) {
+      // 格式2: attachment 和 attachmentPath 字段（逗号分隔的字符串）
       const attachmentIds = formData.attachment.split(',');
       const attachmentPaths = formData.attachmentPath.split(',');
-      state.attachmentFileList = attachmentIds.map((id, index) => ({
-        fileId: id,
-        filePath: attachmentPaths[index] || '',
-        fileName: (attachmentPaths[index] || '').split('/').pop() || `附件${index + 1}`,
-        fileExtension: (attachmentPaths[index] || '').split('.').pop() || '',
-      }));
+      state.attachmentFileList = attachmentIds.map((id, index) => {
+        const displayName = (attachmentPaths[index] || '').split('/').pop() || `附件${index + 1}`;
+        return {
+          fileId: id,
+          name: displayName, // 必须字段
+          fileName: displayName,
+          filePath: attachmentPaths[index] || '',
+          fileExtension: (attachmentPaths[index] || '').split('.').pop() || '',
+        };
+      });
     }
   }
 

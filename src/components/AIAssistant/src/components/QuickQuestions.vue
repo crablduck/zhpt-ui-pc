@@ -2,7 +2,7 @@
   <div class="quick-questions">
     <div class="questions-list" :class="{ 'with-arrows': showArrows }">
       <div v-for="(question, index) in currentQuestions" :key="index" class="question-item" @click="handleQuestionClick(question)">
-        <img v-if="question.emoji === 'fire'" :src="`/@/assets/AI-icons/fire${getFireIcon(index)}.png`" class="question-icon-img" alt="" />
+        <img v-if="question.emoji === 'fire'" :src="getFireIcon(index)" class="question-icon-img" alt="" />
         <span v-else-if="question.emoji" class="question-emoji">{{ question.emoji }}</span>
         <span class="question-text">{{ question.text }}</span>
         <span v-if="showArrows" class="question-arrow">›</span>
@@ -10,14 +10,17 @@
     </div>
 
     <button v-if="showRefresh" class="refresh-btn" @click="handleRefresh">
-      <img src="/@/assets/AI-icons/change_green.png" class="refresh-icon-img" alt="换一批" />
+      <img src="/@/assets/AI-icons/change_green.png" class="refresh-icon-img" style="width: 14.5px; height: 14.5px" alt="换一批" />
       <span class="refresh-text">换一批</span>
     </button>
   </div>
 </template>
 
 <script lang="ts" setup>
-  import { ref, computed, onMounted } from 'vue';
+  import { ref, onMounted } from 'vue';
+  import fire1 from '/@/assets/AI-icons/fire1.png';
+  import fire2 from '/@/assets/AI-icons/fire2.png';
+  import fire3 from '/@/assets/AI-icons/fire3.png';
 
   interface Question {
     text: string;
@@ -46,15 +49,15 @@
     { text: '我要签到', emoji: 'fire' },
     { text: '我的待查看邮件', emoji: 'fire' },
     { text: '我的待处理文档', emoji: 'fire' },
-    { text: '我要出差', emoji: '' },
-    { text: '请帮我发起请假流程', emoji: '' },
-    { text: '明天家中有事请假一天', emoji: '' },
-    { text: '帮我查看本月考勤', emoji: '' },
-    { text: '我的会议安排', emoji: '' },
-    { text: '本周工作总结', emoji: '' },
-    { text: '申请加班', emoji: '' },
-    { text: '报销申请流程', emoji: '' },
-    { text: '查看公告通知', emoji: '' },
+    { text: '我要出差', emoji: 'fire' },
+    { text: '请帮我发起请假流程', emoji: 'fire' },
+    { text: '明天家中有事请假一天', emoji: 'fire' },
+    { text: '帮我查看本月考勤', emoji: 'fire' },
+    { text: '我的会议安排', emoji: 'fire' },
+    { text: '本周工作总结', emoji: 'fire' },
+    { text: '申请加班', emoji: 'fire' },
+    { text: '报销申请流程', emoji: 'fire' },
+    { text: '查看公告通知', emoji: 'fire' },
   ];
 
   const currentQuestions = ref<Question[]>([]);
@@ -69,9 +72,10 @@
     emit('questionClick', question);
   }
 
-  // 获取火焰图标编号（循环使用1-3）
-  function getFireIcon(index: number): number {
-    return (index % 3) + 1;
+  // 获取火焰图标（循环使用1-3）
+  function getFireIcon(index: number): string {
+    const icons = [fire1, fire2, fire3];
+    return icons[index % 3];
   }
 
   function handleRefresh() {
@@ -136,13 +140,44 @@
     }
 
     .with-arrows .question-item {
-      background: #ffffff;
+      background: transparent;
       color: #1a1a1a;
-      padding: 14px 16px;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+      padding: 12px 0;
+      box-shadow: none;
+      justify-content: flex-start;
+      border-bottom: 1px solid rgba(240, 240, 240, 0.5);
+
+      &:last-child {
+        border-bottom: none;
+      }
 
       &:hover {
-        background: #f8f9fb;
+        background: transparent;
+
+        .question-text {
+          color: #3d7aff;
+        }
+      }
+
+      .question-icon-img {
+        display: block;
+        width: 20px;
+        height: 20px;
+        object-fit: contain;
+        flex-shrink: 0;
+      }
+
+      .question-text {
+        flex: 1;
+        text-align: left;
+        font-size: 14px;
+        color: #1a1a1a;
+        transition: color 0.3s ease;
+      }
+
+      .question-arrow {
+        font-size: 16px;
+        color: #cccccc;
       }
     }
 
@@ -160,7 +195,7 @@
       margin-top: 32px;
 
       .refresh-icon {
-        font-size: 18px;
+        font-size: 14.5px;
         color: #00c853;
         transition: transform 0.3s ease;
 
