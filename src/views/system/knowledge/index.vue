@@ -188,6 +188,12 @@
   <!-- 文档设置弹窗 -->
   <DocumentSettingsModal ref="documentSettingsModalRef" @success="handleDocumentUpdated" />
 
+  <!-- 收文详情弹窗 -->
+  <ReceiptFormStandalone class="knowledge-popup" @register="registerReceiptForm" />
+
+  <!-- 发文详情弹窗 -->
+  <DispatchFormStandalone class="knowledge-popup" @register="registerDispatchForm" />
+
   <!-- 文档预览弹窗 -->
   <DocumentPreviewModal @register="registerDocumentPreview" />
 
@@ -210,7 +216,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, onMounted, nextTick, computed, defineComponent, h } from 'vue';
+  import { ref, onMounted, nextTick, computed, defineComponent, h, getCurrentInstance } from 'vue';
   import { Icon } from '/@/components/Icon';
   import { Modal } from 'ant-design-vue';
   import { useRoute } from 'vue-router';
@@ -218,6 +224,7 @@
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useTabs } from '/@/hooks/web/useTabs';
   import { useModal } from '/@/components/Modal';
+  import { usePopup } from '/@/components/Popup';
   import { defHttp } from '/@/utils/http/axios';
   import { downloadByUrl } from '/@/utils/file/download';
   import { getDownloadUrl } from '/@/api/basic/common';
@@ -236,6 +243,9 @@
     KnowledgeSearch,
     ShareModal,
   } from './components';
+  import ReceiptFormStandalone from '/@/views/pub/document/receipt/FormStandalone.vue';
+  import DispatchFormStandalone from '/@/views/pub/document/dispatch/FormStandalone.vue';
+  import { Spin } from 'ant-design-vue';
   import {
     getKnowledgeList,
     getKnowledgeTree,
@@ -502,6 +512,11 @@
   const folderSelectModalRef = ref();
   const foxitEditorRef = ref();
   const shareModalRef = ref();
+  const instance = getCurrentInstance();
+
+  // 收文/发文独立表单弹窗
+  const [registerReceiptForm, { openPopup: openReceiptForm }] = usePopup();
+  const [registerDispatchForm, { openPopup: openDispatchForm }] = usePopup();
 
   // 注册文档预览弹窗
   const [registerDocumentPreview, { openModal: openDocumentPreview }] = useModal();
@@ -920,6 +935,9 @@
 
   // 初始化：只加载树结构，不加载数据
   onMounted(async () => {
+    instance?.appContext.app.component('ASpin', Spin);
+    instance?.appContext.app.component('a-spin', Spin);
+
     // 获取 URL 参数 isDept
     isDept.value = (route.query.isDept as string) || '1';
 
@@ -1611,13 +1629,53 @@
       navigateToFolder(folderId, true, folderName);
       // 清空选中状态
       clearSelection();
-    } else if (objType === 'DOC') {
+      return;
+    }
+
+    if (objType === 'RECEIVE') {
+      const targetId = item.originalData?.relationId || item.originalData?.id || item.key;
+      if (!targetId) {
+        createMessage.error('找不到关联的收文记录');
+        return;
+      }
+      console.log('[Knowledge] 打开收文详情', {
+        objType,
+        targetId,
+        item,
+        relationId: item.originalData?.relationId,
+        originalId: item.originalData?.id,
+      });
+      openReceiptForm(true, { id: targetId, mode: 'view', record: { id: targetId } });
+      return;
+    }
+
+    if (objType === 'DISPATCH') {
+      const targetId = item.originalData?.relationId || item.originalData?.id || item.key;
+      if (!targetId) {
+        createMessage.error('找不到关联的发文记录');
+        return;
+      }
+      console.log('[Knowledge] 打开发文详情', {
+        objType,
+        targetId,
+        item,
+        relationId: item.originalData?.relationId,
+        originalId: item.originalData?.id,
+      });
+      openDispatchForm(true, { id: targetId, mode: 'view', record: { id: targetId } });
+      return;
+    }
+
+    if (objType === 'DOC') {
       // 文档类型，打开预览
       const relationId = item.originalData?.relationId || item.key;
       console.log('双击文档，准备预览，relationId:', relationId);
       console.log('文档数据:', item);
       openDocumentPreview(true, { relationId });
-    } else if (objType === 'FILE') {
+      return;
+    }
+
+    if (objType === 'FILE') {
       // 文件类型，使用 Foxit 编辑器预览或编辑
       console.log('双击文件，准备打开，文件数据:', item);
       const filePath = item.originalData?.path || '';
@@ -2046,6 +2104,7 @@
     display: flex;
     height: 100%;
     background: #f5f7fb;
+    position: relative;
 
     .knowledge-sidebar {
       width: 260px;
@@ -2472,6 +2531,14 @@
         }
       }
     }
+  }
+
+  .knowledge-popup {
+    position: absolute !important;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
   }
 
   // 弹窗样式

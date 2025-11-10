@@ -124,10 +124,10 @@
               <span class="info-value">【{{ displayMailData.senderDeptName || displayMailData.senderDept || '' }}】{{ displayMailData.senderName }}</span>
             </div>
             <!-- 如果是转发邮件，显示转发人 -->
-            <div v-if="isForwardedMail && (mailType === 'inbox' || (mailType === 'deleted' && deletedActiveTab === 'inbox'))" class="info-row forward-info">
+            <!-- <div v-if="isForwardedMail && (mailType === 'inbox' || (mailType === 'deleted' && deletedActiveTab === 'inbox'))" class="info-row forward-info">
               <span class="info-label">转发人：</span>
               <span class="info-value">【{{ selectedMail.senderDeptName || selectedMail.senderDept || '' }}】{{ selectedMail.senderName }}</span>
-            </div>
+            </div> -->
             <div class="info-row">
               <span class="info-label">时间：</span>
               <span class="info-value">{{ formatFullDate(displayMailData.lastModifyTime || displayMailData.sendTime || displayMailData.creatorTime) }}</span>
@@ -304,6 +304,7 @@
 
   // 回复邮件数据
   const replyMailData = ref<{
+    id?: string;
     senderId?: string;
     senderName?: string;
     subject?: string;
@@ -606,6 +607,7 @@
     // 如果是转发邮件，回复给转发人（外层发件人），否则回复给原发件人
     const mailData = displayMailData.value;
     const replyData = {
+      id: selectedMail.value.id,
       senderId: selectedMail.value.senderId,
       senderName: selectedMail.value.senderName,
       senderDeptName: mailData.senderDeptName || selectedMail.value.senderDeptName,

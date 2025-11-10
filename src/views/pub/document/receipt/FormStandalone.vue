@@ -1,20 +1,14 @@
 <template>
-  <BasicPopup 
-    v-bind="$attrs" 
-    @register="registerPopup" 
-    :title="title" 
+  <BasicPopup
+    v-bind="$attrs"
+    @register="registerPopup"
+    :title="title"
     :width="1200"
     :showCancelBtn="mode === 'view'"
     :showOkBtn="mode === 'edit'"
     @ok="handleSubmit">
     <a-spin :spinning="loading">
-      <a-form 
-        :colon="false" 
-        :labelCol="{ style: { width: '120px' } }" 
-        :model="dataForm" 
-        :rules="dataRule" 
-        ref="formRef"
-        :disabled="mode === 'view'">
+      <a-form :colon="false" :labelCol="{ style: { width: '120px' } }" :model="dataForm" :rules="dataRule" ref="formRef" :disabled="mode === 'view'">
         <a-row :gutter="16">
           <!-- 第一行：基本信息 -->
           <a-col :span="8">
@@ -64,11 +58,7 @@
           <!-- 第三行：文件信息 -->
           <a-col :span="8">
             <a-form-item label="文种" name="docType">
-              <a-select
-                v-model:value="dataForm.docType"
-                placeholder="请选择文种"
-                :options="docTypeOptions"
-                :field-names="{ label: 'label', value: 'value' }" />
+              <a-select v-model:value="dataForm.docType" placeholder="请选择文种" :options="docTypeOptions" :field-names="{ label: 'label', value: 'value' }" />
             </a-form-item>
           </a-col>
 
@@ -116,11 +106,7 @@
           <!-- 第六行：公文信息 -->
           <a-col :span="8">
             <a-form-item label="公文类型" name="docClass">
-              <a-select
-                v-model:value="dataForm.docClass"
-                placeholder="请选择公文类型"
-                :options="docCategoryOptions"
-              />
+              <a-select v-model:value="dataForm.docClass" placeholder="请选择公文类型" :options="docCategoryOptions" />
             </a-form-item>
           </a-col>
 
@@ -166,8 +152,7 @@
                 :showDownload="true"
                 :showDelete="mode !== 'view'"
                 :showUploadButton="mode !== 'view'"
-                :enableOfficePreview="true"
-              />
+                :enableOfficePreview="true" />
             </a-form-item>
           </a-col>
 
@@ -186,8 +171,7 @@
                 :showDownload="true"
                 :showDelete="mode !== 'view'"
                 :showUploadButton="mode !== 'view'"
-                :enableOfficePreview="true"
-              />
+                :enableOfficePreview="true" />
             </a-form-item>
           </a-col>
 
@@ -262,7 +246,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, reactive, computed } from 'vue';
+  import { ref, reactive, computed, watch } from 'vue';
   import { BasicPopup, usePopupInner } from '/@/components/Popup';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useUserStore } from '/@/store/modules/user';
@@ -348,11 +332,11 @@
   ]);
   // 所属分类（从字典加载）
   const categoryOptions = ref([]);
-  
+
   // 文件列表
   const contentFileList = ref<any[]>([]);
   const attachmentFileList = ref<any[]>([]);
-  
+
   // 归档目录选择
   const [registerArchiveDirectoryModal, { openModal: openArchiveDirectoryModal }] = useModal();
 
@@ -370,41 +354,48 @@
       ]);
 
       // 所有字典统一使用 enCode 作为 value
-      urgencyOptions.value = urgentRes?.data?.list?.map((item: any) => ({
-        label: item.fullName,
-        value: item.enCode,
-      })) || [];
-      
-      securityOptions.value = securityRes?.data?.list?.map((item: any) => ({
-        label: item.fullName,
-        value: item.enCode,
-      })) || [];
-      
-      docTypeOptions.value = docTypeRes?.data?.list?.map((item: any) => ({
-        label: item.fullName,
-        value: item.enCode,
-      })) || [];
-      
-      fromUnitOptions.value = fromUnitRes?.data?.list?.map((item: any) => ({
-        label: item.fullName,
-        value: item.enCode,
-      })) || [];
-      
-      keepPeriodOptions.value = keepPeriodRes?.data?.list?.map((item: any) => ({
-        label: item.fullName,
-        value: item.enCode,
-      })) || [];
-      
-      archiveYearOptions.value = archiveYearRes?.data?.list?.map((item: any) => ({
-        label: item.fullName,
-        value: item.enCode,
-      })) || [];
-      
-      categoryOptions.value = categoryRes?.data?.list?.map((item: any) => ({
-        label: item.fullName,
-        value: item.enCode,
-      })) || [];
-      
+      urgencyOptions.value =
+        urgentRes?.data?.list?.map((item: any) => ({
+          label: item.fullName,
+          value: item.enCode,
+        })) || [];
+
+      securityOptions.value =
+        securityRes?.data?.list?.map((item: any) => ({
+          label: item.fullName,
+          value: item.enCode,
+        })) || [];
+
+      docTypeOptions.value =
+        docTypeRes?.data?.list?.map((item: any) => ({
+          label: item.fullName,
+          value: item.enCode,
+        })) || [];
+
+      fromUnitOptions.value =
+        fromUnitRes?.data?.list?.map((item: any) => ({
+          label: item.fullName,
+          value: item.enCode,
+        })) || [];
+
+      keepPeriodOptions.value =
+        keepPeriodRes?.data?.list?.map((item: any) => ({
+          label: item.fullName,
+          value: item.enCode,
+        })) || [];
+
+      archiveYearOptions.value =
+        archiveYearRes?.data?.list?.map((item: any) => ({
+          label: item.fullName,
+          value: item.enCode,
+        })) || [];
+
+      categoryOptions.value =
+        categoryRes?.data?.list?.map((item: any) => ({
+          label: item.fullName,
+          value: item.enCode,
+        })) || [];
+
       console.log('字典加载完成:', {
         urgency: urgencyOptions.value.length,
         security: securityOptions.value.length,
@@ -416,19 +407,26 @@
     }
   }
 
-  const [registerPopup, { closePopup }] = usePopupInner(async (data) => {
+  const [registerPopup, { closePopup, getVisible }] = usePopupInner(async data => {
+    console.log('[ReceiptFormStandalone] registerPopup triggered', data);
     // 重置表单
     formRef.value?.resetFields();
     contentFileList.value = [];
     attachmentFileList.value = [];
-    
+
     mode.value = data.mode || 'view';
     recordId.value = data.id || data.record?.id || '';
 
     // 加载字典数据
     await loadDictionaries();
 
+    console.log('[ReceiptFormStandalone] init', {
+      mode: mode.value,
+      recordId: recordId.value,
+    });
+
     if (recordId.value) {
+      console.log('[ReceiptFormStandalone] loading data', recordId.value);
       await loadData();
     } else {
       // 新建时初始化默认值
@@ -437,23 +435,39 @@
     }
   });
 
+  watch(
+    () => getVisible?.value,
+    visible => {
+      console.log('[ReceiptFormStandalone] visible change', visible);
+    },
+    { immediate: true },
+  );
+
   // 加载数据
   async function loadData() {
     try {
       loading.value = true;
       const res: any = await getReceiptInfoApi(recordId.value);
-      
+
       if (res && typeof res === 'object') {
         const responseData = res.data || res;
         console.log('收文数据回显:', responseData);
-        
+
         // 简化的字段直接赋值，兼容多种后端字段命名
         const simpleFields = [
-          'id', 'docIdentifier', 'fondsId', 'docType', 'docCopies', 
-          'mainDoc', 'contentFilePath', 'attachment', 'attachmentPath',
-          'docPrintnum', 'flowStatus'
+          'id',
+          'docIdentifier',
+          'fondsId',
+          'docType',
+          'docCopies',
+          'mainDoc',
+          'contentFilePath',
+          'attachment',
+          'attachmentPath',
+          'docPrintnum',
+          'flowStatus',
         ];
-        
+
         // 字段映射（支持后端不同的命名方式）
         const fieldMapping = {
           docNumber: responseData.docNumber || responseData.docNo,
@@ -475,21 +489,21 @@
           docCatagory: responseData.docCatagory || responseData.category,
           docArchiveDirectory: responseData.docArchiveDirectory || responseData.archivePath,
         };
-        
+
         // 直接赋值简单字段
         simpleFields.forEach(field => {
           if (responseData[field] !== undefined && responseData[field] !== null) {
             (dataForm as any)[field] = responseData[field];
           }
         });
-        
+
         // 使用字段映射填充表单
         Object.entries(fieldMapping).forEach(([formKey, value]) => {
           if (value !== undefined && value !== null) {
             (dataForm as any)[formKey] = value;
           }
         });
-        
+
         // 特殊处理协办科室（需要转为数组）
         const xbDeptValue = responseData.xbDept || responseData.assistDepartment;
         if (xbDeptValue) {
@@ -499,38 +513,42 @@
             dataForm.xbDept = xbDeptValue.split(',').filter(Boolean);
           }
         }
-        
+
         // 处理正文文件回显
         if (responseData.objMainDoc) {
           // 格式1: objMainDoc 对象（包含完整文件信息）
           const mainDocObj = responseData.objMainDoc;
           const filePath = mainDocObj.path + mainDocObj.fileName;
           const displayName = mainDocObj.originalFilename || mainDocObj.fileName;
-          contentFileList.value = [{
-            fileId: mainDocObj.id,
-            name: displayName, // 必须字段
-            fileName: displayName,
-            filePath: filePath,
-            fileExtension: mainDocObj.ext,
-          }];
+          contentFileList.value = [
+            {
+              fileId: mainDocObj.id,
+              name: displayName, // 必须字段
+              fileName: displayName,
+              filePath: filePath,
+              fileExtension: mainDocObj.ext,
+            },
+          ];
           // 同步到 dataForm
           dataForm.mainDoc = mainDocObj.id;
           dataForm.contentFilePath = filePath;
         } else if (responseData.mainDoc && responseData.contentFilePath) {
           // 格式2: mainDoc 和 contentFilePath 字段
           const displayName = responseData.contentFilePath.split('/').pop() || '正文文件';
-          contentFileList.value = [{
-            fileId: responseData.mainDoc,
-            name: displayName, // 必须字段
-            fileName: displayName,
-            filePath: responseData.contentFilePath,
-            fileExtension: responseData.contentFilePath.split('.').pop() || '',
-          }];
+          contentFileList.value = [
+            {
+              fileId: responseData.mainDoc,
+              name: displayName, // 必须字段
+              fileName: displayName,
+              filePath: responseData.contentFilePath,
+              fileExtension: responseData.contentFilePath.split('.').pop() || '',
+            },
+          ];
           // 同步到 dataForm
           dataForm.mainDoc = responseData.mainDoc;
           dataForm.contentFilePath = responseData.contentFilePath;
         }
-        
+
         // 处理附件回显 - 兼容多种格式
         if (responseData.objAttachment && Array.isArray(responseData.objAttachment)) {
           // 格式1: objAttachment 对象数组（包含完整文件信息）
@@ -626,7 +644,7 @@
   async function handleSubmit() {
     try {
       await formRef.value?.validate();
-      
+
       loading.value = true;
 
       // 字段映射：表单字段名 -> 后端字段名
@@ -656,13 +674,13 @@
         fondsId: dataForm.fondsId, // 件号
         archivePath: dataForm.docArchiveDirectory, // 存档目录
       };
-      
+
       // 处理正文文件
       if (contentFileList.value && contentFileList.value.length > 0) {
         submitData.mainDoc = contentFileList.value[0].fileId;
         submitData.contentFilePath = contentFileList.value[0].filePath;
       }
-      
+
       // 处理附件
       if (attachmentFileList.value && attachmentFileList.value.length > 0) {
         submitData.attachment = attachmentFileList.value.map(file => file.fileId).join(',');
@@ -694,4 +712,3 @@
     cursor: pointer;
   }
 </style>
-

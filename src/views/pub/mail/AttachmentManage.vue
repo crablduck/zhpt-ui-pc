@@ -62,9 +62,10 @@
   };
 
   // 格式化文件大小
-  const formatSize = (size: number) => {
-    if (!size) return '-';
-    return size.toFixed(2);
+  const formatSize = (size: number | string) => {
+    const numericSize = typeof size === 'string' ? Number(size) : size;
+    if (!numericSize || Number.isNaN(numericSize)) return '-';
+    return numericSize.toFixed(2);
   };
 
   // 表格列配置
@@ -82,7 +83,7 @@
     },
     {
       title: '发送日期',
-      dataIndex: 'lastModifyTime',
+      dataIndex: 'sendTime',
       width: 120,
       align: 'center',
     },

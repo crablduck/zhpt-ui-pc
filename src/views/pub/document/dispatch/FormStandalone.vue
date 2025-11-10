@@ -1,20 +1,14 @@
 <template>
-  <BasicPopup 
-    v-bind="$attrs" 
-    @register="registerPopup" 
-    :title="title" 
+  <BasicPopup
+    v-bind="$attrs"
+    @register="registerPopup"
+    :title="title"
     :width="1200"
     :showCancelBtn="mode === 'view'"
     :showOkBtn="mode === 'edit'"
     @ok="handleSubmit">
     <a-spin :spinning="loading">
-      <a-form 
-        :colon="false" 
-        :labelCol="{ style: { width: '120px' } }" 
-        :model="dataForm" 
-        :rules="dataRule" 
-        ref="formRef"
-        :disabled="mode === 'view'">
+      <a-form :colon="false" :labelCol="{ style: { width: '120px' } }" :model="dataForm" :rules="dataRule" ref="formRef" :disabled="mode === 'view'">
         <a-row :gutter="16">
           <!-- 第一行：基本信息 -->
           <a-col :span="8">
@@ -56,21 +50,13 @@
 
           <a-col :span="8">
             <a-form-item label="发往" name="outDoc">
-              <a-select
-                v-model:value="dataForm.outDoc"
-                placeholder="请选择发往"
-                :options="sendToOptions"
-                :field-names="{ label: 'label', value: 'value' }" />
+              <a-select v-model:value="dataForm.outDoc" placeholder="请选择发往" :options="sendToOptions" :field-names="{ label: 'label', value: 'value' }" />
             </a-form-item>
           </a-col>
 
           <a-col :span="8">
             <a-form-item label="文种" name="docType">
-              <a-select
-                v-model:value="dataForm.docType"
-                placeholder="请选择文种"
-                :options="docTypeOptions"
-                :field-names="{ label: 'label', value: 'value' }" />
+              <a-select v-model:value="dataForm.docType" placeholder="请选择文种" :options="docTypeOptions" :field-names="{ label: 'label', value: 'value' }" />
             </a-form-item>
           </a-col>
 
@@ -88,10 +74,7 @@
 
           <a-col :span="8">
             <a-form-item label="拟稿部门" name="docDept">
-              <zhpt-dep-select 
-                v-model:value="dataForm.docDept" 
-                placeholder="请选择拟稿部门"
-                @change="handleDeptChange" />
+              <zhpt-dep-select v-model:value="dataForm.docDept" placeholder="请选择拟稿部门" @change="handleDeptChange" />
             </a-form-item>
           </a-col>
 
@@ -122,7 +105,7 @@
 
           <!-- 公文内容部分 -->
           <a-col :span="24">
-            <div style="font-weight: bold; margin: 16px 0;">公文内容</div>
+            <div style="font-weight: bold; margin: 16px 0">公文内容</div>
           </a-col>
 
           <!-- 公文模板 - 仅新建时显示 -->
@@ -133,8 +116,7 @@
                 placeholder="请选择公文模板"
                 :options="templateOptions"
                 :field-names="{ label: 'headerName', value: 'id' }"
-                allow-clear
-              />
+                allow-clear />
             </a-form-item>
           </a-col>
 
@@ -164,10 +146,10 @@
                   查看正文
                 </template>
                 <template v-else>
-                  {{ (dataForm.redheadDocUrl || dataForm.approveDocUrl) ? '编辑正文' : '创建正文' }}
+                  {{ dataForm.redheadDocUrl || dataForm.approveDocUrl ? '编辑正文' : '创建正文' }}
                 </template>
               </a-button>
-              <span v-if="dataForm.redheadDocUrl || dataForm.approveDocUrl" style="margin-left: 8px; color: #52c41a;">
+              <span v-if="dataForm.redheadDocUrl || dataForm.approveDocUrl" style="margin-left: 8px; color: #52c41a">
                 <Icon icon="ant-design:check-circle-filled" />
                 {{ dataForm.redheadDocUrl ? '正文已套红' : '正文已创建' }}
               </span>
@@ -190,8 +172,7 @@
                 :showDownload="true"
                 :showDelete="mode !== 'view'"
                 :showUploadButton="mode !== 'view'"
-                :enableOfficePreview="true"
-              />
+                :enableOfficePreview="true" />
             </a-form-item>
           </a-col>
 
@@ -210,8 +191,7 @@
                 :showDownload="true"
                 :showDelete="mode !== 'view'"
                 :showUploadButton="mode !== 'view'"
-                :enableOfficePreview="true"
-              />
+                :enableOfficePreview="true" />
             </a-form-item>
           </a-col>
 
@@ -269,13 +249,7 @@
           <!-- 备注 -->
           <a-col :span="24">
             <a-form-item label="备注" name="remark">
-              <a-textarea 
-                v-model:value="dataForm.remark" 
-                placeholder="请输入备注" 
-                :rows="4"
-                :maxlength="500"
-                show-count
-              />
+              <a-textarea v-model:value="dataForm.remark" placeholder="请输入备注" :rows="4" :maxlength="500" show-count />
             </a-form-item>
           </a-col>
         </a-row>
@@ -284,14 +258,14 @@
 
     <!-- 福昕编辑器 -->
     <FoxitDocEditor ref="foxitEditorRef" @save="handleDocSave" />
-    
+
     <!-- 归档目录选择弹窗 -->
     <ArchiveDirectorySelectModal @register="registerArchiveDirectoryModal" @select="handleArchiveDirectorySelect" />
   </BasicPopup>
 </template>
 
 <script lang="ts" setup>
-  import { ref, reactive, computed } from 'vue';
+  import { ref, reactive, computed, watch } from 'vue';
   import { BasicPopup, usePopupInner } from '/@/components/Popup';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useUserStore } from '/@/store/modules/user';
@@ -373,10 +347,10 @@
   const docCategoryOptions = ref([]);
   const archivePeriodOptions = ref([]); // 存档期限
   const templateOptions = ref([]); // 公文模板列表
-  
+
   // 附件和参阅文件列表
   const referenceFileList = ref<any[]>([]);
-  
+
   // 归档目录选择
   const [registerArchiveDirectoryModal, { openModal: openArchiveDirectoryModal }] = useModal();
 
@@ -393,40 +367,47 @@
         getDictionaryDataSelector('ArchiveDeadline'),
       ]);
 
-      urgencyOptions.value = urgentRes?.data?.list?.map((item: any) => ({
-        label: item.fullName,
-        value: item.enCode,
-      })) || [];
-      
-      securityOptions.value = securityRes?.data?.list?.map((item: any) => ({
-        label: item.fullName,
-        value: item.enCode,
-      })) || [];
-      
-      publicAttributeOptions.value = publicAttrRes?.data?.list?.map((item: any) => ({
-        label: item.fullName,
-        value: item.enCode,
-      })) || [];
-      
-      sendToOptions.value = sendToRes?.data?.list?.map((item: any) => ({
-        label: item.fullName,
-        value: item.enCode,
-      })) || [];
-      
-      docTypeOptions.value = docTypeRes?.data?.list?.map((item: any) => ({
-        label: item.fullName,
-        value: item.enCode,
-      })) || [];
-      
-      docCategoryOptions.value = docCategoryRes?.data?.list?.map((item: any) => ({
-        label: item.fullName,
-        value: item.enCode,
-      })) || [];
-      
-      archivePeriodOptions.value = archivePeriodRes?.data?.list?.map((item: any) => ({
-        label: item.fullName,
-        value: item.enCode,
-      })) || [];
+      urgencyOptions.value =
+        urgentRes?.data?.list?.map((item: any) => ({
+          label: item.fullName,
+          value: item.enCode,
+        })) || [];
+
+      securityOptions.value =
+        securityRes?.data?.list?.map((item: any) => ({
+          label: item.fullName,
+          value: item.enCode,
+        })) || [];
+
+      publicAttributeOptions.value =
+        publicAttrRes?.data?.list?.map((item: any) => ({
+          label: item.fullName,
+          value: item.enCode,
+        })) || [];
+
+      sendToOptions.value =
+        sendToRes?.data?.list?.map((item: any) => ({
+          label: item.fullName,
+          value: item.enCode,
+        })) || [];
+
+      docTypeOptions.value =
+        docTypeRes?.data?.list?.map((item: any) => ({
+          label: item.fullName,
+          value: item.enCode,
+        })) || [];
+
+      docCategoryOptions.value =
+        docCategoryRes?.data?.list?.map((item: any) => ({
+          label: item.fullName,
+          value: item.enCode,
+        })) || [];
+
+      archivePeriodOptions.value =
+        archivePeriodRes?.data?.list?.map((item: any) => ({
+          label: item.fullName,
+          value: item.enCode,
+        })) || [];
     } catch (error) {
       console.error('加载字典数据失败:', error);
     }
@@ -463,21 +444,25 @@
     console.log('部门已选择:', { id: value, name: dataForm.docDeptName });
   }
 
-  const [registerPopup, { closePopup }] = usePopupInner(async (data) => {
+  const [registerPopup, { closePopup, getVisible }] = usePopupInner(async data => {
+    console.log('[DispatchFormStandalone] registerPopup triggered', data);
     // 重置表单
     formRef.value?.resetFields();
     referenceFileList.value = [];
-    
+
     mode.value = data.mode || 'view';
     recordId.value = data.id || data.record?.id || '';
 
+    console.log('[DispatchFormStandalone] init', {
+      mode: mode.value,
+      recordId: recordId.value,
+    });
+
     // 加载字典数据和公文模板列表
-    await Promise.all([
-      loadDictionaries(),
-      loadTemplateList()
-    ]);
+    await Promise.all([loadDictionaries(), loadTemplateList()]);
 
     if (recordId.value) {
+      console.log('[DispatchFormStandalone] loading data', recordId.value);
       await loadData();
     } else {
       // 新建时初始化默认值
@@ -488,12 +473,20 @@
     }
   });
 
+  watch(
+    () => getVisible?.value,
+    visible => {
+      console.log('[DispatchFormStandalone] visible change', visible);
+    },
+    { immediate: true },
+  );
+
   // 加载数据
   async function loadData() {
     try {
       loading.value = true;
       const res: any = await getDispatchInfoApi(recordId.value);
-      
+
       if (res && typeof res === 'object') {
         const responseData = res.data || res;
         Object.keys(dataForm).forEach(key => {
@@ -517,7 +510,7 @@
             }
           }
         });
-        
+
         // 处理附件对象数组回显（attachmentObj）
         if (Array.isArray(responseData.attachmentObj) && responseData.attachmentObj.length) {
           dataForm.attachments = responseData.attachmentObj.map((f: any) => ({
@@ -530,7 +523,7 @@
             url: f.url,
           }));
         }
-        
+
         // 处理参阅文件对象数组回显（seeMaterialsObj）
         if (Array.isArray(responseData.seeMaterialsObj) && responseData.seeMaterialsObj.length) {
           referenceFileList.value = responseData.seeMaterialsObj.map((f: any) => ({
@@ -567,14 +560,14 @@
   async function handleContentClick() {
     // 确定要使用的文件路径：优先使用套红后的文件 redheadDocUrl，否则使用原始文件 approveDocUrl
     const viewFilePath = dataForm.redheadDocUrl || dataForm.approveDocUrl;
-    
+
     // 查看模式：直接打开已有正文
     if (mode.value === 'view') {
       if (!viewFilePath) {
         createMessage.warning('暂无正文');
         return;
       }
-      
+
       try {
         await foxitEditorRef.value?.open({
           mode: 'view',
@@ -594,7 +587,7 @@
       // 判断是新建还是编辑已有文档（优先使用套红文件）
       const editFilePath = dataForm.redheadDocUrl || dataForm.approveDocUrl;
       const isNewDocument = !editFilePath;
-      
+
       // 如果是编辑已有文档，直接打开
       if (!isNewDocument) {
         await foxitEditorRef.value?.open({
@@ -620,24 +613,27 @@
       }
 
       // 使用模板创建新文档
-      await foxitEditorRef.value?.open({
-        mode: 'editById',
-        fileId: selectedTemplate.attachId,
-        bizType: selectedTemplate.docClassType,
-        createNewFile: true,
-        disableAutoSave: true,
-        name: dataForm.docTitle ? `${dataForm.docTitle}.docx` : '发文正文.docx',
-        title: '创建正文',
-      }, (editor: any) => {
-        console.log('Foxit 编辑器已打开', editor);
-        
-        // 立即获取文档路径
-        const docInfo = foxitEditorRef.value?.getDocInfo();
-        if (docInfo && docInfo.filePath) {
-          dataForm.approveDocUrl = docInfo.filePath;
-          console.log('[发文表单] 新建文档路径已保存:', dataForm.approveDocUrl);
-        }
-      });
+      await foxitEditorRef.value?.open(
+        {
+          mode: 'editById',
+          fileId: selectedTemplate.attachId,
+          bizType: selectedTemplate.docClassType,
+          createNewFile: true,
+          disableAutoSave: true,
+          name: dataForm.docTitle ? `${dataForm.docTitle}.docx` : '发文正文.docx',
+          title: '创建正文',
+        },
+        (editor: any) => {
+          console.log('Foxit 编辑器已打开', editor);
+
+          // 立即获取文档路径
+          const docInfo = foxitEditorRef.value?.getDocInfo();
+          if (docInfo && docInfo.filePath) {
+            dataForm.approveDocUrl = docInfo.filePath;
+            console.log('[发文表单] 新建文档路径已保存:', dataForm.approveDocUrl);
+          }
+        },
+      );
     } catch (error) {
       console.error('正文操作失败:', error);
       createMessage.error('正文操作失败，请重试');
@@ -680,14 +676,14 @@
   async function handleSubmit() {
     try {
       await formRef.value?.validate();
-      
+
       loading.value = true;
 
       // 准备提交数据
       const submitData: any = {
         ...dataForm,
       };
-      
+
       // 处理参阅文件
       if (referenceFileList.value && referenceFileList.value.length > 0) {
         submitData.seeMaterials = referenceFileList.value;
@@ -718,4 +714,3 @@
     gap: 8px;
   }
 </style>
-

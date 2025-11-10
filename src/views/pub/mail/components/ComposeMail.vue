@@ -229,6 +229,7 @@
   interface Props {
     mode?: 'compose' | 'reply' | 'forward' | 'edit-draft'; // 模式：写邮件、回复、转发、编辑草稿
     replyData?: {
+      id?: string;
       senderId?: string;
       senderName?: string;
       senderDeptName?: string;
@@ -655,6 +656,13 @@
     // 如果是转发模式，添加 forwardId
     if (props.mode === 'forward' && forwardMailData.value?.id) {
       payload.forwardId = forwardMailData.value.id;
+    }
+    // 如果是回复模式，携带原邮件的 ID 作为 replyId
+    if (props.mode === 'reply') {
+      const replyId = replyMailData.value?.id || props.replyData?.id;
+      if (replyId) {
+        payload.replyId = replyId;
+      }
     }
 
     try {
