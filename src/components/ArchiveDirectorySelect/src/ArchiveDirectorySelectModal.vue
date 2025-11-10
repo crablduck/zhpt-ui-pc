@@ -92,7 +92,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref } from 'vue';
+  import { ref, watch } from 'vue';
   import { Spin as ASpin, Empty as AEmpty } from 'ant-design-vue';
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { Icon } from '/@/components/Icon';
@@ -102,6 +102,18 @@
   const { createMessage } = useMessage();
 
   const emit = defineEmits(['register', 'select']);
+
+  // 文档类型
+  type DocType = 'DISPATCH' | 'RECEIVE';
+
+  const props = withDefaults(
+    defineProps<{
+      docType?: DocType;
+    }>(),
+    {
+      docType: 'DISPATCH',
+    },
+  );
 
   // 定义内部树节点类型
   interface InternalTreeNode {
@@ -117,7 +129,16 @@
   const loading = ref(false);
   const selectedFolderId = ref('');
   const selectedFolder = ref<InternalTreeNode | null>(null);
-  const docType = ref<'DISPATCH' | 'RECEIVE'>('DISPATCH');
+  const docType = ref<DocType>(props.docType);
+
+  watch(
+    () => props.docType,
+    value => {
+      if (value) {
+        docType.value = value;
+      }
+    },
+  );
   
   // 文件列表数据
   const currentFiles = ref<KnowledgeItem[]>([]);
@@ -139,6 +160,8 @@
       // 设置公文类型
       if (data.type) {
         docType.value = data.type;
+      } else {
+        docType.value = props.docType;
       }
       
       // 加载树数据

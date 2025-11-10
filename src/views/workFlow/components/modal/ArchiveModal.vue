@@ -39,11 +39,14 @@
   </BasicModal>
 
   <!-- 归档目录选择弹窗 -->
-  <ArchiveDirectorySelectModal @register="registerDirectoryModal" @select="handleDirectorySelect" />
+  <ArchiveDirectorySelectModal
+    :doc-type="docType"
+    @register="registerDirectoryModal"
+    @select="handleDirectorySelect" />
 </template>
 
 <script lang="ts" setup>
-  import { reactive, ref } from 'vue';
+  import { reactive, ref, watch } from 'vue';
   import { BasicModal, useModalInner, useModal } from '/@/components/Modal';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { ArchiveDirectorySelectModal } from '/@/components/ArchiveDirectorySelect';
@@ -65,7 +68,22 @@
 
   const selectedDirectoryId = ref('');
   const selectedDirectoryParentId = ref('');
-  const docType = ref<'DISPATCH' | 'RECEIVE'>('DISPATCH'); // 文档类型：发文/收文
+  type DocType = 'DISPATCH' | 'RECEIVE';
+
+  const props = defineProps<{
+    docType?: DocType;
+  }>();
+
+  const docType = ref<DocType>(props.docType ?? 'DISPATCH'); // 文档类型：发文/收文
+
+  watch(
+    () => props.docType,
+    value => {
+      if (value) {
+        docType.value = value;
+      }
+    },
+  );
 
   const [registerModal, { closeModal, setModalProps }] = useModalInner((data) => {
     // 重置表单
@@ -82,15 +100,23 @@
       formState.archivePeriod = data.archivePeriod || '';
       selectedDirectoryId.value = data.archiveDirectoryId || '';
       selectedDirectoryParentId.value = data.archiveDirectoryParentId || '';
-      
-      // 根据流程类型判断文档类型
-      // 假设 data.flowKey 包含流程key，可以根据实际情况调整
-      if (data.flowKey) {
-        if (data.flowKey.includes('dispatch') || data.flowKey.includes('Dispatch')) {
-          docType.value = 'DISPATCH';
-        } else if (data.flowKey.includes('receipt') || data.flowKey.includes('Receipt')) {
+
+      // 根据优先级确定文档类型：data.docType > props.docType > flowKey 推断 > 默认 DISPATCH
+      if (data.docType) {
+        docType.value = data.docType;
+      } else if (props.docType) {
+        docType.value = props.docType;
+      } else if (data.flowKey) {
+        const flowKey = String(data.flowKey);
+        if (/receipt|receive/i.test(flowKey)) {
           docType.value = 'RECEIVE';
+        } else if (/dispatch|issue|send/i.test(flowKey)) {
+          docType.value = 'DISPATCH';
+        } else {
+          docType.value = 'DISPATCH';
         }
+      } else {
+        docType.value = 'DISPATCH';
       }
     }
   });

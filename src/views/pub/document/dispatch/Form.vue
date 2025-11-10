@@ -233,7 +233,10 @@
     <FoxitDocEditor ref="foxitEditorRef" @save="handleDocumentSave" @error="error => console.error('Foxit 编辑器错误:', error)" />
 
     <!-- 归档目录选择弹窗 -->
-    <ArchiveDirectorySelectModal @register="registerArchiveDirectoryModal" @select="handleArchiveDirectorySelect" />
+    <ArchiveDirectorySelectModal
+      doc-type="DISPATCH"
+      @register="registerArchiveDirectoryModal"
+      @select="handleArchiveDirectorySelect" />
 
     <!-- 文号生成弹窗 -->
     <FileNumberModal @register="registerFileNumberModal" @confirm="handleFileNumberConfirm" />

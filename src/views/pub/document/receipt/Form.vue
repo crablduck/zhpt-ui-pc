@@ -238,7 +238,10 @@
     </a-form>
 
     <!-- 归档目录选择弹窗 -->
-    <ArchiveDirectorySelectModal @register="registerArchiveDirectoryModal" @select="handleArchiveDirectorySelect" />
+    <ArchiveDirectorySelectModal
+      doc-type="RECEIVE"
+      @register="registerArchiveDirectoryModal"
+      @select="handleArchiveDirectorySelect" />
   </div>
 </template>
 

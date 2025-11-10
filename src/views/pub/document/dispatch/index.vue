@@ -44,7 +44,7 @@
     </div>
     <FormStandalone @register="registerFormStandalone" @success="reload" />
     <FlowParser @register="registerFlowParser" @reload="reload" />
-    <ArchiveModal @register="registerArchiveModal" @confirm="handleArchiveConfirm" />
+    <ArchiveModal doc-type="DISPATCH" @register="registerArchiveModal" @confirm="handleArchiveConfirm" />
   </div>
 </template>
 
@@ -309,12 +309,12 @@
               return flowStatusMap[text] || text || '-';
             },
           },
-          {
-            title: '流程节点',
-            dataIndex: 'flowStepName',
-            width: 110,
-            customRender: ({ text }) => text || '-',
-          },
+          // {
+          //   title: '流程节点',
+          //   dataIndex: 'flowStepName',
+          //   width: 110,
+          //   customRender: ({ text }) => text || '-',
+          // },
           {
             title: '是否归档',
             dataIndex: 'hasArchived',

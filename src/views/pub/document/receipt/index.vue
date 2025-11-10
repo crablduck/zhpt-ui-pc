@@ -45,7 +45,7 @@
     <FormStandalone @register="registerFormStandalone" @success="reload" />
     <FlowParser @register="registerFlowParser" @reload="reload" />
     <RegistrationMethodModal @register="registerMethodModal" @select="handleMethodSelect" />
-    <ArchiveModal @register="registerArchiveModal" @confirm="handleArchiveConfirm" />
+    <ArchiveModal doc-type="RECEIVE" @register="registerArchiveModal" @confirm="handleArchiveConfirm" />
   </div>
 </template>
 
