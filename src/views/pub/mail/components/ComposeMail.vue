@@ -189,7 +189,11 @@
         <div v-if="originalMailData.attachments && originalMailData.attachments.length > 0" class="forward-mail-attachments">
           <div class="attachments-count">附件: {{ originalMailData.attachments.length }}个</div>
           <div class="attachments-list">
-            <span v-for="(attachment, index) in originalMailData.attachments" :key="attachment.attachId || index" class="attachment-link">
+            <span
+              v-for="(attachment, index) in originalMailData.attachments"
+              :key="attachment.attachId || index"
+              class="attachment-link"
+              @click="handlePreviewOriginalAttachment(attachment)">
               <Icon icon="ant-design:paper-clip-outlined" />
               {{ attachment.attachOriginName }}
             </span>
@@ -204,6 +208,9 @@
 
   <!-- 人员选择弹窗（支持收件人/抄送/密送） -->
   <AdvancedUsersSelectModal @register="registerUsersSelect" @select="handleUserModalSelect" />
+
+  <!-- Foxit 文档预览 -->
+  <FoxitDocEditor ref="foxitEditorRef" :showTaohong="false" :showTrackChange="false" />
 </template>
 
 <script lang="ts" setup>
@@ -217,6 +224,7 @@
   import { useUserStore } from '/@/store/modules/user';
   import { useModal } from '/@/components/Modal';
   import AdvancedUsersSelectModal from '/@/views/system/knowledge/components/AdvancedUsersSelectModal.vue';
+  import { FoxitDocEditor } from '/@/components/FoxitDocEditor';
 
   interface Props {
     mode?: 'compose' | 'reply' | 'forward' | 'edit-draft'; // 模式：写邮件、回复、转发、编辑草稿
@@ -280,6 +288,8 @@
   const forwardMailData = ref<any>(null);
   // 回复邮件数据
   const replyMailData = ref<any>(null);
+  // Foxit 文档预览引用
+  const foxitEditorRef = ref();
   // 原始邮件数据（回复/转发）
   const originalMailData = computed(() => {
     if (isForwardMode.value) return forwardMailData.value;
@@ -498,6 +508,40 @@
   // 切换转发邮件信息显示
   const toggleOriginalInfo = () => {
     showOriginalInfo.value = !showOriginalInfo.value;
+  };
+
+  // 预览原始邮件附件
+  const handlePreviewOriginalAttachment = (attachment: any) => {
+    if (!attachment) {
+      return;
+    }
+
+    const attachPath = attachment.attachPath || attachment.filePath || attachment.path || '';
+    const attachName = attachment.attachName || attachment.fileName || '';
+    const displayName = attachment.attachOriginName || attachment.originalName || attachName;
+
+    let fullPath = '';
+
+    if (attachPath && attachName) {
+      const separator = attachPath.endsWith('/') || attachPath.endsWith('\\') ? '' : '/';
+      fullPath = `${attachPath}${separator}${attachName}`;
+    } else if (attachPath && !attachName) {
+      fullPath = attachPath;
+    } else if (!attachPath && attachName) {
+      fullPath = attachName;
+    }
+
+    if (!fullPath) {
+      createMessage.error('附件路径信息缺失，无法预览');
+      return;
+    }
+
+    foxitEditorRef.value?.open({
+      disableAutoSave: true,
+      mode: 'view',
+      filePath: fullPath,
+      name: displayName || '附件预览',
+    });
   };
 
   // 重置表单数据到初始状态
@@ -1301,6 +1345,7 @@
           gap: 6px;
           font-size: 14px;
           line-height: 1.5;
+          cursor: pointer;
 
           :deep(.anticon) {
             font-size: 14px;
