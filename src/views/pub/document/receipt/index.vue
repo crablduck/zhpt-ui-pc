@@ -285,12 +285,12 @@
             width: 90,
             customRender: ({ text }) => text || '-',
           },
-          {
-            title: '公文类型',
-            dataIndex: 'docClass',
-            width: 100,
-            customRender: ({ text }) => text || '-',
-          },
+          // {
+          //   title: '公文类型',
+          //   dataIndex: 'docClass',
+          //   width: 100,
+          //   customRender: ({ text }) => text || '-',
+          // },
           {
             title: '公文状态',
             dataIndex: 'flowStatus',
@@ -362,17 +362,17 @@
         placeholder: '请选择秘级',
       },
     },
-    {
-      field: 'docClass',
-      label: '公文类型',
-      component: 'Select',
-      colProps: { span: 6 },
-      componentProps: {
-        options: computed(() => dictOptions.value.typeOptions),
-        fieldNames: { label: 'fullName', value: 'enCode' },
-        placeholder: '请选择公文类型',
-      },
-    },
+    // {
+    //   field: 'docClass',
+    //   label: '公文类型',
+    //   component: 'Select',
+    //   colProps: { span: 6 },
+    //   componentProps: {
+    //     options: computed(() => dictOptions.value.typeOptions),
+    //     fieldNames: { label: 'fullName', value: 'enCode' },
+    //     placeholder: '请选择公文类型',
+    //   },
+    // },
     {
       field: 'flowStatus',
       label: '流程状态',
