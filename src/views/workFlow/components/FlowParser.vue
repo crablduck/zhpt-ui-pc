@@ -624,7 +624,7 @@
     try {
       // 如果有文件编号数据且当前流程有文件编号按钮配置，先调用更新文号接口
       if (state.fileNumberData && state.properties.hasFileNumberBtn) {
-        const docId = state.formData.id || state.config.id;
+        const docId = state.config.formData.id || state.config.id;
         const keyId = state.fileNumberData.docKeyInfo?.id || state.fileNumberData.docKeyInfo?.keyId;
 
         if (docId && keyId) {
@@ -703,7 +703,7 @@
     try {
       // 如果有文件编号数据且当前流程有文件编号按钮配置，先调用更新文号接口
       if (state.fileNumberData && state.properties.hasFileNumberBtn) {
-        const docId = state.formData.id || state.config.id;
+        const docId = state.config.formData.id || state.config.id;
         const keyId = state.fileNumberData.docKeyInfo?.id || state.fileNumberData.docKeyInfo?.keyId;
 
         if (docId && keyId) {
