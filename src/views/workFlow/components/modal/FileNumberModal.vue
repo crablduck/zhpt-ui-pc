@@ -167,17 +167,17 @@
       // 否则使用 maxYear，序号 +1
       if (currentYear > maxYear) {
         year = currentYear.toString();
-        const maxSeq = docKeyInfo.flowSeq ? parseInt(docKeyInfo.flowSeq) : 0;
+        const maxSeq = docKeyInfo.maxSeq ? parseInt(docKeyInfo.maxSeq) : 0;
         formState.serialNumber = (maxSeq + 1).toString();
       } else {
         year = maxYear.toString();
-        const maxSeq = docKeyInfo.flowSeq ? parseInt(docKeyInfo.flowSeq) : 0;
+        const maxSeq = docKeyInfo.maxSeq ? parseInt(docKeyInfo.maxSeq) : 0;
         formState.serialNumber = (maxSeq + 1).toString();
       }
     } else {
       // 不使用年份
       year = '';
-      const maxSeq = docKeyInfo.flowSeq ? parseInt(docKeyInfo.flowSeq) : 0;
+      const maxSeq = docKeyInfo.maxSeq ? parseInt(docKeyInfo.maxSeq) : 0;
       formState.serialNumber = (maxSeq + 1).toString();
     }
 
@@ -271,6 +271,8 @@
     } catch (error: any) {
       const message = error?.response?.data?.msg || error?.msg || '文号重复，请重新生成';
       createMessage.error(message);
+      // 校验失败时，不应保留已生成的文号，清空以避免误用
+      formState.docNumber = '';
       return;
     } finally {
       submitting.value = false;
