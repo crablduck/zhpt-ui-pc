@@ -271,6 +271,8 @@
     } catch (error: any) {
       const message = error?.response?.data?.msg || error?.msg || '文号重复，请重新生成';
       createMessage.error(message);
+      // 校验失败时，不应保留已生成的文号，清空以避免误用
+      formState.docNumber = '';
       return;
     } finally {
       submitting.value = false;
