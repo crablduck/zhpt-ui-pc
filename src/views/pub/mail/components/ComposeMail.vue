@@ -831,21 +831,6 @@
             formData.subject = subject.startsWith('转发：') || subject.startsWith('Fw:') ? subject : `转发：${subject}`;
           }
 
-          // 设置附件（转发时带上原邮件的附件）
-          if (data.attachments && Array.isArray(data.attachments) && data.attachments.length > 0) {
-            formData.attachments = data.attachments.map((att, index) => ({
-              uid: att.attachId || `forward-${index}`,
-              name: att.attachOriginName || att.attachName,
-              status: 'done',
-              attachId: att.attachId,
-              attachName: att.attachName,
-              originalName: att.attachOriginName,
-              filePath: att.attachPath,
-              isExistingAttachment: true, // 标记为已存在的附件，不需要重新上传
-            }));
-            console.log('转发附件已加载:', formData.attachments);
-          }
-
           console.log('已加载转发数据:', forwardMailData.value);
         } catch (e) {
           console.error('解析转发数据失败:', e);

@@ -187,6 +187,142 @@
 
           <!-- 邮件内容 -->
           <div class="mail-body" v-html="displayMailData.content"></div>
+
+          <div v-if="replyInfoData" class="forward-mail-section">
+            <div class="forward-divider">
+              <span class="divider-line"></span>
+              <span class="divider-text">原始邮件</span>
+              <span class="divider-line"></span>
+            </div>
+
+            <div class="forward-mail-header">
+              <div class="forward-mail-title">{{ replyInfoData.subject }}</div>
+              <a class="toggle-info" @click="toggleReplyOriginalInfo">
+                {{ showReplyInfoDetails ? '隐藏信息' : '详细信息' }}
+                <Icon :icon="showReplyInfoDetails ? 'ant-design:up-outlined' : 'ant-design:down-outlined'" />
+              </a>
+            </div>
+
+            <div v-show="showReplyInfoDetails" class="forward-mail-info">
+              <div class="info-row">
+                <span class="info-label">发件人：</span>
+                <span class="info-value"
+                  >【{{ replyInfoData.senderDeptName || replyInfoData.senderDept || '' }}】{{ replyInfoData.senderName || replyInfoData.sender }}</span
+                >
+              </div>
+              <div class="info-row">
+                <span class="info-label">时间：</span>
+                <span class="info-value">
+                  {{ formatFullDate(replyInfoData.sendTime || replyInfoData.lastModifyTime || replyInfoData.creatorTime) }}
+                </span>
+              </div>
+              <div class="info-row" v-if="getReceiverDisplay(replyInfoData)">
+                <span class="info-label">收件人：</span>
+                <span class="info-value">{{ getReceiverDisplay(replyInfoData) }}</span>
+              </div>
+              <div class="info-row" v-if="getCcDisplay(replyInfoData)">
+                <span class="info-label">抄送：</span>
+                <span class="info-value">{{ getCcDisplay(replyInfoData) }}</span>
+              </div>
+              <div class="info-row" v-if="getBccDisplay(replyInfoData)">
+                <span class="info-label">密送：</span>
+                <span class="info-value">{{ getBccDisplay(replyInfoData) }}</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">其他：</span>
+                <a-radio-group :value="formatImportance(replyInfoData.importance)" disabled>
+                  <a-radio-button value="一般">一般</a-radio-button>
+                  <a-radio-button value="重要">重要</a-radio-button>
+                  <a-radio-button value="紧急">紧急</a-radio-button>
+                </a-radio-group>
+                <a-checkbox :checked="replyInfoData.isNeedReport === 1" disabled style="margin-left: 12px"> 需要反馈 </a-checkbox>
+              </div>
+            </div>
+
+            <div v-if="replyInfoData.attachments && replyInfoData.attachments.length > 0" class="forward-mail-attachments">
+              <div class="attachments-count">附件: {{ replyInfoData.attachments.length }}个</div>
+              <div class="attachments-list">
+                <span
+                  v-for="(attachment, index) in replyInfoData.attachments"
+                  :key="attachment.attachId || index"
+                  class="attachment-link"
+                  @click="handlePreviewInfoAttachment(attachment)">
+                  <Icon icon="ant-design:paper-clip-outlined" />
+                  {{ attachment.attachOriginName }}
+                </span>
+              </div>
+            </div>
+
+            <div class="forward-mail-body" v-html="replyInfoData.content || ''"></div>
+          </div>
+
+          <div v-if="forwardInfoData" class="forward-mail-section">
+            <div class="forward-divider">
+              <span class="divider-line"></span>
+              <span class="divider-text">原始邮件</span>
+              <span class="divider-line"></span>
+            </div>
+
+            <div class="forward-mail-header">
+              <div class="forward-mail-title">{{ forwardInfoData.subject }}</div>
+              <a class="toggle-info" @click="toggleForwardOriginalInfo">
+                {{ showForwardInfoDetails ? '隐藏信息' : '详细信息' }}
+                <Icon :icon="showForwardInfoDetails ? 'ant-design:up-outlined' : 'ant-design:down-outlined'" />
+              </a>
+            </div>
+
+            <div v-show="showForwardInfoDetails" class="forward-mail-info">
+              <div class="info-row">
+                <span class="info-label">发件人：</span>
+                <span class="info-value"
+                  >【{{ forwardInfoData.senderDeptName || forwardInfoData.senderDept || '' }}】{{ forwardInfoData.senderName || forwardInfoData.sender }}</span
+                >
+              </div>
+              <div class="info-row">
+                <span class="info-label">时间：</span>
+                <span class="info-value">
+                  {{ formatFullDate(forwardInfoData.sendTime || forwardInfoData.lastModifyTime || forwardInfoData.creatorTime) }}
+                </span>
+              </div>
+              <div class="info-row" v-if="getReceiverDisplay(forwardInfoData)">
+                <span class="info-label">收件人：</span>
+                <span class="info-value">{{ getReceiverDisplay(forwardInfoData) }}</span>
+              </div>
+              <div class="info-row" v-if="getCcDisplay(forwardInfoData)">
+                <span class="info-label">抄送：</span>
+                <span class="info-value">{{ getCcDisplay(forwardInfoData) }}</span>
+              </div>
+              <div class="info-row" v-if="getBccDisplay(forwardInfoData)">
+                <span class="info-label">密送：</span>
+                <span class="info-value">{{ getBccDisplay(forwardInfoData) }}</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">其他：</span>
+                <a-radio-group :value="formatImportance(forwardInfoData.importance)" disabled>
+                  <a-radio-button value="一般">一般</a-radio-button>
+                  <a-radio-button value="重要">重要</a-radio-button>
+                  <a-radio-button value="紧急">紧急</a-radio-button>
+                </a-radio-group>
+                <a-checkbox :checked="forwardInfoData.isNeedReport === 1" disabled style="margin-left: 12px"> 需要反馈 </a-checkbox>
+              </div>
+            </div>
+
+            <div v-if="forwardInfoData.attachments && forwardInfoData.attachments.length > 0" class="forward-mail-attachments">
+              <div class="attachments-count">附件: {{ forwardInfoData.attachments.length }}个</div>
+              <div class="attachments-list">
+                <span
+                  v-for="(attachment, index) in forwardInfoData.attachments"
+                  :key="attachment.attachId || index"
+                  class="attachment-link"
+                  @click="handlePreviewInfoAttachment(attachment)">
+                  <Icon icon="ant-design:paper-clip-outlined" />
+                  {{ attachment.attachOriginName }}
+                </span>
+              </div>
+            </div>
+
+            <div class="forward-mail-body" v-html="forwardInfoData.content || ''"></div>
+          </div>
         </div>
 
         <!-- 加载中 -->
@@ -263,6 +399,8 @@
   const selectedMail = ref<MailDetailItem | null>(null);
   const showInfo = ref(true);
   const loading = ref(false);
+  const showReplyInfoDetails = ref(true);
+  const showForwardInfoDetails = ref(true);
 
   // 邮件列表组件引用
   const mailListRef = ref();
@@ -313,15 +451,18 @@
 
   // 判断是否为转发邮件
   const isForwardedMail = computed(() => {
-    return !!(selectedMail.value && selectedMail.value.forwardInfo && Object.keys(selectedMail.value.forwardInfo).length > 0);
+    return !!(selectedMail.value && (selectedMail.value as any).forwardInfo && Object.keys((selectedMail.value as any).forwardInfo || {}).length > 0);
   });
+
+  const replyInfoData = computed<any>(() => (selectedMail.value as any)?.replyInfo || null);
+  const forwardInfoData = computed<any>(() => (selectedMail.value as any)?.forwardInfo || null);
 
   // 获取要显示的邮件数据（转发邮件显示 forwardInfo，否则显示原始数据）
   const displayMailData = computed(() => {
     const mail = selectedMail.value || {};
 
-    if (isForwardedMail.value && mail.forwardInfo) {
-      const forwardInfo = mail.forwardInfo || {};
+    if (isForwardedMail.value && (mail as any).forwardInfo) {
+      const forwardInfo = (mail as any).forwardInfo || {};
       const contentParts: string[] = [];
 
       if (mail.content) {
@@ -368,6 +509,14 @@
 
   const toggleInfo = () => {
     showInfo.value = !showInfo.value;
+  };
+
+  const toggleReplyOriginalInfo = () => {
+    showReplyInfoDetails.value = !showReplyInfoDetails.value;
+  };
+
+  const toggleForwardOriginalInfo = () => {
+    showForwardInfoDetails.value = !showForwardInfoDetails.value;
   };
 
   // 加载邮件详情
@@ -440,6 +589,46 @@
     return recipients.map(r => r.userName).join('、');
   };
 
+  const extractTextField = (info: any, fields: string[]) => {
+    if (!info) return '';
+    for (const field of fields) {
+      const value = info[field];
+      if (typeof value === 'string' && value.trim()) {
+        return value;
+      }
+    }
+    return '';
+  };
+
+  const extractListField = (info: any, fields: string[]) => {
+    if (!info) return '';
+    for (const field of fields) {
+      const list = info[field];
+      if (Array.isArray(list) && list.length > 0) {
+        return formatRecipients(list);
+      }
+    }
+    return '';
+  };
+
+  const getReceiverDisplay = (info: any) => {
+    const text = extractTextField(info, ['allReceiver', 'allReceiverName', 'allReceivers']);
+    if (text) return text;
+    return extractListField(info, ['receivers', 'receiverList']);
+  };
+
+  const getCcDisplay = (info: any) => {
+    const text = extractTextField(info, ['allCcReceiver', 'allCcReceiverName', 'allCcReceivers']);
+    if (text) return text;
+    return extractListField(info, ['ccReceivers', 'ccReceiverList']);
+  };
+
+  const getBccDisplay = (info: any) => {
+    const text = extractTextField(info, ['allBccReceiver', 'allBccReceiverName', 'allBccReceivers']);
+    if (text) return text;
+    return extractListField(info, ['bccReceivers', 'bccReceiverList']);
+  };
+
   // 格式化重要程度（将数字转换为文字）
   const formatImportance = (importance?: string | number) => {
     if (!importance) return '一般';
@@ -475,6 +664,39 @@
     });
   };
 
+  const handlePreviewInfoAttachment = (attachment: any) => {
+    if (!attachment) {
+      return;
+    }
+
+    const attachPath = attachment.attachPath || attachment.filePath || attachment.path || '';
+    const attachName = attachment.attachName || attachment.fileName || '';
+    const displayName = attachment.attachOriginName || attachment.originalName || attachName;
+
+    let fullPath = '';
+
+    if (attachPath && attachName) {
+      const separator = attachPath.endsWith('/') || attachPath.endsWith('\\') ? '' : '/';
+      fullPath = `${attachPath}${separator}${attachName}`;
+    } else if (attachPath && !attachName) {
+      fullPath = attachPath;
+    } else if (!attachPath && attachName) {
+      fullPath = attachName;
+    }
+
+    if (!fullPath) {
+      createMessage.error('附件路径信息缺失，无法预览');
+      return;
+    }
+
+    foxitEditorRef.value?.open({
+      disableAutoSave: true,
+      mode: 'view',
+      filePath: fullPath,
+      name: displayName || '附件预览',
+    });
+  };
+
   // 切换已删除邮件的标签页
   const handleDeletedTabChange = (activeKey: string) => {
     // 清空选中的邮件
@@ -489,6 +711,26 @@
       }
     }
   };
+
+  watch(
+    () => selectedMail.value?.id,
+    () => {
+      showReplyInfoDetails.value = true;
+      showForwardInfoDetails.value = true;
+    },
+  );
+
+  watch(replyInfoData, val => {
+    if (!val) {
+      showReplyInfoDetails.value = true;
+    }
+  });
+
+  watch(forwardInfoData, val => {
+    if (!val) {
+      showForwardInfoDetails.value = true;
+    }
+  });
 
   const handleMailSelect = async (mail: any) => {
     // 记录是否为未读邮件
@@ -1250,6 +1492,151 @@
 
     :deep(p) {
       margin: 8px 0;
+    }
+  }
+
+  .forward-mail-section {
+    margin-top: 16px;
+    margin-bottom: 16px;
+    padding: 20px;
+    background: #eff4f3;
+    border: 1px solid #d9e5e3;
+    border-radius: 4px;
+
+    .forward-divider {
+      display: flex;
+      align-items: center;
+      margin-bottom: 16px;
+      gap: 12px;
+
+      .divider-line {
+        flex: 1;
+        height: 1px;
+        background: linear-gradient(to right, transparent, #b8ccc7, transparent);
+      }
+
+      .divider-text {
+        font-size: 14px;
+        color: #5a7971;
+        font-weight: 500;
+        white-space: nowrap;
+      }
+    }
+
+    .forward-mail-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      padding: 12px 16px;
+      background: #fff;
+      border-radius: 4px;
+      box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+
+      .forward-mail-title {
+        font-size: 18px;
+        font-weight: 600;
+        color: #262626;
+      }
+
+      .toggle-info {
+        color: #1890ff;
+        cursor: pointer;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+
+        &:hover {
+          color: #40a9ff;
+        }
+      }
+    }
+
+    .forward-mail-info {
+      margin-bottom: 16px;
+      padding: 16px;
+      background: #fff;
+      border-radius: 4px;
+      box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+
+      .info-row {
+        margin-bottom: 8px;
+        font-size: 14px;
+        line-height: 24px;
+
+        &:last-child {
+          margin-bottom: 0;
+        }
+
+        .info-label {
+          color: #8c8c8c;
+          margin-right: 8px;
+        }
+
+        .info-value {
+          color: #262626;
+        }
+      }
+    }
+
+    .forward-mail-attachments {
+      margin-bottom: 16px;
+      padding: 16px;
+      background: #fff;
+      border-radius: 4px;
+      box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+
+      .attachments-count {
+        font-size: 14px;
+        font-weight: 500;
+        color: #262626;
+        margin-bottom: 8px;
+      }
+
+      .attachments-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+
+        .attachment-link {
+          color: #1890ff;
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          font-size: 14px;
+          line-height: 1.5;
+          cursor: pointer;
+
+          :deep(.anticon) {
+            font-size: 14px;
+          }
+        }
+      }
+    }
+
+    .forward-mail-body {
+      padding: 16px;
+      background: #fff;
+      border-radius: 4px;
+      box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+      font-size: 14px;
+      line-height: 1.8;
+      color: #262626;
+
+      :deep(ol),
+      :deep(ul) {
+        padding-left: 24px;
+        margin: 8px 0;
+      }
+
+      :deep(li) {
+        margin-bottom: 4px;
+      }
+
+      :deep(p) {
+        margin: 8px 0;
+      }
     }
   }
 
