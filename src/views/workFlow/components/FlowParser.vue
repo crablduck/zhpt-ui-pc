@@ -119,7 +119,7 @@
   <PrintBrowse @register="registerPrintBrowse" />
   <FileNumberModal @register="registerFileNumber" @confirm="fileNumberReceiver" />
   <CirculationSendModal @register="registerCirculation" @confirm="circulationReceiver" @success="circulationSuccess" />
-  <ArchiveModal :doc-type="resolveDocumentFlowType()" @register="registerArchive" @confirm="archiveReceiver"  />
+  <ArchiveModal :doc-type="resolveDocumentFlowType()" @register="registerArchive" @confirm="archiveReceiver" />
   <RedTemplateSelectModal @register="registerRedTemplate" @select="redTemplateReceiver" />
   <FoxitDocEditor ref="foxitRedheadEditorRef" @save="handleRedheadSave" @taohong="handleRedheadTaohong" />
 </template>
@@ -635,6 +635,7 @@
             maxSeq: state.fileNumberData.serialNumber || '',
             docNo: state.fileNumberData.docNumber,
           });
+          state.formData.docKeyId = keyId;
         }
       }
 
@@ -714,6 +715,7 @@
             maxSeq: state.fileNumberData.serialNumber || '',
             docNo: state.fileNumberData.docNumber,
           });
+          query.docKeyId = keyId;
         }
       }
 
