@@ -52,9 +52,12 @@
   const hasSelected = computed(() => selectedRowKeys.value.length > 0);
 
   // 格式化日期
-  const formatDate = (timestamp: number) => {
-    if (!timestamp) return '-';
-    const date = new Date(timestamp);
+  const formatDate = (timestamp: number | string) => {
+    if (timestamp === null || timestamp === undefined || timestamp === '') return '-';
+    const numeric = typeof timestamp === 'string' ? Number(timestamp) : timestamp;
+    if (!numeric || Number.isNaN(numeric)) return '-';
+    const date = new Date(numeric);
+    if (Number.isNaN(date.getTime())) return '-';
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
@@ -86,6 +89,7 @@
       dataIndex: 'sendTime',
       width: 120,
       align: 'center',
+      customRender: ({ record }) => formatDate(record.sendTime),
     },
     {
       title: '发件人',
