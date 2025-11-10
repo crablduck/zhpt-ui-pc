@@ -64,14 +64,19 @@
 
     <!-- 底部输入区 -->
     <div class="chat-input-area">
-      <!-- 生成状态提示 -->
+      <!-- 生成状态提示  -->
       <div v-if="generating" class="generating-status">
-        <div class="status-left">
-          <span class="loading-spinner"></span>
+        <div class="status-bubble">
+          <div class="loading-spinner">
+            <img src="/@/assets/AI-icons/loading.png" alt="加载中" class="loading-img" />
+          </div>
           <span class="status-text">AI正在帮您生成回答中...</span>
         </div>
         <button class="stop-btn" @click="handleStop">
-          <span class="stop-icon">⏸</span>
+          <span class="stop-icon">
+            <span class="stop-circle"></span>
+            <span class="stop-square"></span>
+          </span>
           <span class="stop-text">停止回答</span>
         </button>
       </div>
@@ -467,7 +472,7 @@
     border-bottom-left-radius: 16px;
     border-bottom-right-radius: 16px;
     border: 1.04px solid rgba(255, 255, 255, 1);
-    background: linear-gradient(140.19deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.6) 50%, rgba(255, 255, 255, 0) 100%);
+    background: linear-gradient(140.19deg, rgba(255, 255, 255, 1), #e5effe 100%);
     margin-bottom: 12px;
     overflow: hidden;
 
@@ -643,61 +648,94 @@
   .generating-status {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    padding: 12px 16px;
-    background: #ffffff;
-    border-radius: 12px;
+    gap: 12px;
     margin-bottom: 12px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
 
-    .status-left {
+    .status-bubble {
       display: flex;
       align-items: center;
       gap: 10px;
+      padding: 8px 16px;
+      background: #e8f1ff;
+      border-radius: 20px;
       flex: 1;
 
       .loading-spinner {
         width: 20px;
         height: 20px;
-        border: 3px solid @ai-primary;
-        border-top-color: transparent;
-        border-radius: 50%;
-        animation: spin 0.8s linear infinite;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+
+        .loading-img {
+          width: 20px;
+          height: 20px;
+          animation: spinnerRotate 1s linear infinite;
+        }
       }
 
       .status-text {
-        font-size: 14px;
-        color: @ai-text-secondary;
+        font-size: 12px;
+        color: #666666;
+        line-height: 1.5;
       }
     }
 
     .stop-btn {
       display: flex;
       align-items: center;
-      gap: 4px;
-      padding: 6px 12px;
-      background: #f5f5f5;
+      gap: 6px;
+      padding: 8px 16px;
+      background: #ffffff;
       border: none;
-      border-radius: 8px;
+      border-radius: 20px;
       cursor: pointer;
-      transition: background 0.3s ease;
+      transition: all 0.3s ease;
+      flex-shrink: 0;
 
       &:hover {
         background: #e8e8e8;
       }
 
       .stop-icon {
-        font-size: 14px;
+        width: 12px;
+        height: 12px;
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+
+        .stop-circle {
+          width: 12px;
+          height: 12px;
+          border: 1.5px solid #666666;
+          border-radius: 50%;
+          position: absolute;
+        }
+
+        .stop-square {
+          width: 4px;
+          height: 4px;
+          background: #666666;
+          position: absolute;
+          border-radius: 1px;
+        }
       }
 
       .stop-text {
-        font-size: 13px;
-        color: @ai-text-secondary;
+        font-size: 12px;
+        color: #666666;
+        line-height: 1.5;
       }
     }
   }
 
-  @keyframes spin {
+  @keyframes spinnerRotate {
+    from {
+      transform: rotate(0deg);
+    }
     to {
       transform: rotate(360deg);
     }
