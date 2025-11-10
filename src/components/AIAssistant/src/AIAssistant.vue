@@ -8,7 +8,7 @@
       @mousedown="handleFloatButtonMouseDown"
       :style="floatButtonStyle">
       <img src="/@/assets/images/AI-logo.png" class="ai-icon" alt="AI助理" />
-      <span class="ai-text">智能助理e小通</span>
+      <span class="ai-text">AI公文助手</span>
     </div>
 
     <!-- 对话面板 -->
@@ -17,7 +17,7 @@
       <div class="ai-header">
         <div class="ai-header-left">
           <img src="/@/assets/images/AI-logo.png" class="ai-logo" alt="AI助理" />
-          <span class="ai-title">智能助理e小通</span>
+          <span class="ai-title">AI公文助手</span>
         </div>
         <div class="ai-header-right">
           <a-button type="text" size="small" @click="handleMinimize">
@@ -58,7 +58,7 @@
   // 状态
   const visible = ref(false);
   const isOneTimeMode = ref(false); // 是否是一次性模式（插入后关闭）
-  const isFoxitEditorActive = ref(false); // Foxit 编辑器是否打开
+  const isFoxitEditorActive = ref(true); // Foxit 编辑器是否打开
 
   // 子组件引用
   const documentAssistantRef = ref<InstanceType<typeof AIDocumentAssistant> | null>(null);
