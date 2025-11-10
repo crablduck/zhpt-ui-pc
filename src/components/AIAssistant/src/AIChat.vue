@@ -47,6 +47,12 @@
       <div v-for="(message, index) in messages" :key="index" :class="['message-group', `${message.role}-group`]">
         <div :class="['message-bubble', `${message.role}-bubble`]">
           <div class="message-text">{{ message.content }}</div>
+          <!-- 去处理按钮 -->
+          <div v-if="message.role === 'assistant' && message.action?.type === 'NAVIGATE'" class="action-button-container">
+            <button class="action-button" @click="handleNavigate(message.action.target)">
+              去处理
+            </button>
+          </div>
         </div>
       </div>
 
@@ -102,14 +108,21 @@
 
 <script lang="ts" setup>
   import { ref, nextTick, onMounted } from 'vue';
+  import { useRouter } from 'vue-router';
   import { message as antMessage } from 'ant-design-vue';
   import AIAvatar from './components/AIAvatar.vue';
   import QuickQuestions from './components/QuickQuestions.vue';
+
+  interface Action {
+    type: string;
+    target: string;
+  }
 
   interface Message {
     role: 'user' | 'assistant';
     content: string;
     timestamp?: number;
+    action?: Action;
   }
 
   interface Question {
@@ -122,6 +135,7 @@
     close: [];
   }>();
 
+  const router = useRouter();
   const messages = ref<Message[]>([]);
   const inputText = ref('');
   const generating = ref(false);
@@ -195,16 +209,23 @@
 
       if (response) {
         // 添加AI回复（打字机效果可选）
-        messages.value.push({
+        const assistantMessage: Message = {
           role: 'assistant',
-          content: response,
+          content: response.content || response.message || '',
           timestamp: Date.now(),
-        });
+        };
+
+        // 如果有action信息，添加到消息中
+        if (response.action) {
+          assistantMessage.action = response.action;
+        }
+
+        messages.value.push(assistantMessage);
 
         scrollToBottom();
 
         // 保存到历史记录
-        saveToHistory(text, response);
+        saveToHistory(text, assistantMessage.content);
       }
     } catch (error) {
       console.error('AI回复失败:', error);
@@ -223,15 +244,15 @@
   }
 
   // 调用AI接口
-  async function fetchAiResponse(query: string): Promise<string> {
+  async function fetchAiResponse(query: string): Promise<any> {
     const { defHttp } = await import('/@/utils/http/axios');
 
-    const response = await defHttp.get(
+    const response = await defHttp.post(
       {
-        url: '/AiApi/client/simple/chat',
-        params: {
+        url: '/ai/legacy/smart-assistant',
+        data: {
           query,
-          systemPrompt: '你是ETong公司的一个专业的AI助手',
+          systemPrompt: null,
         },
       },
       {
@@ -242,7 +263,30 @@
       },
     );
 
-    return extractAiText(response);
+    // 解析新的返回格式
+    if (response && typeof response === 'object') {
+      // 检查是否有data字段（可能被axios包装）
+      const responseData = response.data || response;
+      
+      const result: any = {
+        content: responseData.message || responseData.content || '',
+        action: responseData.action || null,
+        data: responseData.data || null,
+      };
+      
+      // 如果status不是success，可能需要处理错误
+      if (responseData.status && responseData.status !== 'success') {
+        console.warn('AI接口返回状态异常:', responseData.status);
+      }
+      
+      return result;
+    }
+
+    return {
+      content: extractAiText(response),
+      action: null,
+      data: null,
+    };
   }
 
   // 提取AI响应文本
@@ -321,6 +365,22 @@
   function handleStop() {
     generating.value = false;
     antMessage.info('已停止生成');
+  }
+
+  // 处理导航跳转
+  function handleNavigate(target: string) {
+    if (!target) {
+      antMessage.warning('跳转地址无效');
+      return;
+    }
+
+    try {
+      // 跳转到指定路径
+      router.push(target);
+    } catch (error) {
+      console.error('跳转失败:', error);
+      antMessage.error('跳转失败，请稍后再试');
+    }
   }
 
   // 显示历史记录
@@ -594,6 +654,39 @@
       font-size: 14px;
       line-height: 1.6;
       white-space: pre-wrap;
+    }
+
+    // 操作按钮容器
+    .action-button-container {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(0, 0, 0, 0.06);
+      display: flex;
+      justify-content: flex-start;
+    }
+
+    .action-button {
+      padding: 8px 20px;
+      background: @ai-primary;
+      color: #FFFFFF;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 2px 8px rgba(61, 122, 255, 0.2);
+
+      &:hover {
+        background: #2D6AEF;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(61, 122, 255, 0.3);
+      }
+
+      &:active {
+        transform: translateY(0);
+        box-shadow: 0 2px 6px rgba(61, 122, 255, 0.2);
+      }
     }
   }
 

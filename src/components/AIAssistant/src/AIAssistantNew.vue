@@ -6,12 +6,17 @@
     @click="handleFloatButtonClick"
     @mousedown="handleFloatButtonMouseDown"
     :style="floatButtonStyle">
-    <div class="float-button-content">
-      <AIAvatar size="small" class="float-avatar" />
-      <div class="float-text-bubble">
-        <span class="float-text">智能助理e小通</span>
+      <div class="float-button-content">
+        <AIAvatar size="small" class="float-avatar" />
+        <div 
+          class="float-text-bubble" 
+          :class="{
+            'bubble-left': computedTextBubbleDirection === 'left',
+            'bubble-right': computedTextBubbleDirection === 'right'
+          }">
+          <span class="float-text">智能助理e小通</span>
+        </div>
       </div>
-    </div>
   </div>
 
   <!-- 右侧悬浮窗 -->
@@ -60,6 +65,18 @@
   const floatButtonPosition = ref({
     right: 20,
     bottom: 80,
+  });
+  // 计算文本气泡方向
+  const computedTextBubbleDirection = computed(() => {
+    // 文本气泡宽度大约 180px（包含 padding 和文字）
+    const bubbleWidth = 180;
+    const buttonRight = floatButtonPosition.value.right;
+    
+    // 如果按钮右侧空间不足，则显示在左侧
+    if (buttonRight < bubbleWidth) {
+      return 'left';
+    }
+    return 'right';
   });
 
   // 悬浮按钮样式
@@ -232,9 +249,7 @@
       
       .float-text-bubble {
         position: absolute;
-        left: 35px;
         top: 50%;
-        transform: translateY(-50%) translateX(-15px);
         opacity: 0;
         visibility: hidden;
         transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -247,6 +262,19 @@
           0 2px 6px rgba(0, 0, 0, 0.08);
         z-index: 1;
         pointer-events: none;
+        
+        // 右侧显示（默认）
+        &.bubble-right {
+          left: 35px;
+          transform: translateY(-50%) translateX(-15px);
+        }
+        
+        // 左侧显示
+        &.bubble-left {
+          right: 35px;
+          transform: translateY(-50%) translateX(15px);
+          padding: 8px 40px 8px 16px; // 调整 padding，让文字在左侧
+        }
         
         .float-text {
           font-size: 14px;
@@ -262,7 +290,14 @@
       .float-text-bubble {
         opacity: 1;
         visibility: visible;
-        transform: translateY(-50%) translateX(0);
+        
+        &.bubble-right {
+          transform: translateY(-50%) translateX(0);
+        }
+        
+        &.bubble-left {
+          transform: translateY(-50%) translateX(0);
+        }
       }
     }
     
