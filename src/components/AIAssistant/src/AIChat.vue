@@ -49,7 +49,7 @@
           <div class="message-text">{{ message.content }}</div>
           <!-- 去处理按钮 -->
           <div v-if="message.role === 'assistant' && message.action?.type === 'NAVIGATE'" class="action-button-container">
-            <button class="action-button" @click="handleNavigate(message.action.target)">
+            <button class="action-button" @click="handleNavigate(message)">
               去处理
             </button>
           </div>
@@ -123,6 +123,7 @@
     content: string;
     timestamp?: number;
     action?: Action;
+    data?: any; // AI返回的数据
   }
 
   interface Question {
@@ -229,6 +230,11 @@
         // 如果有action信息，添加到消息中
         if (response.action) {
           assistantMessage.action = response.action;
+        }
+
+        // 如果有data信息，添加到消息中
+        if (response.data) {
+          assistantMessage.data = response.data;
         }
 
         messages.value.push(assistantMessage);
@@ -410,13 +416,19 @@
   }
 
   // 处理导航跳转
-  function handleNavigate(target: string) {
+  function handleNavigate(message: Message) {
+    const target = message.action?.target;
     if (!target) {
       antMessage.warning('跳转地址无效');
       return;
     }
 
     try {
+      // 将data存储到sessionStorage，供目标页面使用
+      if (message.data) {
+        sessionStorage.setItem('aiAssistantData', JSON.stringify(message.data));
+      }
+      
       // 跳转到指定路径
       router.push(target);
     } catch (error) {

@@ -1072,6 +1072,31 @@
     }
   };
 
+  // 初始化AI助手传递的数据
+  const initAIAssistantData = () => {
+    const storedData = sessionStorage.getItem('aiAssistantData');
+    if (storedData) {
+      try {
+        const aiData = JSON.parse(storedData);
+        console.log('[ComposeMail] 接收到AI助手数据:', aiData);
+
+        // 读取后立即清除，避免下次打开时还使用旧数据
+        sessionStorage.removeItem('aiAssistantData');
+
+        // 根据data内容填充表单
+        // 可以根据data的其他字段填充表单
+        if (aiData.title) {
+          formData.subject = aiData.title;
+        }
+        if (aiData.content) {
+          formData.content = aiData.content;
+        }
+      } catch (e) {
+        console.error('[ComposeMail] 解析AI助手数据失败:', e);
+      }
+    }
+  };
+
   // 组件挂载时加载初始用户列表
   onMounted(async () => {
     // 先清空表单数据，确保是干净的初始状态
@@ -1079,6 +1104,9 @@
 
     await loadUserList('', true);
     initialUserOptions.value = [...recipientOptions.value];
+
+    // 初始化AI助手传递的数据（优先处理）
+    initAIAssistantData();
 
     // 初始化转发数据
     initForwardData();
