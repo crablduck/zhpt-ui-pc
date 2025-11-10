@@ -47,7 +47,7 @@
   // 预设问题库
   const questionBank: Question[] = [
     { text: '我要签到', emoji: 'fire' },
-    { text: '我的待查看邮件', emoji: 'fire' },
+    { text: '查询所有的邮件收件', emoji: 'fire' },
     { text: '我的待处理文档', emoji: 'fire' },
     { text: '我要出差', emoji: 'fire' },
     { text: '请帮我发起请假流程', emoji: 'fire' },

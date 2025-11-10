@@ -260,7 +260,10 @@
     <FoxitDocEditor ref="foxitEditorRef" @save="handleDocSave" />
 
     <!-- 归档目录选择弹窗 -->
-    <ArchiveDirectorySelectModal @register="registerArchiveDirectoryModal" @select="handleArchiveDirectorySelect" />
+    <ArchiveDirectorySelectModal
+      doc-type="DISPATCH"
+      @register="registerArchiveDirectoryModal"
+      @select="handleArchiveDirectorySelect" />
   </BasicPopup>
 </template>
 

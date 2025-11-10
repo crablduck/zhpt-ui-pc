@@ -9,7 +9,7 @@
               <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="handleAdd()">收文登记</a-button>
               <a-button type="primary" ghost preIcon="icon-zhpt icon-zhpt-archive" @click="handleArchive" :disabled="!hasSelected">归档</a-button>
             </div>
-            
+
             <!-- Tab栏导航 -->
             <div class="tab-navigation">
               <a-tabs v-model:activeKey="activeTab" @change="handleTabChange" class="receipt-tabs" size="small">
@@ -45,7 +45,7 @@
     <FormStandalone @register="registerFormStandalone" @success="reload" />
     <FlowParser @register="registerFlowParser" @reload="reload" />
     <RegistrationMethodModal @register="registerMethodModal" @select="handleMethodSelect" />
-    <ArchiveModal @register="registerArchiveModal" @confirm="handleArchiveConfirm" />
+    <ArchiveModal doc-type="RECEIVE" @register="registerArchiveModal" @confirm="handleArchiveConfirm" />
   </div>
 </template>
 
@@ -59,13 +59,7 @@
   import { useUserStore } from '/@/store/modules/user';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useDefineSetting } from '/@/hooks/setting/useDefineSetting';
-  import { 
-    getReceiptListApi, 
-    deleteReceiptApi, 
-    archiveReceiptApi, 
-    submitReceiptApi, 
-    revokeReceiptApi 
-  } from '../../../../api/pub/document/receipt';
+  import { getReceiptListApi, deleteReceiptApi, archiveReceiptApi, submitReceiptApi, revokeReceiptApi } from '../../../../api/pub/document/receipt';
   import { getDictionaryDataSelector } from '../../../../api/systemData/dictionary';
   import { getFlowBeforeList } from '/@/api/workFlow/flowBefore';
   import { getFlowLaunchList, delFlowLaunch } from '/@/api/workFlow/flowLaunch';
@@ -82,7 +76,7 @@
   const userStore = useUserStore();
   const { createMessage } = useMessage();
   const { flowStatusList, getUrgentText } = useDefineSetting();
-  
+
   const [registerFormStandalone, { openPopup: openFormStandalone }] = usePopup();
   const [registerFlowParser, { openPopup: openFlowParser }] = usePopup();
   const [registerMethodModal, { openModal: openMethodModal }] = useModal();
@@ -95,14 +89,14 @@
 
   const selectedRowKeys = ref<string[]>([]);
   const hasSelected = computed(() => selectedRowKeys.value.length > 0);
-  
+
   // 判断是否显示"收文管理"标签页
   // 只有当 programId 为 fe2b1ff9-359f-e6e8-def1-ab13eaf70928 时才显示
   const showManagementTab = computed(() => {
     const programId = route.query.programId as string;
     return programId === 'fe2b1ff9-359f-e6e8-def1-ab13eaf70928';
   });
-  
+
   // 当前激活的tab
   // 如果不显示管理标签页，默认显示待办列表
   const activeTab = ref<string>(showManagementTab.value ? 'published' : 'pending');
@@ -136,7 +130,7 @@
     securityOptions: [],
     typeOptions: [],
     docStatusOptions: [],
-    fromUnitOptions: []
+    fromUnitOptions: [],
   });
 
   // 加载字典数据
@@ -147,17 +141,17 @@
         getDictionaryDataSelector('OaDocSecurity'),
         getDictionaryDataSelector('OaDocType'),
         getDictionaryDataSelector('OaDocStatus'),
-        getDictionaryDataSelector('OaDocFromUnit')
+        getDictionaryDataSelector('OaDocFromUnit'),
       ]);
-      
+
       dictOptions.value = {
         urgentOptions: urgentRes?.data?.list?.map((item: any) => ({ enCode: item.enCode, fullName: item.fullName })) || [],
         securityOptions: securityRes?.data?.list?.map((item: any) => ({ enCode: item.enCode, fullName: item.fullName })) || [],
         typeOptions: typeRes?.data?.list?.map((item: any) => ({ enCode: item.enCode, fullName: item.fullName })) || [],
         docStatusOptions: docStatusRes?.data?.list?.map((item: any) => ({ enCode: item.enCode, fullName: item.fullName })) || [],
-        fromUnitOptions: fromUnitRes?.data?.list?.map((item: any) => ({ enCode: item.enCode, fullName: item.fullName })) || []
+        fromUnitOptions: fromUnitRes?.data?.list?.map((item: any) => ({ enCode: item.enCode, fullName: item.fullName })) || [],
       };
-      
+
       console.log('字典数据加载成功:', dictOptions.value);
     } catch (error) {
       console.error('加载字典数据失败:', error);
@@ -170,7 +164,7 @@
       const res = await defHttp.get({
         url: `/api/workflow/Engine/flowTemplate/FlowJsonList/${RECEIPT_TEMPLATE_ID}`,
       });
-      
+
       if (res && res.data && res.data.length > 0) {
         RECEIPT_FLOW_ID.value = res.data[0].id;
         console.log('收文流程ID加载成功:', RECEIPT_FLOW_ID.value);
@@ -200,9 +194,9 @@
           { title: '发起时间', dataIndex: 'startTime', width: 150, format: 'date|YYYY-MM-DD HH:mm:ss' },
           { title: '发起人员', dataIndex: 'userName', width: 120 },
           { title: '当前节点名称', dataIndex: 'nodeName', width: 120 },
-          { 
-            title: '当前运行节点', 
-            dataIndex: 'thisStep', 
+          {
+            title: '当前运行节点',
+            dataIndex: 'thisStep',
             width: 150,
             customRender: ({ text, record }) => {
               // 检查是否有办理期限，如果有则添加【限时办结】标签
@@ -211,12 +205,12 @@
                 return `${text || '-'} <span style="color: #ff7f00; font-weight: bold;">【限时办结】</span>`;
               }
               return text || '-';
-            }
+            },
           },
-          { 
-            title: '紧急程度', 
-            dataIndex: 'flowUrgent', 
-            width: 100, 
+          {
+            title: '紧急程度',
+            dataIndex: 'flowUrgent',
+            width: 100,
             align: 'center',
             customRender: ({ text }) => {
               // 根据紧急程度进行标红显示
@@ -225,12 +219,12 @@
                 return `<span style="color: #ff4d4f; font-weight: bold;">${urgentText}</span>`;
               }
               return urgentText;
-            }
+            },
           },
           { title: '流程状态', dataIndex: 'status', width: 120, align: 'center' },
           { title: '接收时间', dataIndex: 'creatorTime', width: 150, format: 'date|YYYY-MM-DD HH:mm:ss' },
         ];
-      
+
       case 'completed':
         // 已办列表的列配置（参考 flowDone）
         return [
@@ -244,7 +238,7 @@
           { title: '任务状态', dataIndex: 'taskStatus', width: 120, align: 'center' },
           { title: '办理时间', dataIndex: 'creatorTime', width: 150, format: 'date|YYYY-MM-DD HH:mm:ss' },
         ];
-      
+
       case 'myDrafts':
         // 我的发起列表的列配置（参考 flowLaunch）
         return [
@@ -256,15 +250,15 @@
           { title: '流程状态', dataIndex: 'status', key: 'status', width: 120, align: 'center' },
           { title: '流程进度', dataIndex: 'completion', key: 'completion', width: 150 },
         ];
-      
+
       default:
         // 收文管理（默认）的列配置
         return [
           { title: '收文编号', dataIndex: 'docNumber', width: 100 },
           { title: '公文标题', dataIndex: 'docTitle', ellipsis: true, width: 220 },
-          { 
-            title: '收文时间', 
-            dataIndex: 'docReceivetime', 
+          {
+            title: '收文时间',
+            dataIndex: 'docReceivetime',
             width: 160,
             customRender: ({ text }) => {
               if (!text) return '-';
@@ -277,29 +271,29 @@
                   hour: '2-digit',
                   minute: '2-digit',
                   second: '2-digit',
-                  hour12: false
+                  hour12: false,
                 });
               }
               return text;
-            }
+            },
           },
           { title: '来文单位', dataIndex: 'docFromCompany', width: 150 },
           { title: '文字号', dataIndex: 'docNo', width: 140 },
-          { 
-            title: '紧急程度', 
-            dataIndex: 'docUrgent', 
+          {
+            title: '紧急程度',
+            dataIndex: 'docUrgent',
             width: 90,
-            customRender: ({ text }) => text || '-'
+            customRender: ({ text }) => text || '-',
           },
-          { 
-            title: '公文类型', 
-            dataIndex: 'docClass', 
+          {
+            title: '公文类型',
+            dataIndex: 'docClass',
             width: 100,
-            customRender: ({ text }) => text || '-'
+            customRender: ({ text }) => text || '-',
           },
-          { 
-            title: '流程状态', 
-            dataIndex: 'flowStatus', 
+          {
+            title: '公文状态',
+            dataIndex: 'flowStatus',
             width: 90,
             customRender: ({ text }) => {
               const flowStatusMap = {
@@ -307,24 +301,24 @@
                 1: '提交',
                 2: '审核',
                 3: '不通过',
-                4: '通过'
+                4: '通过',
               };
               return flowStatusMap[text] || '-';
-            }
+            },
           },
-          { 
-            title: '文档状态', 
-            dataIndex: 'docStatus', 
-            width: 90,
-            customRender: ({ text }) => text || '-'
-          },
-          { 
-            title: '是否归档', 
-            dataIndex: 'isArchive', 
+          // {
+          //   title: '文档状态',
+          //   dataIndex: 'docStatus',
+          //   width: 90,
+          //   customRender: ({ text }) => text || '-',
+          // },
+          {
+            title: '是否归档',
+            dataIndex: 'isArchive',
             width: 90,
             customRender: ({ text }) => {
               return text === 1 ? '已归档' : '未归档';
-            }
+            },
           },
         ];
     }
@@ -333,56 +327,56 @@
   const searchFormSchema: FormSchema[] = [
     { field: 'docNumber', label: '收文编号', component: 'Input', colProps: { span: 6 } },
     { field: 'docTitle', label: '公文标题', component: 'Input', colProps: { span: 6 } },
-    { 
-      field: 'receiveTime', 
-      label: '收文时间', 
-      component: 'DatePicker', 
+    {
+      field: 'receiveTime',
+      label: '收文时间',
+      component: 'DatePicker',
       colProps: { span: 6 },
       componentProps: {
         format: 'YYYY-MM-DD',
         valueFormat: 'YYYY-MM-DD',
-        placeholder: ['开始日期', '结束日期']
-      }
+        placeholder: ['开始日期', '结束日期'],
+      },
     },
     { field: 'docFromcompany', label: '来文单位', component: 'Input', colProps: { span: 6 } },
     { field: 'docNo', label: '文字号', component: 'Input', colProps: { span: 6 } },
-    { 
-      field: 'docUrgent', 
-      label: '紧急程度', 
-      component: 'Select', 
+    {
+      field: 'docUrgent',
+      label: '紧急程度',
+      component: 'Select',
       colProps: { span: 6 },
       componentProps: {
         options: computed(() => dictOptions.value.urgentOptions),
         fieldNames: { label: 'fullName', value: 'enCode' },
-        placeholder: '请选择紧急程度'
-      }
+        placeholder: '请选择紧急程度',
+      },
     },
-    { 
-      field: 'docSecurity', 
-      label: '秘级', 
-      component: 'Select', 
+    {
+      field: 'docSecurity',
+      label: '秘级',
+      component: 'Select',
       colProps: { span: 6 },
       componentProps: {
         options: computed(() => dictOptions.value.securityOptions),
         fieldNames: { label: 'fullName', value: 'enCode' },
-        placeholder: '请选择秘级'
-      }
+        placeholder: '请选择秘级',
+      },
     },
-    { 
-      field: 'docClass', 
-      label: '公文类型', 
-      component: 'Select', 
+    {
+      field: 'docClass',
+      label: '公文类型',
+      component: 'Select',
       colProps: { span: 6 },
       componentProps: {
         options: computed(() => dictOptions.value.typeOptions),
         fieldNames: { label: 'fullName', value: 'enCode' },
-        placeholder: '请选择公文类型'
-      }
+        placeholder: '请选择公文类型',
+      },
     },
-    { 
-      field: 'flowStatus', 
-      label: '流程状态', 
-      component: 'Select', 
+    {
+      field: 'flowStatus',
+      label: '流程状态',
+      component: 'Select',
       colProps: { span: 6 },
       componentProps: {
         options: [
@@ -393,13 +387,13 @@
           { id: 4, fullName: '通过' },
         ],
         fieldNames: { label: 'fullName', value: 'id' },
-        placeholder: '请选择流程状态'
-      }
+        placeholder: '请选择流程状态',
+      },
     },
-    { 
-      field: 'isArchived', 
-      label: '是否归档', 
-      component: 'Select', 
+    {
+      field: 'isArchived',
+      label: '是否归档',
+      component: 'Select',
       colProps: { span: 6 },
       componentProps: {
         options: [
@@ -407,13 +401,13 @@
           { id: 2, fullName: '未归档' },
         ],
         fieldNames: { label: 'fullName', value: 'id' },
-        placeholder: '请选择归档状态'
-      }
+        placeholder: '请选择归档状态',
+      },
     },
   ];
 
   // 根据tab动态选择API
-  const getApiByTab = (params) => {
+  const getApiByTab = params => {
     switch (activeTab.value) {
       case 'pending':
         // 待办列表使用 flowBefore API (category: 1)
@@ -456,7 +450,7 @@
       showQuickJumper: true,
       showTotal: (total, range) => `第 ${range[0]}-${range[1]} 条/总共 ${total} 条`,
     },
-    afterFetch: (data) => {
+    afterFetch: data => {
       // 对待办、已办和我的发起列表进行字典转换
       if (activeTab.value === 'pending' || activeTab.value === 'completed' || activeTab.value === 'myDrafts') {
         return data.map(record => {
@@ -476,73 +470,69 @@
           return record;
         });
       }
-      
+
       // 对收文管理列表进行字典转换
       if (activeTab.value === 'published') {
         return data.map(record => {
-        // 来文单位转换
-        if (record.docFromCompany) {
-          const fromUnitOption = dictOptions.value.fromUnitOptions.find(opt => opt.enCode === record.docFromCompany);
-          record.docFromCompany = fromUnitOption?.fullName || record.docFromCompany;
-        }
-          
+          // 来文单位转换
+          if (record.docFromCompany) {
+            const fromUnitOption = dictOptions.value.fromUnitOptions.find(opt => opt.enCode === record.docFromCompany);
+            record.docFromCompany = fromUnitOption?.fullName || record.docFromCompany;
+          }
+
           // 公文类型转换（docClass 是 ID，需要转换为名称）
           if (record.docClass) {
             const typeOption = dictOptions.value.typeOptions.find(opt => opt.enCode === record.docClass);
             record.docClass = typeOption?.fullName || record.docClass;
           }
-          
+
           // 紧急程度转换
           if (record.docUrgent) {
             const urgentOption = dictOptions.value.urgentOptions.find(opt => opt.enCode === record.docUrgent);
             record.docUrgent = urgentOption?.fullName || record.docUrgent;
           }
-          
+
           // 密级转换
           if (record.docSecurity) {
             const securityOption = dictOptions.value.securityOptions.find(opt => opt.enCode === record.docSecurity);
             record.docSecurity = securityOption?.fullName || record.docSecurity;
           }
-          
+
           // 文档状态转换
           if (record.docStatus !== undefined && record.docStatus !== null) {
             const docStatusOption = dictOptions.value.docStatusOptions.find(opt => opt.enCode === record.docStatus);
             record.docStatus = docStatusOption?.fullName || record.docStatus;
           }
-          
+
           return record;
         });
       }
-      
+
       return data;
     },
   });
 
   function getTableActions(record): ActionItem[] {
     const actions: ActionItem[] = [];
-    
+
     // 根据不同的tab显示不同的操作按钮
     switch (activeTab.value) {
       case 'pending':
         // 待办列表的操作按钮（参考 flowTodo）
-        actions.push(
-          {
-            label: '审批',
-            onClick: () => handleFlowDetail(record, 1), // opType: 1 表示待办
-          }
-        );
+        actions.push({
+          label: '审批',
+          onClick: () => handleFlowDetail(record, 1), // opType: 1 表示待办
+        });
         break;
-        
+
       case 'completed':
         // 已办列表的操作按钮（参考 flowDone）
-        actions.push(
-          {
-            label: '详情',
-            onClick: () => handleFlowDetail(record, 2), // opType: 2 表示已办
-          }
-        );
+        actions.push({
+          label: '详情',
+          onClick: () => handleFlowDetail(record, 2), // opType: 2 表示已办
+        });
         break;
-        
+
       case 'myDrafts':
         // 我的发起列表的操作按钮（参考 flowLaunch）
         actions.push(
@@ -564,10 +554,10 @@
             label: '详情',
             disabled: !record.status,
             onClick: () => handleMyDraftDetail(record),
-          }
+          },
         );
         break;
-        
+
       default:
         // 收文管理（默认）的操作按钮
         actions.push(
@@ -578,9 +568,9 @@
           {
             label: '查看',
             onClick: () => handleView(record),
-          }
+          },
         );
-        
+
         // 只有草稿状态才可以编辑和删除
         if (record.flowStatus === 0) {
           actions.push(
@@ -595,12 +585,12 @@
                 title: '是否确认删除',
                 confirm: () => handleDelete(record),
               },
-            }
+            },
           );
         }
-        
+
         // 已提交但未通过的可以撤回
-        if (record.flowStatus === 1 || record.flowStatus === 2) {
+        if ((record.flowStatus === 1 || record.flowStatus === 2) && activeTab.value != 'published') {
           actions.push({
             label: '撤回',
             color: 'warning',
@@ -610,10 +600,10 @@
             },
           });
         }
-        
+
         break;
     }
-    
+
     return actions;
   }
 
@@ -625,7 +615,7 @@
   // 处理登记方式选择
   function handleMethodSelect(method: string) {
     console.log('选择的登记方式:', method);
-    
+
     switch (method) {
       case 'manual':
         // 手工登记：打开工作流表单
@@ -661,67 +651,67 @@
       const input = document.createElement('input');
       input.type = 'file';
       input.accept = '.pdf,.doc,.docx,.ofd';
-      
+
       input.onchange = async (e: Event) => {
         const target = e.target as HTMLInputElement;
         const file = target.files?.[0];
-        
+
         if (!file) return;
-        
+
         // 验证文件类型
         const allowedTypes = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
         const fileExtension = file.name.split('.').pop()?.toLowerCase();
-        
+
         if (!allowedTypes.includes(file.type) && fileExtension !== 'ofd') {
           createMessage.warning('仅支持上传 PDF、Word、OFD 格式文件');
           return;
         }
-        
+
         // 验证文件大小(50MB)
         if (file.size > 50 * 1024 * 1024) {
           createMessage.warning('文件大小不能超过50MB');
           return;
         }
-        
+
         try {
           createMessage.loading({ content: '正在上传文件...', key: 'intelligentUpload', duration: 0 });
-          
+
           // 使用项目的 upload 接口上传文件
           const uploadRes = await upload(file);
-          
+
           if (!uploadRes || uploadRes.code !== 200 || !uploadRes.data) {
             throw new Error(uploadRes?.msg || '文件上传失败');
           }
-          
+
           // 从返回数据中获取文件信息
           const fileData = uploadRes.data;
           const fileId = fileData.fileId || '';
           // 拼接完整文件路径: filePath + fileName
           const fullFilePath = fileData.filePath + fileData.fileName;
-          
+
           console.log('文件上传成功:', {
             fileId,
             fullFilePath,
-            originalName: fileData.originalName
+            originalName: fileData.originalName,
           });
-          
+
           // 调用OCR识别接口
           createMessage.loading({ content: '正在智能识别文件内容，请稍候...', key: 'intelligentUpload', duration: 0 });
-          
+
           const ocrRes = await defHttp.post({
             url: '/ocr-server/ocr/doc',
             data: { filePath: fullFilePath },
           });
-          
+
           if (!ocrRes || ocrRes.code !== 200 || !ocrRes.data) {
             throw new Error(ocrRes?.msg || 'OCR识别失败');
           }
-          
+
           createMessage.destroy('intelligentUpload');
           createMessage.success('识别成功，正在填充表单...');
-          
+
           console.log('OCR识别结果:', ocrRes.data);
-          
+
           // 打开流程表单，并传递OCR识别的数据
           const data = {
             flowId: RECEIPT_FLOW_ID.value,
@@ -734,17 +724,15 @@
             },
           };
           openFlowParser(true, data);
-          
         } catch (error: any) {
           createMessage.destroy('intelligentUpload');
           createMessage.error(error.message || '智能识别失败，请重试');
           console.error('智能登记失败:', error);
         }
       };
-      
+
       // 触发文件选择
       input.click();
-      
     } catch (error) {
       console.error('智能登记功能异常:', error);
       createMessage.error('功能异常，请重试');
@@ -764,17 +752,17 @@
 
   function handleEdit(record) {
     // 使用独立表单打开编辑模式（不走流程）
-    openFormStandalone(true, { 
+    openFormStandalone(true, {
       id: record.id,
-      mode: 'edit'
+      mode: 'edit',
     });
   }
 
   function handleView(record) {
     // 使用独立表单打开查看模式（不走流程）
-    openFormStandalone(true, { 
+    openFormStandalone(true, {
       id: record.id,
-      mode: 'view'
+      mode: 'view',
     });
   }
 
@@ -853,19 +841,19 @@
       createMessage.error('删除失败');
     }
   }
-  
+
   function handleArchive() {
     if (!hasSelected.value) {
       createMessage.warning('请先选择要归档的数据');
       return;
     }
-    
+
     // 只支持单个归档
     if (selectedRowKeys.value.length > 1) {
       createMessage.warning('只支持单个归档，请选择一条数据');
       return;
     }
-    
+
     // 打开归档弹窗，传递流程类型为收文
     openArchiveModal(true, {
       flowKey: 'receipt',
@@ -877,25 +865,23 @@
   async function handleArchiveConfirm(archiveData: any) {
     try {
       setArchiveModalProps({ confirmLoading: true });
-      
+
       // 单个归档：调用归档API
       await archiveReceiptApi({
         docId: selectedRowKeys.value[0],
-        directoryName: archiveData.archiveDirectory || '',  // 归档目录名称
-        archiveDocFrom: {
-          docArchiveDirectory: archiveData.archiveDirectoryId || '',
-          docKeepperiod: archiveData.archivePeriod || '',
-          bakStatus: archiveData.isArchive ? 1 : 2
-        }
+        directoryName: archiveData.archiveDirectory || '', // 归档目录名称
+        docArchiveDirectory: archiveData.archiveDirectoryId || '',
+        docKeepperiod: archiveData.archivePeriod || '',
+        bakStatus: archiveData.isArchive ? 1 : 2,
       });
-      
+
       createMessage.success('归档成功');
       setSelectedRowKeys([]);
       setArchiveModalProps({ confirmLoading: false });
-      
+
       // 关闭弹窗
       setArchiveModalProps({ visible: false });
-      
+
       // 重新加载列表
       reload();
     } catch (error) {
@@ -920,10 +906,10 @@
   function handleTabChange(key: string) {
     console.log('切换到Tab:', key);
     activeTab.value = key;
-    
+
     // 根据不同的tab类型设置不同的查询参数
     let searchParams: any = {};
-    
+
     switch (key) {
       case 'published':
         // 收文管理：显示所有收文
@@ -945,7 +931,7 @@
         searchParams = { draftUser: currentUser?.userId };
         break;
     }
-    
+
     // 重新加载数据
     reload({ searchInfo: searchParams });
   }
@@ -973,33 +959,33 @@
     align-items: flex-start;
     width: 100%;
     gap: 16px;
-    
+
     .action-buttons {
       display: flex;
       gap: 8px;
       flex-shrink: 0;
     }
-    
+
     .tab-navigation {
       flex: 1;
       display: flex;
       justify-content: flex-end;
-      
+
       .receipt-tabs {
         :deep(.ant-tabs-nav) {
           margin-bottom: 0;
         }
-        
+
         :deep(.ant-tabs-tab) {
           padding: 6px 12px;
           font-weight: 500;
           font-size: 13px;
         }
-        
+
         :deep(.ant-tabs-tab-active) {
           color: #1890ff;
         }
-        
+
         :deep(.ant-tabs-ink-bar) {
           height: 2px;
         }
@@ -1043,4 +1029,3 @@
     margin-bottom: 20px;
   }
 </style>
-

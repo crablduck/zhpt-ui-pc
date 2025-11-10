@@ -100,8 +100,7 @@
               :flowFormInfo="state.flowFormInfo"
               :flowTemplateInfo="flowTemplateInfo"
               :flowTaskOperatorRecordList="flowTaskOperatorRecordList"
-              :printTemplateIds="properties.printId || []"
-            />
+              :printTemplateIds="properties.printId || []" />
           </a-tab-pane>
         </a-tabs>
       </div>
@@ -120,7 +119,7 @@
   <PrintBrowse @register="registerPrintBrowse" />
   <FileNumberModal @register="registerFileNumber" @confirm="fileNumberReceiver" />
   <CirculationSendModal @register="registerCirculation" @confirm="circulationReceiver" @success="circulationSuccess" />
-  <ArchiveModal @register="registerArchive" @confirm="archiveReceiver" />
+  <ArchiveModal :doc-type="resolveDocumentFlowType()" @register="registerArchive" @confirm="archiveReceiver"  />
   <RedTemplateSelectModal @register="registerRedTemplate" @select="redTemplateReceiver" />
   <FoxitDocEditor ref="foxitRedheadEditorRef" @save="handleRedheadSave" @taohong="handleRedheadTaohong" />
 </template>
@@ -174,7 +173,8 @@
   import RedTemplateSelectModal from './modal/RedTemplateSelectModal.vue';
   import { FoxitDocEditor } from '/@/components/FoxitDocEditor';
   import { doTaohong, edit } from '/@/api/example/foxit';
-  import { updateRedDocApi } from '/@/api/pub/document/dispatch';
+  import { archiveDispatchApi, updateDocKey } from '/@/api/pub/document/dispatch';
+  import { archiveReceiptApi } from '/@/api/pub/document/receipt';
 
   interface State {
     config: any;
@@ -226,7 +226,7 @@
   const [registerCirculation, { openModal: openCirculationModal, closeModal: closeCirculationModal, setModalProps: setCirculationModalProps }] = useModal();
   const [registerArchive, { openModal: openArchiveModal, closeModal: closeArchiveModal, setModalProps: setArchiveModalProps }] = useModal();
   const [registerRedTemplate, { openModal: openRedTemplateModal, closeModal: closeRedTemplateModal, setModalProps: setRedTemplateModalProps }] = useModal();
-  
+
   // 套红编辑器 ref
   const foxitRedheadEditorRef = ref<any>(null);
 
@@ -317,7 +317,7 @@
     // 保存OCR数据和上传文件信息，稍后传递给表单
     state.config.ocrData = data.ocrData || null;
     state.config.uploadedFile = data.uploadedFile || null;
-    
+
     getBeforeInfo(state.config);
   }
   function getBeforeInfo(config) {
@@ -458,20 +458,20 @@
     state.formData.flowId = state.config.flowId;
     state.formData.id = state.config.id;
     state.eventType = eventType;
-    
+
     // 尝试从多个位置同步套红文件路径
     let redheadDocUrl = null;
-    
+
     // 方法1: 从 formRef.value.dataForm 获取（现在 Form.vue 已暴露 dataForm）
     if (formRef.value?.dataForm?.redheadDocUrl) {
       redheadDocUrl = formRef.value.dataForm.redheadDocUrl;
     }
-    
+
     // 方法2: 从 state.config.formData 获取（套红时保存到这里）
     if (!redheadDocUrl && state.config.formData?.redheadDocUrl) {
       redheadDocUrl = state.config.formData.redheadDocUrl;
     }
-    
+
     // 同步 redheadDocUrl 到 state.formData
     if (redheadDocUrl) {
       state.formData.redheadDocUrl = redheadDocUrl;
@@ -613,22 +613,22 @@
     state.formData.candidateType = state.candidateType;
     state.formData.countersignOver = state.countersignOver;
     if (!state.formData.id) delete state.formData.id;
-    
+
     // 提交前，从 formRef.dataForm 同步套红文件路径（如果存在）
     if (formRef.value?.dataForm?.redheadDocUrl) {
       state.formData.redheadDocUrl = formRef.value.dataForm.redheadDocUrl;
     }
-    
+
     state.allBtnDisabled = true;
-    
+
     try {
       // 如果有文件编号数据且当前流程有文件编号按钮配置，先调用更新文号接口
       if (state.fileNumberData && state.properties.hasFileNumberBtn) {
-        const docId = state.formData.id || state.config.id;
+        const docId = state.config.formData.id || state.config.id;
         const keyId = state.fileNumberData.docKeyInfo?.id || state.fileNumberData.docKeyInfo?.keyId;
-        
+
         if (docId && keyId) {
-          await updateRedDocApi({
+          await updateDocKey({
             docId,
             keyId,
             maxYear: state.fileNumberData.year || '',
@@ -637,7 +637,7 @@
           });
         }
       }
-      
+
       // 继续正常的表单提交流程
       const formMethod = state.formData.id ? update : create;
       const res = await formMethod(state.formData);
@@ -688,7 +688,7 @@
     if (formRef.value?.dataForm?.redheadDocUrl) {
       state.formData.redheadDocUrl = formRef.value.dataForm.redheadDocUrl;
     }
-    
+
     const query = {
       candidateType: state.candidateType,
       countersignOver: state.countersignOver,
@@ -699,15 +699,15 @@
     const approvalMethod = state.eventType === 'freeApprover' ? freeApprover : state.eventType === 'audit' ? audit : reject;
 
     state.allBtnDisabled = true;
-    
+
     try {
       // 如果有文件编号数据且当前流程有文件编号按钮配置，先调用更新文号接口
       if (state.fileNumberData && state.properties.hasFileNumberBtn) {
-        const docId = state.formData.id || state.config.id;
+        const docId = state.config.formData.id || state.config.id;
         const keyId = state.fileNumberData.docKeyInfo?.id || state.fileNumberData.docKeyInfo?.keyId;
-        
+
         if (docId && keyId) {
-          await updateRedDocApi({
+          await updateDocKey({
             docId,
             keyId,
             maxYear: state.fileNumberData.year || '',
@@ -716,7 +716,7 @@
           });
         }
       }
-      
+
       // 继续正常的审批流程
       const res = await approvalMethod(state.config.taskId, query);
       handleError(res);
@@ -899,13 +899,13 @@
       serialNumber: '',
       docNumber: '',
     };
-    
+
     openFileNumberModal(true, {
       ...initData,
       docId: state.config.formData?.id || state.config.id || '', // 确保 docId 是最新的
     });
   }
-  
+
   // 文件编号弹窗确认
   function fileNumberReceiver(data) {
     try {
@@ -917,7 +917,7 @@
         docNumber: data.docNumber,
         docKeyInfo: data.docKeyInfo,
       };
-      
+
       // 将文号填入表单数据
       if (state.config.formData) {
         state.config.formData.docNo = data.docNumber;
@@ -938,32 +938,32 @@
       // 获取当前表单数据中的 approveDocUrl
       const formData = state.config.formData || formRef.value?.dataForm;
       const approveDocUrl = formData?.approveDocUrl;
-      
+
       if (!approveDocUrl) {
         createMessage.warning('当前流程未找到正文文件路径，请先创建正文');
         return;
       }
-      
+
       // 1. 先调用 edit API 创建新文件副本
       createMessage.loading({ content: '正在创建临时文件...', key: 'redhead', duration: 0 });
-      
+
       const editRes = await edit({
         filePath: approveDocUrl,
         createNewFile: true,
         bizType: formData?.docClassType || '',
       });
-      
+
       createMessage.destroy('redhead');
-      
+
       if (!editRes || !editRes.data || !editRes.data.filePath) {
         createMessage.error('创建临时文件失败');
         return;
       }
-      
+
       const newFilePath = editRes.data.filePath;
       const editorUrl = editRes.data.editorUrl;
       const docId = editRes.data.docId;
-      
+
       // 2. 打开福昕编辑器套红模式
       await foxitRedheadEditorRef.value?.open({
         mode: 'redhead',
@@ -975,14 +975,13 @@
         title: '套红',
         disableAutoSave: false,
       });
-      
     } catch (error: any) {
       createMessage.destroy('redhead');
       createMessage.error(error.message || '打开套红编辑器失败');
       console.error('[套红] 打开编辑器失败:', error);
     }
   }
-  
+
   // 套红保存回调
   function handleRedheadSave(result: any) {
     // 将套红后的文件路径保存到多个位置，确保提交时能获取到
@@ -998,10 +997,10 @@
       // 保存到 state.formData（提交数据）
       state.formData.redheadDocUrl = result.filePath;
     }
-    
+
     createMessage.success('套红文件已保存');
   }
-  
+
   // 套红完成回调
   function handleRedheadTaohong(type: string, config: any) {
     // 更新表单中的套红文件路径
@@ -1018,22 +1017,22 @@
       state.formData.redheadDocUrl = config.resultFilePath;
     }
   }
-  
+
   // 红头模板选择确认
   async function redTemplateReceiver(template: any) {
     try {
       setRedTemplateModalProps({ confirmLoading: true });
-      
+
       // 获取正文文件路径
       const formData = state.config.formData || formRef.value?.dataForm;
       const approveDocUrl = formData?.approveDocUrl;
-      
+
       if (!approveDocUrl) {
         createMessage.warning('未找到正文文件路径');
         setRedTemplateModalProps({ confirmLoading: false });
         return;
       }
-      
+
       // 拼接红头模板完整路径：path + fileName
       const attachmentObj = template.attachmentObj;
       if (!attachmentObj || !attachmentObj.path || !attachmentObj.fileName) {
@@ -1041,16 +1040,16 @@
         setRedTemplateModalProps({ confirmLoading: false });
         return;
       }
-      
+
       const templatePath = attachmentObj.path + attachmentObj.fileName;
-      
+
       // 关闭模板选择弹窗
       closeRedTemplateModal();
       setRedTemplateModalProps({ confirmLoading: false });
-      
+
       // 1. 调用 edit API 创建新文件副本
       createMessage.loading({ content: '正在创建新文件...', key: 'redTemplateLoading', duration: 0 });
-      
+
       try {
         // 调用福昕编辑 API，createNewFile=true 会创建新文件副本
         const editRes = await edit({
@@ -1058,68 +1057,63 @@
           createNewFile: true,
           bizType: formData?.docClassType || '',
         });
-        
+
         if (!editRes || !editRes.data || !editRes.data.filePath) {
           createMessage.destroy('redTemplateLoading');
           createMessage.error('创建新文件失败');
           return;
         }
-        
+
         const newFilePath = editRes.data.filePath;
         const editorUrl = editRes.data.editorUrl;
         const docId = editRes.data.docId;
-        
+
         // 2. 静默执行套红接口
         createMessage.loading({ content: '正在执行套红，请稍候...', key: 'redTemplateLoading', duration: 0 });
-        
+
         const taohongRes = await doTaohong({
-          currentDocId: state.config.id || '',     // 当前流程ID
-          templatePath: templatePath,              // 红头模板路径
-          zwDocPath: newFilePath,                  // 新文件路径（套红目标）
-          templateBookmarkName: 'Content',         // 书签名称
+          currentDocId: state.config.id || '', // 当前流程ID
+          templatePath: templatePath, // 红头模板路径
+          zwDocPath: newFilePath, // 新文件路径（套红目标）
+          templateBookmarkName: 'Content', // 书签名称
         });
-        
+
         createMessage.destroy('redTemplateLoading');
-        
+
         if (!taohongRes || taohongRes.code !== 200) {
           createMessage.error(taohongRes?.msg || '套红失败');
           return;
         }
-        
+
         // 3. 套红成功，获取套红后的文件路径
         // 尝试多个可能的字段名
-        const taohongFilePath = taohongRes.data?.resultFilePath || 
-                                taohongRes.data?.taohongFilePath || 
-                                taohongRes.data?.filePath || 
-                                newFilePath;
-        
+        const taohongFilePath = taohongRes.data?.resultFilePath || taohongRes.data?.taohongFilePath || taohongRes.data?.filePath || newFilePath;
+
         // 4. 将套红后的文件路径保存到多个位置，确保提交时能获取到
         // 保存到 formRef.value.dataForm（子表单数据）
         if (formRef.value?.dataForm) {
           formRef.value.dataForm.redheadDocUrl = taohongFilePath;
         }
-        
+
         // 保存到 state.config.formData（配置数据）
         if (state.config.formData) {
           state.config.formData.redheadDocUrl = taohongFilePath;
         }
-        
+
         // 保存到 state.formData（提交数据）
         state.formData.redheadDocUrl = taohongFilePath;
-        
+
         // 同时更新 approveDocUrl（如果需要的话）
         // if (formRef.value?.dataForm) {
         //   formRef.value.dataForm.approveDocUrl = taohongFilePath;
         // }
-        
+
         createMessage.success('套红成功！请点击"编辑正文"查看套红后的文件');
-        
       } catch (error: any) {
         createMessage.destroy('redTemplateLoading');
         createMessage.error(error.message || '套红操作失败');
         console.error('[套红] 操作失败:', error);
       }
-      
     } catch (error: any) {
       createMessage.destroy('redTemplateLoading');
       createMessage.error(error.message || '操作失败，请重试');
@@ -1157,26 +1151,71 @@
       flowKey: state.config.flowKey || state.config.flowId || '',
     });
   }
+
+  function resolveDocumentFlowType(): 'DISPATCH' | 'RECEIVE' | null {
+    const candidates = [
+      state.config?.flowKey,
+      state.config?.flowId,
+      state.flowTemplateInfo?.fullName,
+      state.flowTemplateInfo?.enCode,
+      state.flowFormInfo?.fullName,
+      state.flowFormInfo?.enCode,
+    ]
+      .filter(Boolean)
+      .map(item => String(item).toLowerCase());
+
+    const includesAny = (keywords: string[]) => candidates.some(text => keywords.some(keyword => text.includes(keyword)));
+
+    if (includesAny(['receipt', 'receive', 'docreceive', '收文'])) {
+      return 'RECEIVE';
+    }
+
+    if (includesAny(['dispatch', 'issue', 'send', 'docdispatch', '发文'])) {
+      return 'DISPATCH';
+    }
+
+    return null;
+  }
   // 归档弹窗确认
-  function archiveReceiver(data) {
+  async function archiveReceiver(data) {
     setArchiveModalProps({ confirmLoading: true });
 
-    // TODO: 调用归档 API
-    // archiveApi(state.config.id, data)
-    //   .then(res => {
-    //     createMessage.success(res.msg || '归档成功');
-    //     closeArchiveModal();
-    //     setArchiveModalProps({ confirmLoading: false });
-    //   })
-    //   .catch(() => {
-    //     setArchiveModalProps({ confirmLoading: false });
-    //   });
+    const docId = state.config?.formData?.id || state.config?.formData?.docId || state.config?.id || state.config?.taskId || '';
 
-    // 临时处理：直接显示成功消息
-    console.log('归档数据:', data);
-    createMessage.success('归档成功');
-    closeArchiveModal();
-    setArchiveModalProps({ confirmLoading: false });
+    if (!docId) {
+      createMessage.error('未获取到文档ID，无法归档');
+      setArchiveModalProps({ confirmLoading: false });
+      return;
+    }
+
+    const payload = {
+      docId,
+      directoryName: data.archiveDirectory || '',
+      docArchiveDirectory: data.archiveDirectoryId || '',
+      docKeepperiod: data.archivePeriod || '',
+      bakStatus: data.isArchive ? 1 : 2,
+    };
+
+    const docType = resolveDocumentFlowType();
+
+    try {
+      if (docType === 'RECEIVE') {
+        await archiveReceiptApi(payload);
+      } else if (docType === 'DISPATCH') {
+        await archiveDispatchApi(payload);
+      } else {
+        throw new Error('未能识别当前流程类型，无法归档');
+      }
+
+      createMessage.success('归档成功');
+      closeArchiveModal();
+      emit('reload');
+    } catch (error: any) {
+      console.error('[FlowParser] 归档失败:', error);
+      createMessage.error(error?.message || '归档失败，请稍后重试');
+    } finally {
+      setArchiveModalProps({ confirmLoading: false });
+    }
   }
   // 流程监控查看各节点表单详情
   function viewNodeDetail(data) {
@@ -1197,7 +1236,7 @@
   }
   function setPageLoad(val: any = false) {
     state.loading = !!val;
-    
+
     // 如果表单加载完成且有OCR数据，则自动填充表单
     if (!val && state.config.ocrData && formRef.value && typeof formRef.value.fillFormWithOcrData === 'function') {
       // 使用 nextTick 确保表单已完全渲染

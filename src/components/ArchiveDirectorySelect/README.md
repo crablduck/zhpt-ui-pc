@@ -30,6 +30,7 @@
 
     <!-- 归档目录选择弹窗 -->
     <ArchiveDirectorySelectModal 
+      doc-type="DISPATCH"
       @register="registerDirectoryModal" 
       @select="handleDirectorySelect" />
   </div>
@@ -86,6 +87,7 @@
   </BasicModal>
 
   <ArchiveDirectorySelectModal 
+    :doc-type="docType"
     @register="registerDirectoryModal" 
     @select="handleDirectorySelect" />
 </template>
@@ -126,6 +128,13 @@
 ### select
 
 选择目录后触发
+
+## 属性
+
+### doc-type
+
+- 类型：`'DISPATCH' | 'RECEIVE'`
+- 说明：用于指定归档目录所属的公文类型（发文/收文）。默认值为 `'DISPATCH'`，建议在使用组件时显式传递，确保加载正确的目录树。
 
 **参数**：
 

@@ -118,7 +118,7 @@
   }
 
   withDefaults(defineProps<Props>(), {
-    isFoxitEditorActive: false,
+    isFoxitEditorActive: true,
   });
 
   // Emits

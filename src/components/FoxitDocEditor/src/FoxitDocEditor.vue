@@ -65,7 +65,28 @@
 
     <div class="basic-content bg-white" v-loading="loading">
       <iframe v-if="editorUrl" width="100%" height="100%" :src="editorUrl" frameborder="0" :id="iframeId"></iframe>
+      
+      <!-- 公文助手悬浮按钮 -->
+      <div 
+        v-if="visible" 
+        class="document-assistant-float-btn" 
+        @click="handleDocumentAssistantClick">
+        <div class="btn-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M14 2H6C5.46957 2 4.96086 2.21071 4.58579 2.58579C4.21071 2.96086 4 3.46957 4 4V20C4 20.5304 4.21071 21.0391 4.58579 21.4142C4.96086 21.7893 5.46957 22 6 22H18C18.5304 22 19.0391 21.7893 19.4142 21.4142C19.7893 21.0391 20 20.5304 20 20V8L14 2Z" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M14 2V8H20" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="18" cy="6" r="2" fill="white"/>
+          </svg>
+        </div>
+        <div class="btn-text">
+          <div class="text-line">公文</div>
+          <div class="text-line">助手</div>
+        </div>
+      </div>
     </div>
+    
+    <!-- 旧版AI助手（文档助手） -->
+    <AIAssistant ref="aiAssistantRef" />
   </a-modal>
 </template>
 
@@ -83,6 +104,7 @@
   import type { FoxitEditorConfig, SaveResult, TaohongConfig } from './types';
   import { useGlobSetting } from '/@/hooks/setting';
   import { getRedTempByTypeApi } from '/@/api/pub/document/redTemp';
+  import AIAssistant from '/@/components/AIAssistant/src/AIAssistant.vue';
 
   // Props
   interface Props {
@@ -148,6 +170,7 @@
   // 本地状态
   const config = ref<FoxitEditorConfig | null>(null);
   const isSaving = ref(false);
+  const aiAssistantRef = ref<InstanceType<typeof AIAssistant> | null>(null);
 
   // 套红模式相关状态
   const redheadTemplateLoading = ref(false);
@@ -322,6 +345,7 @@
     setBookmarkValue,
     addContent,
     setupAIContinueListener,
+    getAIAssistant: () => aiAssistantRef.value,
   });
 
   /**
@@ -615,6 +639,13 @@
   }
 
   /**
+   * 打开公文助手
+   */
+  function handleDocumentAssistantClick(): void {
+    aiAssistantRef.value?.open();
+  }
+
+  /**
    * 获取模式文本
    */
   function getModeText(mode?: string): string {
@@ -711,9 +742,64 @@
     .basic-content {
       height: calc(100vh - 120px);
       min-height: 500px;
+      position: relative;
 
       iframe {
         border: none;
+      }
+    }
+
+    // 公文助手悬浮按钮
+    .document-assistant-float-btn {
+      position: absolute;
+      right: 20px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 60px;
+      height: 120px;
+      background: linear-gradient(135deg, #1E3A8A 0%, #3B82F6 100%);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(30, 58, 138, 0.4), 0 2px 8px rgba(0, 0, 0, 0.2);
+      transition: all 0.3s ease;
+      z-index: 1000;
+      padding: 12px 8px;
+
+      &:hover {
+        transform: translateY(-50%) scale(1.05);
+        box-shadow: 0 6px 20px rgba(30, 58, 138, 0.5), 0 4px 12px rgba(0, 0, 0, 0.3);
+      }
+
+      &:active {
+        transform: translateY(-50%) scale(0.98);
+      }
+
+      .btn-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .btn-text {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        color: white;
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.2;
+        letter-spacing: 0.5px;
+
+        .text-line {
+          white-space: nowrap;
+        }
       }
     }
   }

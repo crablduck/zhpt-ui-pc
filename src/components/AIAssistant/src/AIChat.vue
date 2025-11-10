@@ -47,6 +47,12 @@
       <div v-for="(message, index) in messages" :key="index" :class="['message-group', `${message.role}-group`]">
         <div :class="['message-bubble', `${message.role}-bubble`]">
           <div class="message-text">{{ message.content }}</div>
+          <!-- 去处理按钮 -->
+          <div v-if="message.role === 'assistant' && message.action?.type === 'NAVIGATE'" class="action-button-container">
+            <button class="action-button" @click="handleNavigate(message)">
+              去处理
+            </button>
+          </div>
         </div>
       </div>
 
@@ -88,7 +94,7 @@
           ref="inputRef"
           class="chat-input"
           rows="1"
-          placeholder="请输入入需要生成的要求"
+          placeholder="请输入需要生成的要求"
           :disabled="generating"
           @keydown.enter.exact="handleSendMessage"
           @input="handleInput"></textarea>
@@ -102,14 +108,22 @@
 
 <script lang="ts" setup>
   import { ref, nextTick, onMounted } from 'vue';
+  import { useRouter } from 'vue-router';
   import { message as antMessage } from 'ant-design-vue';
   import AIAvatar from './components/AIAvatar.vue';
   import QuickQuestions from './components/QuickQuestions.vue';
+
+  interface Action {
+    type: string;
+    target: string;
+  }
 
   interface Message {
     role: 'user' | 'assistant';
     content: string;
     timestamp?: number;
+    action?: Action;
+    data?: any; // AI返回的数据
   }
 
   interface Question {
@@ -122,6 +136,7 @@
     close: [];
   }>();
 
+  const router = useRouter();
   const messages = ref<Message[]>([]);
   const inputText = ref('');
   const generating = ref(false);
@@ -131,6 +146,8 @@
   const showQuickQuestions = ref(true);
   const questionsExpanded = ref(true);
   const showWelcomeMessage = ref(true);
+  const abortController = ref<AbortController | null>(null); // 用于取消请求
+  const isUserCancelled = ref(false); // 标记是否是用户主动取消
 
   // 滚动到底部
   function scrollToBottom() {
@@ -189,24 +206,62 @@
 
     // 开始生成AI回复
     generating.value = true;
+    isUserCancelled.value = false; // 重置取消标志
+    
+    // 创建 AbortController 用于取消请求
+    abortController.value = new AbortController();
 
     try {
-      const response = await fetchAiResponse(text);
+      const response = await fetchAiResponse(text, abortController.value.signal);
+
+      // 检查是否被用户取消
+      if (isUserCancelled.value || abortController.value.signal.aborted) {
+        return;
+      }
 
       if (response) {
         // 添加AI回复（打字机效果可选）
-        messages.value.push({
+        const assistantMessage: Message = {
           role: 'assistant',
-          content: response,
+          content: response.content || response.message || '',
           timestamp: Date.now(),
-        });
+        };
+
+        // 如果有action信息，添加到消息中
+        if (response.action) {
+          assistantMessage.action = response.action;
+        }
+
+        // 如果有data信息，添加到消息中
+        if (response.data) {
+          assistantMessage.data = response.data;
+        }
+
+        messages.value.push(assistantMessage);
 
         scrollToBottom();
 
         // 保存到历史记录
-        saveToHistory(text, response);
+        saveToHistory(text, assistantMessage.content);
       }
-    } catch (error) {
+    } catch (error: any) {
+      // 检查是否是取消请求（多种可能的错误格式）
+      const isAborted = 
+        isUserCancelled.value ||
+        abortController.value?.signal.aborted ||
+        error?.name === 'AbortError' ||
+        error?.name === 'CanceledError' ||
+        error?.code === 'ERR_CANCELED' ||
+        error?.message?.toLowerCase().includes('aborted') ||
+        error?.message?.toLowerCase().includes('cancel') ||
+        error?.__CANCEL__ === true;
+
+      if (isAborted) {
+        console.log('[AIChat] 请求已取消');
+        // 不显示错误消息，不添加错误内容到聊天
+        return;
+      }
+
       console.error('AI回复失败:', error);
       antMessage.error('回复失败，请稍后再试');
 
@@ -218,21 +273,27 @@
 
       scrollToBottom();
     } finally {
-      generating.value = false;
+      // 只有在不是用户主动取消的情况下才重置状态
+      if (!isUserCancelled.value) {
+        generating.value = false;
+      }
+      abortController.value = null;
+      isUserCancelled.value = false;
     }
   }
 
   // 调用AI接口
-  async function fetchAiResponse(query: string): Promise<string> {
+  async function fetchAiResponse(query: string, signal?: AbortSignal): Promise<any> {
     const { defHttp } = await import('/@/utils/http/axios');
 
-    const response = await defHttp.get(
+    const response = await defHttp.post(
       {
-        url: '/AiApi/client/simple/chat',
-        params: {
+        url: '/AiApi/ai/legacy/smart-assistant',
+        data: {
           query,
-          systemPrompt: '你是ETong公司的一个专业的AI助手',
+          systemPrompt: null,
         },
+        ...(signal && { signal }), // 传递 AbortSignal 用于取消请求
       },
       {
         isTransformResponse: false,
@@ -242,7 +303,30 @@
       },
     );
 
-    return extractAiText(response);
+    // 解析新的返回格式
+    if (response && typeof response === 'object') {
+      // 检查是否有data字段（可能被axios包装）
+      const responseData = response;
+      
+      const result: any = {
+        content: responseData.message || responseData.content || '',
+        action: responseData.action || null,
+        data: responseData.data || null,
+      };
+      
+      // 如果status不是success，可能需要处理错误
+      if (responseData.status && responseData.status !== 'success') {
+        console.warn('AI接口返回状态异常:', responseData.status);
+      }
+      
+      return result;
+    }
+
+    return {
+      content: extractAiText(response),
+      action: null,
+      data: null,
+    };
   }
 
   // 提取AI响应文本
@@ -319,8 +403,38 @@
 
   // 停止生成
   function handleStop() {
+    // 标记为用户主动取消
+    isUserCancelled.value = true;
+    
+    if (abortController.value) {
+      // 取消请求
+      abortController.value.abort();
+    }
+    
     generating.value = false;
-    antMessage.info('已停止生成');
+    // 不显示消息提示，避免与错误消息冲突
+  }
+
+  // 处理导航跳转
+  function handleNavigate(message: Message) {
+    const target = message.action?.target;
+    if (!target) {
+      antMessage.warning('跳转地址无效');
+      return;
+    }
+
+    try {
+      // 将data存储到sessionStorage，供目标页面使用
+      if (message.data) {
+        sessionStorage.setItem('aiAssistantData', JSON.stringify(message.data));
+      }
+      
+      // 跳转到指定路径
+      router.push(target);
+    } catch (error) {
+      console.error('跳转失败:', error);
+      antMessage.error('跳转失败，请稍后再试');
+    }
   }
 
   // 显示历史记录
@@ -339,9 +453,40 @@
     handleSendMessage();
   }
 
+  // 恢复聊天记录（外部调用）
+  function restoreMessages(messagesArray: string[]) {
+    if (!Array.isArray(messagesArray) || messagesArray.length === 0) {
+      return;
+    }
+
+    // 清空当前消息
+    messages.value = [];
+
+    // 将历史记录转换为消息格式
+    // 历史记录格式：第一条是用户消息，第二条是AI回复，以此类推
+    for (let i = 0; i < messagesArray.length; i++) {
+      const content = messagesArray[i];
+      if (!content) continue;
+
+      // 偶数索引是用户消息，奇数索引是AI回复
+      const role = i % 2 === 0 ? 'user' : 'assistant';
+      
+      messages.value.push({
+        role,
+        content,
+        timestamp: Date.now() - (messagesArray.length - i) * 1000, // 时间戳递减，模拟历史消息
+      });
+    }
+
+
+    // 滚动到底部
+    scrollToBottom();
+  }
+
   // 对外暴露
   defineExpose({
     addMessage,
+    restoreMessages,
   });
 
   onMounted(() => {
@@ -594,6 +739,39 @@
       font-size: 14px;
       line-height: 1.6;
       white-space: pre-wrap;
+    }
+
+    // 操作按钮容器
+    .action-button-container {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(0, 0, 0, 0.06);
+      display: flex;
+      justify-content: flex-start;
+    }
+
+    .action-button {
+      padding: 8px 20px;
+      background: @ai-primary;
+      color: #FFFFFF;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 2px 8px rgba(61, 122, 255, 0.2);
+
+      &:hover {
+        background: #2D6AEF;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(61, 122, 255, 0.3);
+      }
+
+      &:active {
+        transform: translateY(0);
+        box-shadow: 0 2px 6px rgba(61, 122, 255, 0.2);
+      }
     }
   }
 

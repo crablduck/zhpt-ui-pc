@@ -120,7 +120,7 @@
   import { useGlobSetting } from '/@/hooks/setting';
   import { useI18n } from '/@/hooks/web/useI18n';
   import { useAttrs } from '/@/hooks/core/useAttrs';
-  import { cloneDeep, pick } from 'lodash-es';
+  import { cloneDeep, pick, debounce } from 'lodash-es';
 
   defineOptions({ name: 'ZhptUserSelect', inheritAttrs: false });
   const props = defineProps(userSelectProps);
@@ -262,7 +262,7 @@
   function handleCancel() {
     visible.value = false;
   }
-  function handleSearch() {
+  const handleSearch = debounce(() => {
     treeKey.value = +new Date();
     nodeId.value = '0';
     treeData.value = [];
@@ -280,7 +280,7 @@
     } else {
       getAbleList();
     }
-  }
+  }, 300);
   function bindScroll() {
     const bodyRef = infiniteBody.value;
     const vBody = bodyRef?.getScrollWrap();

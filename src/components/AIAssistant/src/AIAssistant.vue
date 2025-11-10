@@ -2,13 +2,13 @@
   <div class="ai-assistant-container">
     <!-- 悬浮按钮 -->
     <div 
-      v-if="!visible" 
+      v-if="!visible && props.showFloatButton" 
       class="ai-float-button" 
       @click="handleFloatButtonClick"
       @mousedown="handleFloatButtonMouseDown"
       :style="floatButtonStyle">
       <img src="/@/assets/images/AI-logo.png" class="ai-icon" alt="AI助理" />
-      <span class="ai-text">智能助理e小通</span>
+      <span class="ai-text">AI公文助手</span>
     </div>
 
     <!-- 对话面板 -->
@@ -17,7 +17,7 @@
       <div class="ai-header">
         <div class="ai-header-left">
           <img src="/@/assets/images/AI-logo.png" class="ai-logo" alt="AI助理" />
-          <span class="ai-title">智能助理e小通</span>
+          <span class="ai-title">AI公文助手</span>
         </div>
         <div class="ai-header-right">
           <a-button type="text" size="small" @click="handleMinimize">
@@ -29,30 +29,13 @@
         </div>
       </div>
 
-      <!-- 标签页 -->
-      <div class="ai-tabs">
-        <div class="ai-tab-item" :class="{ active: activeTab === 'ai' }" @click="handleTabClick('ai')"> AI文档助手 </div>
-        <div class="ai-tab-item" :class="{ active: activeTab === 'template' }" @click="handleTabClick('template')"> AI智能助理 </div>
-      </div>
-
       <!-- 内容区域 -->
       <div class="ai-content">
         <!-- AI文档助手 -->
         <AIDocumentAssistant 
-          v-if="activeTab === 'ai'"
           ref="documentAssistantRef"
           :is-foxit-editor-active="isFoxitEditorActive"
           @insert-content="handleInsertContent" />
-
-        <!-- AI智能助理（聊天） -->
-        <AIChatAssistant 
-          v-else-if="activeTab === 'template'"
-          ref="chatAssistantRef" />
-
-        <!-- 其他标签页内容（占位） -->
-        <div v-else class="ai-placeholder">
-          <Empty description="功能开发中..." />
-        </div>
       </div>
     </div>
   </div>
@@ -61,19 +44,24 @@
 <script lang="ts" setup>
   import { ref, computed, nextTick, onMounted, onBeforeUnmount, type CSSProperties } from 'vue';
   import { MinusOutlined, CloseOutlined } from '@ant-design/icons-vue';
-  import { message, Empty } from 'ant-design-vue';
+  import { message } from 'ant-design-vue';
   import AIDocumentAssistant from './AIDocumentAssistant.vue';
-  import AIChatAssistant from './AIChatAssistant.vue';
+
+  interface Props {
+    showFloatButton?: boolean; // 是否显示悬浮按钮
+  }
+
+  const props = withDefaults(defineProps<Props>(), {
+    showFloatButton: false, // 默认不显示悬浮按钮
+  });
 
   // 状态
   const visible = ref(false);
-  const activeTab = ref('ai');
   const isOneTimeMode = ref(false); // 是否是一次性模式（插入后关闭）
-  const isFoxitEditorActive = ref(false); // Foxit 编辑器是否打开
+  const isFoxitEditorActive = ref(true); // Foxit 编辑器是否打开
 
   // 子组件引用
   const documentAssistantRef = ref<InstanceType<typeof AIDocumentAssistant> | null>(null);
-  const chatAssistantRef = ref<InstanceType<typeof AIChatAssistant> | null>(null);
 
   // 拖拽相关状态
   const isDragging = ref(false);
@@ -153,10 +141,6 @@
     document.addEventListener('mouseup', handleMouseUp);
   }
 
-  function handleTabClick(tab: string) {
-    activeTab.value = tab;
-  }
-
   // 处理悬浮按钮点击事件
   function handleFloatButtonClick() {
     if (isDragging.value) {
@@ -179,7 +163,6 @@
   // 关闭
   function handleClose() {
     visible.value = false;
-    activeTab.value = 'ai';
     isOneTimeMode.value = false;
   }
 
@@ -213,7 +196,6 @@
   function openWithContent(content: string, mode: 'insert' | 'replace' = 'insert', tool?: string, autoGenerate: boolean = false) {
     isOneTimeMode.value = true;
     visible.value = true;
-    activeTab.value = 'ai';
     
     console.log('[AIAssistant] 已打开面板（一次性模式），内容:', content, '模式:', mode, '工具:', tool, '自动生成:', autoGenerate);
     
@@ -411,52 +393,6 @@
         }
       }
 
-      // 标签页 - 医疗风格简约设计
-      .ai-tabs {
-        display: flex;
-        border-bottom: 1px solid @medical-border;
-        background: @medical-bg;
-        padding: 0 8px;
-
-        .ai-tab-item {
-          flex: 1;
-          padding: 14px 12px;
-          text-align: center;
-          font-size: 14px;
-          color: @medical-text-secondary;
-          cursor: pointer;
-          transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-          border-bottom: 3px solid transparent;
-          position: relative;
-          font-weight: 500;
-
-          &:hover {
-            color: @medical-primary;
-            background: rgba(55, 114, 255, 0.05);
-          }
-
-          &.active {
-            color: @medical-primary;
-            font-weight: 600;
-            border-bottom-color: @medical-primary;
-            background: white;
-            
-            &::before {
-              content: '';
-              position: absolute;
-              top: 0;
-              left: 0;
-              right: 0;
-              height: 3px;
-              background: linear-gradient(90deg, 
-                transparent 0%, 
-                @medical-primary 50%, 
-                transparent 100%);
-              opacity: 0.3;
-            }
-          }
-        }
-      }
 
       // 内容区域
       .ai-content {
