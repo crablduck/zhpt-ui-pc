@@ -26,7 +26,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref } from 'vue';
+  import { ref, onBeforeUnmount } from 'vue';
   import { InboxOutlined } from '@ant-design/icons-vue';
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { useMessage } from '/@/hooks/web/useMessage';
@@ -51,6 +51,7 @@
   const { createMessage } = useMessage();
   const uploadFileList = ref<any[]>([]);
   const uploadedFiles = ref<FileItem[]>([]);
+  const autoCloseTimer = ref<NodeJS.Timeout | null>(null);
 
   const [registerModal, { setModalProps, closeModal }] = useModalInner(() => {
     // 重置状态
@@ -61,6 +62,11 @@
   function resetUploader() {
     uploadFileList.value = [];
     uploadedFiles.value = [];
+    // 清除自动关闭定时器
+    if (autoCloseTimer.value) {
+      clearTimeout(autoCloseTimer.value);
+      autoCloseTimer.value = null;
+    }
   }
 
   function open() {
@@ -145,20 +151,45 @@
     }
   }
 
+  // 检查所有文件是否都已完成上传（成功或失败）
+  function checkAllFilesCompleted() {
+    if (!props.autoClose) return false;
+    
+    // 如果没有文件，不自动关闭
+    if (uploadFileList.value.length === 0) return false;
+    
+    // 检查所有文件是否都已完成（done 或 error）
+    const allCompleted = uploadFileList.value.every(
+      (file: any) => file.status === 'done' || file.status === 'error'
+    );
+    
+    return allCompleted;
+  }
+
   function handleChange(info: any) {
     const { file } = info;
     
     if (file.status === 'done') {
       createMessage.success(`文件 ${file.name} 上传成功`);
-      
-      // 如果开启自动关闭，上传成功后自动触发确认
-      if (props.autoClose) {
-        setTimeout(() => {
-          handleOk();
-        }, 500); // 延迟500ms让用户看到成功消息
-      }
     } else if (file.status === 'error') {
       createMessage.error(`文件 ${file.name} 上传失败`);
+    }
+    
+    // 如果开启自动关闭，检查所有文件是否都已完成
+    if (props.autoClose) {
+      // 清除之前的定时器
+      if (autoCloseTimer.value) {
+        clearTimeout(autoCloseTimer.value);
+        autoCloseTimer.value = null;
+      }
+      
+      // 延迟检查，确保状态已更新
+      autoCloseTimer.value = setTimeout(() => {
+        if (checkAllFilesCompleted()) {
+          // 所有文件都已完成，自动关闭
+          handleOk();
+        }
+      }, 500); // 延迟500ms让用户看到成功消息
     }
   }
 
@@ -169,6 +200,14 @@
     });
     close();
   }
+
+  // 组件卸载时清理定时器
+  onBeforeUnmount(() => {
+    if (autoCloseTimer.value) {
+      clearTimeout(autoCloseTimer.value);
+      autoCloseTimer.value = null;
+    }
+  });
 
   defineExpose({
     open,
