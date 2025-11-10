@@ -246,3 +246,21 @@ export function collectKnowledgeItem(id: string) {
 export function shareKnowledgeItem(id: string, data: { shareType: string; shareIds?: string[] }) {
   return defHttp.post({ url: `${Api.Prefix}/share/${id}`, data });
 }
+
+// 记录知识库浏览日志
+export function recordKnowledgeView(id: string) {
+  return defHttp.put({ url: `${Api.Prefix}/view-log/${id}` });
+}
+
+// 下载知识库文件
+export function downloadKnowledgeFile(fileId: string) {
+  return defHttp.get(
+    {
+      url: `/api/common/upload/${fileId}`,
+      responseType: 'blob',
+    },
+    {
+      isTransformResponse: false,
+    },
+  );
+}

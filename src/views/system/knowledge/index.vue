@@ -225,12 +225,8 @@
   import { useTabs } from '/@/hooks/web/useTabs';
   import { useModal } from '/@/components/Modal';
   import { usePopup } from '/@/components/Popup';
-  import { defHttp } from '/@/utils/http/axios';
-  import { downloadByUrl } from '/@/utils/file/download';
-  import { getDownloadUrl } from '/@/api/basic/common';
   import treeSvg from '/@/assets/svg/tree.svg';
   import { FoxitDocEditor } from '/@/components/FoxitDocEditor';
-  import type { FoxitEditorConfig } from '/@/components/FoxitDocEditor';
   import {
     NewFolderModal,
     NewDocumentModal,
@@ -255,6 +251,8 @@
     collectKnowledgeItem,
     type KnowledgeListParams,
     type CreateFileParams,
+    recordKnowledgeView as recordKnowledgeViewApi,
+    downloadKnowledgeFile,
   } from '/@/api/extend/knowledge';
 
   // 获取路由参数
@@ -403,6 +401,17 @@
       return 'container-icon'; // 文档使用新的容器样式
     }
     return 'doc-icon';
+  }
+
+  // 记录知识库浏览行为
+  async function recordKnowledgeView(knowledgeId?: string | number | null) {
+    const id = knowledgeId !== undefined && knowledgeId !== null ? String(knowledgeId).trim() : '';
+    if (!id || id === '0') return;
+    try {
+      await recordKnowledgeViewApi(id);
+    } catch (error) {
+      console.error('记录知识库浏览日志失败:', error);
+    }
   }
 
   // 处理搜索结果选择（下拉列表点击）
@@ -1010,6 +1019,8 @@
         console.log('后退 - 从缓存恢复路径:', breadcrumbItems.value);
       }
 
+      await recordKnowledgeView(folderId);
+
       // 加载文件夹内容
       await loadKnowledgeData(folderId);
 
@@ -1036,6 +1047,8 @@
         breadcrumbItems.value = savedPath.map(item => ({ ...item, path: item.id }));
         console.log('前进 - 从缓存恢复路径:', breadcrumbItems.value);
       }
+
+      await recordKnowledgeView(folderId);
 
       // 加载文件夹内容
       await loadKnowledgeData(folderId);
@@ -1068,24 +1081,25 @@
 
   // 统一的导航方法 - 同步所有导航方式
   async function navigateToFolder(folderId: string, addToHistoryFlag: boolean = true, folderName?: string) {
-    if (folderId === 'root') {
-      selectedFolderId.value = '0'; // 根目录统一使用 '0'
-    } else {
-      selectedFolderId.value = folderId;
+    const targetId = folderId === 'root' ? '0' : folderId;
+    selectedFolderId.value = targetId;
+
+    if (targetId && targetId !== '0') {
+      await recordKnowledgeView(targetId);
     }
 
     // 先更新面包屑导航（在加载数据前，这时 tableData 还包含当前文件夹）
-    updateBreadcrumb(folderId, folderName);
+    updateBreadcrumb(targetId, folderName);
 
     // 加载文件夹内容（这会改变 tableData）
-    await loadKnowledgeData(folderId);
+    await loadKnowledgeData(targetId);
 
     // 同步更新树形导航的选中状态
-    updateTreeSelection(folderId);
+    updateTreeSelection(targetId);
 
     // 根据参数决定是否添加到历史记录
     if (addToHistoryFlag) {
-      addToHistory(folderId);
+      addToHistory(targetId);
     } else {
       updateNavigationButtons();
     }
@@ -1485,15 +1499,7 @@
 
     try {
       // 调用下载接口
-      const response = await defHttp.get(
-        {
-          url: `/api/common/upload/${fileId}`,
-          responseType: 'blob',
-        },
-        {
-          isTransformResponse: false, // 不转换响应数据，直接返回blob
-        },
-      );
+      const response = await downloadKnowledgeFile(fileId);
 
       // 创建下载链接
       const blob = new Blob([response], { type: 'application/octet-stream' });
@@ -1608,6 +1614,7 @@
   // 处理项目双击事件（进入文件夹、预览文档或下载文件）
   async function handleItemDoubleClick(item: any) {
     const objType = item.originalData?.objType || '';
+    const knowledgeId = item.originalData?.id || item.key;
 
     if (item.type === 'folder') {
       // 如果在搜索模式，先退出搜索模式
@@ -1626,7 +1633,7 @@
         item,
       });
       // 使用统一的导航方法，会自动同步所有导航状态
-      navigateToFolder(folderId, true, folderName);
+      await navigateToFolder(folderId, true, folderName);
       // 清空选中状态
       clearSelection();
       return;
@@ -1638,6 +1645,7 @@
         createMessage.error('找不到关联的收文记录');
         return;
       }
+      await recordKnowledgeView(knowledgeId);
       console.log('[Knowledge] 打开收文详情', {
         objType,
         targetId,
@@ -1655,6 +1663,7 @@
         createMessage.error('找不到关联的发文记录');
         return;
       }
+      await recordKnowledgeView(knowledgeId);
       console.log('[Knowledge] 打开发文详情', {
         objType,
         targetId,
@@ -1671,6 +1680,7 @@
       const relationId = item.originalData?.relationId || item.key;
       console.log('双击文档，准备预览，relationId:', relationId);
       console.log('文档数据:', item);
+      await recordKnowledgeView(knowledgeId);
       openDocumentPreview(true, { relationId });
       return;
     }
@@ -1696,6 +1706,7 @@
 
       console.log(`文件打开模式: ${editorMode} (collaborative: ${collaborative})`);
 
+      await recordKnowledgeView(knowledgeId);
       // 使用 Foxit 编辑器打开
       foxitEditorRef.value?.open({
         disableAutoSave: false,
