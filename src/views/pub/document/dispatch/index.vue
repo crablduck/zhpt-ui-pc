@@ -9,7 +9,7 @@
               <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="handleAdd()">起草公文</a-button>
               <a-button type="primary" ghost preIcon="icon-zhpt icon-zhpt-archive" @click="handleArchive" :disabled="!hasSelected">归档</a-button>
             </div>
-            
+
             <!-- Tab栏导航 -->
             <div class="tab-navigation">
               <a-tabs v-model:activeKey="activeTab" @change="handleTabChange" class="dispatch-tabs" size="small">
@@ -71,7 +71,7 @@
   const route = useRoute();
   const { createMessage } = useMessage();
   const { flowStatusList, getUrgentText } = useDefineSetting();
-  
+
   const [registerFormStandalone, { openPopup: openFormStandalone }] = usePopup();
   const [registerFlowParser, { openPopup: openFlowParser }] = usePopup();
   const [registerArchiveModal, { openModal: openArchiveModal, setModalProps: setArchiveModalProps }] = useModal();
@@ -83,14 +83,14 @@
 
   const selectedRowKeys = ref<string[]>([]);
   const hasSelected = computed(() => selectedRowKeys.value.length > 0);
-  
+
   // 判断是否显示"发文管理"标签页
   // 只有当 programId 为 fe2b1ff9-359f-e6e8-def1-ab13eaf70928 时才显示
   const showManagementTab = computed(() => {
     const programId = route.query.programId as string;
     return programId === 'fe2b1ff9-359f-e6e8-def1-ab13eaf70928';
   });
-  
+
   // 当前激活的tab
   // 如果不显示管理标签页，默认显示待办列表
   const activeTab = ref<string>(showManagementTab.value ? 'published' : 'pending');
@@ -120,7 +120,7 @@
   }>({
     urgentOptions: [],
     securityOptions: [],
-    typeOptions: []
+    typeOptions: [],
   });
 
   // 加载字典数据
@@ -129,15 +129,15 @@
       const [urgentRes, securityRes, typeRes] = await Promise.all([
         getDictionaryDataSelector('OADocUrgent'),
         getDictionaryDataSelector('OaDocSecurity'),
-        getDictionaryDataSelector('OaDocType')
+        getDictionaryDataSelector('OaDocType'),
       ]);
-      
+
       dictOptions.value = {
         urgentOptions: urgentRes?.data?.list?.map((item: any) => ({ id: item.id, fullName: item.fullName })) || [],
         securityOptions: securityRes?.data?.list?.map((item: any) => ({ id: item.id, fullName: item.fullName })) || [],
-        typeOptions: typeRes?.data?.list?.map((item: any) => ({ id: item.id, fullName: item.fullName })) || []
+        typeOptions: typeRes?.data?.list?.map((item: any) => ({ id: item.id, fullName: item.fullName })) || [],
       };
-      
+
       console.log('字典数据加载成功:', dictOptions.value);
     } catch (error) {
       console.error('加载字典数据失败:', error);
@@ -150,7 +150,7 @@
       const res = await defHttp.get({
         url: `/api/workflow/Engine/flowTemplate/FlowJsonList/${DISPATCH_TEMPLATE_ID}`,
       });
-      
+
       if (res && res.data && res.data.length > 0) {
         DISPATCH_FLOW_ID.value = res.data[0].id;
         console.log('发文流程ID加载成功:', DISPATCH_FLOW_ID.value);
@@ -174,9 +174,9 @@
           { title: '发起时间', dataIndex: 'startTime', width: 150, format: 'date|YYYY-MM-DD HH:mm:ss' },
           { title: '发起人员', dataIndex: 'userName', width: 120 },
           { title: '当前节点名称', dataIndex: 'nodeName', width: 120 },
-          { 
-            title: '当前运行节点', 
-            dataIndex: 'thisStep', 
+          {
+            title: '当前运行节点',
+            dataIndex: 'thisStep',
             width: 150,
             customRender: ({ text, record }) => {
               // 检查是否有办理期限，如果有则添加【限时办结】标签
@@ -185,12 +185,12 @@
                 return `${text || '-'} <span style="color: #ff7f00; font-weight: bold;">【限时办结】</span>`;
               }
               return text || '-';
-            }
+            },
           },
-          { 
-            title: '紧急程度', 
-            dataIndex: 'flowUrgent', 
-            width: 100, 
+          {
+            title: '紧急程度',
+            dataIndex: 'flowUrgent',
+            width: 100,
             align: 'center',
             customRender: ({ text }) => {
               // 根据紧急程度进行标红显示
@@ -199,12 +199,12 @@
                 return `<span style="color: #ff4d4f; font-weight: bold;">${urgentText}</span>`;
               }
               return urgentText;
-            }
+            },
           },
           { title: '流程状态', dataIndex: 'status', width: 120, align: 'center' },
           { title: '接收时间', dataIndex: 'creatorTime', width: 150, format: 'date|YYYY-MM-DD HH:mm:ss' },
         ];
-      
+
       case 'completed':
         // 已办列表的列配置（参考 flowDone）
         return [
@@ -218,7 +218,7 @@
           { title: '任务状态', dataIndex: 'taskStatus', width: 120, align: 'center' },
           { title: '办理时间', dataIndex: 'creatorTime', width: 150, format: 'date|YYYY-MM-DD HH:mm:ss' },
         ];
-      
+
       case 'myDrafts':
         // 我的发起列表的列配置（参考 flowLaunch）
         return [
@@ -230,19 +230,19 @@
           { title: '流程状态', dataIndex: 'status', key: 'status', width: 120, align: 'center' },
           { title: '流程进度', dataIndex: 'completion', key: 'completion', width: 150 },
         ];
-      
+
       default:
         // 发文管理（默认）的列配置
         return [
-          { 
-            title: '公文标题', 
-            dataIndex: 'docTitle', 
-            ellipsis: true, 
-            width: 200 
+          {
+            title: '公文标题',
+            dataIndex: 'docTitle',
+            ellipsis: true,
+            width: 200,
           },
-          { 
-            title: '起草时间', 
-            dataIndex: 'docTime', 
+          {
+            title: '起草时间',
+            dataIndex: 'docTime',
             width: 160,
             customRender: ({ text }) => {
               if (!text) return '-';
@@ -253,71 +253,71 @@
                 hour: '2-digit',
                 minute: '2-digit',
                 second: '2-digit',
-                hour12: false
+                hour12: false,
               });
-            }
+            },
           },
-          { 
-            title: '文号', 
-            dataIndex: 'docNo', 
-            width: 140 
+          {
+            title: '文号',
+            dataIndex: 'docNo',
+            width: 140,
           },
-          { 
-            title: '缓急程度', 
-            dataIndex: 'docUrgent', 
+          {
+            title: '缓急程度',
+            dataIndex: 'docUrgent',
             width: 90,
-            customRender: ({ text }) => text || '-'
+            customRender: ({ text }) => text || '-',
           },
-          { 
-            title: '拟稿部门', 
-            dataIndex: 'docDeptName', 
+          {
+            title: '拟稿部门',
+            dataIndex: 'docDeptName',
             width: 150,
-            ellipsis: true 
+            ellipsis: true,
           },
-          { 
-            title: '拟稿人', 
-            dataIndex: 'docUserName', 
-            width: 90 
+          {
+            title: '拟稿人',
+            dataIndex: 'docUserName',
+            width: 90,
           },
-          { 
-            title: '公文状态', 
-            dataIndex: 'docStatus', 
+          {
+            title: '公文状态',
+            dataIndex: 'docStatus',
             width: 90,
             customRender: ({ text }) => {
               const statusMap = {
                 0: '草稿',
                 1: '已发布',
                 2: '审核中',
-                3: '已退回'
+                3: '已退回',
               };
               return statusMap[text] || text || '-';
-            }
+            },
           },
-          { 
-            title: '流程状态', 
-            dataIndex: 'flowStatus', 
+          {
+            title: '流程状态',
+            dataIndex: 'flowStatus',
             width: 90,
             customRender: ({ text }) => {
               const flowStatusMap = {
                 0: '待办',
                 1: '在办',
                 2: '已办结',
-                3: '已退回'
+                3: '已退回',
               };
               return flowStatusMap[text] || text || '-';
-            }
+            },
           },
-          { 
-            title: '流程节点', 
-            dataIndex: 'flowStepName', 
+          {
+            title: '流程节点',
+            dataIndex: 'flowStepName',
             width: 110,
-            customRender: ({ text }) => text || '-'
+            customRender: ({ text }) => text || '-',
           },
-          { 
-            title: '是否归档', 
-            dataIndex: 'hasArchived', 
+          {
+            title: '是否归档',
+            dataIndex: 'hasArchived',
             width: 90,
-            customRender: ({ text }) => text ? '已归档' : '未归档'
+            customRender: ({ text }) => (text ? '已归档' : '未归档'),
           },
         ];
     }
@@ -329,10 +329,10 @@
     { field: 'docNo', label: '文号', component: 'Input', colProps: { span: 6 } },
     { field: 'docDeptName', label: '拟稿部门', component: 'Input', colProps: { span: 6 } },
     { field: 'docUserName', label: '拟稿人', component: 'Input', colProps: { span: 6 } },
-    { 
-      field: 'docUrgent', 
-      label: '缓急程度', 
-      component: 'Select', 
+    {
+      field: 'docUrgent',
+      label: '缓急程度',
+      component: 'Select',
       colProps: { span: 6 },
       componentProps: {
         options: [
@@ -341,13 +341,13 @@
           { id: '一般', fullName: '一般' },
         ],
         fieldNames: { label: 'fullName', value: 'id' },
-        placeholder: '请选择缓急程度'
-      }
+        placeholder: '请选择缓急程度',
+      },
     },
-    { 
-      field: 'docStatus', 
-      label: '公文状态', 
-      component: 'Select', 
+    {
+      field: 'docStatus',
+      label: '公文状态',
+      component: 'Select',
       colProps: { span: 6 },
       componentProps: {
         options: [
@@ -357,13 +357,13 @@
           { id: 3, fullName: '已退回' },
         ],
         fieldNames: { label: 'fullName', value: 'id' },
-        placeholder: '请选择公文状态'
-      }
+        placeholder: '请选择公文状态',
+      },
     },
-    { 
-      field: 'flowStatus', 
-      label: '流程状态', 
-      component: 'Select', 
+    {
+      field: 'flowStatus',
+      label: '流程状态',
+      component: 'Select',
       colProps: { span: 6 },
       componentProps: {
         options: [
@@ -373,13 +373,13 @@
           { id: 3, fullName: '已退回' },
         ],
         fieldNames: { label: 'fullName', value: 'id' },
-        placeholder: '请选择流程状态'
-      }
+        placeholder: '请选择流程状态',
+      },
     },
-    { 
-      field: 'hasArchived', 
-      label: '是否归档', 
-      component: 'Select', 
+    {
+      field: 'hasArchived',
+      label: '是否归档',
+      component: 'Select',
       colProps: { span: 6 },
       componentProps: {
         options: [
@@ -387,13 +387,13 @@
           { id: 0, fullName: '未归档' },
         ],
         fieldNames: { label: 'fullName', value: 'id' },
-        placeholder: '请选择归档状态'
-      }
+        placeholder: '请选择归档状态',
+      },
     },
   ];
 
   // 根据tab动态选择API
-  const getApiByTab = (params) => {
+  const getApiByTab = params => {
     switch (activeTab.value) {
       case 'pending':
         // 待办列表使用 flowBefore API (category: 1)
@@ -429,7 +429,7 @@
       title: '操作',
       dataIndex: 'action',
     },
-    afterFetch: (data) => {
+    afterFetch: data => {
       // 对待办、已办和我的发起列表进行字典转换
       if (activeTab.value === 'pending' || activeTab.value === 'completed' || activeTab.value === 'myDrafts') {
         return data.map(record => {
@@ -455,7 +455,7 @@
 
   function getTableActions(record): ActionItem[] {
     const actions: ActionItem[] = [];
-    
+
     // 根据不同的tab显示不同的操作按钮
     switch (activeTab.value) {
       case 'pending':
@@ -465,7 +465,7 @@
           onClick: () => handleFlowDetail(record, 1), // opType: 1 表示待办
         });
         break;
-        
+
       case 'completed':
         // 已办列表的操作按钮（参考 flowDone）
         actions.push({
@@ -473,7 +473,7 @@
           onClick: () => handleFlowDetail(record, 2), // opType: 2 表示已办
         });
         break;
-        
+
       case 'myDrafts':
         // 我的发起列表的操作按钮（参考 flowLaunch）
         actions.push(
@@ -495,10 +495,10 @@
             label: '详情',
             disabled: !record.status,
             onClick: () => handleMyDraftDetail(record),
-          }
+          },
         );
         break;
-        
+
       default:
         // 发文管理（默认）的操作按钮
         actions.push(
@@ -521,11 +521,11 @@
               title: '是否确认删除',
               confirm: () => handleDelete(record),
             },
-          }
+          },
         );
         break;
     }
-    
+
     return actions;
   }
 
@@ -540,17 +540,17 @@
 
   function handleEdit(record) {
     // 使用独立表单打开编辑模式（不走流程）
-    openFormStandalone(true, { 
+    openFormStandalone(true, {
       id: record.id,
-      mode: 'edit'
+      mode: 'edit',
     });
   }
 
   function handleView(record) {
     // 使用独立表单打开查看模式（不走流程）
-    openFormStandalone(true, { 
+    openFormStandalone(true, {
       id: record.id,
-      mode: 'view'
+      mode: 'view',
     });
   }
 
@@ -621,19 +621,19 @@
       createMessage.error('删除失败');
     }
   }
-  
+
   function handleArchive() {
     if (!hasSelected.value) {
       createMessage.warning('请先选择要归档的数据');
       return;
     }
-    
+
     // 只支持单个归档
     if (selectedRowKeys.value.length > 1) {
       createMessage.warning('只支持单个归档，请选择一条数据');
       return;
     }
-    
+
     // 打开归档弹窗，传递流程类型为发文
     openArchiveModal(true, {
       flowKey: 'dispatch',
@@ -645,25 +645,23 @@
   async function handleArchiveConfirm(archiveData: any) {
     try {
       setArchiveModalProps({ confirmLoading: true });
-      
+
       // 单个归档：调用归档API
       await archiveDispatchApi({
         docId: selectedRowKeys.value[0],
-        directoryName: archiveData.archiveDirectory || '',  // 归档目录名称
-        archiveDocFrom: {
-          docArchiveDirectory: archiveData.archiveDirectoryId || '',
-          docKeepperiod: archiveData.archivePeriod || '',
-          bakStatus: archiveData.isArchive ? 1 : 2
-        }
+        directoryName: archiveData.archiveDirectory || '', // 归档目录名称
+        docArchiveDirectory: archiveData.archiveDirectoryId || '',
+        docKeepperiod: archiveData.archivePeriod || '',
+        bakStatus: archiveData.isArchive ? 1 : 2,
       });
-      
+
       createMessage.success('归档成功');
       setSelectedRowKeys([]);
       setArchiveModalProps({ confirmLoading: false });
-      
+
       // 关闭弹窗
       setArchiveModalProps({ visible: false });
-      
+
       // 重新加载列表
       reload();
     } catch (error) {
@@ -677,10 +675,10 @@
   function handleTabChange(key: string) {
     console.log('切换到Tab:', key);
     activeTab.value = key;
-    
+
     // 根据不同的tab类型设置不同的查询参数
     let searchParams: any = {};
-    
+
     switch (key) {
       case 'published':
         // 发文管理：显示已发布的公文
@@ -702,7 +700,7 @@
         searchParams = {};
         break;
     }
-    
+
     // 重新加载数据
     reload({ searchInfo: searchParams });
   }
@@ -736,33 +734,33 @@
     align-items: flex-start;
     width: 100%;
     gap: 16px;
-    
+
     .action-buttons {
       display: flex;
       gap: 8px;
       flex-shrink: 0;
     }
-    
+
     .tab-navigation {
       flex: 1;
       display: flex;
       justify-content: flex-end;
-      
+
       .dispatch-tabs {
         :deep(.ant-tabs-nav) {
           margin-bottom: 0;
         }
-        
+
         :deep(.ant-tabs-tab) {
           padding: 6px 12px;
           font-weight: 500;
           font-size: 13px;
         }
-        
+
         :deep(.ant-tabs-tab-active) {
           color: #1890ff;
         }
-        
+
         :deep(.ant-tabs-ink-bar) {
           height: 2px;
         }

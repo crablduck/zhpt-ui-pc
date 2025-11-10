@@ -174,7 +174,7 @@
   import RedTemplateSelectModal from './modal/RedTemplateSelectModal.vue';
   import { FoxitDocEditor } from '/@/components/FoxitDocEditor';
   import { doTaohong, edit } from '/@/api/example/foxit';
-  import { updateRedDocApi } from '/@/api/pub/document/dispatch';
+  import { updateDocKey } from '/@/api/pub/document/dispatch';
 
   interface State {
     config: any;
@@ -628,7 +628,7 @@
         const keyId = state.fileNumberData.docKeyInfo?.id || state.fileNumberData.docKeyInfo?.keyId;
         
         if (docId && keyId) {
-          await updateRedDocApi({
+          await updateDocKey({
             docId,
             keyId,
             maxYear: state.fileNumberData.year || '',
@@ -707,7 +707,7 @@
         const keyId = state.fileNumberData.docKeyInfo?.id || state.fileNumberData.docKeyInfo?.keyId;
         
         if (docId && keyId) {
-          await updateRedDocApi({
+          await updateDocKey({
             docId,
             keyId,
             maxYear: state.fileNumberData.year || '',

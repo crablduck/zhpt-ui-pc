@@ -82,6 +82,7 @@ enum Api {
   GetDocKeyList = '/api/oa/doc/dispath/docKeyList',
   CheckDocKey = '/api/oa/doc/dispath/checkDocKey',
   UpdateRedDoc = '/api/oa/doc/dispath/updateRedDoc',
+  updateDocKey = '/api/oa/doc/dispath/updateDocKey',
 }
 
 // Mock实现的API函数
@@ -394,6 +395,7 @@ export const checkDocKeyApi = (params: { docId: string; keyId: string; docNo: st
 /**
  * 更新发文文号
  */
-export const updateRedDocApi = (params: { docId: string; keyId: string; maxYear: string; maxSeq: string; docNo: string }) => {
-  return defHttp.post({ url: Api.UpdateRedDoc, params });
+export const updateDocKey = (params: { docId: string; keyId: string; maxYear: string; maxSeq: string; docNo: string }) => {
+  return defHttp.post({ url: Api.updateDocKey, params });
 };
+

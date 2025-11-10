@@ -94,7 +94,7 @@
           ref="inputRef"
           class="chat-input"
           rows="1"
-          placeholder="请输入入需要生成的要求"
+          placeholder="请输入需要生成的要求"
           :disabled="generating"
           @keydown.enter.exact="handleSendMessage"
           @input="handleInput"></textarea>
@@ -145,6 +145,8 @@
   const showQuickQuestions = ref(true);
   const questionsExpanded = ref(true);
   const showWelcomeMessage = ref(true);
+  const abortController = ref<AbortController | null>(null); // 用于取消请求
+  const isUserCancelled = ref(false); // 标记是否是用户主动取消
 
   // 滚动到底部
   function scrollToBottom() {
@@ -203,9 +205,18 @@
 
     // 开始生成AI回复
     generating.value = true;
+    isUserCancelled.value = false; // 重置取消标志
+    
+    // 创建 AbortController 用于取消请求
+    abortController.value = new AbortController();
 
     try {
-      const response = await fetchAiResponse(text);
+      const response = await fetchAiResponse(text, abortController.value.signal);
+
+      // 检查是否被用户取消
+      if (isUserCancelled.value || abortController.value.signal.aborted) {
+        return;
+      }
 
       if (response) {
         // 添加AI回复（打字机效果可选）
@@ -227,7 +238,24 @@
         // 保存到历史记录
         saveToHistory(text, assistantMessage.content);
       }
-    } catch (error) {
+    } catch (error: any) {
+      // 检查是否是取消请求（多种可能的错误格式）
+      const isAborted = 
+        isUserCancelled.value ||
+        abortController.value?.signal.aborted ||
+        error?.name === 'AbortError' ||
+        error?.name === 'CanceledError' ||
+        error?.code === 'ERR_CANCELED' ||
+        error?.message?.toLowerCase().includes('aborted') ||
+        error?.message?.toLowerCase().includes('cancel') ||
+        error?.__CANCEL__ === true;
+
+      if (isAborted) {
+        console.log('[AIChat] 请求已取消');
+        // 不显示错误消息，不添加错误内容到聊天
+        return;
+      }
+
       console.error('AI回复失败:', error);
       antMessage.error('回复失败，请稍后再试');
 
@@ -239,21 +267,27 @@
 
       scrollToBottom();
     } finally {
-      generating.value = false;
+      // 只有在不是用户主动取消的情况下才重置状态
+      if (!isUserCancelled.value) {
+        generating.value = false;
+      }
+      abortController.value = null;
+      isUserCancelled.value = false;
     }
   }
 
   // 调用AI接口
-  async function fetchAiResponse(query: string): Promise<any> {
+  async function fetchAiResponse(query: string, signal?: AbortSignal): Promise<any> {
     const { defHttp } = await import('/@/utils/http/axios');
 
     const response = await defHttp.post(
       {
-        url: '/ai/legacy/smart-assistant',
+        url: '/AiApi/ai/legacy/smart-assistant',
         data: {
           query,
           systemPrompt: null,
         },
+        ...(signal && { signal }), // 传递 AbortSignal 用于取消请求
       },
       {
         isTransformResponse: false,
@@ -266,7 +300,7 @@
     // 解析新的返回格式
     if (response && typeof response === 'object') {
       // 检查是否有data字段（可能被axios包装）
-      const responseData = response.data || response;
+      const responseData = response;
       
       const result: any = {
         content: responseData.message || responseData.content || '',
@@ -363,8 +397,16 @@
 
   // 停止生成
   function handleStop() {
+    // 标记为用户主动取消
+    isUserCancelled.value = true;
+    
+    if (abortController.value) {
+      // 取消请求
+      abortController.value.abort();
+    }
+    
     generating.value = false;
-    antMessage.info('已停止生成');
+    // 不显示消息提示，避免与错误消息冲突
   }
 
   // 处理导航跳转
@@ -399,9 +441,40 @@
     handleSendMessage();
   }
 
+  // 恢复聊天记录（外部调用）
+  function restoreMessages(messagesArray: string[]) {
+    if (!Array.isArray(messagesArray) || messagesArray.length === 0) {
+      return;
+    }
+
+    // 清空当前消息
+    messages.value = [];
+
+    // 将历史记录转换为消息格式
+    // 历史记录格式：第一条是用户消息，第二条是AI回复，以此类推
+    for (let i = 0; i < messagesArray.length; i++) {
+      const content = messagesArray[i];
+      if (!content) continue;
+
+      // 偶数索引是用户消息，奇数索引是AI回复
+      const role = i % 2 === 0 ? 'user' : 'assistant';
+      
+      messages.value.push({
+        role,
+        content,
+        timestamp: Date.now() - (messagesArray.length - i) * 1000, // 时间戳递减，模拟历史消息
+      });
+    }
+
+
+    // 滚动到底部
+    scrollToBottom();
+  }
+
   // 对外暴露
   defineExpose({
     addMessage,
+    restoreMessages,
   });
 
   onMounted(() => {

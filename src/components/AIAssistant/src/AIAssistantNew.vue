@@ -114,10 +114,14 @@
 
   // 恢复历史对话
   function handleRestoreChat(messages: string[]) {
-    // 简单实现：发送第一条消息
     if (messages.length > 0) {
-      initialMessage.value = messages[0];
+      // 切换到聊天界面
       switchToChat();
+      
+      // 等待组件渲染后恢复消息
+      setTimeout(() => {
+        chatRef.value?.restoreMessages(messages);
+      }, 300);
     }
   }
 
