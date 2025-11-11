@@ -38,7 +38,18 @@
       </div>
 
       <!-- 可滚动内容区域 -->
-      <div class="scrollable-content">
+      <div
+        class="scrollable-content"
+        :class="{ 'has-watermark': state.isWatermark }"
+        :style="
+          state.isWatermark
+            ? {
+                '--watermark-pattern': `url('data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'400\\' height=\\'400\\'><text x=\\'50%\\' y=\\'50%\\' transform=\\'rotate(-45 200 200)\\' text-anchor=\\'middle\\' dominant-baseline=\\'middle\\' font-size=\\'18\\' fill=\\'rgba(0,0,0,0.12)\\' font-weight=\\'500\\'>${encodeURIComponent(
+                  watermarkText,
+                )}</text></svg>')`,
+              }
+            : {}
+        ">
         <!-- 公告内容 -->
         <div class="announcement-content" v-html="state.content"></div>
 
@@ -142,6 +153,7 @@
     attachmentName: string; // 附件名称
     attachmentDownload: boolean; // 是否允许下载
     attachmentUrl: any; // 附件对象
+    isWatermark: boolean; // 是否显示水印
   }
 
   const state = reactive<State>({
@@ -171,6 +183,7 @@
     attachmentName: '', // 附件名称
     attachmentDownload: false, // 是否允许下载
     attachmentUrl: {}, //附件对象
+    isWatermark: false, // 是否显示水印
   });
 
   function buildFileItem(file: any, fallbackId?: string): FileItem | null {
@@ -231,6 +244,25 @@
   // 计算属性：反馈按钮文字
   const feedbackButtonText = computed(() => {
     return state.hasFeedback ? '修改反馈' : '反馈';
+  });
+
+  // 计算属性：水印文字内容
+  const watermarkText = computed(() => {
+    if (!state.isWatermark) return '';
+
+    const userInfo = userStore.getUserInfo;
+    const userName = userInfo?.userName || '未知用户';
+    const userDept = userInfo?.organizeName || '未知部门';
+    const viewTime = new Date().toLocaleString('zh-CN', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
+
+    return `${userName} ${userDept} ${viewTime}`;
   });
 
   const [registerModal, { setModalProps }] = useModalInner(async data => {
@@ -322,6 +354,7 @@
           attachmentUrl: previewData.attachmentUrl || {},
           userId: previewData.userId || '', // 发布人ID
           draftUser: previewData.draftUser || '', // 发布人姓名
+          isWatermark: previewData.isWatermark === 1 || previewData.isWatermark === '1' || previewData.isWatermark === true,
         });
         updateAttachmentFileList(previewData);
         setModalProps({ loading: false });
@@ -380,6 +413,7 @@
             attachmentUrl: resData.attachmentUrl || {},
             userId: resData.userId || '', // 发布人ID
             draftUser: resData.draftUser || '', // 发布人姓名
+            isWatermark: resData.isWatermark === 1 || resData.isWatermark === '1' || resData.isWatermark === true,
           });
 
           updateAttachmentFileList(resData);
@@ -496,21 +530,22 @@
       // 如果有反馈记录，则回填数据
       if (feedbackRes && feedbackRes.data) {
         const existingFeedback = feedbackRes.data;
-        
+
         // 处理多附件回显
         const attachments: any[] = [];
-        
+
         if (existingFeedback.attachmentInfo) {
           // 判断 attachmentInfo 是数组还是单个对象
-          const attachmentInfoArray = Array.isArray(existingFeedback.attachmentInfo) 
-            ? existingFeedback.attachmentInfo 
-            : [existingFeedback.attachmentInfo];
-          
+          const attachmentInfoArray = Array.isArray(existingFeedback.attachmentInfo) ? existingFeedback.attachmentInfo : [existingFeedback.attachmentInfo];
+
           // 获取 attachment（可能是逗号分隔的字符串）
-          const attachmentIds = existingFeedback.attachment 
-            ? existingFeedback.attachment.split(',').map((id: string) => id.trim()).filter(Boolean)
+          const attachmentIds = existingFeedback.attachment
+            ? existingFeedback.attachment
+                .split(',')
+                .map((id: string) => id.trim())
+                .filter(Boolean)
             : [];
-          
+
           // 遍历 attachmentInfo 数组，构建附件对象
           attachmentInfoArray.forEach((info: any, index: number) => {
             if (info) {
@@ -525,7 +560,7 @@
             }
           });
         }
-        
+
         feedbackData = {
           ...feedbackData,
           feedbackId: existingFeedback.id,
@@ -830,6 +865,7 @@
       min-height: 0;
       overflow-y: auto;
       padding: 30px 40px;
+      position: relative;
 
       // 自定义滚动条样式
       &::-webkit-scrollbar {
@@ -847,6 +883,26 @@
 
         &:hover {
           background: #555;
+        }
+      }
+
+      // 水印样式
+      &.has-watermark {
+        position: relative;
+
+        // 使用伪元素创建重复水印背景
+        &::before {
+          content: '';
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          pointer-events: none;
+          z-index: 1;
+          background-image: var(--watermark-pattern);
+          background-repeat: repeat;
+          background-size: 400px 400px;
         }
       }
     }
@@ -867,6 +923,8 @@
       font-size: 14px;
       line-height: 1.8;
       color: #333;
+      position: relative;
+      z-index: 3; // 确保内容在水印之上
 
       :deep(img) {
         max-width: 100%;
