@@ -7,7 +7,7 @@
             <!-- 操作按钮 -->
             <div class="action-buttons">
               <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="handleAdd()">收文登记</a-button>
-              <a-button type="primary" ghost preIcon="icon-zhpt icon-zhpt-archive" @click="handleArchive" :disabled="!hasSelected">归档</a-button>
+              <a-button type="primary" ghost preIcon="icon-zhpt icon-zhpt-archive" @click="handleArchive" :disabled="!canArchive">归档</a-button>
             </div>
 
             <!-- Tab栏导航 -->
@@ -59,7 +59,7 @@
   import { useUserStore } from '/@/store/modules/user';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useDefineSetting } from '/@/hooks/setting/useDefineSetting';
-  import { getReceiptListApi, deleteReceiptApi, archiveReceiptApi, submitReceiptApi, revokeReceiptApi } from '../../../../api/pub/document/receipt';
+  import { getReceiptListApi, deleteReceiptApi, archiveReceiptApi, revokeReceiptApi } from '../../../../api/pub/document/receipt';
   import { getDictionaryDataSelector } from '../../../../api/systemData/dictionary';
   import { getFlowBeforeList } from '/@/api/workFlow/flowBefore';
   import { getFlowLaunchList, delFlowLaunch } from '/@/api/workFlow/flowLaunch';
@@ -88,7 +88,20 @@
   const RECEIPT_FLOW_ID = ref('');
 
   const selectedRowKeys = ref<string[]>([]);
+  const selectedRows = ref<any[]>([]);
   const hasSelected = computed(() => selectedRowKeys.value.length > 0);
+  const canArchive = computed(() => {
+    // 仅允许单选且未归档时可归档
+    if (selectedRowKeys.value.length !== 1) return false;
+    const row = selectedRows.value[0];
+    if (!row) return false;
+    // 管理列表使用 isArchive: 1=已归档, 2=未归档（或后端定义）
+    if (activeTab.value === 'published') {
+      return row.isArchive !== 1 && row.isArchive !== true;
+    }
+    // 其他tab可按需禁止归档，这里默认允许（若后续不需要，可直接 return false）
+    return true;
+  });
 
   // 判断是否显示"收文管理"标签页
   // 只有当 programId 为 fe2b1ff9-359f-e6e8-def1-ab13eaf70928 时才显示
@@ -434,8 +447,9 @@
     },
     rowSelection: {
       type: 'checkbox',
-      onChange: (keys: string[]) => {
+      onChange: (keys: string[], rows: any[]) => {
         selectedRowKeys.value = keys;
+        selectedRows.value = rows || [];
       },
     },
     actionColumn: {
@@ -854,6 +868,13 @@
       return;
     }
 
+    // 已归档不允许再次归档
+    const row = selectedRows.value[0];
+    if (row && (row.isArchive === 1 || row.isArchive === true)) {
+      createMessage.warning('该记录已归档，无需重复归档');
+      return;
+    }
+
     // 打开归档弹窗，传递流程类型为收文
     openArchiveModal(true, {
       flowKey: 'receipt',
@@ -870,9 +891,11 @@
       await archiveReceiptApi({
         docId: selectedRowKeys.value[0],
         directoryName: archiveData.archiveDirectory || '', // 归档目录名称
-        docArchiveDirectory: archiveData.archiveDirectoryId || '',
-        docKeepperiod: archiveData.archivePeriod || '',
-        bakStatus: archiveData.isArchive ? 1 : 2,
+        archiveDocFrom: {
+          docArchiveDirectory: archiveData.archiveDirectoryId || '',
+          docKeepperiod: archiveData.archivePeriod || '',
+          bakStatus: archiveData.isArchive ? 1 : 2,
+        },
       });
 
       createMessage.success('归档成功');

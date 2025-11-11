@@ -416,9 +416,9 @@
     }
 
     // 主送单位 (receivers) - 可以填充到摘要中
-    if (ocrData.receivers) {
-      state.dataForm.remark = `主送：${ocrData.receivers}`;
-    }
+    // if (ocrData.receivers) {
+    //   state.dataForm.remark = `主送：${ocrData.receivers}`;
+    // }
 
     // 如果有上传的文件，自动填充到正文附件
     if (uploadedFile && uploadedFile.fileId && uploadedFile.filePath) {
@@ -543,6 +543,23 @@
           label: item.fullName,
           value: item.enCode,
         })) || [];
+
+      // 新增时为部分字段设置默认值（取各自字典的第一个项）
+      const isCreate = !state.dataForm.id;
+      if (isCreate) {
+        if (!state.dataForm.docUrgent && urgencyOptions.value.length > 0) {
+          state.dataForm.docUrgent = urgencyOptions.value[0].value;
+        }
+        if (!state.dataForm.docSecurity && securityOptions.value.length > 0) {
+          state.dataForm.docSecurity = securityOptions.value[0].value;
+        }
+        if (!state.dataForm.docFromCompany && fromUnitOptions.value.length > 0) {
+          state.dataForm.docFromCompany = fromUnitOptions.value[0].value;
+        }
+        if (!state.dataForm.docClass && docCategoryOptions.value.length > 0) {
+          state.dataForm.docClass = docCategoryOptions.value[0].value;
+        }
+      }
     } catch (error) {
       console.error('加载字典数据失败:', error);
     }

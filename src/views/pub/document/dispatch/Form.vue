@@ -121,7 +121,7 @@
 
             <a-form-item label="正文" name="content">
               <a-button type="primary" @click="handleContentClick">
-                {{ (dataForm.redheadDocUrl || dataForm.approveDocUrl) ? '编辑正文' : '创建正文' }}
+                {{ dataForm.redheadDocUrl || dataForm.approveDocUrl ? '编辑正文' : '创建正文' }}
               </a-button>
               <span v-if="dataForm.redheadDocUrl || dataForm.approveDocUrl" style="margin-left: 8px; color: #52c41a">
                 <Icon icon="ant-design:check-circle-filled" />
@@ -233,10 +233,7 @@
     <FoxitDocEditor ref="foxitEditorRef" @save="handleDocumentSave" @error="error => console.error('Foxit 编辑器错误:', error)" />
 
     <!-- 归档目录选择弹窗 -->
-    <ArchiveDirectorySelectModal
-      doc-type="DISPATCH"
-      @register="registerArchiveDirectoryModal"
-      @select="handleArchiveDirectorySelect" />
+    <ArchiveDirectorySelectModal doc-type="DISPATCH" @register="registerArchiveDirectoryModal" @select="handleArchiveDirectorySelect" />
 
     <!-- 文号生成弹窗 -->
     <FileNumberModal @register="registerFileNumberModal" @confirm="handleFileNumberConfirm" />
@@ -508,11 +505,11 @@
           // 新建文档时，立即获取并保存文档路径
           if (isNewDocument) {
             const docInfo = foxitEditorRef.value?.getDocInfo();
-            if (docInfo && docInfo.filePath) {
-              state.dataForm.approveDocUrl = docInfo.filePath;
-              state.dataForm.content = '正文已新建';
-              console.log('[发文表单] 新建文档路径已保存:', state.dataForm.approveDocUrl);
-            }
+            // if (docInfo && docInfo.filePath) {
+            //   state.dataForm.approveDocUrl = docInfo.filePath;
+            //   state.dataForm.content = '正文已新建';
+            //   console.log('[发文表单] 新建文档路径已保存:', state.dataForm.approveDocUrl);
+            // }
           }
 
           // 设置书签内容
@@ -556,7 +553,7 @@
     } else {
       console.warn('[发文表单] 保存回调未包含文档路径:', savedData);
     }
-
+    console.log(foxitEditorRef.value?.getBookmarks(), 'foxitEditorRef.value?.getBookmarks()foxitEditorRef.value?.getBookmarks()');
     // 校验正文必填
     try {
       formRef.value?.validateFields?.(['content']);

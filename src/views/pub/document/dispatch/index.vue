@@ -7,7 +7,7 @@
             <!-- 操作按钮 -->
             <div class="action-buttons">
               <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="handleAdd()">起草公文</a-button>
-              <a-button type="primary" ghost preIcon="icon-zhpt icon-zhpt-archive" @click="handleArchive" :disabled="!hasSelected">归档</a-button>
+              <a-button type="primary" ghost preIcon="icon-zhpt icon-zhpt-archive" @click="handleArchive" :disabled="!canArchive">归档</a-button>
             </div>
 
             <!-- Tab栏导航 -->
@@ -82,7 +82,20 @@
   const DISPATCH_FLOW_ID = ref('');
 
   const selectedRowKeys = ref<string[]>([]);
+  const selectedRows = ref<any[]>([]);
   const hasSelected = computed(() => selectedRowKeys.value.length > 0);
+  const canArchive = computed(() => {
+    // 仅允许单选且未归档时可归档
+    if (selectedRowKeys.value.length !== 1) return false;
+    const row = selectedRows.value[0];
+    if (!row) return false;
+    // 管理列表字段为 hasArchived: boolean
+    if (activeTab.value === 'published') {
+      return row.hasArchived !== 1;
+    }
+    // 其他tab默认允许（如不需要支持，可改为 return false）
+    return true;
+  });
 
   // 判断是否显示"发文管理"标签页
   // 只有当 programId 为 fe2b1ff9-359f-e6e8-def1-ab13eaf70928 时才显示
@@ -422,8 +435,9 @@
     },
     rowSelection: {
       type: 'checkbox',
-      onChange: (keys: string[]) => {
+      onChange: (keys: string[], rows: any[]) => {
         selectedRowKeys.value = keys;
+        selectedRows.value = rows || [];
       },
     },
     actionColumn: {
@@ -636,6 +650,13 @@
       return;
     }
 
+    // 已归档不允许再次归档
+    const row = selectedRows.value[0];
+    if (row && row.hasArchived === true) {
+      createMessage.warning('该记录已归档，无需重复归档');
+      return;
+    }
+
     // 打开归档弹窗，传递流程类型为发文
     openArchiveModal(true, {
       flowKey: 'dispatch',
@@ -652,9 +673,11 @@
       await archiveDispatchApi({
         docId: selectedRowKeys.value[0],
         directoryName: archiveData.archiveDirectory || '', // 归档目录名称
-        docArchiveDirectory: archiveData.archiveDirectoryId || '',
-        docKeepperiod: archiveData.archivePeriod || '',
-        bakStatus: archiveData.isArchive ? 1 : 2,
+        archiveDocFrom: {
+          docArchiveDirectory: archiveData.archiveDirectoryId || '',
+          docKeepperiod: archiveData.archivePeriod || '',
+          bakStatus: archiveData.isArchive ? 1 : 2,
+        },
       });
 
       createMessage.success('归档成功');
