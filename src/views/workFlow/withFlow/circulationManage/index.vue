@@ -54,12 +54,12 @@
   // 表格列配置
   const columns = [
     {
-      title: '业务标题',
+      title: '流程标题',
       dataIndex: 'flowTitle',
       width: 300,
     },
     {
-      title: '业务类型',
+      title: '所属流程',
       dataIndex: 'flowTemplateName',
       width: 150,
     },
@@ -96,20 +96,20 @@
       schemas: [
         {
           field: 'bizTitle',
-          label: '业务标题',
+          label: '流程标题',
           component: 'Input',
           colProps: { span: 6 },
           componentProps: {
-            placeholder: '请输入业务标题',
+            placeholder: '请输入流程标题',
           },
         },
         {
           field: 'bizType',
-          label: '业务类型',
+          label: '所属流程',
           component: 'Input',
           colProps: { span: 6 },
           componentProps: {
-            placeholder: '请输入业务类型',
+            placeholder: '请输入所属流程',
           },
         },
         {

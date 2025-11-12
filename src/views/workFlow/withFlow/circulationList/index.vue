@@ -33,6 +33,7 @@
   import { getCirculationListApi, submitFeedbackApi, markCirculationReadApi } from '../../../../api/workFlow/withFlow/circulationList';
   import FlowParser from '/@/views/workFlow/components/FlowParser.vue';
   import { FeedbackModal } from '/@/components/CommonModal';
+  import dayjs from 'dayjs';
 
   defineOptions({ name: 'CirculationList' });
 
@@ -45,12 +46,12 @@
   // 表格列配置
   const columns = [
     {
-      title: '业务标题',
+      title: '流程标题',
       dataIndex: 'flowTitle',
       width: 300,
     },
     {
-      title: '业务类型',
+      title: '所属流程',
       dataIndex: 'flowTemplateName',
       width: 150,
     },
@@ -97,7 +98,7 @@
       schemas: [
         {
           field: 'bizTitle',
-          label: '业务标题',
+          label: '流程标题',
           component: 'Input',
           colProps: { span: 6 },
           componentProps: {
@@ -141,8 +142,8 @@
           componentProps: {
             placeholder: '请选择',
             options: [
-              { label: '是', value: 1 },
-              { label: '否', value: 0 },
+              { fullName: '是', id: 1 },
+              { fullName: '否', id: 0 },
             ],
           },
         },
@@ -200,6 +201,15 @@
       return list.map(item => {
         const needFeedback = Number(item.needFeedback);
         const feedbackStatus = Number(item.feedbackStatus);
+        
+        // 转换传阅时间：如果是时间戳，转换为 yyyy-MM-DD HH:mm:ss 格式
+        let circulationTime = item.circulationTime || item.circulateTime || '';
+        if (circulationTime && typeof circulationTime === 'number') {
+          circulationTime = dayjs(circulationTime).format('YYYY-MM-DD HH:mm:ss');
+        } else if (circulationTime && !isNaN(Number(circulationTime))) {
+          circulationTime = dayjs(Number(circulationTime)).format('YYYY-MM-DD HH:mm:ss');
+        }
+        
         return {
           ...item,
           id: item.id || item.detailId || item.relationId,
@@ -209,7 +219,7 @@
           flowTemplateName: item.flowTemplateName || item.bizType || item.nodeName || '-',
           initiator: item.initiator || item.circulateUserName || '-',
           initiatorId: item.initiatorId || item.circulateUserId || '',
-          circulationTime: item.circulationTime || item.circulateTime || '',
+          circulationTime,
           circulationOpinion: item.circulationOpinion || item.opinions || '',
           needFeedback,
           needFeedbackText: needFeedback === 1 ? '是' : '否',
