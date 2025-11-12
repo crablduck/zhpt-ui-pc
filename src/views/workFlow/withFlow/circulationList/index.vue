@@ -7,17 +7,17 @@
           <a-tab-pane key="read" tab="已阅列表" />
         </a-tabs>
       </template>
-      
+
       <template #bodyCell="{ column, record }">
         <template v-if="column.key === 'action'">
           <TableAction :actions="getTableActions(record)" />
         </template>
       </template>
     </BasicTable>
-    
+
     <!-- 流程详情 -->
     <FlowParser @register="registerFlowParser" @reload="reload" />
-    
+
     <!-- 反馈弹窗 -->
     <FeedbackModal @register="registerFeedbackModal" @confirm="handleFeedbackConfirm" />
   </div>
@@ -30,11 +30,7 @@
   import { usePopup } from '/@/components/Popup';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useUserStore } from '/@/store/modules/user';
-  import { 
-    getCirculationListApi,
-    submitFeedbackApi,
-    markCirculationReadApi,
-  } from '../../../../api/workFlow/withFlow/circulationList';
+  import { getCirculationListApi, submitFeedbackApi, markCirculationReadApi } from '../../../../api/workFlow/withFlow/circulationList';
   import FlowParser from '/@/views/workFlow/components/FlowParser.vue';
   import { FeedbackModal } from '/@/components/CommonModal';
 
@@ -271,7 +267,7 @@
         console.error('标记已读失败:', error);
       }
     }
-    
+
     const data = {
       id: record.taskId || record.detailId || record.id,
       flowId: record.flowId || record.bizId,
@@ -298,7 +294,7 @@
   async function handleFeedbackConfirm(data: any) {
     try {
       const userInfo = userStore.getUserInfo;
-      
+
       // 构造反馈数据
       const feedbackData = {
         receiverId: data.receiverId,
@@ -310,7 +306,7 @@
         attachment: data.attachment || '',
         attachmentInfo: data.attachmentInfo || '',
       };
-      
+
       await submitFeedbackApi(data.detailId || data.bizId, feedbackData);
       createMessage.success('反馈成功');
       reload();
@@ -322,9 +318,12 @@
 </script>
 
 <style lang="less" scoped>
+  ::v-deep .zhpt-basic-popup {
+    top: 0;
+  }
   .circulation-list-container {
     padding: 16px;
-    
+
     :deep(.circulation-tabs) {
       .ant-tabs-nav {
         margin-bottom: 0;

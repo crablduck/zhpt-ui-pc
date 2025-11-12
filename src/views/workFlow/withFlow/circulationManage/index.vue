@@ -280,7 +280,7 @@
 </script>
 
 <style lang="less" scoped>
-  .zhpt-basic-popup {
+  ::v-deep .zhpt-basic-popup {
     top: 0;
   }
   .circulation-manage-container {
