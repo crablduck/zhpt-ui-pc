@@ -26,6 +26,7 @@
               :loading="recipientLoading"
               :disabled="isReplyMode"
               style="width: 100%"
+              @blur="handleRecipientBlur"
               @popupScroll="handleRecipientScroll"></a-select>
             <div class="icon-group">
               <Icon icon="ant-design:plus-outlined" class="add-icon" @click="openUserSelect('to')" :class="{ disabled: isReplyMode }" />
@@ -54,6 +55,7 @@
               :loading="recipientLoading"
               v-show="showCc"
               style="width: 100%"
+              @blur="handleRecipientBlur"
               @popupScroll="handleRecipientScroll" />
             <div class="icon-group" v-show="showCc">
               <Icon icon="ant-design:plus-outlined" class="add-icon" @click="openUserSelect('cc')" />
@@ -82,6 +84,7 @@
               :loading="recipientLoading"
               v-show="showBcc"
               style="width: 100%"
+              @blur="handleRecipientBlur"
               @popupScroll="handleRecipientScroll" />
             <div class="icon-group" v-show="showBcc">
               <Icon icon="ant-design:plus-outlined" class="add-icon" @click="openUserSelect('bcc')" />
@@ -305,6 +308,7 @@
   const searchTimer = ref<number | null>(null);
   const initialUserOptions = ref<any[]>([]); // 存储初始的用户列表
   const recipientKeyword = ref<string>(''); // 当前搜索关键词
+  const recipientRequestToken = ref(0);
   const recipientPagination = ref({
     currentPage: 1,
     pageSize: 15,
@@ -380,6 +384,7 @@
 
   // 加载用户列表
   const loadUserList = async (keyword?: string, reset: boolean = false) => {
+    const requestToken = ++recipientRequestToken.value;
     // 如果是重置，清空当前选项和重置页码
     if (reset) {
       recipientOptions.value = [];
@@ -394,6 +399,10 @@
         currentPage: recipientPagination.value.currentPage,
         pageSize: recipientPagination.value.pageSize,
       });
+
+      if (requestToken !== recipientRequestToken.value) {
+        return [];
+      }
 
       const userOptions = response.data.list.map(user => ({
         label: `${user.realName}(${user.account || ''}##${user.organize || ''})`,
@@ -449,6 +458,7 @@
     // 清除之前的定时器
     if (searchTimer.value) {
       clearTimeout(searchTimer.value);
+      searchTimer.value = null;
     }
 
     // 设置防抖，延迟 500ms 执行搜索
@@ -464,6 +474,29 @@
         await loadUserList(value, true);
       }
     }, 500) as any;
+  };
+
+  const resetRecipientOptions = async () => {
+    if (searchTimer.value) {
+      clearTimeout(searchTimer.value);
+      searchTimer.value = null;
+    }
+    if (initialUserOptions.value.length > 0) {
+      recipientOptions.value = [...initialUserOptions.value];
+    }
+    await loadUserList('', true);
+    initialUserOptions.value = [...recipientOptions.value];
+  };
+
+  const handleRecipientBlur = () => {
+    if (searchTimer.value) {
+      clearTimeout(searchTimer.value);
+      searchTimer.value = null;
+    }
+    if (!recipientKeyword.value) {
+      return;
+    }
+    resetRecipientOptions().catch(error => console.error('重置收件人搜索失败:', error));
   };
 
   const importanceToCode = (val: string) => (val === '重要' ? '2' : val === '紧急' ? '3' : '1');
