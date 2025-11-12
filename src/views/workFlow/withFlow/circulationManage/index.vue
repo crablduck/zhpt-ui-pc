@@ -18,48 +18,30 @@
                 onClick: handleFeedbackRecord.bind(null, record),
                 ifShow: record.needFeedback === 1,
               },
-            ]"
-          />
+            ]" />
         </template>
       </template>
     </BasicTable>
-    
+
     <!-- 传阅记录弹窗 -->
-    <BasicModal
-      @register="registerCirculationModal"
-      title="传阅记录"
-      :width="800"
-      :canFullscreen="false"
-      :showOkBtn="false"
-      cancelText="关闭">
-      <BasicTable @register="registerCirculationRecordTable" />
-    </BasicModal>
-    
+    <CirculationSendModal @register="registerCirculationModal" @success="handleCirculationSuccess" />
+
     <!-- 反馈记录弹窗 -->
-    <TrackFeedbackModal
-      @register="registerFeedbackModal"
-      bizTitleLabel="流程标题"
-      :showUnfeedback="false"
-      :getFeedbackListApi="fetchFeedbackList" />
-    
+    <TrackFeedbackModal @register="registerFeedbackModal" bizTitleLabel="流程标题" :showUnfeedback="true" :getFeedbackListApi="fetchFeedbackList" />
+
     <!-- 流程详情 -->
     <FlowParser @register="registerFlowParser" @reload="reload" />
   </div>
 </template>
 
 <script lang="ts" setup>
-  
   import { BasicTable, useTable, TableAction } from '/@/components/Table';
-  import { BasicModal, useModal } from '/@/components/Modal';
+  import { useModal } from '/@/components/Modal';
   import { usePopup } from '/@/components/Popup';
   import { useMessage } from '/@/hooks/web/useMessage';
-  import { 
-    getCirculationPageApi, 
-    getCirculationDetailApi,
-    getCirculationRecordApi,
-    getCirculationDetailFeedbackApi,
-  } from '../../../../api/workFlow/withFlow/circulation';
+  import { getCirculationPageApi, getCirculationDetailApi, getCirculationDetailFeedbackApi } from '../../../../api/workFlow/withFlow/circulation';
   import FlowParser from '/@/views/workFlow/components/FlowParser.vue';
+  import CirculationSendModal from '/@/views/workFlow/components/modal/CirculationSendModal.vue';
   import { TrackFeedbackModal } from '/@/components/CommonModal';
 
   defineOptions({ name: 'CirculationManage' });
@@ -67,6 +49,7 @@
   const { createMessage } = useMessage();
   const [registerFlowParser, { openPopup: openFlowParser }] = usePopup();
   const [registerFeedbackModal, { openModal: openFeedbackModal }] = useModal();
+  const [registerCirculationModal, { openModal: openCirculationModal }] = useModal();
 
   // 表格列配置
   const columns = [
@@ -161,6 +144,9 @@
       if (params.needFeedback !== undefined && params.needFeedback !== '') {
         query.needFeedback = params.needFeedback;
       }
+      // 添加分页参数
+      if (params.pageSize) query.pageSize = params.pageSize;
+      if (params.currentPage) query.currentPage = params.currentPage;
       return query;
     },
     afterFetch: list => {
@@ -169,7 +155,8 @@
         const needFeedback = Number(item.needFeedback);
         return {
           ...item,
-          id: item.id,
+          id: item.id || item.batchId,
+          batchId: item.batchId || item.id,
           flowTitle: item.flowTitle || item.bizTitle || '-',
           flowTemplateName: item.flowTemplateName || item.bizType || '-',
           initiator: item.initiator || item.circulateUserName || '-',
@@ -178,6 +165,12 @@
           needFeedback,
           needFeedbackText: needFeedback === 1 ? '是' : '否',
           bizId: item.bizId || '',
+          bizType: item.bizType || '',
+          flowId: item.flowId || item.bizId || '', // 添加 flowId 字段
+          taskId: item.bizId || '',
+          taskNodeId: item.bizId || '',
+          nodeCode: item.nodeCode || '',
+          nodeName: item.nodeName || '',
         };
       });
     },
@@ -187,46 +180,12 @@
     bordered: true,
   });
 
-  // 传阅记录表格列
-  const circulationRecordColumns = [
-    {
-      title: '传阅人',
-      dataIndex: 'userName',
-      width: 120,
-    },
-    {
-      title: '所属部门',
-      dataIndex: 'departmentName',
-      width: 150,
-    },
-    {
-      title: '阅读时间',
-      dataIndex: 'readTime',
-      width: 180,
-    },
-    {
-      title: '状态',
-      dataIndex: 'readStatusText',
-      width: 100,
-    },
-  ];
-
-  // 注册传阅记录弹窗和表格
-  const [registerCirculationModal, { openModal: openCirculationModal }] = useModal();
-  const [registerCirculationRecordTable, { setTableData: setCirculationRecordData }] = useTable({
-    columns: circulationRecordColumns,
-    showIndexColumn: true,
-    rowKey: 'id',
-    bordered: true,
-    pagination: false,
-  });
-
   // 查看流程详情
   function handleView(record: any) {
     // 打开流程详情页面
     const data = {
-      id: record.taskId || record.id,
-      flowId: record.bizId,
+      id: record.bizId || record.id,
+      flowId: record.flowId,
       opType: '0', // 0 表示查看详情
       taskId: record.taskId,
       taskNodeId: record.taskNodeId,
@@ -235,31 +194,46 @@
   }
 
   // 传阅记录
-  async function handleCirculationRecord(record: any) {
-    try {
-      const res = await getCirculationRecordApi(record.id);
-      const detail = res?.data || res || {};
-      const receivers = Array.isArray(detail.receivers) ? detail.receivers : [];
-      const mapped = receivers.map(item => ({
-        ...item,
-        id: item.detailId || item.id,
-        userName: item.userName || item.receiverName || '-',
-        departmentName: item.departmentName || item.deptName || '',
-        readTime: item.readTime || '',
-        readStatusText: Number(item.status) === 1 ? '已读' : '未读',
-      }));
-      setCirculationRecordData(mapped);
-      openCirculationModal();
-    } catch (error) {
-      console.error('加载传阅记录失败:', error);
-      createMessage.error('加载传阅记录失败');
+  function handleCirculationRecord(record: any) {
+    // 优先使用 id，因为 batchId 可能为 null
+    const batchId = record.id || record.batchId || record.bizId;
+
+    if (!batchId) {
+      createMessage.warning('缺少传阅批次ID，无法查询记录');
+      return;
     }
+
+    // 打开传阅记录弹窗，使用 CirculationSendModal 组件
+    openCirculationModal(true, {
+      bizType: record.bizType || record.flowTemplateName || 'workflow',
+      bizId: record.bizId || batchId,
+      bizTitle: record.flowTitle || record.bizTitle || '-',
+      flowId: record.flowId || record.bizId || batchId,
+      nodeCode: record.nodeCode || '',
+      nodeName: record.nodeName || '',
+      circulationOpinion: record.circulationOpinion || '',
+      needFeedback: record.needFeedback ?? 1,
+    });
+  }
+
+  // 传阅成功回调
+  function handleCirculationSuccess() {
+    createMessage.success('操作成功');
+    reload();
   }
 
   // 反馈记录
   function handleFeedbackRecord(record: any) {
+    // 优先使用 id，因为 batchId 可能为 null
+    const batchId = record.id || record.batchId || record.bizId;
+
+    if (!batchId) {
+      createMessage.warning('缺少传阅批次ID，无法查询反馈记录');
+      return;
+    }
+
     openFeedbackModal(true, {
-      bizId: record.id,
+      bizId: batchId,
       bizTitle: record.flowTitle,
     });
   }
@@ -303,10 +277,12 @@
       return [];
     }
   };
-
 </script>
 
 <style lang="less" scoped>
+  .zhpt-basic-popup {
+    top: 0;
+  }
   .circulation-manage-container {
     padding: 16px;
   }

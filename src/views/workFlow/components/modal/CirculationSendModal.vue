@@ -105,7 +105,11 @@
   import { ZhptUserSelect } from '/@/components/Zhpt/Organize';
   import { useUserStore } from '/@/store/modules/user';
   import dayjs from 'dayjs';
-  import { sendCirculationWithHistoryApi } from '/@/api/workFlow/withFlow/circulation';
+  import { 
+    sendCirculationWithHistoryApi, 
+    getCirculationBizUsersApi,
+    updateCirculationReceiversApi,
+  } from '/@/api/workFlow/withFlow/circulation';
 
   defineOptions({ name: 'CirculationSendModal' });
 
@@ -117,12 +121,16 @@
   const selectedUsers = ref<string[]>([]);
   const pendingUserList = ref<any[]>([]);
   const readUserList = ref<any[]>([]);
+  const isEditMode = ref(false); // 是否为编辑模式
+  const originalPendingUserIds = ref<string[]>([]); // 原始的待阅人员ID列表
+  const batchId = ref(''); // 传阅批次ID
   
   // 业务数据
   const bizData = ref({
     bizType: '',
     bizId: '',
     bizTitle: '',
+    flowId: '',
     nodeCode: '',
     nodeName: '',
   });
@@ -188,28 +196,26 @@
     },
   ];
 
-  const [registerModal, { closeModal, setModalProps }] = useModalInner((data) => {
+  const [registerModal, { closeModal, setModalProps }] = useModalInner(async (data) => {
     // 重置表单
     formState.circulationOpinion = '';
     formState.needFeedback = 1;
     pendingUserList.value = [];
+    readUserList.value = [];
     selectedUsers.value = [];
+    isEditMode.value = false;
+    originalPendingUserIds.value = [];
+    batchId.value = '';
     
     // 保存业务数据
     bizData.value = {
       bizType: data?.bizType || '',
       bizId: data?.bizId || '',
       bizTitle: data?.bizTitle || '',
+      flowId: data?.flowId || data?.bizId || '',
       nodeCode: data?.nodeCode || '',
       nodeName: data?.nodeName || '',
     };
-    
-    // 加载已阅人员列表(如果是查看历史传阅记录)
-    if (data?.readUserList) {
-      readUserList.value = data.readUserList;
-    } else {
-      readUserList.value = [];
-    }
     
     // 如果是编辑模式,回填数据
     if (data?.circulationOpinion) {
@@ -217,10 +223,67 @@
       formState.needFeedback = data.needFeedback ?? 1;
     }
     
-    // 如果传入了待阅人员,回填
-    if (data?.pendingUserList) {
+    // 如果传入了待阅人员,直接使用（用于新增模式）
+    if (data?.pendingUserList && Array.isArray(data.pendingUserList) && data.pendingUserList.length > 0) {
       pendingUserList.value = data.pendingUserList;
       selectedUsers.value = data.pendingUserList.map(u => u.userId);
+      isEditMode.value = false; // 新增模式
+      return; // 直接返回，不再加载API数据
+    }
+    
+    // 加载已有的传阅人员（待阅和已阅）
+    if (data?.bizId && data?.bizType) {
+      try {
+        const res = await getCirculationBizUsersApi({
+          bizId: data.bizId,
+          bizType: data.bizType,
+        });
+        
+        const result = res?.data || res || {};
+        
+        // 已阅人员列表
+        if (Array.isArray(result.readUsers) && result.readUsers.length > 0) {
+          readUserList.value = result.readUsers.map(u => {
+            // 解析 userName，格式可能是 "角色/姓名" 或 "姓名"
+            const nameParts = (u.userName || '').split('/');
+            const actualName = nameParts.length > 1 ? nameParts[nameParts.length - 1] : u.userName;
+            
+            return {
+              userId: u.userId,
+              userName: actualName || u.userName || '-',
+              userAccount: u.userAccount || '',
+              departmentName: u.departmentName || (nameParts.length > 1 ? nameParts[0] : ''),
+              circulationTime: u.circulationTime || '',
+              readTime: u.readTime || '',
+            };
+          });
+        }
+        
+        // 待阅人员列表（用于编辑模式）
+        if (Array.isArray(result.waitUsers) && result.waitUsers.length > 0) {
+          const currentTime = dayjs().format('YYYY-MM-DD HH:mm:ss');
+          
+          pendingUserList.value = result.waitUsers.map(u => {
+            // 解析 userName，格式可能是 "角色/姓名" 或 "姓名"
+            const nameParts = (u.userName || '').split('/');
+            const actualName = nameParts.length > 1 ? nameParts[nameParts.length - 1] : u.userName;
+            
+            return {
+              userId: u.userId,
+              userName: actualName || u.userName || '-',
+              userAccount: u.userAccount || '',
+              departmentName: u.departmentName || (nameParts.length > 1 ? nameParts[0] : ''),
+              circulationTime: u.circulationTime || currentTime,
+            };
+          });
+          selectedUsers.value = result.waitUsers.map(u => u.userId);
+          originalPendingUserIds.value = result.waitUsers.map(u => u.userId); // 保存原始用户ID
+          batchId.value = result.waitUsers[0]?.batchId || ''; // 保存batchId
+          isEditMode.value = true; // 编辑模式
+        }
+      } catch (error) {
+        console.error('加载传阅人员失败:', error);
+      }
     }
   });
 
@@ -283,7 +346,7 @@
   // 提交
   async function handleSubmit() {
     // 验证
-    if (pendingUserList.value.length === 0) {
+    if (pendingUserList.value.length === 0 && !isEditMode.value) {
       createMessage.warning('请选择传阅人员');
       return;
     }
@@ -304,31 +367,61 @@
       // 获取当前用户信息
       const currentUser = userStore.getUserInfo;
       
-      // 构建接收人列表
-      const receivers = pendingUserList.value.map(u => ({
-        userId: u.userId,
-        userName: u.userName,
-      }));
+      if (isEditMode.value) {
+        // 编辑模式：调用接口 8 - 更新传阅接收人
+        const currentUserIds = pendingUserList.value.map(u => u.userId);
+        
+        // 计算新增的人员
+        const addedUserIds = currentUserIds.filter(id => !originalPendingUserIds.value.includes(id));
+        const addReceivers = pendingUserList.value
+          .filter(u => addedUserIds.includes(u.userId))
+          .map(u => ({
+            userId: u.userId,
+            userName: u.userName,
+          }));
+        
+        // 计算删除的人员ID
+        const removeReceiverIds = originalPendingUserIds.value.filter(id => !currentUserIds.includes(id));
+        
+        await updateCirculationReceiversApi({
+          id: batchId.value,
+          bizId: bizData.value.bizId,
+          circulateUserId: currentUser?.userId || '',
+          circulateUserName: currentUser?.userName || '',
+          addReceivers: addReceivers.length > 0 ? addReceivers : undefined,
+          removeReceiverIds: removeReceiverIds.length > 0 ? removeReceiverIds : undefined,
+          opinions: formState.circulationOpinion,
+          needFeedback: formState.needFeedback,
+        });
+        
+        createMessage.success('更新成功');
+      } else {
+        // 新增模式：调用接口 4 - 创建传阅
+        const receivers = pendingUserList.value.map(u => ({
+          userId: u.userId,
+          userName: u.userName,
+        }));
 
-      // 调用传阅接口
-      await sendCirculationWithHistoryApi({
-        bizType: bizData.value.bizType,
-        bizId: bizData.value.bizId,
-        bizTitle: bizData.value.bizTitle,
-        nodeCode: bizData.value.nodeCode,
-        nodeName: bizData.value.nodeName,
-        circulateUserName: currentUser?.userName || '',
-        circulateUserId: currentUser?.userId || '',
-        audienceType: 'user', // 受众类型，根据实际需求填充
-        audienceDesc: '', // 受众描述，根据实际需求填充
-        receivers,
-        circulateTime: Date.now(),
-        remarks: '', // 备注，根据实际需求填充
-        NeedFeedback: formState.needFeedback,
-        opinions: formState.circulationOpinion,
-      });
-
-      createMessage.success('传阅成功');
+        await sendCirculationWithHistoryApi({
+          bizType: bizData.value.bizType,
+          bizId: bizData.value.bizId,
+          bizTitle: bizData.value.bizTitle,
+          flowId: bizData.value.flowId,
+          nodeCode: bizData.value.nodeCode,
+          nodeName: bizData.value.nodeName,
+          circulateUserName: currentUser?.userName || '',
+          circulateUserId: currentUser?.userId || '',
+          audienceType: 'user',
+          audienceDesc: '',
+          receivers,
+          circulateTime: Date.now(),
+          remarks: '',
+          NeedFeedback: formState.needFeedback,
+          opinions: formState.circulationOpinion,
+        });
+        
+        createMessage.success('传阅成功');
+      }
       
       // 触发成功事件
       emit('success');
@@ -340,8 +433,8 @@
 
       closeModal();
     } catch (error) {
-      console.error('传阅失败:', error);
-      createMessage.error('传阅失败');
+      console.error(isEditMode.value ? '更新失败' : '传阅失败', error);
+      createMessage.error(isEditMode.value ? '更新失败' : '传阅失败');
     } finally {
       setModalProps({ confirmLoading: false });
     }

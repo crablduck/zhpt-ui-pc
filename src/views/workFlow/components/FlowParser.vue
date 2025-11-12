@@ -1125,10 +1125,26 @@
   }
   // 传阅
   function handleCirculation() {
+    // 判断是发文还是收文流程
+    const flowType = resolveDocumentFlowType();
+    let bizType = 'workflow'; // 默认业务类型
+    
+    if (flowType === 'DISPATCH') {
+      bizType = '发文流程';
+    } else if (flowType === 'RECEIVE') {
+      bizType = '收文流程';
+    }
+    
+    // 从表单数据中获取标题
+    const formData = state.config.formData || {};
+    const bizTitle = formData.title || formData.docTitle || formData.fullName || 
+                     state.config.fullName || state.flowFormInfo.flowTitle || '流程传阅';
+    
     openCirculationModal(true, {
-      bizType: 'workflow', // 业务类型
+      bizType, // 业务类型：发文流程/收文流程/workflow
       bizId: state.config.id, // 业务ID（任务ID）
-      bizTitle: state.config.fullName || state.flowFormInfo.flowTitle || '流程传阅', // 业务标题
+      bizTitle, // 业务标题（优先使用表单中的标题字段）
+      flowId: state.config.flowId || state.config.id, // 流程ID
       nodeCode: state.thisStep || '', // 节点编码
       nodeName: state.thisStep || '', // 节点名称（暂无独立名称，先用编码占位）
       pendingUserList: [],

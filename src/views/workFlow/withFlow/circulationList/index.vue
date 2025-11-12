@@ -33,6 +33,7 @@
   import { 
     getCirculationListApi,
     submitFeedbackApi,
+    markCirculationReadApi,
   } from '../../../../api/workFlow/withFlow/circulationList';
   import FlowParser from '/@/views/workFlow/components/FlowParser.vue';
   import { FeedbackModal } from '/@/components/CommonModal';
@@ -256,7 +257,21 @@
   }
 
   // 查看流程详情
-  function handleView(record: any) {
+  async function handleView(record: any) {
+    // 如果是待阅状态，标记为已读
+    if (activeTab.value === 'pending') {
+      try {
+        const userInfo = userStore.getUserInfo;
+        await markCirculationReadApi({
+          bizId: record.bizId || record.id,
+          userId: userInfo?.userId || '',
+          clientType: 'pc',
+        });
+      } catch (error) {
+        console.error('标记已读失败:', error);
+      }
+    }
+    
     const data = {
       id: record.taskId || record.detailId || record.id,
       flowId: record.flowId || record.bizId,
