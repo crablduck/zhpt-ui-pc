@@ -416,7 +416,7 @@
           receivers,
           circulateTime: Date.now(),
           remarks: '',
-          NeedFeedback: formState.needFeedback,
+          needFeedback: formState.needFeedback,
           opinions: formState.circulationOpinion,
         });
         
