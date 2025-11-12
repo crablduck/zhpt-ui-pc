@@ -129,8 +129,8 @@
           componentProps: {
             placeholder: '请选择',
             options: [
-              { label: '是', value: 1 },
-              { label: '否', value: 0 },
+              { fullName: '是', id: 1 },
+              { fullName: '否', id: 0 },
             ],
           },
         },
