@@ -120,9 +120,20 @@
             </a-form-item>
 
             <a-form-item label="正文" name="content">
-              <a-button type="primary" @click="handleContentClick">
-                {{ dataForm.redheadDocUrl || dataForm.approveDocUrl ? '编辑正文' : '创建正文' }}
-              </a-button>
+              <a-space>
+                <a-button type="primary" @click="handleContentClick">
+                  {{ dataForm.redheadDocUrl || dataForm.approveDocUrl ? '编辑正文' : '创建正文' }}
+                </a-button>
+                <a-upload
+                  :before-upload="handleUploadContent"
+                  :show-upload-list="false"
+                  accept=".doc,.docx,.pdf,.ofd">
+                  <a-button type="default">
+                    <Icon icon="ant-design:upload-outlined" />
+                    上传正文
+                  </a-button>
+                </a-upload>
+              </a-space>
               <span v-if="dataForm.redheadDocUrl || dataForm.approveDocUrl" style="margin-left: 8px; color: #52c41a">
                 <Icon icon="ant-design:check-circle-filled" />
                 {{ dataForm.redheadDocUrl ? '正文已套红' : '正文已创建' }}
@@ -242,7 +253,7 @@
 
 <script lang="ts" setup>
   import { reactive, toRefs, onMounted, ref, unref, watch } from 'vue';
-  import { message } from 'ant-design-vue';
+  import { message, Upload as AUpload } from 'ant-design-vue';
   import { useFlowForm } from '/@/views/workFlow/workFlowForm/hooks/useFlowForm';
   import type { FormInstance } from 'ant-design-vue';
   import { FoxitDocEditor } from '/@/components/FoxitDocEditor';
@@ -253,6 +264,7 @@
   import { getDictionaryDataSelector } from '/@/api/systemData/dictionary';
   import { getRedTempByTypeApi } from '/@/api/pub/document/redTemp';
   import FileNumberModal from '/@/views/workFlow/components/modal/FileNumberModal.vue';
+  import { upload } from '/@/api/common';
 
   interface State {
     dataForm: any;
@@ -558,6 +570,66 @@
     try {
       formRef.value?.validateFields?.(['content']);
     } catch (e) {}
+  }
+
+  // 处理上传正文
+  async function handleUploadContent(file: File) {
+    // 验证文件类型
+    const allowedExtensions = ['.doc', '.docx', '.pdf', '.ofd'];
+    const fileName = file.name.toLowerCase();
+    const isValidType = allowedExtensions.some(ext => fileName.endsWith(ext));
+
+    if (!isValidType) {
+      message.error('仅支持上传 Word、PDF、OFD 格式的文件');
+      return false;
+    }
+
+    // 验证文件大小（限制50MB）
+    const isLt50M = file.size / 1024 / 1024 < 50;
+    if (!isLt50M) {
+      message.error('文件大小不能超过 50MB');
+      return false;
+    }
+
+    try {
+      message.loading({ content: '正在上传正文...', key: 'uploadContent', duration: 0 });
+
+      // 调用上传接口
+      const uploadRes = await upload(file);
+
+      if (!uploadRes || uploadRes.code !== 200 || !uploadRes.data) {
+        throw new Error(uploadRes?.msg || '文件上传失败');
+      }
+
+      // 获取上传后的文件信息
+      const fileData = uploadRes.data;
+      const filePath = fileData.filePath + fileData.fileName;
+
+      // 保存文件路径到表单
+      state.dataForm.approveDocUrl = filePath;
+      state.dataForm.content = '正文已上传';
+
+      message.destroy('uploadContent');
+      message.success('正文上传成功');
+
+      console.log('[发文表单] 正文上传成功:', {
+        filePath,
+        fileName: fileData.fileName,
+        originalName: fileData.originalName,
+      });
+
+      // 触发表单验证
+      try {
+        formRef.value?.validateFields?.(['content']);
+      } catch (e) {}
+    } catch (error: any) {
+      message.destroy('uploadContent');
+      message.error(error.message || '正文上传失败，请重试');
+      console.error('[发文表单] 正文上传失败:', error);
+    }
+
+    // 阻止默认上传行为
+    return false;
   }
 
   // 编辑回显：处理附件与参阅文件对象数组
