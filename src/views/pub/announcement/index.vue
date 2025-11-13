@@ -87,6 +87,9 @@
               </div>
             </template>
             <template #bodyCell="{ column, record }">
+              <template v-if="column.dataIndex === 'subject'">
+                <a style="color: #1890ff; cursor: pointer;" @click="handlePreview(record.id)">{{ record.subject || '-' }}</a>
+              </template>
               <template v-if="column.key === 'needFeedback' && buttonConfig.showNeedFeedbackFilter">
                 <a-tag :color="record.needFeedback ? 'warning' : 'default'">
                   {{ record.needFeedback ? '是' : '否' }}

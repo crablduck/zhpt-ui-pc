@@ -22,6 +22,9 @@
           </div>
         </template>
         <template #bodyCell="{ column, record }">
+          <template v-if="column.dataIndex === 'docTitle' && activeTab === 'published'">
+            <a style="color: #1890ff; cursor: pointer;" @click="handleView(record)">{{ record.docTitle || '-' }}</a>
+          </template>
           <template v-if="column.key === 'action'">
             <TableAction :actions="getTableActions(record)" />
           </template>
