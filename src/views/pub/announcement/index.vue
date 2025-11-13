@@ -726,6 +726,37 @@
       title: '操作',
       dataIndex: 'action',
     },
+    customRow: (record) => {
+      return {
+        onDblclick: () => {
+          // 根据不同tab调用不同的查看方法
+          if (enableFlow.value) {
+            switch (activeTab.value) {
+              case 'pending':
+                // 待办列表：执行审批
+                handleFlowDetail(record, 1);
+                break;
+              case 'completed':
+                // 已办列表：查看详情
+                handleFlowDetail(record, 2);
+                break;
+              case 'myDrafts':
+                // 我的发起：查看详情
+                handleMyDraftDetail(record);
+                break;
+              default:
+                // 公告管理：预览
+                handlePreview(record.id);
+                break;
+            }
+          } else {
+            // 非流程模式：预览
+            handlePreview(record.id);
+          }
+        },
+        style: { cursor: 'pointer' },
+      };
+    },
   });
 
   // 表格操作按钮

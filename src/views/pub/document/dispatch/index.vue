@@ -448,6 +448,32 @@
       title: '操作',
       dataIndex: 'action',
     },
+    customRow: (record) => {
+      return {
+        onDblclick: () => {
+          // 根据不同tab调用不同的查看方法
+          switch (activeTab.value) {
+            case 'pending':
+              // 待办列表：执行审批
+              handleFlowDetail(record, 1);
+              break;
+            case 'completed':
+              // 已办列表：查看详情
+              handleFlowDetail(record, 2);
+              break;
+            case 'myDrafts':
+              // 我的发起：查看详情
+              handleMyDraftDetail(record);
+              break;
+            default:
+              // 发文管理：查看
+              handleView(record);
+              break;
+          }
+        },
+        style: { cursor: 'pointer' },
+      };
+    },
     afterFetch: data => {
       // 对待办、已办和我的发起列表进行字典转换
       if (activeTab.value === 'pending' || activeTab.value === 'completed' || activeTab.value === 'myDrafts') {
