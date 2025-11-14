@@ -11,7 +11,11 @@
 
         <a-col :span="8">
           <a-form-item label="缓急程度" name="docUrgent">
-            <a-select v-model:value="dataForm.docUrgent" placeholder="请选择缓急程度" :options="urgencyOptions" />
+            <a-select
+              v-model:value="dataForm.docUrgent"
+              placeholder="请选择缓急程度"
+              :options="urgencyOptions"
+              :field-names="{ label: 'fullName', value: 'enCode' }" />
           </a-form-item>
         </a-col>
 
@@ -289,13 +293,7 @@
   const foxitEditorRef = ref();
 
   // 字典选项数据
-  const urgencyOptions = ref([
-    { label: '一般', value: '一般' },
-    { label: '加急', value: '加急' },
-    { label: '特急', value: '特急' },
-    { label: '特提', value: '特提' },
-  ]);
-
+  const urgencyOptions = ref<any[]>([]); // 缓急程度 - OaDocUrgent
   const securityOptions = ref<any[]>([]); // 密级 - OaDocSecurity
   const publicAttributeOptions = ref<any[]>([]); // 公开属性 - OaDocOpenProperty
   const sendToOptions = ref<any[]>([]); // 发往 - OaDocOutDoc
@@ -676,7 +674,8 @@
   // 加载字典数据
   async function loadDictData() {
     try {
-      const [securityRes, publicAttrRes, sendToRes, docTypeRes, docCategoryRes, archivePeriodRes] = await Promise.all([
+      const [urgencyRes, securityRes, publicAttrRes, sendToRes, docTypeRes, docCategoryRes, archivePeriodRes] = await Promise.all([
+        getDictionaryDataSelector('OaDocUrgent'),
         getDictionaryDataSelector('OaDocSecurity'),
         getDictionaryDataSelector('OaDocOpenProperty'),
         getDictionaryDataSelector('OaDocOutDoc'),
@@ -684,6 +683,9 @@
         getDictionaryDataSelector('OaDocClass'),
         getDictionaryDataSelector('ArchiveDeadline'),
       ]);
+
+      // 缓急程度选项（从字典获取）
+      urgencyOptions.value = urgencyRes?.data?.list || [];
 
       // 密级选项（从字典获取）
       securityOptions.value = securityRes?.data?.list || [];
