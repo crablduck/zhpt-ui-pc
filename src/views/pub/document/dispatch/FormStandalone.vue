@@ -97,12 +97,6 @@
             </a-form-item>
           </a-col>
 
-          <a-col :span="8">
-            <a-form-item label="办结时间" name="docFinishtime">
-              <zhpt-date-picker v-model:value="dataForm.docFinishtime" format="YYYY-MM-DD HH:mm:ss" placeholder="请选择办结时间" />
-            </a-form-item>
-          </a-col>
-
           <!-- 公文内容部分 -->
           <a-col :span="24">
             <div style="font-weight: bold; margin: 16px 0">公文内容</div>
@@ -158,10 +152,9 @@
 
           <!-- 附件 -->
           <a-col :span="24">
-            <a-form-item label="附件" name="attachments">
+            <a-form-item label="附件" name="attachment">
               <FileManager
-                ref="fileManagerRef"
-                v-model:value="dataForm.attachments"
+                v-model:value="attachmentFileList"
                 :disabled="mode === 'view'"
                 type="annex"
                 :limit="10"
@@ -314,7 +307,6 @@
     docUserName: '',
     docTime: '',
     docDuetime: '',
-    docFinishtime: '',
     docTitle: '',
     docSendto: '', // 主送
     docCopyto: '', // 抄送
@@ -322,7 +314,8 @@
     approveDocUrl: '', // 正文文件路径
     redheadDocUrl: '', // 套红后的正文文件路径
     templateId: '', // 公文模板ID
-    attachments: [],
+    attachment: '', // 附件ID列表（逗号分隔）
+    seeMaterials: '', // 参阅文件ID列表（逗号分隔）
     linkPhone: '', // 联系电话
     docPrintnum: undefined, // 打印份数
     docTotalnum: undefined, // 总页数
@@ -351,7 +344,8 @@
   const archivePeriodOptions = ref([]); // 存档期限
   const templateOptions = ref([]); // 公文模板列表
 
-  // 附件和参阅文件列表
+  // 附件和参阅文件列表（用于 FileManager 组件显示）
+  const attachmentFileList = ref<any[]>([]);
   const referenceFileList = ref<any[]>([]);
 
   // 归档目录选择
@@ -447,10 +441,31 @@
     console.log('部门已选择:', { id: value, name: dataForm.docDeptName });
   }
 
+  // 监听附件列表变化，同步到 dataForm.attachment（逗号分隔的ID字符串）
+  watch(
+    attachmentFileList,
+    (list: any[]) => {
+      const ids = (list || []).map((f: any) => f.fileId || f.id).filter(Boolean);
+      dataForm.attachment = ids.join(',');
+    },
+    { deep: true },
+  );
+
+  // 监听参阅文件列表变化，同步到 dataForm.seeMaterials（逗号分隔的ID字符串）
+  watch(
+    referenceFileList,
+    (list: any[]) => {
+      const ids = (list || []).map((f: any) => f.fileId || f.id).filter(Boolean);
+      dataForm.seeMaterials = ids.join(',');
+    },
+    { deep: true },
+  );
+
   const [registerPopup, { closePopup, getVisible }] = usePopupInner(async data => {
     console.log('[DispatchFormStandalone] registerPopup triggered', data);
     // 重置表单
     formRef.value?.resetFields();
+    attachmentFileList.value = [];
     referenceFileList.value = [];
 
     mode.value = data.mode || 'view';
@@ -492,64 +507,38 @@
 
       if (res && typeof res === 'object') {
         const responseData = res.data || res;
+        
+        // 映射基础字段到表单
         Object.keys(dataForm).forEach(key => {
           if (responseData[key] !== undefined) {
-            // 确保 attachments 始终是数组
-            if (key === 'attachments') {
-              if (Array.isArray(responseData[key])) {
-                (dataForm as any)[key] = responseData[key];
-              } else if (typeof responseData[key] === 'string' && responseData[key]) {
-                try {
-                  const parsed = JSON.parse(responseData[key]);
-                  (dataForm as any)[key] = Array.isArray(parsed) ? parsed : [];
-                } catch {
-                  (dataForm as any)[key] = [];
-                }
-              } else {
-                (dataForm as any)[key] = [];
-              }
-            } else {
-              (dataForm as any)[key] = responseData[key];
-            }
+            (dataForm as any)[key] = responseData[key];
           }
         });
 
-        // 处理附件对象数组回显（attachmentObj）
+        // 处理附件对象数组回显（attachmentObj -> attachmentFileList）
         if (Array.isArray(responseData.attachmentObj) && responseData.attachmentObj.length) {
-          dataForm.attachments = responseData.attachmentObj.map((f: any) => ({
-            fileId: f.id,
-            name: f.originalFilename || f.fileName,
-            fileName: f.originalFilename || f.fileName,
-            fileSize: f.size,
-            fileExtension: f.ext,
-            filePath: f.path ? `${f.path}${f.fileName}` : undefined,
+          attachmentFileList.value = responseData.attachmentObj.map((f: any) => ({
+            fileId: f.fileId || f.id,
+            name: f.originalFilename || f.fileName || f.name,
+            fileName: f.originalFilename || f.fileName || f.name,
+            fileSize: f.size || f.fileSize,
+            fileExtension: f.ext || f.fileExtension,
+            filePath: f.filePath || (f.path && f.fileName ? `${f.path}${f.fileName}` : ''),
             url: f.url,
           }));
         }
 
-        // 处理参阅文件对象数组回显（seeMaterialsObj）
+        // 处理参阅文件对象数组回显（seeMaterialsObj -> referenceFileList）
         if (Array.isArray(responseData.seeMaterialsObj) && responseData.seeMaterialsObj.length) {
           referenceFileList.value = responseData.seeMaterialsObj.map((f: any) => ({
-            fileId: f.id,
-            name: f.originalFilename || f.fileName,
-            fileName: f.originalFilename || f.fileName,
-            fileSize: f.size,
-            fileExtension: f.ext,
-            filePath: f.path ? `${f.path}${f.fileName}` : undefined,
+            fileId: f.fileId || f.id,
+            name: f.originalFilename || f.fileName || f.name,
+            fileName: f.originalFilename || f.fileName || f.name,
+            fileSize: f.size || f.fileSize,
+            fileExtension: f.ext || f.fileExtension,
+            filePath: f.filePath || (f.path && f.fileName ? `${f.path}${f.fileName}` : ''),
             url: f.url,
           }));
-        } else if (responseData.seeMaterials) {
-          // 兼容旧的字符串格式
-          if (Array.isArray(responseData.seeMaterials)) {
-            referenceFileList.value = responseData.seeMaterials;
-          } else if (typeof responseData.seeMaterials === 'string') {
-            try {
-              const parsed = JSON.parse(responseData.seeMaterials);
-              referenceFileList.value = Array.isArray(parsed) ? parsed : [];
-            } catch {
-              referenceFileList.value = [];
-            }
-          }
         }
       }
     } catch (error: any) {
@@ -687,10 +676,8 @@
         ...dataForm,
       };
 
-      // 处理参阅文件
-      if (referenceFileList.value && referenceFileList.value.length > 0) {
-        submitData.seeMaterials = referenceFileList.value;
-      }
+      // attachment 和 seeMaterials 已通过 watch 自动同步为逗号分隔的ID字符串
+      // 无需额外处理
 
       // 调用更新接口（第一个参数是 ID，第二个参数是数据）
       await updateDispatchApi(recordId.value, submitData);

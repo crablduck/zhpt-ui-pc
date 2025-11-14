@@ -149,9 +149,9 @@
       ]);
 
       dictOptions.value = {
-        urgentOptions: urgentRes?.data?.list?.map((item: any) => ({ id: item.id, fullName: item.fullName })) || [],
-        securityOptions: securityRes?.data?.list?.map((item: any) => ({ id: item.id, fullName: item.fullName })) || [],
-        typeOptions: typeRes?.data?.list?.map((item: any) => ({ id: item.id, fullName: item.fullName })) || [],
+        urgentOptions: urgentRes?.data?.list || [],
+        securityOptions: securityRes?.data?.list || [],
+        typeOptions: typeRes?.data?.list || [],
       };
 
       console.log('字典数据加载成功:', dictOptions.value);
@@ -352,15 +352,11 @@
       label: '缓急程度',
       component: 'Select',
       colProps: { span: 6 },
-      componentProps: {
-        options: [
-          { id: '特急', fullName: '特急' },
-          { id: '加急', fullName: '加急' },
-          { id: '一般', fullName: '一般' },
-        ],
-        fieldNames: { label: 'fullName', value: 'id' },
+      componentProps: computed(() => ({
+        options: dictOptions.value.urgentOptions,
+        fieldNames: { label: 'fullName', value: 'enCode' },
         placeholder: '请选择缓急程度',
-      },
+      })),
     },
     {
       field: 'docStatus',
@@ -494,6 +490,21 @@
           return record;
         });
       }
+
+      // 发文管理列表：转换缓急程度
+      if (activeTab.value === 'published') {
+        return data.map(record => {
+          // 缓急程度转换：从 enCode 转换为 fullName
+          if (record.docUrgent && dictOptions.value.urgentOptions.length > 0) {
+            const urgentOption = dictOptions.value.urgentOptions.find(opt => opt.enCode === record.docUrgent);
+            if (urgentOption) {
+              record.docUrgent = urgentOption.fullName;
+            }
+          }
+          return record;
+        });
+      }
+
       return data;
     },
   });
