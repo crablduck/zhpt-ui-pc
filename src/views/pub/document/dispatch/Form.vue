@@ -235,6 +235,31 @@
           </a-form-item>
         </a-col>
 
+        <!-- 归档详细信息（只读显示） -->
+        <a-col :span="8">
+          <a-form-item label="归档年度" name="archiveYear">
+            <a-input v-model:value="dataForm.archiveYear" placeholder="-" disabled />
+          </a-form-item>
+        </a-col>
+
+        <a-col :span="8">
+          <a-form-item label="保管期限" name="archivePeriodText">
+            <a-input v-model:value="dataForm.archivePeriodText" placeholder="-" disabled />
+          </a-form-item>
+        </a-col>
+
+        <a-col :span="8">
+          <a-form-item label="所属分类" name="archiveCategoryText">
+            <a-input v-model:value="dataForm.archiveCategoryText" placeholder="-" disabled />
+          </a-form-item>
+        </a-col>
+
+        <a-col :span="8">
+          <a-form-item label="件号" name="fileNumber">
+            <a-input v-model:value="dataForm.fileNumber" placeholder="-" disabled />
+          </a-form-item>
+        </a-col>
+
         <!-- 备注 -->
         <a-col :span="24">
           <a-form-item label="备注" name="remark">
@@ -300,6 +325,7 @@
   const docTypeOptions = ref<any[]>([]); // 文种 - OaDocType
   const docCategoryOptions = ref<any[]>([]); // 公文类型 - OaDocClass
   const archivePeriodOptions = ref<any[]>([]); // 存档期限 - ArchiveDeadline
+  const archiveCategoryOptions = ref<any[]>([]); // 归档所属分类 - ArchiveCategory
   const templateOptions = ref<any[]>([]); // 公文模板列表
 
   const state = reactive<State>({
@@ -335,6 +361,11 @@
       bakStatus: '',
       docKeepperiod: '',
       categoryName: '',
+      // 归档详细信息（只读显示）
+      archiveYear: '',
+      archivePeriodText: '',
+      archiveCategoryText: '',
+      fileNumber: '',
       // 多附件以逗号分隔的 fileId 字符串
       attachment: '',
       seeMaterials: '',
@@ -665,6 +696,30 @@
         state.dataForm.content = '有内容';
       }
 
+      // 处理归档信息回显
+      if (formData.archiveYear) {
+        state.dataForm.archiveYear = formData.archiveYear;
+      }
+      if (formData.fileNumber) {
+        state.dataForm.fileNumber = formData.fileNumber;
+      }
+      
+      // 保管期限：从 enCode 转换为 fullName
+      if (formData.docKeepperiod && archivePeriodOptions.value.length > 0) {
+        const periodOption = archivePeriodOptions.value.find(opt => opt.enCode === formData.docKeepperiod);
+        state.dataForm.archivePeriodText = periodOption ? periodOption.fullName : formData.docKeepperiod;
+      } else if (formData.docKeepperiod) {
+        state.dataForm.archivePeriodText = formData.docKeepperiod;
+      }
+      
+      // 所属分类：从 archiveCategory 转换为 fullName
+      if (formData.archiveCategory && archiveCategoryOptions.value.length > 0) {
+        const categoryOption = archiveCategoryOptions.value.find(opt => opt.enCode === formData.archiveCategory);
+        state.dataForm.archiveCategoryText = categoryOption ? categoryOption.fullName : formData.archiveCategory;
+      } else if (formData.archiveCategory) {
+        state.dataForm.archiveCategoryText = formData.archiveCategory;
+      }
+
       // 若仅返回逗号分隔的字符串且无对象数组，保持现状（无法构建列表项）
     } catch (e) {
       console.warn('[发文表单] 附件回显处理失败:', e);
@@ -674,7 +729,16 @@
   // 加载字典数据
   async function loadDictData() {
     try {
-      const [urgencyRes, securityRes, publicAttrRes, sendToRes, docTypeRes, docCategoryRes, archivePeriodRes] = await Promise.all([
+      const [
+        urgencyRes,
+        securityRes,
+        publicAttrRes,
+        sendToRes,
+        docTypeRes,
+        docCategoryRes,
+        archivePeriodRes,
+        archiveCategoryRes,
+      ] = await Promise.all([
         getDictionaryDataSelector('OADocUrgent'), // 注意：字典编码是 OADocUrgent，不是 OaDocUrgent
         getDictionaryDataSelector('OaDocSecurity'),
         getDictionaryDataSelector('OaDocOpenProperty'),
@@ -682,6 +746,7 @@
         getDictionaryDataSelector('OaDocType'),
         getDictionaryDataSelector('OaDocClass'),
         getDictionaryDataSelector('ArchiveDeadline'),
+        getDictionaryDataSelector('ArchiveCategory'),
       ]);
 
       // 缓急程度选项（从字典获取）
@@ -704,6 +769,9 @@
 
       // 存档期限选项（从字典获取）
       archivePeriodOptions.value = archivePeriodRes?.data?.list || [];
+
+      // 归档所屛分类选项（从字典获取）
+      archiveCategoryOptions.value = archiveCategoryRes?.data?.list || [];
     } catch (error) {
       console.error('加载字典数据失败:', error);
     }

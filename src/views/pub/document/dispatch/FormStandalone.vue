@@ -239,6 +239,31 @@
             </a-form-item>
           </a-col>
 
+          <!-- 归档详细信息（只读显示） -->
+          <a-col :span="8">
+            <a-form-item label="归档年度" name="archiveYear">
+              <a-input v-model:value="dataForm.archiveYear" placeholder="-" disabled />
+            </a-form-item>
+          </a-col>
+
+          <a-col :span="8">
+            <a-form-item label="保管期限" name="archivePeriodText">
+              <a-input v-model:value="dataForm.archivePeriodText" placeholder="-" disabled />
+            </a-form-item>
+          </a-col>
+
+          <a-col :span="8">
+            <a-form-item label="所属分类" name="archiveCategoryText">
+              <a-input v-model:value="dataForm.archiveCategoryText" placeholder="-" disabled />
+            </a-form-item>
+          </a-col>
+
+          <a-col :span="8">
+            <a-form-item label="件号" name="fileNumber">
+              <a-input v-model:value="dataForm.fileNumber" placeholder="-" disabled />
+            </a-form-item>
+          </a-col>
+
           <!-- 备注 -->
           <a-col :span="24">
             <a-form-item label="备注" name="remark">
@@ -323,6 +348,11 @@
     docKeepperiod: '', // 存档期限
     categoryName: '', // 存档目录名称
     categoryId: '', // 存档目录ID
+    // 归档详细信息（只读显示）
+    archiveYear: '',
+    archivePeriodText: '',
+    archiveCategoryText: '',
+    fileNumber: '',
     remark: '',
   });
 
@@ -342,6 +372,7 @@
   const docTypeOptions = ref([]);
   const docCategoryOptions = ref([]);
   const archivePeriodOptions = ref([]); // 存档期限
+  const archiveCategoryOptions = ref([]); // 归档所属分类
   const templateOptions = ref([]); // 公文模板列表
 
   // 附件和参阅文件列表（用于 FileManager 组件显示）
@@ -354,7 +385,16 @@
   // 加载字典数据
   async function loadDictionaries() {
     try {
-      const [urgentRes, securityRes, publicAttrRes, sendToRes, docTypeRes, docCategoryRes, archivePeriodRes] = await Promise.all([
+      const [
+        urgentRes,
+        securityRes,
+        publicAttrRes,
+        sendToRes,
+        docTypeRes,
+        docCategoryRes,
+        archivePeriodRes,
+        archiveCategoryRes,
+      ] = await Promise.all([
         getDictionaryDataSelector('OADocUrgent'),
         getDictionaryDataSelector('OaDocSecurity'),
         getDictionaryDataSelector('OaDocOpenProperty'),
@@ -362,6 +402,7 @@
         getDictionaryDataSelector('OaDocType'),
         getDictionaryDataSelector('OaDocClass'),
         getDictionaryDataSelector('ArchiveDeadline'),
+        getDictionaryDataSelector('ArchiveCategory'),
       ]);
 
       urgencyOptions.value =
@@ -402,6 +443,12 @@
 
       archivePeriodOptions.value =
         archivePeriodRes?.data?.list?.map((item: any) => ({
+          label: item.fullName,
+          value: item.enCode,
+        })) || [];
+
+      archiveCategoryOptions.value =
+        archiveCategoryRes?.data?.list?.map((item: any) => ({
           label: item.fullName,
           value: item.enCode,
         })) || [];
@@ -539,6 +586,30 @@
             filePath: f.filePath || (f.path && f.fileName ? `${f.path}${f.fileName}` : ''),
             url: f.url,
           }));
+        }
+
+        // 处理归档信息回显
+        if (responseData.archiveYear) {
+          dataForm.archiveYear = responseData.archiveYear;
+        }
+        if (responseData.fileNumber) {
+          dataForm.fileNumber = responseData.fileNumber;
+        }
+        
+        // 保管期限：从 enCode 转换为 fullName
+        if (responseData.docKeepperiod && archivePeriodOptions.value.length > 0) {
+          const periodOption = archivePeriodOptions.value.find((opt: any) => opt.value === responseData.docKeepperiod);
+          dataForm.archivePeriodText = periodOption ? periodOption.label : responseData.docKeepperiod;
+        } else if (responseData.docKeepperiod) {
+          dataForm.archivePeriodText = responseData.docKeepperiod;
+        }
+        
+        // 所属分类：从 archiveCategory 转换为 fullName
+        if (responseData.archiveCategory && archiveCategoryOptions.value.length > 0) {
+          const categoryOption = archiveCategoryOptions.value.find((opt: any) => opt.value === responseData.archiveCategory);
+          dataForm.archiveCategoryText = categoryOption ? categoryOption.label : responseData.archiveCategory;
+        } else if (responseData.archiveCategory) {
+          dataForm.archiveCategoryText = responseData.archiveCategory;
         }
       }
     } catch (error: any) {

@@ -23,7 +23,7 @@
         </template>
         <template #bodyCell="{ column, record }">
           <template v-if="column.dataIndex === 'docTitle' && activeTab === 'published'">
-            <a style="color: #1890ff; cursor: pointer;" @click="handleView(record)">{{ record.docTitle || '-' }}</a>
+            <a style="color: #1890ff; cursor: pointer" @click="handleView(record)">{{ record.docTitle || '-' }}</a>
           </template>
           <template v-if="column.key === 'action'">
             <TableAction :actions="getTableActions(record)" />
@@ -467,7 +467,7 @@
       showQuickJumper: true,
       showTotal: (total, range) => `第 ${range[0]}-${range[1]} 条/总共 ${total} 条`,
     },
-    customRow: (record) => {
+    customRow: record => {
       return {
         onDblclick: () => {
           // 根据不同tab调用不同的查看方法
@@ -616,20 +616,20 @@
 
         // 只有草稿状态才可以编辑和删除
         // if (record.flowStatus === 0) {
-          actions.push(
-            {
-              label: '编辑',
-              onClick: () => handleEdit(record),
+        actions.push(
+          {
+            label: '编辑',
+            onClick: () => handleEdit(record),
+          },
+          {
+            label: '删除',
+            color: 'error',
+            popConfirm: {
+              title: '是否确认删除',
+              confirm: () => handleDelete(record),
             },
-            {
-              label: '删除',
-              color: 'error',
-              popConfirm: {
-                title: '是否确认删除',
-                confirm: () => handleDelete(record),
-              },
-            },
-          );
+          },
+        );
         // }
 
         // 已提交但未通过的可以撤回
@@ -916,15 +916,17 @@
     try {
       setArchiveModalProps({ confirmLoading: true });
 
-      // 单个归档：调用归档API
+      // 单个归档：调用收文归档API
       await archiveReceiptApi({
         docId: selectedRowKeys.value[0],
         directoryName: archiveData.archiveDirectory || '', // 归档目录名称
-        archiveDocFrom: {
-          docArchiveDirectory: archiveData.archiveDirectoryId || '',
-          docKeepperiod: archiveData.archivePeriod || '',
-          bakStatus: archiveData.isArchive ? 1 : 2,
-        },
+        docArchiveDirectory: archiveData.archiveDirectoryId || '',
+        docKeepperiod: archiveData.docKeepperiod || '',
+        bakStatus: archiveData.isArchive ? 1 : 2,
+        // 新增归档字段
+        archiveYear: archiveData.archiveYear || '',
+        docCatagory: archiveData.docCatagory || '',
+        fileNumber: archiveData.fileNumber || '',
       });
 
       createMessage.success('归档成功');

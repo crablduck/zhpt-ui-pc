@@ -713,11 +713,13 @@
       await archiveDispatchApi({
         docId: selectedRowKeys.value[0],
         directoryName: archiveData.archiveDirectory || '', // 归档目录名称
-        archiveDocFrom: {
-          docArchiveDirectory: archiveData.archiveDirectoryId || '',
-          docKeepperiod: archiveData.archivePeriod || '',
-          bakStatus: archiveData.isArchive ? 1 : 2,
-        },
+        docArchiveDirectory: archiveData.archiveDirectoryId || '',
+        docKeepperiod: archiveData.docKeepperiod || '',
+        bakStatus: archiveData.isArchive ? 1 : 2,
+        // 新增归档字段
+        archiveYear: archiveData.archiveYear || '',
+        docCatagory: archiveData.docCatagory || '',
+        fileNumber: archiveData.fileNumber || '',
       });
 
       createMessage.success('归档成功');

@@ -1210,8 +1210,12 @@
       docId,
       directoryName: data.archiveDirectory || '',
       docArchiveDirectory: data.archiveDirectoryId || '',
-      docKeepperiod: data.archivePeriod || '',
+      docKeepperiod: data.docKeepperiod || '',
       bakStatus: data.isArchive ? 1 : 2,
+      // 新增归档字段
+      archiveYear: data.archiveYear || '',
+      docCatagory: data.docCatagory || '',
+      fileNumber: data.fileNumber || '',
     };
 
     const docType = resolveDocumentFlowType();
