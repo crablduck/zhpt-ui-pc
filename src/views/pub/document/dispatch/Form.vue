@@ -675,7 +675,7 @@
   async function loadDictData() {
     try {
       const [urgencyRes, securityRes, publicAttrRes, sendToRes, docTypeRes, docCategoryRes, archivePeriodRes] = await Promise.all([
-        getDictionaryDataSelector('OaDocUrgent'),
+        getDictionaryDataSelector('OADocUrgent'), // 注意：字典编码是 OADocUrgent，不是 OaDocUrgent
         getDictionaryDataSelector('OaDocSecurity'),
         getDictionaryDataSelector('OaDocOpenProperty'),
         getDictionaryDataSelector('OaDocOutDoc'),
