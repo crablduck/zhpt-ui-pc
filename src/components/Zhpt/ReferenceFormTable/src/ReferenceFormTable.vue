@@ -60,19 +60,17 @@
     <!-- 实际数据显示区域 -->
     <div v-else>
       <!-- 顶部工具栏 -->
-      <div class="toolbar-actions" v-if="!disabled && (enableAdd || enableImport || enableExport)">
-        <!-- 调试信息 -->
-        <!-- disabled: {{ disabled }}, enableAdd: {{ enableAdd }}, enableImport: {{ enableImport }}, enableExport: {{ enableExport }} -->
+      <div class="toolbar-actions" v-if="!disabled && state.topButtons.length > 0">
         <a-space>
-          <a-button v-if="enableAdd" type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="handleAdd">
-            添加
-          </a-button>
-          <a-button v-if="enableImport" preIcon="icon-zhpt icon-zhpt-btn-import" @click="handleImport">
-            导入
-          </a-button>
-          <a-button v-if="enableExport" preIcon="icon-zhpt icon-zhpt-btn-download" @click="handleExport">
-            导出
-          </a-button>
+          <template v-for="btn in state.topButtons" :key="btn.value">
+            <a-button
+              v-if="isButtonVisible(btn)"
+              :type="btn.value === 'add' ? 'primary' : 'default'"
+              :preIcon="btn.icon"
+              @click="handleTopButtonClick(btn)">
+              {{ btn.label }}
+            </a-button>
+          </template>
         </a-space>
       </div>
 
@@ -100,28 +98,16 @@
           <!-- 操作列 -->
           <template v-else-if="column.key === 'action'">
             <a-space>
-              <a-button
-                v-if="enableView"
-                type="link"
-                size="small"
-                @click="handleView(record)">
-                查看
-              </a-button>
-              <a-button
-                v-if="!disabled && enableEdit"
-                type="link"
-                size="small"
-                @click="handleEdit(record, index)">
-                编辑
-              </a-button>
-              <a-button
-                v-if="!disabled && enableDelete"
-                type="link"
-                color="error"
-                size="small"
-                @click="handleDelete(record, index)">
-                删除
-              </a-button>
+              <template v-for="btn in state.rowButtons" :key="btn.value">
+                <a-button
+                  v-if="isRowButtonVisible(btn, record, index)"
+                  type="link"
+                  :color="btn.value === 'remove' ? 'error' : undefined"
+                  size="small"
+                  @click="handleRowButtonClick(btn, record, index)">
+                  {{ btn.label }}
+                </a-button>
+              </template>
             </a-space>
           </template>
 
@@ -193,6 +179,10 @@
     formConf: null,
     columns: [],
     fields: [],
+    topButtons: [],
+    rowButtons: [],
+    customButtons: [],
+    printIds: [],
   });
 
   // 分页配置
@@ -233,6 +223,16 @@
 
       const formConf = JSON.parse(res.data.formData);
       
+      // 解析列表配置（PC端）
+      let columnData = null;
+      if (res.data.columnData) {
+        try {
+          columnData = JSON.parse(res.data.columnData);
+        } catch (e) {
+          console.warn('解析 columnData 失败:', e);
+        }
+      }
+      
       // 确保 formConf 有 Parser 组件需要的默认属性
       if (!formConf.formData) {
         formConf.formData = {};
@@ -258,8 +258,11 @@
       
       state.formConf = formConf;
 
-      // 提取字段配置生成表头
-      generateColumns(formConf);
+      // 先解析按钮配置
+      parseButtonConfig(columnData);
+      
+      // 再提取字段配置生成表头（操作列依赖按钮配置）
+      generateColumns(formConf, columnData);
 
       // 加载数据
       await loadData();
@@ -272,50 +275,97 @@
   }
 
   // 生成表头配置
-  function generateColumns(formConf: any) {
+  function generateColumns(formConf: any, columnData?: any) {
     const columns: any[] = [];
     const fields: any[] = [];
 
     // 序号列
-    columns.push({
-      title: '序号',
-      key: 'index',
-      width: 60,
-      align: 'center',
-    });
+    if (!props.showPagination) {
+      // 如果没有分页，添加序号列
+      columns.push({
+        title: '序号',
+        key: 'index',
+        width: 60,
+        align: 'center',
+      });
+    }
 
-    // 遍历表单字段生成列
-    const extractFields = (componentList: any[]) => {
+    // 创建字段映射表，方便通过 __vModel__ 查找
+    const fieldMap = new Map<string, any>();
+    const buildFieldMap = (componentList: any[]) => {
       componentList.forEach(item => {
         const config = item.__config__;
         if (item.__vModel__ && config) {
-          // 只显示在列表中的字段
-          if (config.zhptKey !== 'table' && !config.noShow) {
-            columns.push({
-              title: config.label,
-              dataIndex: item.__vModel__,
-              key: item.__vModel__,
-              width: 150,
-              align: config.tableAlign || 'left',
-              required: config.required,
-              tipLabel: config.tipLabel,
-            });
-            fields.push(item);
-          }
+          fieldMap.set(item.__vModel__, item);
         }
-        // 递归处理子字段（不包括子表）
-        if (config.children && config.zhptKey !== 'table') {
-          extractFields(config.children);
+        // 递归处理子字段
+        if (config?.children && config.zhptKey !== 'table') {
+          buildFieldMap(config.children);
         }
       });
     };
 
     if (formConf.fields && Array.isArray(formConf.fields)) {
-      extractFields(formConf.fields);
+      buildFieldMap(formConf.fields);
     }
 
-    // 操作列 - 非禁用状态下有编辑/删除权限，或禁用状态下可查看
-    if (props.showAction && (!props.disabled && (props.enableEdit || props.enableDelete) || props.disabled)) {
+    // 如果有 columnData.columnList 配置，使用配置的字段
+    if (columnData?.columnList && Array.isArray(columnData.columnList)) {
+      columnData.columnList.forEach(columnConfig => {
+        const fieldKey = columnConfig.prop || columnConfig.__vModel__ || columnConfig.id;
+        const fieldItem = fieldMap.get(fieldKey);
+        
+        if (fieldItem) {
+          const config = fieldItem.__config__;
+          columns.push({
+            title: columnConfig.label || columnConfig.fullName || config.label,
+            dataIndex: fieldKey,
+            key: fieldKey,
+            width: columnConfig.width || 150,
+            align: columnConfig.align || config.tableAlign || 'left',
+            required: config.required,
+            tipLabel: config.tipLabel,
+            fixed: columnConfig.fixed && columnConfig.fixed !== 'none' ? columnConfig.fixed : undefined,
+          });
+          fields.push(fieldItem);
+        }
+      });
+    } else {
+      // 如果没有配置，使用默认逻辑：显示所有非隐藏字段
+      const extractFields = (componentList: any[]) => {
+        componentList.forEach(item => {
+          const config = item.__config__;
+          if (item.__vModel__ && config) {
+            // 只显示在列表中的字段
+            if (config.zhptKey !== 'table' && !config.noShow) {
+              columns.push({
+                title: config.label,
+                dataIndex: item.__vModel__,
+                key: item.__vModel__,
+                width: 150,
+                align: config.tableAlign || 'left',
+                required: config.required,
+                tipLabel: config.tipLabel,
+              });
+              fields.push(item);
+            }
+          }
+          // 递归处理子字段（不包括子表）
+          if (config?.children && config.zhptKey !== 'table') {
+            extractFields(config.children);
+          }
+        });
+      };
+
+      if (formConf.fields && Array.isArray(formConf.fields)) {
+        extractFields(formConf.fields);
+      }
+    }
+
+    // 操作列 - 根据按钮配置判断是否需要显示
+    // 如果有行按钮配置或者配置了显示操作列，则添加操作列
+    const hasRowButtons = state.rowButtons && state.rowButtons.length > 0;
+    if (props.showAction && hasRowButtons) {
       columns.push({
         title: '操作',
         key: 'action',
@@ -327,6 +377,34 @@
 
     state.columns = columns;
     state.fields = fields;
+  }
+
+  // 解析按钮配置
+  function parseButtonConfig(columnData: any) {
+    if (!columnData) {
+      // 没有配置时使用默认按钮
+      state.topButtons = [
+        { value: 'add', label: '新增', icon: 'icon-zhpt icon-zhpt-btn-add' },
+      ];
+      state.rowButtons = [
+        { value: 'detail', label: '查看' },
+        { value: 'edit', label: '编辑' },
+        { value: 'remove', label: '删除' },
+      ];
+      return;
+    }
+
+    // 顶部按钮列表
+    state.topButtons = columnData.btnsList || [];
+    
+    // 行操作按钮列表
+    state.rowButtons = columnData.columnBtnsList || [];
+    
+    // 自定义按钮列表
+    state.customButtons = columnData.customBtnsList || [];
+    
+    // 打印模板ID
+    state.printIds = columnData.printIds || [];
   }
 
   // 加载数据
@@ -443,6 +521,106 @@
     };
     
     loop(fields);
+  }
+
+  // 判断顶部按钮是否可见
+  function isButtonVisible(btn: any): boolean {
+    if (!btn) return false;
+    // 如果没有启用条件函数，默认显示
+    if (!btn.event?.enableFunc) return true;
+    
+    // TODO: 执行启用条件函数判断
+    // 这里需要一个安全的函数执行环境
+    return true;
+  }
+
+  // 判断行按钮是否可见
+  function isRowButtonVisible(btn: any, row: any, rowIndex: number): boolean {
+    if (!btn) return false;
+    
+    // disabled 模式下只显示查看按钮
+    if (props.disabled && btn.value !== 'detail') {
+      return false;
+    }
+    
+    // 如果没有启用条件函数，默认显示
+    if (!btn.event?.enableFunc) return true;
+    
+    // TODO: 执行启用条件函数判断
+    // 可以使用 new Function 或者 eval，但需要注意安全性
+    try {
+      const func = new Function('row', 'rowIndex', 'onlineUtils', btn.event.enableFunc);
+      return func(row, rowIndex, {});
+    } catch (e) {
+      console.error('执行按钮启用函数失败:', e);
+      return true;
+    }
+  }
+
+  // 处理顶部按钮点击
+  function handleTopButtonClick(btn: any) {
+    console.log('顶部按钮点击:', btn);
+    
+    // 处理内置按钮
+    switch (btn.value) {
+      case 'add':
+        handleAdd();
+        break;
+      case 'import':
+        handleImport();
+        break;
+      case 'export':
+        handleExport();
+        break;
+      case 'batchDelete':
+        // TODO: 实现批量删除
+        createMessage.info('批量删除功能开发中...');
+        break;
+      case 'print':
+        // TODO: 实现打印功能
+        createMessage.info('打印功能开发中...');
+        break;
+      default:
+        // 自定义按钮
+        if (btn.event?.click) {
+          try {
+            const func = new Function('onlineUtils', btn.event.click);
+            func({});
+          } catch (e) {
+            console.error('执行自定义按钮事件失败:', e);
+          }
+        }
+        break;
+    }
+  }
+
+  // 处理行按钮点击
+  function handleRowButtonClick(btn: any, row: any, rowIndex: number) {
+    console.log('行按钮点击:', btn, row);
+    
+    // 处理内置按钮
+    switch (btn.value) {
+      case 'detail':
+        handleView(row);
+        break;
+      case 'edit':
+        handleEdit(row, rowIndex);
+        break;
+      case 'remove':
+        handleDelete(row, rowIndex);
+        break;
+      default:
+        // 自定义按钮
+        if (btn.event?.click) {
+          try {
+            const func = new Function('row', 'rowIndex', 'onlineUtils', btn.event.click);
+            func(row, rowIndex, {});
+          } catch (e) {
+            console.error('执行自定义按钮事件失败:', e);
+          }
+        }
+        break;
+    }
   }
 
   // 新增
