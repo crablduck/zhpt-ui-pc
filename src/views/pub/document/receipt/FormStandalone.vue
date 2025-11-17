@@ -460,7 +460,6 @@
         const simpleFields = [
           'id',
           'docIdentifier',
-          'fondsId',
           'docType',
           'docCopies',
           'mainDoc',
@@ -490,6 +489,7 @@
           docKeepperiod: responseData.docKeepperiod || responseData.retentionPeriod,
           archiveYear: responseData.archiveYear || responseData.archiveDegree,
           docCatagory: responseData.docCatagory || responseData.category,
+          fondsId: responseData.fondsId || responseData.fileNumber, // 兼容归档弹窗的 fileNumber 字段
           docArchiveDirectory: responseData.docArchiveDirectory || responseData.archivePath,
         };
 
@@ -643,6 +643,34 @@
     dataForm.docArchiveDirectory = data.path || data.name;
   }
 
+  /**
+   * 生成件号
+   * 规则：年度enCode-保管期限enCode-所属分类enCode
+   * 例如：25-10-03
+   * 直接使用字典的enCode值拼接
+   */
+  function generateArchiveNo() {
+    const { archiveYear, docKeepperiod, docCatagory } = dataForm;
+    
+    // 如果任一必需字段为空，则不生成
+    if (!archiveYear || !docKeepperiod || !docCatagory) {
+      dataForm.fondsId = '';
+      return;
+    }
+
+    // 直接使用 enCode 值拼接件号
+    dataForm.fondsId = `${archiveYear}-${docKeepperiod}-${docCatagory}`;
+  }
+
+  // 监听归档相关字段变化，自动生成件号
+  watch(
+    () => [dataForm.archiveYear, dataForm.docKeepperiod, dataForm.docCatagory],
+    () => {
+      generateArchiveNo();
+    },
+    { deep: true },
+  );
+
   // 提交表单
   async function handleSubmit() {
     try {
@@ -671,10 +699,10 @@
         title: dataForm.docTitle, // 来文标题
         content: dataForm.remark, // 摘要
         isArchived: dataForm.bakStatus, // 是否存档
-        retentionPeriod: dataForm.docKeepperiod, // 保管期限
+        docKeepperiod: dataForm.docKeepperiod, // 保管期限
         archiveDegree: dataForm.archiveYear, // 归档年度
-        category: dataForm.docCatagory, // 所属分类
-        fondsId: dataForm.fondsId, // 件号
+        docCatagory: dataForm.docCatagory, // 所属分类
+        fileNumber: dataForm.fondsId, // 件号（后端字段名是 fileNumber，前端是 fondsId）
         archivePath: dataForm.docArchiveDirectory, // 存档目录
       };
 

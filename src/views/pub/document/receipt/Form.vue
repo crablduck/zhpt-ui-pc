@@ -670,6 +670,7 @@
    */
   function generateArchiveNo() {
     const { archiveYear, docKeepperiod, docCatagory } = state.dataForm;
+    console.log(archiveYear, docKeepperiod, docCatagory, ' archiveYear, docKeepperiod, docCatagory');
 
     // 如果任一必需字段为空，则不生成
     if (!archiveYear || !docKeepperiod || !docCatagory) {
