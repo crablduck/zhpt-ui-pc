@@ -77,6 +77,18 @@ export default defineComponent({
       }
       if (['referenceFormTable'].includes(zhptKey)) {
         dataObject['config'] = confClone;
+        dataObject['modelId'] = confClone.modelId;
+        dataObject['enableAdd'] = confClone.enableAdd;
+        dataObject['enableImport'] = confClone.enableImport;
+        dataObject['enableExport'] = confClone.enableExport;
+        dataObject['enableView'] = confClone.enableView;
+        dataObject['enableEdit'] = confClone.enableEdit;
+        dataObject['enableDelete'] = confClone.enableDelete;
+        dataObject['showAction'] = confClone.showAction;
+        dataObject['showPagination'] = confClone.showPagination;
+        dataObject['pageSize'] = confClone.pageSize;
+        dataObject['disabled'] = confClone.disabled;
+        dataObject['relationConfig'] = confClone.relationConfig;
       }
       // 清理属性
       clearAttrs(dataObject);

@@ -8,7 +8,7 @@
       :bordered="false" />
 
     <!-- 设计器预览模式 - 简化版表格预览 -->
-    <div v-if="!modelId && state.columns.length === 0" class="designer-preview">
+    <div v-if="!modelId" class="designer-preview">
       <!-- 顶部按钮组 -->
       <div class="preview-toolbar" v-if="!disabled && enableAdd">
         <a-space>
@@ -61,6 +61,8 @@
     <div v-else>
       <!-- 顶部工具栏 -->
       <div class="toolbar-actions" v-if="!disabled && (enableAdd || enableImport || enableExport)">
+        <!-- 调试信息 -->
+        <!-- disabled: {{ disabled }}, enableAdd: {{ enableAdd }}, enableImport: {{ enableImport }}, enableExport: {{ enableExport }} -->
         <a-space>
           <a-button v-if="enableAdd" type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="handleAdd">
             添加
@@ -413,6 +415,36 @@
     loop(fields);
   }
 
+  // 清空表单数据（将所有字段的 defaultValue 重置）
+  function clearFormData(fields: any[]) {
+    if (!fields) return;
+    
+    const loop = (list: any[]) => {
+      for (let i = 0; i < list.length; i++) {
+        const item = list[i];
+        if (item.__vModel__ && !item.__config__.isSubTable) {
+          // 根据字段类型设置合适的默认值
+          const zhptKey = item.__config__.zhptKey;
+          if (zhptKey === 'switch') {
+            item.__config__.defaultValue = false;
+          } else if (['checkbox', 'cascader', 'treeSelect', 'uploadImg', 'uploadFile'].includes(zhptKey)) {
+            item.__config__.defaultValue = [];
+          } else if (zhptKey === 'table') {
+            item.__config__.defaultValue = [];
+          } else {
+            item.__config__.defaultValue = undefined;
+          }
+        }
+        // 递归处理子字段
+        if (item.__config__?.children && item.__config__.children.length) {
+          loop(item.__config__.children);
+        }
+      }
+    };
+    
+    loop(fields);
+  }
+
   // 新增
   function handleAdd() {
     // 确保表单配置已加载
@@ -425,11 +457,16 @@
     editIndex.value = -1;
     editFormData.value = {};
 
+    // 清空之前填充的数据
+    clearFormData(state.formConf.fields);
+
     // 如果配置了关联字段，自动填充关联值
     if (props.relationConfig?.parentField && props.relationConfig?.childField) {
       const parentValue = props.formData[props.relationConfig.parentField];
       if (parentValue) {
         editFormData.value[props.relationConfig.childField] = parentValue;
+        // 填充关联字段值
+        fillFormData(state.formConf.fields, editFormData.value);
       }
     }
 
@@ -591,7 +628,7 @@
   }
 
   // 弹窗确定
-  async function handleModalOk() {
+  function handleModalOk() {
     if (editMode.value === 'view') {
       closeModal();
       return;
@@ -600,25 +637,38 @@
     const parser = unref(parserRef);
     if (!parser) return;
 
-    try {
-      // 验证表单
-      const formData = await parser.getData();
-      if (!formData) return;
+    // 触发表单验证和提交
+    parser.handleSubmit();
+  }
 
+  // 表单提交（Parser 组件验证通过后触发）
+  async function handleFormSubmit(formData: any, afterSubmit?: Function) {
+    try {
       setModalProps({ confirmLoading: true });
+
+      // 构建保存数据格式
+      const saveData: any = {
+        data: JSON.stringify(formData),
+      };
 
       if (editMode.value === 'add') {
         // 新增
-        await createModel(props.modelId, formData);
+        await createModel(props.modelId, saveData);
         createMessage.success('新增成功');
       } else {
-        // 编辑
-        await updateModel(props.modelId, formData);
+        // 编辑 - 需要包含 id
+        saveData.id = formData.id || formData.F_ID;
+        await updateModel(props.modelId, saveData);
         createMessage.success('编辑成功');
       }
 
       closeModal();
       await loadData();
+      
+      // 调用 afterSubmit 回调（如果有）
+      if (afterSubmit) {
+        afterSubmit();
+      }
     } catch (error) {
       console.error('保存失败:', error);
       createMessage.error('保存失败');
@@ -630,11 +680,6 @@
   // 弹窗取消
   function handleModalCancel() {
     closeModal();
-  }
-
-  // 表单提交
-  function handleFormSubmit(formData: any) {
-    // 由弹窗的确定按钮处理
   }
 
   // 监听 modelId 变化
