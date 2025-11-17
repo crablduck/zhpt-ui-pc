@@ -21,7 +21,7 @@ export const referenceFormTableProps = {
     type: Boolean,
     default: false,
   },
-  // 是否显示操作列
+  // 是否显示操作列（实际会根据columnData.columnBtnsList动态判断）
   showAction: {
     type: Boolean,
     default: true,
@@ -46,32 +46,33 @@ export const referenceFormTableProps = {
     }>,
     default: () => ({}),
   },
-  // 是否可新增
+  // 以下属性用于兼容性，实际按钮配置会从引用表单的columnData中读取
+  // 是否可新增（仅作为fallback，优先使用columnData.btnsList配置）
   enableAdd: {
     type: Boolean,
     default: true,
   },
-  // 是否可导入
+  // 是否可导入（仅作为fallback，优先使用columnData.btnsList配置）
   enableImport: {
     type: Boolean,
     default: false,
   },
-  // 是否可导出
+  // 是否可导出（仅作为fallback，优先使用columnData.btnsList配置）
   enableExport: {
     type: Boolean,
     default: false,
   },
-  // 是否可查看
+  // 是否可查看（仅作为fallback，优先使用columnData.columnBtnsList配置）
   enableView: {
     type: Boolean,
     default: true,
   },
-  // 是否可编辑
+  // 是否可编辑（仅作为fallback，优先使用columnData.columnBtnsList配置）
   enableEdit: {
     type: Boolean,
     default: true,
   },
-  // 是否可删除
+  // 是否可删除（仅作为fallback，优先使用columnData.columnBtnsList配置）
   enableDelete: {
     type: Boolean,
     default: true,

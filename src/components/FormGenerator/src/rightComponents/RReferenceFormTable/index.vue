@@ -53,38 +53,13 @@
       button-style="solid" 
       class="right-radio" />
   </a-form-item>
-  
-  <a-divider>工具栏按钮</a-divider>
-  
-  <a-form-item label="显示新增">
-    <a-switch v-model:checked="activeData.enableAdd" />
-  </a-form-item>
-  
-  <a-form-item label="显示导入">
-    <a-switch v-model:checked="activeData.enableImport" />
-  </a-form-item>
-  
-  <a-form-item label="显示导出">
-    <a-switch v-model:checked="activeData.enableExport" />
-  </a-form-item>
-  
-  <a-divider>操作列按钮</a-divider>
-  
-  <a-form-item label="显示操作列">
-    <a-switch v-model:checked="activeData.showAction" />
-  </a-form-item>
-  
-  <a-form-item label="允许查看" v-if="activeData.showAction">
-    <a-switch v-model:checked="activeData.enableView" />
-  </a-form-item>
-  
-  <a-form-item label="允许编辑" v-if="activeData.showAction">
-    <a-switch v-model:checked="activeData.enableEdit" />
-  </a-form-item>
-  
-  <a-form-item label="允许删除" v-if="activeData.showAction">
-    <a-switch v-model:checked="activeData.enableDelete" />
-  </a-form-item>
+
+  <a-alert 
+    message="提示" 
+    description="列表显示字段和操作按钮将根据引用表单的配置自动渲染"
+    type="info" 
+    show-icon 
+    style="margin-top: 16px" />
 </template>
 
 <script lang="ts" setup>

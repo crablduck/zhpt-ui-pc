@@ -381,24 +381,34 @@
 
   // 解析按钮配置
   function parseButtonConfig(columnData: any) {
+    // 默认按钮配置
+    const defaultTopButtons = [
+      { value: 'add', label: '新增', icon: 'icon-zhpt icon-zhpt-btn-add' },
+    ];
+    const defaultRowButtons = [
+      { value: 'detail', label: '查看' },
+      { value: 'edit', label: '编辑' },
+      { value: 'remove', label: '删除' },
+    ];
+
     if (!columnData) {
       // 没有配置时使用默认按钮
-      state.topButtons = [
-        { value: 'add', label: '新增', icon: 'icon-zhpt icon-zhpt-btn-add' },
-      ];
-      state.rowButtons = [
-        { value: 'detail', label: '查看' },
-        { value: 'edit', label: '编辑' },
-        { value: 'remove', label: '删除' },
-      ];
+      state.topButtons = defaultTopButtons;
+      state.rowButtons = defaultRowButtons;
+      state.customButtons = [];
+      state.printIds = [];
       return;
     }
 
-    // 顶部按钮列表
-    state.topButtons = columnData.btnsList || [];
+    // 顶部按钮列表 - 如果配置为空，使用默认
+    state.topButtons = (columnData.btnsList && columnData.btnsList.length > 0) 
+      ? columnData.btnsList 
+      : defaultTopButtons;
     
-    // 行操作按钮列表
-    state.rowButtons = columnData.columnBtnsList || [];
+    // 行操作按钮列表 - 如果配置为空，使用默认
+    state.rowButtons = (columnData.columnBtnsList && columnData.columnBtnsList.length > 0) 
+      ? columnData.columnBtnsList 
+      : defaultRowButtons;
     
     // 自定义按钮列表
     state.customButtons = columnData.customBtnsList || [];
@@ -544,22 +554,22 @@
     }
     
     // 如果没有启用条件函数，默认显示
-    if (!btn.event?.enableFunc) return true;
+    if (!btn.event?.enableFunc) {
+      return true;
+    }
     
-    // TODO: 执行启用条件函数判断
-    // 可以使用 new Function 或者 eval，但需要注意安全性
+    // 执行启用条件函数判断
     try {
-      const func = new Function('row', 'rowIndex', 'onlineUtils', btn.event.enableFunc);
+      const func = new Function('row', 'rowIndex', 'onlineUtils', `return (${btn.event.enableFunc})(row, rowIndex, onlineUtils);`);
       return func(row, rowIndex, {});
     } catch (e) {
-      console.error('执行按钮启用函数失败:', e);
+      console.error('执行按钮启用函数失败:', btn.value, e);
       return true;
     }
   }
 
   // 处理顶部按钮点击
   function handleTopButtonClick(btn: any) {
-    console.log('顶部按钮点击:', btn);
     
     // 处理内置按钮
     switch (btn.value) {
@@ -596,7 +606,6 @@
 
   // 处理行按钮点击
   function handleRowButtonClick(btn: any, row: any, rowIndex: number) {
-    console.log('行按钮点击:', btn, row);
     
     // 处理内置按钮
     switch (btn.value) {
