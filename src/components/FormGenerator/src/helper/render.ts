@@ -62,7 +62,7 @@ export default defineComponent({
           dataObject[key] = val;
         }
       });
-      if (['calculate', 'table', 'barcode', 'qrcode', 'popupSelect', 'popupTableSelect', 'autoComplete'].includes(zhptKey)) {
+      if (['calculate', 'table', 'barcode', 'qrcode', 'popupSelect', 'popupTableSelect', 'autoComplete', 'referenceFormTable'].includes(zhptKey)) {
         dataObject['formData'] = formData;
       }
       if (['table'].includes(zhptKey)) {
@@ -74,6 +74,9 @@ export default defineComponent({
         dataObject['field'] = confClone.__config__.tableName
           ? confClone.__vModel__ + '_zhptTable_' + confClone.__config__.tableName + (confClone.__config__.isSubTable ? '0' : '1')
           : confClone.__vModel__;
+      }
+      if (['referenceFormTable'].includes(zhptKey)) {
+        dataObject['config'] = confClone;
       }
       // 清理属性
       clearAttrs(dataObject);
@@ -99,6 +102,7 @@ export default defineComponent({
       buildDataObject(confClone, dataObject, props.formData);
       const zhptKey = upperFirst(props.conf.__config__.zhptKey) === 'Table' ? 'InputTable' : upperFirst(props.conf.__config__.zhptKey);
       const Comp = componentMap.get(zhptKey as ComponentType) as ReturnType<typeof defineComponent>;
+      
       if (!Comp) return null;
       const realDataObject = getRealProps(dataObject, props.conf.__config__.zhptKey);
       return h(Comp, realDataObject as any);

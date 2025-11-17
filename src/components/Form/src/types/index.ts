@@ -150,4 +150,5 @@ export type ComponentType =
   | 'CurrPosition'
   | 'Location'
   | 'Iframe'
-  | 'FlowSelector';
+  | 'FlowSelector'
+  | 'ReferenceFormTable';

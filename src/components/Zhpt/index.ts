@@ -50,6 +50,8 @@ import { ZhptInputTable } from '/@/components/Zhpt/InputTable';
 import { ZhptLocation } from '/@/components/Zhpt/Location';
 import { ZhptIframe } from '/@/components/Zhpt/Iframe';
 import { ZhptFlowSelector } from '/@/components/Zhpt/FlowSelector';
+// ReferenceFormTable 单独导入，不通过 index.ts，避免循环依赖
+// import { ZhptReferenceFormTable } from '/@/components/Zhpt/ReferenceFormTable';
 
 const ZhptInputPassword = Input.Password;
 ZhptInputPassword.name = 'ZhptInputPassword';
@@ -127,4 +129,5 @@ export {
   ZhptLocation,
   ZhptIframe,
   ZhptFlowSelector,
+  // ZhptReferenceFormTable, // 单独导入，避免循环依赖
 };

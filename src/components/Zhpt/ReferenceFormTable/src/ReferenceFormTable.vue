@@ -1,0 +1,746 @@
+<template>
+  <div :class="prefixCls">
+    <!-- 标题 -->
+    <ZhptGroupTitle
+      :content="config?.__config__?.label"
+      :helpMessage="config?.__config__?.tipLabel"
+      v-if="config?.__config__?.showTitle && config?.__config__?.label"
+      :bordered="false" />
+
+    <!-- 设计器预览模式 - 简化版表格预览 -->
+    <div v-if="!modelId && state.columns.length === 0" class="designer-preview">
+      <!-- 顶部按钮组 -->
+      <div class="preview-toolbar" v-if="!disabled && enableAdd">
+        <a-space>
+          <a-button type="primary" size="small">
+            <template #icon><PlusOutlined /></template>
+            添加
+          </a-button>
+          <a-button size="small">导入</a-button>
+          <a-button size="small">导出</a-button>
+        </a-space>
+      </div>
+
+      <!-- 简化表格预览 -->
+      <div class="preview-table">
+        <table class="simple-table">
+          <thead>
+            <tr>
+              <th v-if="showPagination" style="width: 80px">序号</th>
+              <th>字段1</th>
+              <th>字段2</th>
+              <th>字段3</th>
+              <th v-if="showAction" style="width: 120px">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td colspan="100%" class="empty-cell">
+                <a-empty description="暂无数据" :image-style="{ height: '60px' }" />
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 分页预览 -->
+      <div class="preview-pagination" v-if="showPagination">
+        <a-pagination 
+          :current="1" 
+          :page-size="pageSize" 
+          :total="0" 
+          size="small"
+          show-size-changer
+          show-quick-jumper
+          :show-total="(total) => `共 ${total} 条`"
+          disabled />
+      </div>
+    </div>
+
+    <!-- 实际数据显示区域 -->
+    <div v-else>
+      <!-- 顶部工具栏 -->
+      <div class="toolbar-actions" v-if="!disabled && (enableAdd || enableImport || enableExport)">
+        <a-space>
+          <a-button v-if="enableAdd" type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="handleAdd">
+            添加
+          </a-button>
+          <a-button v-if="enableImport" preIcon="icon-zhpt icon-zhpt-btn-import" @click="handleImport">
+            导入
+          </a-button>
+          <a-button v-if="enableExport" preIcon="icon-zhpt icon-zhpt-btn-download" @click="handleExport">
+            导出
+          </a-button>
+        </a-space>
+      </div>
+
+      <!-- 数据表格 -->
+      <a-table
+        :data-source="state.list"
+        :columns="state.columns"
+        :loading="state.loading"
+        :pagination="getPagination"
+        @change="handleTableChange"
+        size="small"
+        :scroll="{ x: 'max-content' }">
+        <template #headerCell="{ column }">
+          <span class="required-sign" v-if="column.required">*</span>
+          {{ column.title }}
+          <BasicHelp v-if="column.title && column.tipLabel" :text="column.tipLabel" />
+        </template>
+
+        <template #bodyCell="{ column, record, index }">
+          <!-- 序号列 -->
+          <template v-if="column.key === 'index'">
+            {{ (state.currentPage - 1) * state.pageSize + index + 1 }}
+          </template>
+
+          <!-- 操作列 -->
+          <template v-else-if="column.key === 'action'">
+            <a-space>
+              <a-button
+                v-if="enableView"
+                type="link"
+                size="small"
+                @click="handleView(record)">
+                查看
+              </a-button>
+              <a-button
+                v-if="!disabled && enableEdit"
+                type="link"
+                size="small"
+                @click="handleEdit(record, index)">
+                编辑
+              </a-button>
+              <a-button
+                v-if="!disabled && enableDelete"
+                type="link"
+                color="error"
+                size="small"
+                @click="handleDelete(record, index)">
+                删除
+              </a-button>
+            </a-space>
+          </template>
+
+          <!-- 数据列 -->
+          <template v-else>
+            {{ record[column.dataIndex] }}
+          </template>
+        </template>
+      </a-table>
+    </div>
+
+    <!-- 编辑/新增弹窗 -->
+    <BasicModal
+      v-bind="getModalProps"
+      @register="registerModal"
+      @ok="handleModalOk"
+      @cancel="handleModalCancel">
+      <div class="reference-form-detail" v-if="state.formConf">
+        <Parser
+          ref="parserRef"
+          :key="modalKey"
+          :formConf="state.formConf"
+          @submit="handleFormSubmit" />
+      </div>
+    </BasicModal>
+  </div>
+</template>
+
+<script lang="ts" setup>
+  import { computed, reactive, ref, watch, unref, defineAsyncComponent } from 'vue';
+  import { useDesign } from '/@/hooks/web/useDesign';
+  import { useMessage } from '/@/hooks/web/useMessage';
+  import { useModal, BasicModal } from '/@/components/Modal';
+  import { BasicHelp, BasicCaption } from '/@/components/Basic';
+  import { referenceFormTableProps } from './props';
+  import type { ReferenceFormTableState } from './types';
+  import { getConfigData, getModelList, getModelInfo, createModel, updateModel, delModel } from '/@/api/onlineDev/visualDev';
+  import { cloneDeep } from 'lodash-es';
+  import { Modal } from 'ant-design-vue';
+  import { PlusOutlined } from '@ant-design/icons-vue';
+  
+  // 使用 BasicCaption 作为 ZhptGroupTitle，避免循环依赖
+  const ZhptGroupTitle = BasicCaption;
+
+  // 延迟加载 Parser 组件，避免循环依赖
+  const Parser = defineAsyncComponent(() => import('/@/components/FormGenerator/src/components/Parser.vue'));
+
+  defineOptions({ name: 'ZhptReferenceFormTable', inheritAttrs: false });
+
+  const props = defineProps(referenceFormTableProps);
+  const emit = defineEmits(['update:value', 'change']);
+
+  const { prefixCls } = useDesign('zhpt-reference-form-table');
+  const { createMessage } = useMessage();
+  const [registerModal, { openModal, closeModal, setModalProps }] = useModal();
+
+  const parserRef = ref<any>(null);
+  const editFormData = ref<any>({});
+  const editIndex = ref<number>(-1);
+  const editMode = ref<'add' | 'edit' | 'view'>('add');
+  const modalKey = ref<number>(0);
+
+  const state = reactive<ReferenceFormTableState>({
+    list: [],
+    currentPage: 1,
+    pageSize: props.pageSize || 20,
+    total: 0,
+    loading: false,
+    formConf: null,
+    columns: [],
+    fields: [],
+  });
+
+  // 分页配置
+  const getPagination = computed(() => {
+    if (!props.showPagination) return false;
+    return {
+      current: state.currentPage,
+      pageSize: state.pageSize,
+      total: state.total,
+      showSizeChanger: true,
+      showQuickJumper: true,
+      showTotal: (total: number) => `共 ${total} 条`,
+    };
+  });
+
+  // 弹窗配置
+  const getModalProps = computed(() => ({
+    title: editMode.value === 'add' ? '新增' : editMode.value === 'edit' ? '编辑' : '查看',
+    width: '80%',
+    okText: editMode.value === 'view' ? '关闭' : '确定',
+    cancelText: editMode.value === 'view' ? '' : '取消',
+  }));
+
+  // 加载引用表单配置
+  async function loadFormConfig() {
+    if (!props.modelId) {
+      console.warn('ReferenceFormTable: modelId 为空');
+      return;
+    }
+
+    try {
+      state.loading = true;
+      const res = await getConfigData(props.modelId);
+      if (!res.data || !res.data.formData) {
+        createMessage.error('获取表单配置失败');
+        return;
+      }
+
+      const formConf = JSON.parse(res.data.formData);
+      
+      // 确保 formConf 有 Parser 组件需要的默认属性
+      if (!formConf.formData) {
+        formConf.formData = {};
+      }
+      if (!formConf.gutter) {
+        formConf.gutter = 15;
+      }
+      if (!formConf.labelWidth) {
+        formConf.labelWidth = 100;
+      }
+      if (!formConf.labelPosition) {
+        formConf.labelPosition = 'right';
+      }
+      if (!formConf.size) {
+        formConf.size = 'default';
+      }
+      if (!formConf.disabled) {
+        formConf.disabled = false;
+      }
+      if (!formConf.fields) {
+        formConf.fields = [];
+      }
+      
+      state.formConf = formConf;
+
+      // 提取字段配置生成表头
+      generateColumns(formConf);
+
+      // 加载数据
+      await loadData();
+    } catch (error) {
+      console.error('加载表单配置失败:', error);
+      createMessage.error('加载表单配置失败');
+    } finally {
+      state.loading = false;
+    }
+  }
+
+  // 生成表头配置
+  function generateColumns(formConf: any) {
+    const columns: any[] = [];
+    const fields: any[] = [];
+
+    // 序号列
+    columns.push({
+      title: '序号',
+      key: 'index',
+      width: 60,
+      align: 'center',
+    });
+
+    // 遍历表单字段生成列
+    const extractFields = (componentList: any[]) => {
+      componentList.forEach(item => {
+        const config = item.__config__;
+        if (item.__vModel__ && config) {
+          // 只显示在列表中的字段
+          if (config.zhptKey !== 'table' && !config.noShow) {
+            columns.push({
+              title: config.label,
+              dataIndex: item.__vModel__,
+              key: item.__vModel__,
+              width: 150,
+              align: config.tableAlign || 'left',
+              required: config.required,
+              tipLabel: config.tipLabel,
+            });
+            fields.push(item);
+          }
+        }
+        // 递归处理子字段（不包括子表）
+        if (config.children && config.zhptKey !== 'table') {
+          extractFields(config.children);
+        }
+      });
+    };
+
+    if (formConf.fields && Array.isArray(formConf.fields)) {
+      extractFields(formConf.fields);
+    }
+
+    // 操作列 - 非禁用状态下有编辑/删除权限，或禁用状态下可查看
+    if (props.showAction && (!props.disabled && (props.enableEdit || props.enableDelete) || props.disabled)) {
+      columns.push({
+        title: '操作',
+        key: 'action',
+        width: 120,
+        align: 'center',
+        fixed: 'right',
+      });
+    }
+
+    state.columns = columns;
+    state.fields = fields;
+  }
+
+  // 加载数据
+  async function loadData() {
+    if (!props.modelId || !state.formConf) return;
+
+    try {
+      state.loading = true;
+
+      // 构建查询参数
+      const queryParams: any = {
+        currentPage: state.currentPage,
+        pageSize: state.pageSize,
+      };
+
+      // 如果配置了主子表关联，添加关联条件
+      if (props.relationConfig?.parentField && props.relationConfig?.childField) {
+        const parentValue = props.formData[props.relationConfig.parentField];
+        if (parentValue) {
+          queryParams[props.relationConfig.childField] = parentValue;
+        }
+      }
+
+      const res = await getModelList({ modelId: props.modelId, ...queryParams });
+      if (res.data) {
+        // 解析列表数据
+        const list = (res.data.list || []).map((item: any) => {
+          // 如果有 data 字段，解析 JSON 字符串
+          if (item.data) {
+            try {
+              const parsedData = typeof item.data === 'string' ? JSON.parse(item.data) : item.data;
+              // 合并原始字段和解析后的数据
+              return { ...item, ...parsedData };
+            } catch (e) {
+              console.error('解析列表数据失败:', e, item);
+              return item;
+            }
+          }
+          return item;
+        });
+        
+        state.list = list;
+        state.total = res.data.pagination?.total || 0;
+
+        // 触发数据变化事件
+        emit('update:value', state.list);
+        emit('change', state.list);
+      }
+    } catch (error) {
+      console.error('加载数据失败:', error);
+      createMessage.error('加载数据失败');
+    } finally {
+      state.loading = false;
+    }
+  }
+
+  // 表格变化处理
+  function handleTableChange(pagination: any) {
+    state.currentPage = pagination.current;
+    state.pageSize = pagination.pageSize;
+    loadData();
+  }
+
+  // 填充表单数据到字段的 defaultValue
+  function fillFormData(fields: any[], data: any) {
+    if (!fields || !data) return;
+    
+    const loop = (list: any[]) => {
+      for (let i = 0; i < list.length; i++) {
+        const item = list[i];
+        if (item.__vModel__) {
+          const val = data.hasOwnProperty(item.__vModel__) 
+            ? data[item.__vModel__] 
+            : item.__config__.defaultValue;
+          if (!item.__config__.isSubTable) {
+            item.__config__.defaultValue = val;
+          }
+        }
+        // 递归处理子字段
+        if (item.__config__?.children && item.__config__.children.length) {
+          loop(item.__config__.children);
+        }
+      }
+    };
+    
+    loop(fields);
+  }
+
+  // 新增
+  function handleAdd() {
+    // 确保表单配置已加载
+    if (!state.formConf || !state.formConf.fields) {
+      createMessage.warning('表单配置未加载完成，请稍候');
+      return;
+    }
+
+    editMode.value = 'add';
+    editIndex.value = -1;
+    editFormData.value = {};
+
+    // 如果配置了关联字段，自动填充关联值
+    if (props.relationConfig?.parentField && props.relationConfig?.childField) {
+      const parentValue = props.formData[props.relationConfig.parentField];
+      if (parentValue) {
+        editFormData.value[props.relationConfig.childField] = parentValue;
+      }
+    }
+
+    // 将数据设置到 formConf.formData，供 Parser 使用
+    state.formConf.formData = cloneDeep(editFormData.value);
+    // 强制 Parser 重新渲染
+    modalKey.value++;
+    openModal();
+  }
+
+  // 编辑
+  async function handleEdit(record: any, index: number) {
+    // 确保表单配置已加载
+    if (!state.formConf || !state.formConf.fields) {
+      createMessage.warning('表单配置未加载完成，请稍候');
+      return;
+    }
+
+    if (!record.id) {
+      createMessage.warning('数据ID不存在，无法编辑');
+      return;
+    }
+
+    try {
+      state.loading = true;
+      // 查询详情数据
+      const res = await getModelInfo(props.modelId, record.id);
+      if (!res.data) {
+        createMessage.error('获取数据详情失败');
+        return;
+      }
+
+      editMode.value = 'edit';
+      editIndex.value = index;
+      
+      // 解析返回的数据结构
+      let formData: any = {};
+      if (res.data.data) {
+        // data 字段是 JSON 字符串，需要解析
+        try {
+          formData = typeof res.data.data === 'string' ? JSON.parse(res.data.data) : res.data.data;
+        } catch (e) {
+          console.error('解析表单数据失败:', e);
+          formData = {};
+        }
+      }
+      // 保留原始的 id 等字段
+      formData.id = res.data.id;
+      formData.F_ID = res.data.id;
+      
+      editFormData.value = formData;
+      
+      // 将数据填充到字段的 defaultValue
+      fillFormData(state.formConf.fields, formData);
+      // 设置 id 到 formData（用于提交时识别）
+      state.formConf.formData = { id: formData.id };
+      // 强制 Parser 重新渲染
+      modalKey.value++;
+      openModal();
+    } catch (error) {
+      console.error('获取数据详情失败:', error);
+      createMessage.error('获取数据详情失败');
+    } finally {
+      state.loading = false;
+    }
+  }
+
+  // 查看
+  async function handleView(record: any) {
+    // 确保表单配置已加载
+    if (!state.formConf || !state.formConf.fields) {
+      createMessage.warning('表单配置未加载完成，请稍候');
+      return;
+    }
+
+    if (!record.id) {
+      createMessage.warning('数据ID不存在，无法查看');
+      return;
+    }
+
+    try {
+      state.loading = true;
+      // 查询详情数据
+      const res = await getModelInfo(props.modelId, record.id);
+      if (!res.data) {
+        createMessage.error('获取数据详情失败');
+        return;
+      }
+
+      editMode.value = 'view';
+      
+      // 解析返回的数据结构
+      let formData: any = {};
+      if (res.data.data) {
+        // data 字段是 JSON 字符串，需要解析
+        try {
+          formData = typeof res.data.data === 'string' ? JSON.parse(res.data.data) : res.data.data;
+        } catch (e) {
+          console.error('解析表单数据失败:', e);
+          formData = {};
+        }
+      }
+      // 保留原始的 id 等字段
+      formData.id = res.data.id;
+      formData.F_ID = res.data.id;
+      
+      editFormData.value = formData;
+      
+      // 将数据填充到字段的 defaultValue
+      fillFormData(state.formConf.fields, formData);
+      // 设置 id 到 formData（用于提交时识别）
+      state.formConf.formData = { id: formData.id };
+      // 强制 Parser 重新渲染
+      modalKey.value++;
+      openModal();
+    } catch (error) {
+      console.error('获取数据详情失败:', error);
+      createMessage.error('获取数据详情失败');
+    } finally {
+      state.loading = false;
+    }
+  }
+
+  // 导入
+  function handleImport() {
+    createMessage.info('导入功能开发中...');
+    // TODO: 实现导入功能
+  }
+
+  // 导出
+  function handleExport() {
+    createMessage.info('导出功能开发中...');
+    // TODO: 实现导出功能
+  }
+
+  // 删除
+  async function handleDelete(record: any, index: number) {
+    if (!record.id) {
+      createMessage.warning('数据ID不存在，无法删除');
+      return;
+    }
+
+    Modal.confirm({
+      title: '确认删除',
+      content: '确定要删除这条数据吗？删除后无法恢复。',
+      okText: '确定',
+      cancelText: '取消',
+      onOk: async () => {
+        try {
+          await delModel(props.modelId, record.id);
+          createMessage.success('删除成功');
+          await loadData();
+        } catch (error) {
+          console.error('删除失败:', error);
+          createMessage.error('删除失败');
+        }
+      },
+    });
+  }
+
+  // 弹窗确定
+  async function handleModalOk() {
+    if (editMode.value === 'view') {
+      closeModal();
+      return;
+    }
+
+    const parser = unref(parserRef);
+    if (!parser) return;
+
+    try {
+      // 验证表单
+      const formData = await parser.getData();
+      if (!formData) return;
+
+      setModalProps({ confirmLoading: true });
+
+      if (editMode.value === 'add') {
+        // 新增
+        await createModel(props.modelId, formData);
+        createMessage.success('新增成功');
+      } else {
+        // 编辑
+        await updateModel(props.modelId, formData);
+        createMessage.success('编辑成功');
+      }
+
+      closeModal();
+      await loadData();
+    } catch (error) {
+      console.error('保存失败:', error);
+      createMessage.error('保存失败');
+    } finally {
+      setModalProps({ confirmLoading: false });
+    }
+  }
+
+  // 弹窗取消
+  function handleModalCancel() {
+    closeModal();
+  }
+
+  // 表单提交
+  function handleFormSubmit(formData: any) {
+    // 由弹窗的确定按钮处理
+  }
+
+  // 监听 modelId 变化
+  watch(
+    () => props.modelId,
+    () => {
+      if (props.modelId) {
+        loadFormConfig();
+      }
+    },
+    { immediate: true }
+  );
+
+  // 监听关联字段变化
+  watch(
+    () => props.relationConfig?.parentField && props.formData[props.relationConfig.parentField],
+    () => {
+      if (props.relationConfig?.parentField) {
+        state.currentPage = 1;
+        loadData();
+      }
+    }
+  );
+
+  // 监听外部数据变化 - 使用浅层监听优化性能
+  watch(
+    () => props.value,
+    (newVal) => {
+      if (newVal && Array.isArray(newVal) && newVal !== state.list) {
+        state.list = cloneDeep(newVal);
+      }
+    }
+  );
+
+  // 暴露方法供外部调用
+  defineExpose({
+    refresh: loadData,
+    getData: () => state.list,
+  });
+</script>
+
+<style lang="less" scoped>
+  @prefix-cls: ~'@{namespace}-zhpt-reference-form-table';
+
+  .@{prefix-cls} {
+    width: 100%;
+
+    // 顶部工具栏
+    .toolbar-actions {
+      margin-bottom: 12px;
+    }
+
+    .designer-preview {
+      border: 1px solid #d9d9d9;
+      border-radius: 2px;
+      background: #fff;
+
+      .preview-toolbar {
+        padding: 12px;
+        border-bottom: 1px solid #f0f0f0;
+        background: #fafafa;
+      }
+
+      .preview-table {
+        padding: 12px;
+
+        .simple-table {
+          width: 100%;
+          border-collapse: collapse;
+          border: 1px solid #f0f0f0;
+
+          thead {
+            background: #fafafa;
+            
+            th {
+              padding: 8px 12px;
+              text-align: left;
+              font-weight: 500;
+              color: rgba(0, 0, 0, 0.85);
+              border: 1px solid #f0f0f0;
+              font-size: 14px;
+            }
+          }
+
+          tbody {
+            .empty-cell {
+              padding: 32px 0;
+              text-align: center;
+              border: 1px solid #f0f0f0;
+            }
+          }
+        }
+      }
+
+      .preview-pagination {
+        padding: 12px;
+        border-top: 1px solid #f0f0f0;
+        display: flex;
+        justify-content: flex-end;
+      }
+    }
+
+    .reference-form-detail {
+      padding: 16px;
+      max-height: 600px;
+      overflow-y: auto;
+    }
+  }
+</style>

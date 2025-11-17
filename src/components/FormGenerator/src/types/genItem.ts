@@ -429,6 +429,21 @@ export interface CardGenItem extends BasicGenItem {
 }
 // 表格容器
 export interface TableGridGenItem extends BasicGenItem {}
+// 引用表单列表
+export interface ReferenceFormTableGenItem extends BasicGenItem {
+  modelId: string;
+  pageSize: number;
+  showPagination: boolean;
+  showAction: boolean;
+  enableAdd: boolean;
+  enableImport: boolean;
+  enableExport: boolean;
+  enableView: boolean;
+  enableEdit: boolean;
+  enableDelete: boolean;
+  disabled: boolean;
+  relationConfig: any;
+}
 
 // export interface GenItem {
 //   __config__: ItemCfg;
@@ -480,4 +495,5 @@ export type GenItem =
   | StepsGenItem
   | RowGenItem
   | CardGenItem
-  | TableGridGenItem;
+  | TableGridGenItem
+  | ReferenceFormTableGenItem;

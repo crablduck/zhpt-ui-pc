@@ -1,8 +1,8 @@
 import type { GenItem } from '../types/genItem';
 // 动态options
 const dyOptionsList = ['radio', 'checkbox', 'select', 'cascader', 'treeSelect'];
-// 展示组件
-const vModelIgnoreList = ['divider', 'text', 'link', 'alert', 'groupTitle', 'button', 'barcode', 'qrcode', 'iframe'];
+// 展示组件（不需要绑定表单字段，但可以有自己的交互功能）
+const vModelIgnoreList = ['divider', 'text', 'link', 'alert', 'groupTitle', 'button', 'barcode', 'qrcode', 'iframe', 'referenceFormTable'];
 // 动态存储
 const dyStorageList = ['relationFormAttr', 'popupAttr', 'calculate'];
 // 不添加vModel

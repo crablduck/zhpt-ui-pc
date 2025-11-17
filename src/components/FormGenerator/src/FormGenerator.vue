@@ -187,6 +187,7 @@
   const { prefixCls } = useDesign('basic-generator');
   const debounceShouldClone = useDebounceFn(shouldClone, 200);
   let tempActiveData;
+
   const state = reactive<State>({
     leftComponents: [
       {

@@ -43,3 +43,4 @@ export { default as RSign } from './RSign.vue';
 export { default as RSignature } from './RSignature.vue';
 export { default as RIframe } from './RIframe.vue';
 export { default as RSteps } from './RSteps.vue';
+export { default as RReferenceFormTable } from './RReferenceFormTable/index.vue';
