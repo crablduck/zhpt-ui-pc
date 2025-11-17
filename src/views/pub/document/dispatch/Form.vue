@@ -128,10 +128,7 @@
                 <a-button type="primary" @click="handleContentClick">
                   {{ dataForm.redheadDocUrl || dataForm.approveDocUrl ? '编辑正文' : '创建正文' }}
                 </a-button>
-                <a-upload
-                  :before-upload="handleUploadContent"
-                  :show-upload-list="false"
-                  accept=".doc,.docx,.pdf,.ofd">
+                <a-upload :before-upload="handleUploadContent" :show-upload-list="false" accept=".doc,.docx,.pdf,.ofd">
                   <a-button type="default">
                     <Icon icon="ant-design:upload-outlined" />
                     上传正文
@@ -203,38 +200,6 @@
           </a-form-item>
         </a-col>
 
-        <!-- 第六行：存档信息 -->
-        <a-col :span="8">
-          <a-form-item label="存档情况" name="bakStatus">
-            <a-input v-model:value="dataForm.bakStatus" placeholder="请输入存档情况" />
-          </a-form-item>
-        </a-col>
-
-        <a-col :span="8">
-          <a-form-item label="存档期限" name="docKeepperiod">
-            <a-select
-              v-model:value="dataForm.docKeepperiod"
-              placeholder="请选择存档期限"
-              :options="archivePeriodOptions"
-              :field-names="{ label: 'fullName', value: 'enCode' }" />
-          </a-form-item>
-        </a-col>
-
-        <a-col :span="8">
-          <a-form-item label="存档目录" name="categoryName">
-            <a-input
-              v-model:value="dataForm.categoryName"
-              placeholder="请选择存档目录"
-              readonly
-              @click="handleSelectArchiveDirectory"
-              :disabled="config.disabled">
-              <template #suffix>
-                <span class="select-icon" v-if="!config.disabled">...</span>
-              </template>
-            </a-input>
-          </a-form-item>
-        </a-col>
-
         <!-- 归档详细信息（只读显示） -->
         <a-col :span="8">
           <a-form-item label="归档年度" name="archiveYear">
@@ -259,7 +224,20 @@
             <a-input v-model:value="dataForm.fileNumber" placeholder="-" disabled />
           </a-form-item>
         </a-col>
-
+        <a-col :span="8">
+          <a-form-item label="存档目录" name="categoryName">
+            <a-input
+              v-model:value="dataForm.categoryName"
+              placeholder="请选择存档目录"
+              readonly
+              @click="handleSelectArchiveDirectory"
+              :disabled="config.disabled">
+              <template #suffix>
+                <span class="select-icon" v-if="!config.disabled">...</span>
+              </template>
+            </a-input>
+          </a-form-item>
+        </a-col>
         <!-- 备注 -->
         <a-col :span="24">
           <a-form-item label="备注" name="remark">
@@ -324,7 +302,6 @@
   const sendToOptions = ref<any[]>([]); // 发往 - OaDocOutDoc
   const docTypeOptions = ref<any[]>([]); // 文种 - OaDocType
   const docCategoryOptions = ref<any[]>([]); // 公文类型 - OaDocClass
-  const archivePeriodOptions = ref<any[]>([]); // 存档期限 - ArchiveDeadline
   const archiveCategoryOptions = ref<any[]>([]); // 归档所属分类 - ArchiveCategory
   const templateOptions = ref<any[]>([]); // 公文模板列表
 
@@ -358,8 +335,6 @@
       linkPhone: '',
       docPrintnum: undefined,
       docTotalnum: undefined,
-      bakStatus: '',
-      docKeepperiod: '',
       categoryName: '',
       // 归档详细信息（只读显示）
       archiveYear: '',
@@ -703,15 +678,9 @@
       if (formData.fileNumber) {
         state.dataForm.fileNumber = formData.fileNumber;
       }
-      
-      // 保管期限：从 enCode 转换为 fullName
-      if (formData.docKeepperiod && archivePeriodOptions.value.length > 0) {
-        const periodOption = archivePeriodOptions.value.find(opt => opt.enCode === formData.docKeepperiod);
-        state.dataForm.archivePeriodText = periodOption ? periodOption.fullName : formData.docKeepperiod;
-      } else if (formData.docKeepperiod) {
-        state.dataForm.archivePeriodText = formData.docKeepperiod;
-      }
-      
+
+      // 保管期限字段已删除
+
       // 所属分类：从 archiveCategory 转换为 fullName
       if (formData.archiveCategory && archiveCategoryOptions.value.length > 0) {
         const categoryOption = archiveCategoryOptions.value.find(opt => opt.enCode === formData.archiveCategory);
@@ -729,23 +698,13 @@
   // 加载字典数据
   async function loadDictData() {
     try {
-      const [
-        urgencyRes,
-        securityRes,
-        publicAttrRes,
-        sendToRes,
-        docTypeRes,
-        docCategoryRes,
-        archivePeriodRes,
-        archiveCategoryRes,
-      ] = await Promise.all([
+      const [urgencyRes, securityRes, publicAttrRes, sendToRes, docTypeRes, docCategoryRes, archiveCategoryRes] = await Promise.all([
         getDictionaryDataSelector('OADocUrgent'), // 注意：字典编码是 OADocUrgent，不是 OaDocUrgent
         getDictionaryDataSelector('OaDocSecurity'),
         getDictionaryDataSelector('OaDocOpenProperty'),
         getDictionaryDataSelector('OaDocOutDoc'),
         getDictionaryDataSelector('OaDocType'),
         getDictionaryDataSelector('OaDocClass'),
-        getDictionaryDataSelector('ArchiveDeadline'),
         getDictionaryDataSelector('ArchiveCategory'),
       ]);
 
@@ -767,10 +726,7 @@
       // 公文类型选项（从字典获取）
       docCategoryOptions.value = docCategoryRes?.data?.list || [];
 
-      // 存档期限选项（从字典获取）
-      archivePeriodOptions.value = archivePeriodRes?.data?.list || [];
-
-      // 归档所屛分类选项（从字典获取）
+      // 归档所属分类选项（从字典获取）
       archiveCategoryOptions.value = archiveCategoryRes?.data?.list || [];
     } catch (error) {
       console.error('加载字典数据失败:', error);

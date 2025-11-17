@@ -207,38 +207,6 @@
             </a-form-item>
           </a-col>
 
-          <!-- 存档信息 -->
-          <a-col :span="8">
-            <a-form-item label="存档情况" name="bakStatus">
-              <a-input v-model:value="dataForm.bakStatus" placeholder="请输入存档情况" />
-            </a-form-item>
-          </a-col>
-
-          <a-col :span="8">
-            <a-form-item label="存档期限" name="docKeepperiod">
-              <a-select
-                v-model:value="dataForm.docKeepperiod"
-                placeholder="请选择存档期限"
-                :options="archivePeriodOptions"
-                :field-names="{ label: 'label', value: 'value' }" />
-            </a-form-item>
-          </a-col>
-
-          <a-col :span="8">
-            <a-form-item label="存档目录" name="categoryName">
-              <a-input
-                v-model:value="dataForm.categoryName"
-                placeholder="请选择存档目录"
-                readonly
-                @click="handleSelectArchiveDirectory"
-                :disabled="mode === 'view'">
-                <template #suffix>
-                  <span class="select-icon" v-if="mode !== 'view'">...</span>
-                </template>
-              </a-input>
-            </a-form-item>
-          </a-col>
-
           <!-- 归档详细信息（只读显示） -->
           <a-col :span="8">
             <a-form-item label="归档年度" name="archiveYear">
@@ -263,7 +231,20 @@
               <a-input v-model:value="dataForm.fileNumber" placeholder="-" disabled />
             </a-form-item>
           </a-col>
-
+          <a-col :span="8">
+            <a-form-item label="存档目录" name="categoryName">
+              <a-input
+                v-model:value="dataForm.categoryName"
+                placeholder="请选择存档目录"
+                readonly
+                @click="handleSelectArchiveDirectory"
+                :disabled="mode === 'view'">
+                <template #suffix>
+                  <span class="select-icon" v-if="mode !== 'view'">...</span>
+                </template>
+              </a-input>
+            </a-form-item>
+          </a-col>
           <!-- 备注 -->
           <a-col :span="24">
             <a-form-item label="备注" name="remark">
@@ -278,10 +259,7 @@
     <FoxitDocEditor ref="foxitEditorRef" @save="handleDocSave" />
 
     <!-- 归档目录选择弹窗 -->
-    <ArchiveDirectorySelectModal
-      doc-type="DISPATCH"
-      @register="registerArchiveDirectoryModal"
-      @select="handleArchiveDirectorySelect" />
+    <ArchiveDirectorySelectModal doc-type="DISPATCH" @register="registerArchiveDirectoryModal" @select="handleArchiveDirectorySelect" />
   </BasicPopup>
 </template>
 
@@ -344,8 +322,6 @@
     linkPhone: '', // 联系电话
     docPrintnum: undefined, // 打印份数
     docTotalnum: undefined, // 总页数
-    bakStatus: '', // 存档情况
-    docKeepperiod: '', // 存档期限
     categoryName: '', // 存档目录名称
     categoryId: '', // 存档目录ID
     // 归档详细信息（只读显示）
@@ -371,7 +347,6 @@
   const sendToOptions = ref([]);
   const docTypeOptions = ref([]);
   const docCategoryOptions = ref([]);
-  const archivePeriodOptions = ref([]); // 存档期限
   const archiveCategoryOptions = ref([]); // 归档所属分类
   const templateOptions = ref([]); // 公文模板列表
 
@@ -385,23 +360,13 @@
   // 加载字典数据
   async function loadDictionaries() {
     try {
-      const [
-        urgentRes,
-        securityRes,
-        publicAttrRes,
-        sendToRes,
-        docTypeRes,
-        docCategoryRes,
-        archivePeriodRes,
-        archiveCategoryRes,
-      ] = await Promise.all([
+      const [urgentRes, securityRes, publicAttrRes, sendToRes, docTypeRes, docCategoryRes, archiveCategoryRes] = await Promise.all([
         getDictionaryDataSelector('OADocUrgent'),
         getDictionaryDataSelector('OaDocSecurity'),
         getDictionaryDataSelector('OaDocOpenProperty'),
         getDictionaryDataSelector('OaDocOutDoc'),
         getDictionaryDataSelector('OaDocType'),
         getDictionaryDataSelector('OaDocClass'),
-        getDictionaryDataSelector('ArchiveDeadline'),
         getDictionaryDataSelector('ArchiveCategory'),
       ]);
 
@@ -441,11 +406,7 @@
           value: item.enCode,
         })) || [];
 
-      archivePeriodOptions.value =
-        archivePeriodRes?.data?.list?.map((item: any) => ({
-          label: item.fullName,
-          value: item.enCode,
-        })) || [];
+      // archivePeriodOptions 已删除
 
       archiveCategoryOptions.value =
         archiveCategoryRes?.data?.list?.map((item: any) => ({
@@ -554,7 +515,7 @@
 
       if (res && typeof res === 'object') {
         const responseData = res.data || res;
-        
+
         // 映射基础字段到表单
         Object.keys(dataForm).forEach(key => {
           if (responseData[key] !== undefined) {
@@ -595,15 +556,9 @@
         if (responseData.fileNumber) {
           dataForm.fileNumber = responseData.fileNumber;
         }
-        
-        // 保管期限：从 enCode 转换为 fullName
-        if (responseData.docKeepperiod && archivePeriodOptions.value.length > 0) {
-          const periodOption = archivePeriodOptions.value.find((opt: any) => opt.value === responseData.docKeepperiod);
-          dataForm.archivePeriodText = periodOption ? periodOption.label : responseData.docKeepperiod;
-        } else if (responseData.docKeepperiod) {
-          dataForm.archivePeriodText = responseData.docKeepperiod;
-        }
-        
+
+        // 保管期限字段已删除
+
         // 所属分类：从 archiveCategory 转换为 fullName
         if (responseData.archiveCategory && archiveCategoryOptions.value.length > 0) {
           const categoryOption = archiveCategoryOptions.value.find((opt: any) => opt.value === responseData.archiveCategory);

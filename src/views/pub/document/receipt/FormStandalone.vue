@@ -188,6 +188,7 @@
           <a-col :span="8">
             <a-form-item label="保管期限" name="docKeepperiod">
               <a-select
+                disabled
                 v-model:value="dataForm.docKeepperiod"
                 placeholder="请选择保管期限"
                 :options="keepPeriodOptions"
@@ -198,6 +199,7 @@
           <a-col :span="8">
             <a-form-item label="归档年度" name="archiveYear">
               <a-select
+                disabled
                 v-model:value="dataForm.archiveYear"
                 placeholder="请选择归档年度"
                 :options="archiveYearOptions"
@@ -209,6 +211,7 @@
           <a-col :span="8">
             <a-form-item label="所属分类" name="docCatagory">
               <a-select
+                disabled
                 v-model:value="dataForm.docCatagory"
                 placeholder="请选择所属分类"
                 :options="categoryOptions"
@@ -241,10 +244,7 @@
     </a-spin>
 
     <!-- 归档目录选择弹窗 -->
-    <ArchiveDirectorySelectModal
-      doc-type="RECEIVE"
-      @register="registerArchiveDirectoryModal"
-      @select="handleArchiveDirectorySelect" />
+    <ArchiveDirectorySelectModal doc-type="RECEIVE" @register="registerArchiveDirectoryModal" @select="handleArchiveDirectorySelect" />
   </BasicPopup>
 </template>
 
