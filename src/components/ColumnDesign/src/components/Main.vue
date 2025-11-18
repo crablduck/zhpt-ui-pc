@@ -153,7 +153,7 @@
           <template v-if="column.key === 'drag'">
             <i class="drag-handler icon-zhpt icon-zhpt-darg" title="点击拖动" />
           </template>
-          <template v-if="column.key === 'label' && webType == 4">
+          <template v-if="column.key === 'label'">
             <a-input v-model:value="record.label" placeholder="请输入" allowClear />
           </template>
           <template v-if="column.key === 'sortable'">
@@ -1090,7 +1090,7 @@
             defaultData[ii].align = data[i].align;
             defaultData[ii].width = data[i].width;
             defaultData[ii].sortable = data[i].sortable;
-            if (unref(webType) == 4) defaultData[ii].label = data[i].label;
+            defaultData[ii].label = data[i].label;
           }
           if (type === 'search') {
             if (data[i].zhptKey === defaultData[ii].zhptKey) {
