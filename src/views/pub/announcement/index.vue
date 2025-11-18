@@ -144,7 +144,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, computed, onMounted } from 'vue';
+  import { ref, computed, onMounted, nextTick, watch } from 'vue';
   import { BasicTable, useTable, TableAction, BasicColumn, ActionItem } from '/@/components/Table';
   import type { FormSchema } from '/@/components/Form';
   import { useI18n } from '/@/hooks/web/useI18n';
@@ -286,6 +286,15 @@
     setTimeout(() => {
       getDictionaryData();
     }, 2000);
+
+    // 检查是否有 previewId 查询参数，如果有则自动预览
+    const previewId = route.query.previewId as string;
+    if (previewId) {
+      // 等待表格数据加载完成后再预览
+      setTimeout(() => {
+        handlePreview(previewId);
+      }, 1000);
+    }
   });
 
   const [registerForm, { openPopup: openFormPopup }] = usePopup();
