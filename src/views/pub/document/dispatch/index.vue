@@ -767,7 +767,7 @@
         router.push({
           path: '/system/knowledge',
           query: {
-            isDept: '1', // 科室资料库
+            isDept: '2', // 科室资料库
             folderId: archiveDirectoryId, // 归档目录ID
             from: 'dispatch', // 标记来源
             docId: record.id, // 文档ID，用于定位具体文档

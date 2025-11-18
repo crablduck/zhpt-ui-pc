@@ -952,6 +952,41 @@
     }
   }
 
+  // 处理归档点击 - 跳转到知识库
+  async function handleArchiveClick(record: any) {
+    try {
+      // 查询详情获取归档信息
+      const response = await getReceiptInfoApi(record.id);
+      if (response.code === 200 && response.data) {
+        const detail = response.data;
+        
+        // 获取归档目录ID
+        const archiveDirectoryId = detail.docArchiveDirectory || detail.archiveDirectoryId;
+        
+        if (!archiveDirectoryId) {
+          createMessage.warning('未找到归档目录信息');
+          return;
+        }
+        
+        // 跳转到知识库页面，传递归档目录ID
+        router.push({
+          path: '/system/knowledge',
+          query: {
+            isDept: '2', // 科室资料库
+            folderId: archiveDirectoryId, // 归档目录ID
+            from: 'receipt', // 标记来源
+            docId: record.id, // 文档ID，用于定位具体文档
+          },
+        });
+      } else {
+        createMessage.error('查询归档信息失败');
+      }
+    } catch (error) {
+      console.error('查询归档信息失败:', error);
+      createMessage.error('查询归档信息失败');
+    }
+  }
+
   // 撤回审批
   async function handleRevoke(record) {
     try {
