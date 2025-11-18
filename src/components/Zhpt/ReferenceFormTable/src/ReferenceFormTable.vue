@@ -45,14 +45,14 @@
 
       <!-- 分页预览 -->
       <div class="preview-pagination" v-if="showPagination">
-        <a-pagination 
-          :current="1" 
-          :page-size="pageSize" 
-          :total="0" 
+        <a-pagination
+          :current="1"
+          :page-size="pageSize"
+          :total="0"
           size="small"
           show-size-changer
           show-quick-jumper
-          :show-total="(total) => `共 ${total} 条`"
+          :show-total="total => `共 ${total} 条`"
           disabled />
       </div>
     </div>
@@ -63,11 +63,7 @@
       <div class="toolbar-actions" v-if="!disabled && state.topButtons.length > 0">
         <a-space>
           <template v-for="btn in state.topButtons" :key="btn.value">
-            <a-button
-              v-if="isButtonVisible(btn)"
-              :type="btn.value === 'add' ? 'primary' : 'default'"
-              :preIcon="btn.icon"
-              @click="handleTopButtonClick(btn)">
+            <a-button v-if="isButtonVisible(btn)" :type="btn.value === 'add' ? 'primary' : 'default'" :preIcon="btn.icon" @click="handleTopButtonClick(btn)">
               {{ btn.label }}
             </a-button>
           </template>
@@ -120,17 +116,9 @@
     </div>
 
     <!-- 编辑/新增弹窗 -->
-    <BasicModal
-      v-bind="getModalProps"
-      @register="registerModal"
-      @ok="handleModalOk"
-      @cancel="handleModalCancel">
+    <BasicModal v-bind="getModalProps" @register="registerModal" @ok="handleModalOk" @cancel="handleModalCancel">
       <div class="reference-form-detail" v-if="state.formConf">
-        <Parser
-          ref="parserRef"
-          :key="modalKey"
-          :formConf="state.formConf"
-          @submit="handleFormSubmit" />
+        <Parser ref="parserRef" :key="modalKey" :formConf="state.formConf" @submit="handleFormSubmit" />
       </div>
     </BasicModal>
   </div>
@@ -148,7 +136,7 @@
   import { cloneDeep } from 'lodash-es';
   import { Modal } from 'ant-design-vue';
   import { PlusOutlined } from '@ant-design/icons-vue';
-  
+
   // 使用 BasicCaption 作为 ZhptGroupTitle，避免循环依赖
   const ZhptGroupTitle = BasicCaption;
 
@@ -222,7 +210,7 @@
       }
 
       const formConf = JSON.parse(res.data.formData);
-      
+
       // 解析列表配置（PC端）
       let columnData = null;
       if (res.data.columnData) {
@@ -232,7 +220,7 @@
           console.warn('解析 columnData 失败:', e);
         }
       }
-      
+
       // 确保 formConf 有 Parser 组件需要的默认属性
       if (!formConf.formData) {
         formConf.formData = {};
@@ -255,12 +243,12 @@
       if (!formConf.fields) {
         formConf.fields = [];
       }
-      
+
       state.formConf = formConf;
 
       // 先解析按钮配置
       parseButtonConfig(columnData);
-      
+
       // 再提取字段配置生成表头（操作列依赖按钮配置）
       generateColumns(formConf, columnData);
 
@@ -314,7 +302,7 @@
       columnData.columnList.forEach(columnConfig => {
         const fieldKey = columnConfig.prop || columnConfig.__vModel__ || columnConfig.id;
         const fieldItem = fieldMap.get(fieldKey);
-        
+
         if (fieldItem) {
           const config = fieldItem.__config__;
           columns.push({
@@ -382,9 +370,7 @@
   // 解析按钮配置
   function parseButtonConfig(columnData: any) {
     // 默认按钮配置
-    const defaultTopButtons = [
-      { value: 'add', label: '新增', icon: 'icon-zhpt icon-zhpt-btn-add' },
-    ];
+    const defaultTopButtons = [{ value: 'add', label: '新增', icon: 'icon-zhpt icon-zhpt-btn-add' }];
     const defaultRowButtons = [
       { value: 'detail', label: '查看' },
       { value: 'edit', label: '编辑' },
@@ -401,18 +387,14 @@
     }
 
     // 顶部按钮列表 - 如果配置为空，使用默认
-    state.topButtons = (columnData.btnsList && columnData.btnsList.length > 0) 
-      ? columnData.btnsList 
-      : defaultTopButtons;
-    
+    state.topButtons = columnData.btnsList && columnData.btnsList.length > 0 ? columnData.btnsList : defaultTopButtons;
+
     // 行操作按钮列表 - 如果配置为空，使用默认
-    state.rowButtons = (columnData.columnBtnsList && columnData.columnBtnsList.length > 0) 
-      ? columnData.columnBtnsList 
-      : defaultRowButtons;
-    
+    state.rowButtons = columnData.columnBtnsList && columnData.columnBtnsList.length > 0 ? columnData.columnBtnsList : defaultRowButtons;
+
     // 自定义按钮列表
     state.customButtons = columnData.customBtnsList || [];
-    
+
     // 打印模板ID
     state.printIds = columnData.printIds || [];
   }
@@ -433,11 +415,8 @@
       // 如果配置了主子表关联，添加关联条件
       if (props.relationConfig?.parentField && props.relationConfig?.childField) {
         const parentValue = props.formData[props.relationConfig.parentField];
-        if (parentValue) {
-          queryParams[props.relationConfig.childField] = parentValue;
-        }
+        queryParams[props.relationConfig.childField] = parentValue ? parentValue : '1111';
       }
-
       const res = await getModelList({ modelId: props.modelId, ...queryParams });
       if (res.data) {
         // 解析列表数据
@@ -455,7 +434,7 @@
           }
           return item;
         });
-        
+
         state.list = list;
         state.total = res.data.pagination?.total || 0;
 
@@ -481,14 +460,12 @@
   // 填充表单数据到字段的 defaultValue
   function fillFormData(fields: any[], data: any) {
     if (!fields || !data) return;
-    
+
     const loop = (list: any[]) => {
       for (let i = 0; i < list.length; i++) {
         const item = list[i];
         if (item.__vModel__) {
-          const val = data.hasOwnProperty(item.__vModel__) 
-            ? data[item.__vModel__] 
-            : item.__config__.defaultValue;
+          const val = data.hasOwnProperty(item.__vModel__) ? data[item.__vModel__] : item.__config__.defaultValue;
           if (!item.__config__.isSubTable) {
             item.__config__.defaultValue = val;
           }
@@ -499,14 +476,14 @@
         }
       }
     };
-    
+
     loop(fields);
   }
 
   // 清空表单数据（将所有字段的 defaultValue 重置）
   function clearFormData(fields: any[]) {
     if (!fields) return;
-    
+
     const loop = (list: any[]) => {
       for (let i = 0; i < list.length; i++) {
         const item = list[i];
@@ -529,7 +506,7 @@
         }
       }
     };
-    
+
     loop(fields);
   }
 
@@ -538,7 +515,7 @@
     if (!btn) return false;
     // 如果没有启用条件函数，默认显示
     if (!btn.event?.enableFunc) return true;
-    
+
     // TODO: 执行启用条件函数判断
     // 这里需要一个安全的函数执行环境
     return true;
@@ -547,17 +524,17 @@
   // 判断行按钮是否可见
   function isRowButtonVisible(btn: any, row: any, rowIndex: number): boolean {
     if (!btn) return false;
-    
+
     // disabled 模式下只显示查看按钮
     if (props.disabled && btn.value !== 'detail') {
       return false;
     }
-    
+
     // 如果没有启用条件函数，默认显示
     if (!btn.event?.enableFunc) {
       return true;
     }
-    
+
     // 执行启用条件函数判断
     try {
       const func = new Function('row', 'rowIndex', 'onlineUtils', `return (${btn.event.enableFunc})(row, rowIndex, onlineUtils);`);
@@ -570,7 +547,6 @@
 
   // 处理顶部按钮点击
   function handleTopButtonClick(btn: any) {
-    
     // 处理内置按钮
     switch (btn.value) {
       case 'add':
@@ -606,7 +582,6 @@
 
   // 处理行按钮点击
   function handleRowButtonClick(btn: any, row: any, rowIndex: number) {
-    
     // 处理内置按钮
     switch (btn.value) {
       case 'detail':
@@ -688,7 +663,7 @@
 
       editMode.value = 'edit';
       editIndex.value = index;
-      
+
       // 解析返回的数据结构
       let formData: any = {};
       if (res.data.data) {
@@ -703,9 +678,9 @@
       // 保留原始的 id 等字段
       formData.id = res.data.id;
       formData.F_ID = res.data.id;
-      
+
       editFormData.value = formData;
-      
+
       // 将数据填充到字段的 defaultValue
       fillFormData(state.formConf.fields, formData);
       // 设置 id 到 formData（用于提交时识别）
@@ -744,7 +719,7 @@
       }
 
       editMode.value = 'view';
-      
+
       // 解析返回的数据结构
       let formData: any = {};
       if (res.data.data) {
@@ -759,9 +734,9 @@
       // 保留原始的 id 等字段
       formData.id = res.data.id;
       formData.F_ID = res.data.id;
-      
+
       editFormData.value = formData;
-      
+
       // 将数据填充到字段的 defaultValue
       fillFormData(state.formConf.fields, formData);
       // 设置 id 到 formData（用于提交时识别）
@@ -851,7 +826,7 @@
 
       closeModal();
       await loadData();
-      
+
       // 调用 afterSubmit 回调（如果有）
       if (afterSubmit) {
         afterSubmit();
@@ -877,7 +852,7 @@
         loadFormConfig();
       }
     },
-    { immediate: true }
+    { immediate: true },
   );
 
   // 监听关联字段变化
@@ -888,17 +863,17 @@
         state.currentPage = 1;
         loadData();
       }
-    }
+    },
   );
 
   // 监听外部数据变化 - 使用浅层监听优化性能
   watch(
     () => props.value,
-    (newVal) => {
+    newVal => {
       if (newVal && Array.isArray(newVal) && newVal !== state.list) {
         state.list = cloneDeep(newVal);
       }
-    }
+    },
   );
 
   // 暴露方法供外部调用
@@ -940,7 +915,7 @@
 
           thead {
             background: #fafafa;
-            
+
             th {
               padding: 8px 12px;
               text-align: left;
