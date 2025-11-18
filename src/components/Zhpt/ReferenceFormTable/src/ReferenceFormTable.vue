@@ -410,13 +410,14 @@
       const queryParams: any = {
         currentPage: state.currentPage,
         pageSize: state.pageSize,
-        queryJson: {}
+        queryJson: '',
       };
 
       // 如果配置了主子表关联，添加关联条件
       if (props.relationConfig?.parentField && props.relationConfig?.childField) {
         const parentValue = props.formData[props.relationConfig.parentField];
         queryParams.queryJson[props.relationConfig.childField] = parentValue ? parentValue : '1111';
+        queryParams.queryJson = JSON.stringify(queryParams.queryJson);
       }
       const res = await getModelList({ modelId: props.modelId, ...queryParams });
       if (res.data) {
