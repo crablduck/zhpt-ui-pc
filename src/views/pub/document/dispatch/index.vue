@@ -52,8 +52,8 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, computed, onMounted } from 'vue';
-  import { useRoute } from 'vue-router';
+  import { ref, computed, onMounted, h } from 'vue';
+  import { useRoute, useRouter } from 'vue-router';
   import { BasicTable, useTable, TableAction, BasicColumn, ActionItem } from '/@/components/Table';
   import { FormSchema } from '/@/components/Form';
   import { usePopup } from '/@/components/Popup';
@@ -61,7 +61,7 @@
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useDefineSetting } from '/@/hooks/setting/useDefineSetting';
   import { getDictionaryDataSelector } from '../../../../api/systemData/dictionary';
-  import { getDispatchListApi, deleteDispatchApi, archiveDispatchApi } from '../../../../api/pub/document/dispatch';
+  import { getDispatchListApi, deleteDispatchApi, archiveDispatchApi, getDispatchInfoApi } from '../../../../api/pub/document/dispatch';
   import { getFlowBeforeList } from '/@/api/workFlow/flowBefore';
   import { getFlowLaunchList, delFlowLaunch } from '/@/api/workFlow/flowLaunch';
   import { defHttp } from '/@/utils/http/axios';
@@ -72,6 +72,7 @@
   defineOptions({ name: 'DispatchManagement' });
 
   const route = useRoute();
+  const router = useRouter();
   const { createMessage } = useMessage();
   const { flowStatusList, getUrgentText } = useDefineSetting();
 
@@ -335,7 +336,15 @@
             title: '是否归档',
             dataIndex: 'hasArchived',
             width: 90,
-            customRender: ({ text }) => (text ? '已归档' : '未归档'),
+            customRender: ({ text, record }) => {
+              if (text) {
+                return h('a', {
+                  style: { color: '#1890ff', cursor: 'pointer' },
+                  onClick: () => handleArchiveClick(record),
+                }, '已归档');
+              }
+              return '未归档';
+            },
           },
         ];
     }
@@ -735,6 +744,41 @@
       createMessage.error('归档失败');
       setArchiveModalProps({ confirmLoading: false });
       console.error('归档失败:', error);
+    }
+  }
+
+  // 处理归档点击 - 跳转到知识库
+  async function handleArchiveClick(record: any) {
+    try {
+      // 查询详情获取归档信息
+      const response = await getDispatchInfoApi(record.id);
+      if (response.code === 200 && response.data) {
+        const detail = response.data;
+        
+        // 获取归档目录ID
+        const archiveDirectoryId = detail.docArchiveDirectory || detail.archiveDirectoryId;
+        
+        if (!archiveDirectoryId) {
+          createMessage.warning('未找到归档目录信息');
+          return;
+        }
+        
+        // 跳转到知识库页面，传递归档目录ID
+        router.push({
+          path: '/system/knowledge',
+          query: {
+            isDept: '1', // 科室资料库
+            folderId: archiveDirectoryId, // 归档目录ID
+            from: 'dispatch', // 标记来源
+            docId: record.id, // 文档ID，用于定位具体文档
+          },
+        });
+      } else {
+        createMessage.error('查询归档信息失败');
+      }
+    } catch (error) {
+      console.error('查询归档信息失败:', error);
+      createMessage.error('查询归档信息失败');
     }
   }
 

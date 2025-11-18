@@ -53,8 +53,8 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, computed, onMounted } from 'vue';
-  import { useRoute } from 'vue-router';
+  import { ref, computed, onMounted, h } from 'vue';
+  import { useRoute, useRouter } from 'vue-router';
   import { BasicTable, useTable, TableAction, BasicColumn, ActionItem } from '/@/components/Table';
   import { FormSchema } from '/@/components/Form';
   import { usePopup } from '/@/components/Popup';
@@ -62,7 +62,7 @@
   import { useUserStore } from '/@/store/modules/user';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useDefineSetting } from '/@/hooks/setting/useDefineSetting';
-  import { getReceiptListApi, deleteReceiptApi, archiveReceiptApi, revokeReceiptApi } from '../../../../api/pub/document/receipt';
+  import { getReceiptListApi, deleteReceiptApi, archiveReceiptApi, revokeReceiptApi, getReceiptInfoApi } from '../../../../api/pub/document/receipt';
   import { getDictionaryDataSelector } from '../../../../api/systemData/dictionary';
   import { getFlowBeforeList } from '/@/api/workFlow/flowBefore';
   import { getFlowLaunchList, delFlowLaunch } from '/@/api/workFlow/flowLaunch';
@@ -76,6 +76,7 @@
   defineOptions({ name: 'ReceiptManagement' });
 
   const route = useRoute();
+  const router = useRouter();
   const userStore = useUserStore();
   const { createMessage } = useMessage();
   const { flowStatusList, getUrgentText } = useDefineSetting();
@@ -332,8 +333,14 @@
             title: '是否归档',
             dataIndex: 'isArchive',
             width: 90,
-            customRender: ({ text }) => {
-              return text === 1 ? '已归档' : '未归档';
+            customRender: ({ text, record }) => {
+              if (text === 1) {
+                return h('a', {
+                  style: { color: '#1890ff', cursor: 'pointer' },
+                  onClick: () => handleArchiveClick(record),
+                }, '已归档');
+              }
+              return '未归档';
             },
           },
         ];
