@@ -18,11 +18,12 @@
     </template>
     <zhpt-select
       v-model:value="parentField"
-      placeholder="请选择主表字段"
-      :options="formFieldOptions"
+      placeholder="请选择主表字段（含数据库字段）"
+      :options="parentFieldOptions"
       showSearch
       allowClear
-      @change="onRelationChange" />
+      @change="onRelationChange"
+      @dropdown-visible-change="onParentFieldDropdownChange" />
   </a-form-item>
 
   <a-form-item>
@@ -32,7 +33,7 @@
     </template>
     <zhpt-select
       v-model:value="childField"
-      placeholder="请选择子表字段"
+      placeholder="请选择子表字段（含数据库字段）"
       :options="childFieldOptions"
       showSearch
       allowClear
@@ -63,13 +64,14 @@
 </template>
 
 <script lang="ts" setup>
-  import { getVisualDevSelector, getFormDataFields } from '/@/api/onlineDev/visualDev';
+  import { getVisualDevSelector, getFormDataFields, getInfo } from '/@/api/onlineDev/visualDev';
+  import { getDataModelFieldList } from '/@/api/systemData/dataModel';
   import { ref, onMounted, computed } from 'vue';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { BasicHelp } from '/@/components/Basic';
 
   defineOptions({ inheritAttrs: false });
-  const props = defineProps(['activeData', 'drawingList']);
+  const props = defineProps(['activeData', 'drawingList', 'formInfo']);
   const { createMessage } = useMessage();
 
   const pageSizeOptions = [
@@ -81,8 +83,9 @@
 
   const treeData = ref([]);
   const childFieldOptions = ref<any[]>([]);
+  const parentFieldOptions = ref<any[]>([]); // 主表数据库字段列表
   
-  // 从 drawingList 中提取主表字段选项
+  // 表单字段选项（用于显示提示，可选）
   const formFieldOptions = computed(() => {
     if (!props.drawingList || !Array.isArray(props.drawingList)) {
       return [];
@@ -149,17 +152,141 @@
     }
   }
 
-  function loadChildFields(modelId: string) {
-    // 获取引用表单的字段列表
-    getFormDataFields(modelId, 1).then(res => {
+  // 加载主表数据库字段（方案3：使用 formInfo prop）
+  async function loadParentFields() {
+    console.log('loadParentFields - formInfo:', props.formInfo);
+    
+    // 从 formInfo 获取当前表单的数据库信息
+    const dbLinkId = props.formInfo?.dbLinkId || '0';
+    
+    // tables 可能是字符串，需要解析
+    let tablesArray = props.formInfo?.tables;
+    if (typeof tablesArray === 'string') {
+      try {
+        tablesArray = JSON.parse(tablesArray);
+      } catch (e) {
+        console.error('解析 tables 失败:', e);
+        tablesArray = [];
+      }
+    }
+    
+    // 找到主表（typeId == '1'）
+    const mainTable = tablesArray?.find(t => t.typeId == '1' || t.typeId === 1);
+    const tableName = mainTable?.table;
+    
+    console.log('loadParentFields - dbLinkId:', dbLinkId, 'tableName:', tableName, 'mainTable:', mainTable);
+    
+    if (!tableName) {
+      // 如果没有表名，降级使用表单字段接口
+      const currentFormId = props.formInfo?.id || props.activeData.__config__?.formId || props.drawingList?.[0]?.__config__?.formId;
+      if (currentFormId) {
+        try {
+          const res = await getFormDataFields(currentFormId, 0);
+          parentFieldOptions.value = res.data.list.map(o => ({
+            ...o,
+            id: o.vmodel,
+            fullName: `${o.label} (${o.vmodel})`,
+          }));
+          return;
+        } catch (error) {
+          // 继续执行下面的降级逻辑
+        }
+      }
+      // 最终降级为表单字段
+      parentFieldOptions.value = formFieldOptions.value;
+      createMessage.warning('未找到数据库表信息，仅显示表单字段');
+      return;
+    }
+    
+    try {
+      // 使用数据模型接口获取数据库表的所有字段（type=0 表示包含所有字段）
+      const res = await getDataModelFieldList(dbLinkId, tableName, '0');
+      console.log('loadParentFields - 数据库字段返回:', res);
+      
+      parentFieldOptions.value = res.data.list.map(o => ({
+        ...o,
+        id: o.field,
+        fullName: `${o.fieldName} (${o.field})`,
+        vmodel: o.field,
+        label: o.fieldName,
+      }));
+      
+      console.log('loadParentFields - parentFieldOptions:', parentFieldOptions.value);
+    } catch (error) {
+      // 失败时降级使用表单字段
+      parentFieldOptions.value = formFieldOptions.value;
+      createMessage.error('获取主表数据库字段失败，已降级为表单字段');
+    }
+  }
+
+  // 加载子表数据库字段（方案2：先获取表单信息，再查数据库字段）
+  async function loadChildFields(modelId: string) {
+    try {
+      // 步骤1：获取引用表单的详细信息
+      const formInfoRes = await getInfo(modelId);
+      const formInfo = formInfoRes.data;
+      console.log('loadChildFields - formInfo:', formInfo);
+      
+      const dbLinkId = formInfo.dbLinkId || '0';
+      
+      // tables 可能是字符串，需要解析
+      let tablesArray = formInfo.tables;
+      if (typeof tablesArray === 'string') {
+        try {
+          tablesArray = JSON.parse(tablesArray);
+        } catch (e) {
+          console.error('解析 tables 失败:', e);
+          tablesArray = [];
+        }
+      }
+      
+      // 找到主表（typeId == '1'）
+      const mainTable = tablesArray?.find(t => t.typeId == '1' || t.typeId === 1);
+      const tableName = mainTable?.table;
+      
+      console.log('loadChildFields - dbLinkId:', dbLinkId, 'tableName:', tableName, 'mainTable:', mainTable);
+      
+      if (!tableName) {
+        // 如果没有表名，降级使用表单字段接口
+        try {
+          const res = await getFormDataFields(modelId, 0);
+          childFieldOptions.value = res.data.list.map(o => ({
+            ...o,
+            id: o.vmodel,
+            fullName: `${o.label} (${o.vmodel})`,
+          }));
+          createMessage.warning('引用表单未配置数据库表，仅显示表单字段');
+          return;
+        } catch (error) {
+          createMessage.error('获取子表字段失败');
+          return;
+        }
+      }
+      
+      // 步骤2：使用数据模型接口获取数据库表的所有字段（type=0 表示包含所有字段）
+      const res = await getDataModelFieldList(dbLinkId, tableName, '0');
+      console.log('loadChildFields - 数据库字段返回:', res);
+      
       childFieldOptions.value = res.data.list.map(o => ({
         ...o,
-        id: o.vmodel,
-        fullName: o.label,
+        id: o.field,
+        fullName: `${o.fieldName} (${o.field})`,
+        vmodel: o.field,
+        label: o.fieldName,
       }));
-    }).catch(() => {
+      
+      console.log('loadChildFields - childFieldOptions:', childFieldOptions.value);
+    } catch (error) {
+      console.error('获取子表字段失败:', error);
       createMessage.error('获取子表字段失败');
-    });
+    }
+  }
+
+  // 主表字段下拉框打开时触发
+  function onParentFieldDropdownChange(visible: boolean) {
+    if (visible && parentFieldOptions.value.length === 0) {
+      loadParentFields();
+    }
   }
 
   function getFeatureList() {
@@ -171,7 +298,9 @@
 
   onMounted(() => {
     getFeatureList();
-    // 如果已经选择了模型，加载字段列表
+    // 加载主表字段
+    loadParentFields();
+    // 如果已经选择了模型，加载子表字段列表
     if (props.activeData.modelId) {
       loadChildFields(props.activeData.modelId);
     }
