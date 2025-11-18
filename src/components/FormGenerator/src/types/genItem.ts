@@ -278,6 +278,23 @@ export interface PhotoInfoGenItem extends BasicGenItem {
   uploadButtonText: string;
   deleteButtonText: string;
 }
+// 下载附件
+export interface DownloadFileGenItem extends BasicGenItem {
+  fileId: string;
+  buttonText: string;
+  fileName: string;
+  showIcon: boolean;
+  disabled: boolean;
+}
+// 日期时间范围
+export interface DateTimeRangeGenItem extends BasicGenItem {
+  placeholder: string[];
+  format: string;
+  valueFormat: string;
+  showTime: boolean | Recordable;
+  disabled: boolean;
+  clearable: boolean;
+}
 // 计算公式
 export interface CalculateGenItem extends BasicGenItem {
   expression: any[];
@@ -489,6 +506,8 @@ export type GenItem =
   | QrcodeGenItem
   | BarcodeGenItem
   | PhotoInfoGenItem
+  | DownloadFileGenItem
+  | DateTimeRangeGenItem
   | CalculateGenItem
   | OrgGenItem
   | UserSelectGenItem

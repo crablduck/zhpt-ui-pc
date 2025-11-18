@@ -152,4 +152,6 @@ export type ComponentType =
   | 'Iframe'
   | 'FlowSelector'
   | 'PhotoInfo'
+  | 'DownloadFile'
+  | 'DateTimeRange'
   | 'ReferenceFormTable';

@@ -45,3 +45,5 @@ export { default as RIframe } from './RIframe.vue';
 export { default as RSteps } from './RSteps.vue';
 export { default as RReferenceFormTable } from './RReferenceFormTable/index.vue';
 export { default as RPhotoInfo } from './RPhotoInfo.vue';
+export { default as RDownloadFile } from './RDownloadFile.vue';
+export { default as RDateTimeRange } from './RDateTimeRange.vue';
