@@ -8,6 +8,7 @@
   import { createUser, updateUser, getUserInfo } from '/@/api/permission/user';
   import { getPositionByOrganize } from '/@/api/permission/position';
   import { getRoleByOrganize } from '/@/api/permission/role';
+  import { getAllDepartmentTree } from '/@/api/permission/organize';
   import { ref, unref, computed } from 'vue';
   import { BasicPopup, usePopupInner } from '/@/components/Popup';
   import { BasicForm, useForm, FormSchema } from '/@/components/Form';
@@ -90,6 +91,12 @@
       component: 'OrganizeSelect',
       componentProps: { placeholder: '请选择', multiple: true, auth: true, onChange: onOrgChange },
       rules: [{ required: true, trigger: 'blur', message: '必填', type: 'array' }],
+    },
+    {
+      field: 'hrMainDept',
+      label: '主科室',
+      component: 'Select',
+      componentProps: { placeholder: '请先选择所属组织', showSearch: true, fieldNames: { label: 'fullName', value: 'id' } },
     },
     {
       field: 'positionId',
@@ -285,16 +292,23 @@
           positionId: res.data.positionId ? res.data.positionId.split(',') : [],
         };
         organizeIdTree.value = res.data.organizeIdTree || [];
-        if (res.data.organizeIdTree?.length) getOptionsByOrgIds(res.data.organizeIdTree);
+        if (res.data.organizeIdTree?.length) {
+          getOptionsByOrgIds(res.data.organizeIdTree);
+          updateMainDeptOptions(res.data.organizeIdTree);
+        }
         setFieldsValue(data);
         changeLoading(false);
       });
     } else {
       organizeIdTree.value = data.organizeIdTree?.length ? [data.organizeIdTree] : [];
-      if (organizeIdTree.value?.length) getOptionsByOrgIds(organizeIdTree.value);
+      if (organizeIdTree.value?.length) {
+        getOptionsByOrgIds(organizeIdTree.value);
+        updateMainDeptOptions(organizeIdTree.value);
+      }
       setFieldsValue({ organizeIdTree: organizeIdTree.value });
       updateSchema({ field: 'positionId', componentProps: { options: [] } });
       updateSchema({ field: 'roleId', componentProps: { options: [] } });
+      updateSchema({ field: 'hrMainDept', componentProps: { options: [] } });
       changeLoading(false);
     }
   }
@@ -322,10 +336,14 @@
     if (!organizeIdTree.value || !organizeIdTree.value.length) createMessage.warning('请先选择所属组织');
   }
   function onOrgChange(val) {
-    setFieldsValue({ positionId: [], roleId: [] });
+    setFieldsValue({ positionId: [], roleId: [], hrMainDept: undefined });
     organizeIdTree.value = val || [];
-    if (!val || !val.length) return;
+    if (!val || !val.length) {
+      updateSchema({ field: 'hrMainDept', componentProps: { options: [] } });
+      return;
+    }
     getOptionsByOrgIds(val);
+    updateMainDeptOptions(val);
   }
   function getOptionsByOrgIds(organizeIdTree) {
     const organizeIds = organizeIdTree.map(o => o[o.length - 1]);
@@ -337,6 +355,70 @@
       const list = res.data.list.filter(o => o.children && Array.isArray(o.children) && o.children.length);
       updateSchema({ field: 'roleId', componentProps: { options: list } });
     });
+  }
+  // 递归收集所有组织节点（包括父节点和子节点）
+  function collectAllNodes(nodes: any[], result: any[] = []) {
+    if (!nodes || !Array.isArray(nodes)) return result;
+    
+    nodes.forEach(node => {
+      // 添加当前节点
+      result.push({
+        id: node.id,
+        fullName: node.fullName
+      });
+      // 如果有子节点，递归处理子节点
+      if (node.children && node.children.length > 0) {
+        collectAllNodes(node.children, result);
+      }
+    });
+    
+    return result;
+  }
+  
+  async function updateMainDeptOptions(organizeIdTree) {
+    try {
+      console.log('updateMainDeptOptions - organizeIdTree:', organizeIdTree);
+      
+      // 获取所有组织树形结构
+      const res = await getAllDepartmentTree();
+      console.log('updateMainDeptOptions - getAllDepartmentTree result:', res);
+      
+      if (!res.data?.list || !Array.isArray(res.data.list)) {
+        console.warn('getAllDepartmentTree 返回数据无效');
+        updateSchema({ field: 'hrMainDept', componentProps: { options: [] } });
+        return;
+      }
+      
+      // 递归收集所有节点（包括父节点和子节点）
+      const allNodes = collectAllNodes(res.data.list);
+      console.log('updateMainDeptOptions - allNodes count:', allNodes.length);
+      
+      // 为每条路径取最底层节点（路径的最后一个节点）
+      const options: any[] = [];
+      organizeIdTree.forEach(path => {
+        // 取路径的最后一个节点ID
+        const lastNodeId = path[path.length - 1];
+        // 从所有节点中找到对应的节点
+        const node = allNodes.find(n => n.id === lastNodeId);
+        if (node && !options.find(o => o.id === node.id)) {
+          options.push(node);
+        }
+      });
+      
+      console.log('updateMainDeptOptions - path last nodes:', options);
+      
+      // 更新主科室选项
+      updateSchema({ 
+        field: 'hrMainDept', 
+        componentProps: { 
+          options: options,
+          placeholder: options.length > 0 ? '请选择主科室' : '请先选择所属组织'
+        } 
+      });
+    } catch (error) {
+      console.error('获取主科室选项失败:', error);
+      updateSchema({ field: 'hrMainDept', componentProps: { options: [] } });
+    }
   }
   async function handleSubmit() {
     const values = await validate();
