@@ -62,7 +62,7 @@ export default defineComponent({
           dataObject[key] = val;
         }
       });
-      if (['calculate', 'table', 'barcode', 'qrcode', 'popupSelect', 'popupTableSelect', 'autoComplete', 'referenceFormTable'].includes(zhptKey)) {
+      if (['calculate', 'table', 'barcode', 'qrcode', 'popupSelect', 'popupTableSelect', 'autoComplete', 'referenceFormTable', 'photoInfo'].includes(zhptKey)) {
         dataObject['formData'] = formData;
       }
       if (['table'].includes(zhptKey)) {

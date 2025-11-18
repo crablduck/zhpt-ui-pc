@@ -68,6 +68,7 @@ import {
   ZhptLocation,
   ZhptIframe,
   ZhptFlowSelector,
+  ZhptPhotoInfo,
 } from '/@/components/Zhpt';
 import { FileManager } from '/@/components/FileManager';
 // ReferenceFormTable 独立导入以避免循环依赖
@@ -146,6 +147,7 @@ componentMap.set('InputTable', ZhptInputTable);
 componentMap.set('Location', ZhptLocation);
 componentMap.set('Iframe', ZhptIframe);
 componentMap.set('FlowSelector', ZhptFlowSelector);
+componentMap.set('PhotoInfo', ZhptPhotoInfo);
 componentMap.set('ReferenceFormTable', ZhptReferenceFormTable);
 
 export function add(compName: ComponentType, component: Component) {

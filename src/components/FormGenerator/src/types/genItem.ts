@@ -265,6 +265,19 @@ export interface BarcodeGenItem extends BasicGenItem {
   staticText: string;
   relationField: string;
 }
+// 照片信息
+export interface PhotoInfoGenItem extends BasicGenItem {
+  disabled: boolean;
+  infoFields: Array<{ label: string; field: string }>;
+  imageWidth: number;
+  imageHeight: number;
+  fileSize: number;
+  sizeUnit: string;
+  type: string;
+  accept: string;
+  uploadButtonText: string;
+  deleteButtonText: string;
+}
 // 计算公式
 export interface CalculateGenItem extends BasicGenItem {
   expression: any[];
@@ -475,6 +488,7 @@ export type GenItem =
   | AlertGenItem
   | QrcodeGenItem
   | BarcodeGenItem
+  | PhotoInfoGenItem
   | CalculateGenItem
   | OrgGenItem
   | UserSelectGenItem

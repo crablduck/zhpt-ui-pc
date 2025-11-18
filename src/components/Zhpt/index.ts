@@ -50,6 +50,7 @@ import { ZhptInputTable } from '/@/components/Zhpt/InputTable';
 import { ZhptLocation } from '/@/components/Zhpt/Location';
 import { ZhptIframe } from '/@/components/Zhpt/Iframe';
 import { ZhptFlowSelector } from '/@/components/Zhpt/FlowSelector';
+import { ZhptPhotoInfo } from '/@/components/Zhpt/PhotoInfo';
 // ReferenceFormTable 单独导入，不通过 index.ts，避免循环依赖
 // import { ZhptReferenceFormTable } from '/@/components/Zhpt/ReferenceFormTable';
 
@@ -129,5 +130,6 @@ export {
   ZhptLocation,
   ZhptIframe,
   ZhptFlowSelector,
+  ZhptPhotoInfo,
   // ZhptReferenceFormTable, // 单独导入，避免循环依赖
 };

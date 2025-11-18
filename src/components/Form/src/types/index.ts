@@ -151,4 +151,5 @@ export type ComponentType =
   | 'Location'
   | 'Iframe'
   | 'FlowSelector'
+  | 'PhotoInfo'
   | 'ReferenceFormTable';
