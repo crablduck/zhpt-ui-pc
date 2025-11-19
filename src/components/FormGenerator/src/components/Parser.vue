@@ -448,14 +448,14 @@
       }
       
       // 同步时间范围控件的双字段值
-      function syncDateTimeRangeFields(changedField) {
+      function syncDateTimeRangeFields(changedField?: string) {
         const findDateTimeRangeComponents = (componentList) => {
           const result: any[] = [];
           componentList.forEach(cur => {
             const config = cur.__config__;
             if (config.zhptKey === 'dateTimeRange' && cur.startField && cur.endField) {
-              // 检查改变的字段是否是此控件的 startField 或 endField
-              if (changedField === cur.startField || changedField === cur.endField) {
+              // 如果 changedField 为空，则进行全量同步，否则只同步受影响的控件
+              if (!changedField || changedField === cur.startField || changedField === cur.endField) {
                 result.push(cur);
               }
             }
@@ -470,16 +470,20 @@
         components.forEach(component => {
           const startValue = state.formData[component.startField];
           const endValue = state.formData[component.endField];
+          const hasStart = startValue !== undefined && startValue !== null && startValue !== '';
+          const hasEnd = endValue !== undefined && endValue !== null && endValue !== '';
           // 如果两个字段都有值，则组合成数组赋值给控件
-          if (startValue && endValue) {
-            state.formData[component.__vModel__] = [startValue, endValue];
-            comSet('defaultValue', component.__vModel__, [startValue, endValue]);
-          } else if (startValue || endValue) {
+          if (hasStart && hasEnd) {
+            const value = [startValue, endValue];
+            state.formData[component.__vModel__] = value;
+            comSet('defaultValue', component.__vModel__, value);
+          } else if (hasStart || hasEnd) {
             // 如果只有一个字段有值，也更新（部分选择的情况）
-            state.formData[component.__vModel__] = [startValue || null, endValue || null];
-            comSet('defaultValue', component.__vModel__, [startValue || null, endValue || null]);
-          } else {
-            // 两个字段都没值，清空控件
+            const value = [hasStart ? startValue : null, hasEnd ? endValue : null];
+            state.formData[component.__vModel__] = value;
+            comSet('defaultValue', component.__vModel__, value);
+          } else if (!changedField) {
+            // 全量同步时两个字段都没值，需要清空控件
             state.formData[component.__vModel__] = [];
             comSet('defaultValue', component.__vModel__, []);
           }
@@ -899,6 +903,7 @@
         buildOptions(state.formConfCopy.fields);
         buildRelations(state.formConfCopy.fields, state.relations);
         initDefaultRelationData(state.formConfCopy.fields);
+        syncDateTimeRangeFields();
         nextTick(() => {
           onLoad();
         });
