@@ -307,7 +307,6 @@
     fondsId: '', // 件号
     docArchiveDirectory: '', // 存档目录
     docArchiveDirectoryId: '', // 存档目录ID
-    docPrintnum: '', // 打印份数
     flowStatus: undefined, // 流程状态
   });
 
@@ -456,64 +455,19 @@
         const responseData = res.data || res;
         console.log('收文数据回显:', responseData);
 
-        // 简化的字段直接赋值，兼容多种后端字段命名
-        const simpleFields = [
-          'id',
-          'docIdentifier',
-          'docType',
-          'docCopies',
-          'mainDoc',
-          'contentFilePath',
-          'attachment',
-          'attachmentPath',
-          'docPrintnum',
-          'flowStatus',
-        ];
-
-        // 字段映射（支持后端不同的命名方式）
-        const fieldMapping = {
-          docNumber: responseData.docNumber || responseData.docNo,
-          docUrgent: responseData.docUrgent || responseData.urgency,
-          docSecurity: responseData.docSecurity || responseData.securityLevel,
-          docFromCompany: responseData.docFromCompany || responseData.senderUnit,
-          docNo: responseData.docNo || responseData.docUnit,
-          docReceivetime: responseData.docReceivetime || responseData.receiveDate,
-          docUser: responseData.docUser || responseData.registrar,
-          docDuetime: responseData.docDuetime || responseData.handleDeadline,
-          zbDept: responseData.zbDept || responseData.mainDepartment,
-          docClass: responseData.docClass || responseData.docCategory,
-          docTotalnum: responseData.docTotalnum || responseData.pageCount,
-          docTitle: responseData.docTitle || responseData.title,
-          remark: responseData.remark || responseData.content,
-          bakStatus: responseData.bakStatus !== undefined ? responseData.bakStatus : responseData.isArchived,
-          docKeepperiod: responseData.docKeepperiod || responseData.retentionPeriod,
-          archiveYear: responseData.archiveYear || responseData.archiveDegree,
-          docCatagory: responseData.docCatagory || responseData.category,
-          fondsId: responseData.fondsId || responseData.fileNumber, // 兼容归档弹窗的 fileNumber 字段
-          docArchiveDirectory: responseData.docArchiveDirectory || responseData.archivePath,
-        };
-
-        // 直接赋值简单字段
-        simpleFields.forEach(field => {
-          if (responseData[field] !== undefined && responseData[field] !== null) {
-            (dataForm as any)[field] = responseData[field];
-          }
-        });
-
-        // 使用字段映射填充表单
-        Object.entries(fieldMapping).forEach(([formKey, value]) => {
-          if (value !== undefined && value !== null) {
-            (dataForm as any)[formKey] = value;
+        // 直接赋值所有字段（与 Form.vue 的 selfGetInfo 保持一致）
+        Object.keys(dataForm).forEach(key => {
+          if (responseData[key] !== undefined && responseData[key] !== null) {
+            (dataForm as any)[key] = responseData[key];
           }
         });
 
         // 特殊处理协办科室（需要转为数组）
-        const xbDeptValue = responseData.xbDept || responseData.assistDepartment;
-        if (xbDeptValue) {
-          if (Array.isArray(xbDeptValue)) {
-            dataForm.xbDept = xbDeptValue;
-          } else if (typeof xbDeptValue === 'string' && xbDeptValue) {
-            dataForm.xbDept = xbDeptValue.split(',').filter(Boolean);
+        if (responseData.xbDept) {
+          if (Array.isArray(responseData.xbDept)) {
+            dataForm.xbDept = responseData.xbDept;
+          } else if (typeof responseData.xbDept === 'string' && responseData.xbDept) {
+            dataForm.xbDept = responseData.xbDept.split(',').filter(Boolean);
           }
         }
 
@@ -678,33 +632,19 @@
 
       loading.value = true;
 
-      // 字段映射：表单字段名 -> 后端字段名
+      // 直接使用表单字段，与 Form.vue 保持一致
       const submitData: any = {
-        id: dataForm.id,
-        docNo: dataForm.docNumber, // 收文编号（前端 docNumber -> 后端 docNo）
-        urgency: dataForm.docUrgent, // 缓急程度
-        securityLevel: dataForm.docSecurity, // 密级
-        senderUnit: dataForm.docFromCompany, // 来文单位
-        docUnit: dataForm.docNo, // 文件字号（前端 docNo -> 后端 docUnit）
-        docType: dataForm.docType, // 文种
-        receiveDate: dataForm.docReceivetime, // 收文时间
-        registrar: dataForm.docUser, // 登记人
-        handleDeadline: dataForm.docDuetime, // 办理期限
-        docIdentifier: dataForm.docIdentifier, // 办阅件标识
-        mainDepartment: dataForm.zbDept, // 主办科室
-        assistDepartment: Array.isArray(dataForm.xbDept) ? dataForm.xbDept.join(',') : dataForm.xbDept, // 协办科室
-        docCategory: dataForm.docClass, // 公文类型
-        docCopies: dataForm.docCopies, // 来文份数
-        pageCount: dataForm.docTotalnum, // 页数
-        title: dataForm.docTitle, // 来文标题
-        content: dataForm.remark, // 摘要
-        isArchived: dataForm.bakStatus, // 是否存档
-        docKeepperiod: dataForm.docKeepperiod, // 保管期限
-        archiveDegree: dataForm.archiveYear, // 归档年度
-        docCatagory: dataForm.docCatagory, // 所属分类
-        fileNumber: dataForm.fondsId, // 件号（后端字段名是 fileNumber，前端是 fondsId）
-        archivePath: dataForm.docArchiveDirectory, // 存档目录
+        ...dataForm,
       };
+
+      // 删除不需要提交的字段
+      delete submitData.attachments;
+      delete submitData.docArchiveDirectoryId;
+
+      // 将协办科室数组转换为逗号分割的字符串
+      if (submitData.xbDept && Array.isArray(submitData.xbDept)) {
+        submitData.xbDept = submitData.xbDept.join(',');
+      }
 
       // 处理正文文件
       if (contentFileList.value && contentFileList.value.length > 0) {
