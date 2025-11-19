@@ -202,14 +202,21 @@
 
         <!-- 归档详细信息（只读显示） -->
         <a-col :span="8">
-          <a-form-item label="归档年度" name="archiveYear">
-            <a-input v-model:value="dataForm.archiveYear" placeholder="-" disabled />
+          <a-form-item label="是否存档" name="bakStatus">
+            <a-radio-group v-model:value="dataForm.bakStatus" disabled>
+              <a-radio :value="1">是</a-radio>
+              <a-radio :value="2">否</a-radio>
+            </a-radio-group>
           </a-form-item>
         </a-col>
-
         <a-col :span="8">
           <a-form-item label="保管期限" name="archivePeriodText">
             <a-input v-model:value="dataForm.archivePeriodText" placeholder="-" disabled />
+          </a-form-item>
+        </a-col>
+        <a-col :span="8">
+          <a-form-item label="归档年度" name="archiveYear">
+            <a-input v-model:value="dataForm.archiveYear" placeholder="-" disabled />
           </a-form-item>
         </a-col>
 
@@ -339,6 +346,7 @@
       // 归档详细信息（只读显示）
       archiveYear: '',
       archivePeriodText: '',
+      bakStatus: '',
       archiveCategoryText: '',
       fileNumber: '',
       // 多附件以逗号分隔的 fileId 字符串

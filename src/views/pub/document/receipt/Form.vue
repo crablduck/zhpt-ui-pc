@@ -172,7 +172,7 @@
 
         <a-col :span="8">
           <a-form-item label="是否存档" name="bakStatus">
-            <a-radio-group v-model:value="dataForm.bakStatus">
+            <a-radio-group v-model:value="dataForm.bakStatus" disabled>
               <a-radio :value="1">是</a-radio>
               <a-radio :value="2">否</a-radio>
             </a-radio-group>
@@ -226,7 +226,7 @@
               placeholder="请选择存档目录"
               readonly
               @click="handleSelectArchiveDirectory"
-              :disabled="config.disabled">
+              disabled>
               <template #suffix>
                 <span class="select-icon" v-if="!config.disabled">...</span>
               </template>
