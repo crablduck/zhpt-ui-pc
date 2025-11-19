@@ -6,10 +6,10 @@
         v-if="imageUrl"
         :src="imageUrl"
         class="photo-image"
-        :style="{ width: imageWidth + 'px', height: imageHeight + 'px' }"
+        style="width: 100%; height: 100%"
         alt="照片"
       />
-      <div v-else class="photo-placeholder" :style="{ width: imageWidth + 'px', height: imageHeight + 'px' }">
+      <div v-else class="photo-placeholder" style="width: 100%; height: 100%">
         <PictureOutlined :style="{ fontSize: '48px', color: '#d9d9d9' }" />
       </div>
     </div>
@@ -161,21 +161,35 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 16px;
-    border: 1px solid #d9d9d9;
-    border-radius: 4px;
-    background: #fafafa;
+    padding: 24px 16px;
+    border: 1px solid #e8e8e8;
+    border-radius: 8px;
+    background: #fff;
+    transition: all 0.3s;
+    width: 100%;
+
+    &:hover {
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      border-color: #d9d9d9;
+    }
 
     .photo-area {
-      margin-bottom: 12px;
-      border: 1px solid #d9d9d9;
+      margin-bottom: 16px;
       border-radius: 4px;
       overflow: hidden;
-      background: #fff;
+      background: #fafafa;
+      transition: all 0.3s;
+      position: relative;
+      max-width: 100%;
 
       .photo-image {
         display: block;
         object-fit: cover;
+        transition: transform 0.3s;
+        
+        &:hover {
+          transform: scale(1.05);
+        }
       }
 
       .photo-placeholder {
@@ -183,50 +197,84 @@
         align-items: center;
         justify-content: center;
         background: #fafafa;
+        border: 1px dashed #d9d9d9;
+        width: 100%;
+        height: 100%;
+        border-radius: 4px;
+        transition: all 0.3s;
+
+        &:hover {
+          border-color: @primary-color;
+          background: #f0f7ff;
+          
+          :deep(.anticon) {
+            color: @primary-color !important;
+          }
+        }
       }
     }
 
     .info-title-container {
       width: 100%;
-      font-size: 14px;
-      font-weight: bold;
+      font-size: 16px;
+      font-weight: 600;
       color: #333;
-      margin-bottom: 12px;
+      margin-bottom: 16px;
       text-align: center;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #f0f0f0;
     }
 
     .info-area {
       width: 100%;
-      margin-bottom: 12px;
-      padding: 8px;
-      background: #fff;
+      margin-bottom: 16px;
+      padding: 12px;
+      background: #f9f9f9;
       border-radius: 4px;
+      border: 1px solid #f0f0f0;
 
       .info-row {
         display: flex;
-        padding: 4px 0;
+        padding: 6px 0;
         font-size: 14px;
-        line-height: 22px;
+        line-height: 1.5;
 
         .info-label {
           color: #666;
           margin-right: 8px;
           white-space: nowrap;
+          font-weight: 500;
         }
 
         .info-value {
           color: #333;
           flex: 1;
+          word-break: break-all;
         }
       }
     }
 
     .button-area {
       display: flex;
-      gap: 8px;
+      gap: 12px;
+      width: 100%;
+      justify-content: center;
+      flex-wrap: wrap;
 
       :deep(.ant-upload) {
         display: inline-block;
+      }
+      
+      .ant-btn {
+        min-width: 80px;
+        border-radius: 4px;
+        
+        &.ant-btn-dangerous {
+          &:hover {
+            background: #fff1f0;
+            border-color: #ffa39e;
+          }
+        }
       }
     }
   }

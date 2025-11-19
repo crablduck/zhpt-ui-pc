@@ -51,9 +51,10 @@
           const listeners = buildListeners(element);
           const globalLabelWidth = props.formConf.labelWidth;
           let labelCol = {};
-          if (props.formConf.labelPosition !== 'top' && config.showLabel) {
+          const showLabel = config.zhptKey === 'photoInfo' ? false : config.showLabel;
+          if (props.formConf.labelPosition !== 'top' && showLabel) {
             let labelWidth = (config.labelWidth || globalLabelWidth) + 'px';
-            if (!config.showLabel) labelWidth = '0px';
+            if (!showLabel) labelWidth = '0px';
             labelCol = { style: { width: labelWidth } };
           }
           const Item = (
@@ -68,10 +69,10 @@
             />
           );
           let basicHelp: any = null;
-          if (config.showLabel && config.label && config.tipLabel) basicHelp = <BasicHelp text={config.tipLabel} />;
+          if (showLabel && config.label && config.tipLabel) basicHelp = <BasicHelp text={config.tipLabel} />;
           let slots: any = {
             label: () => {
-              if (!config.showLabel) return null;
+              if (!showLabel) return null;
               return (
                 <span>
                   {config.label ? config.label + (props.formConf.labelSuffix || '') : ''}
@@ -80,7 +81,7 @@
               );
             },
           };
-          if (!config.showLabel) slots = {};
+          if (!showLabel) slots = {};
           const visibility = !config.visibility || (Array.isArray(config.visibility) && config.visibility.includes('pc'));
           if (visibility && !config.noShow) {
             return (

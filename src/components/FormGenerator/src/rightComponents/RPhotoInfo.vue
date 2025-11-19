@@ -1,11 +1,11 @@
 <template>
   <a-form-item label="图片宽度">
-    <a-input-number v-model:value="activeData.imageWidth" placeholder="请输入" :min="100" :max="500" :precision="0">
+    <a-input-number v-model:value="activeData.imageWidth" placeholder="请输入" :min="100" :precision="0">
       <template #addonAfter>px</template>
     </a-input-number>
   </a-form-item>
   <a-form-item label="图片高度">
-    <a-input-number v-model:value="activeData.imageHeight" placeholder="请输入" :min="100" :max="600" :precision="0">
+    <a-input-number v-model:value="activeData.imageHeight" placeholder="请输入" :min="100" :precision="0">
       <template #addonAfter>px</template>
     </a-input-number>
   </a-form-item>
