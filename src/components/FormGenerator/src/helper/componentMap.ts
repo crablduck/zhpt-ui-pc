@@ -933,6 +933,10 @@ export const inputComponents: GenItem[] = [
     fileName: '',
     showIcon: true,
     disabled: false,
+    files: [],
+    multiple: false,
+    showList: true,
+    showDownloadAll: true,
   },
   {
     __config__: {
@@ -967,6 +971,8 @@ export const inputComponents: GenItem[] = [
     showTime: false,
     disabled: false,
     clearable: true,
+    startField: '', // 开始时间字段名
+    endField: '', // 结束时间字段名
   },
 ];
 

@@ -32,7 +32,7 @@
                     </template>
                   </zhpt-select>
                 </a-form-item>
-                <a-form-item>
+                <a-form-item v-if="zhptKey !== 'dateTimeRange'">
                   <template #label>控件字段<BasicHelp :text="fieldText" /></template>
                   <zhpt-select
                     v-model:value="activeData.__vModel__"
@@ -67,7 +67,7 @@
                     disabled>
                   </zhpt-select>
                 </a-form-item>
-                <a-form-item>
+                <a-form-item v-if="zhptKey !== 'dateTimeRange'">
                   <template #label>控件字段<BasicHelp :text="fieldText" /></template>
                   <zhpt-select
                     v-model:value="activeData.__vModel__"
@@ -91,7 +91,7 @@
               </div>
             </div>
             <div v-else>
-              <a-form-item>
+              <a-form-item v-if="zhptKey !== 'dateTimeRange'">
                 <template #label>控件字段<BasicHelp :text="fieldText" /></template>
                 <zhpt-input
                   v-model:value="activeData.__vModel__"
@@ -243,6 +243,7 @@
     drawingList: props.drawingList,
     formInfo: unref(props.formInfo),
     modelType: unref(modelType),
+    fieldOptions: state.fieldOptions,
   }));
   const drawingOptions = computed(() => {
     let list: any[] = [];
@@ -311,6 +312,10 @@
         val.__config__.tableName = unref(getMainTable);
       }
       setDefaultOptions();
+      // dateTimeRange 去除“控件字段”后，自动生成内部 __vModel__ 以维持双向绑定
+      if (val.__config__.zhptKey === 'dateTimeRange' && (!val.__vModel__ || val.__vModel__ === '')) {
+        val.__vModel__ = `_range_${val.__config__.formId || Date.now()}`;
+      }
     },
   );
   function getSubTableField(key) {

@@ -18,6 +18,32 @@
     </template>
     <a-switch v-model:checked="showTimeSwitch" @change="onShowTimeChange" />
   </a-form-item>
+  <a-form-item>
+    <template #label>
+      字段绑定
+      <BasicHelp text="配置后，开始和结束时间将分别存储到表单中的两个独立字段中" />
+    </template>
+  </a-form-item>
+  <a-form-item label="开始字段">
+    <zhpt-select 
+      v-model:value="activeData.startField" 
+      placeholder="请选择开始时间字段" 
+      :options="dateFieldOptions"
+      :fieldNames="{ label: 'fullName', value: 'realField' }"
+      allowClear
+      showSearch
+    />
+  </a-form-item>
+  <a-form-item label="结束字段">
+    <zhpt-select 
+      v-model:value="activeData.endField" 
+      placeholder="请选择结束时间字段" 
+      :options="dateFieldOptions"
+      :fieldNames="{ label: 'fullName', value: 'realField' }"
+      allowClear
+      showSearch
+    />
+  </a-form-item>
   <a-form-item label="显示格式">
     <a-input 
       v-model:value="activeData.format" 
@@ -36,16 +62,23 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, watch } from 'vue';
+  import { ref, watch, computed } from 'vue';
   import { BasicHelp } from '/@/components/Basic';
 
   defineOptions({ inheritAttrs: false });
-  const props = defineProps(['activeData']);
+  const props = defineProps(['activeData', 'drawingList', 'fieldOptions']);
 
   const showTimeSwitch = ref(!!props.activeData.showTime);
 
   watch(() => props.activeData.showTime, (val) => {
     showTimeSwitch.value = !!val;
+  });
+
+  // 获取数据库表字段选项，排除当前控件的字段
+  const dateFieldOptions = computed(() => {
+    if (!props.fieldOptions || !Array.isArray(props.fieldOptions)) return [];
+    // 过滤掉当前时间范围控件的字段
+    return props.fieldOptions.filter(option => option.realField !== props.activeData.__vModel__);
   });
 
   function onShowTimeChange(checked: boolean) {

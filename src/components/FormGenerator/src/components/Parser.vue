@@ -324,6 +324,18 @@
         listeners['onUpdate:value'] = event => {
           config.defaultValue = event;
           state.formData[scheme.__vModel__] = event;
+          
+          // 时间范围控件支持双字段绑定
+          if (config.zhptKey === 'dateTimeRange' && scheme.startField && scheme.endField) {
+            if (Array.isArray(event) && event.length === 2) {
+              state.formData[scheme.startField] = event[0];
+              state.formData[scheme.endField] = event[1];
+            } else {
+              // 清空时，同时清空两个字段
+              state.formData[scheme.startField] = null;
+              state.formData[scheme.endField] = null;
+            }
+          }
         };
         return listeners;
       }
@@ -426,9 +438,51 @@
         } else {
           comSet('defaultValue', prop, value);
           state.formData[prop] = value;
+          
+          // 时间范围控件双字段绑定：当设置 startField 或 endField 时，更新控件值
+          syncDateTimeRangeFields(prop);
         }
         nextTick(() => {
           handleRelation(prop);
+        });
+      }
+      
+      // 同步时间范围控件的双字段值
+      function syncDateTimeRangeFields(changedField) {
+        const findDateTimeRangeComponents = (componentList) => {
+          const result: any[] = [];
+          componentList.forEach(cur => {
+            const config = cur.__config__;
+            if (config.zhptKey === 'dateTimeRange' && cur.startField && cur.endField) {
+              // 检查改变的字段是否是此控件的 startField 或 endField
+              if (changedField === cur.startField || changedField === cur.endField) {
+                result.push(cur);
+              }
+            }
+            if (config.children) {
+              result.push(...findDateTimeRangeComponents(config.children));
+            }
+          });
+          return result;
+        };
+        
+        const components = findDateTimeRangeComponents(state.formConfCopy.fields);
+        components.forEach(component => {
+          const startValue = state.formData[component.startField];
+          const endValue = state.formData[component.endField];
+          // 如果两个字段都有值，则组合成数组赋值给控件
+          if (startValue && endValue) {
+            state.formData[component.__vModel__] = [startValue, endValue];
+            comSet('defaultValue', component.__vModel__, [startValue, endValue]);
+          } else if (startValue || endValue) {
+            // 如果只有一个字段有值，也更新（部分选择的情况）
+            state.formData[component.__vModel__] = [startValue || null, endValue || null];
+            comSet('defaultValue', component.__vModel__, [startValue || null, endValue || null]);
+          } else {
+            // 两个字段都没值，清空控件
+            state.formData[component.__vModel__] = [];
+            comSet('defaultValue', component.__vModel__, []);
+          }
         });
       }
       function setShowOrHide(prop, value) {

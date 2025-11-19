@@ -1,12 +1,13 @@
+import type { PropType } from 'vue';
+
 export const downloadFileProps = {
-  // 文件ID
   fileId: { type: String, default: '' },
-  // 按钮文本
-  buttonText: { type: String, default: '下载附件' },
-  // 文件名
   fileName: { type: String, default: '' },
-  // 是否禁用
+  files: { type: Array as PropType<Array<{ fileId: string; fileName?: string }>>, default: () => [] },
+  multiple: { type: Boolean, default: false },
+  showList: { type: Boolean, default: true },
+  showDownloadAll: { type: Boolean, default: true },
+  buttonText: { type: String, default: '下载附件' },
   disabled: { type: Boolean, default: false },
-  // 是否显示图标
   showIcon: { type: Boolean, default: true },
 };
