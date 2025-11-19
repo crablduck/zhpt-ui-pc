@@ -269,6 +269,7 @@ export interface BarcodeGenItem extends BasicGenItem {
 export interface PhotoInfoGenItem extends BasicGenItem {
   disabled: boolean;
   infoFields: Array<{ label: string; field: string }>;
+  infoLabel: string;
   imageWidth: number;
   imageHeight: number;
   fileSize: number;

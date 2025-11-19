@@ -19,6 +19,9 @@
       </template>
     </a-input-number>
   </a-form-item>
+  <a-form-item label="信息标题">
+    <a-input v-model:value="activeData.infoLabel" placeholder="请输入信息标题" />
+  </a-form-item>
   <a-form-item>
     <template #label>
       信息字段

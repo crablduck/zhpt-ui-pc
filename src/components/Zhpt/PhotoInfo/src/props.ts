@@ -8,6 +8,8 @@ export const photoInfoProps = {
   value: { type: String, default: '' },
   // 信息字段配置列表
   infoFields: { type: Array as PropType<InfoFieldItem[]>, default: () => [] },
+  // 信息标题
+  infoLabel: { type: String, default: '' },
   // 表单数据
   formData: { type: Object, default: () => ({}) },
   // 是否禁用

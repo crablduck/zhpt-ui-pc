@@ -15,6 +15,9 @@
     </div>
 
     <!-- 信息展示区域 -->
+    <div class="info-title-container" v-if="infoLabel">
+      {{ infoLabel }}
+    </div>
     <div class="info-area" v-if="infoFields && infoFields.length > 0">
       <div class="info-row" v-for="(field, index) in infoFields" :key="index">
         <span class="info-label">{{ field.label }}:</span>
@@ -181,6 +184,15 @@
         justify-content: center;
         background: #fafafa;
       }
+    }
+
+    .info-title-container {
+      width: 100%;
+      font-size: 14px;
+      font-weight: bold;
+      color: #333;
+      margin-bottom: 12px;
+      text-align: center;
     }
 
     .info-area {

@@ -893,6 +893,7 @@ export const inputComponents: GenItem[] = [
       change: '({ data, rowIndex, formData, setFormData, setShowOrHide, setRequired, setDisabled, onlineUtils }) => {\n    // 在此编写代码\n    \n}',
     },
     disabled: false,
+    infoLabel: '',
     infoFields: [
       { label: '姓名', field: 'name' },
       { label: '工号', field: 'workNo' },
