@@ -183,5 +183,25 @@ export const COMMON_ROUTE: AppRouteRecordRaw = {
         icon: 'icon-zhpt icon-zhpt-btn-download',
       },
     },
+    {
+      path: '/permission/deptAttach',
+      component: () => import('/@/views/permission/deptAttach/index.vue'),
+      name: 'permissionDeptAttach',
+      meta: {
+        title: 'routes.permission.deptAttach',
+        defaultTitle: '科室附件管理',
+        icon: 'icon-zhpt icon-zhpt-btn-download',
+      },
+    },
+    {
+      path: '/permission/changeManage',
+      component: () => import('/@/views/permission/changeManage/index.vue'),
+      name: 'permissionChangeManage',
+      meta: {
+        title: 'routes.permission.changeManage',
+        defaultTitle: '科室变更管理',
+        icon: 'icon-zhpt icon-zhpt-btn-edit',
+      },
+    },
   ],
 };
