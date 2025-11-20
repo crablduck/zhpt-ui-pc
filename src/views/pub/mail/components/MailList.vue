@@ -76,7 +76,7 @@
     getSentDeletedMailList,
     type MailItem,
     type MailFilterParams,
-  } from '/@/api/pub/mail';
+  } from '/@/api/pub/mail/index';
   import MailFilterModal from './MailFilterModal.vue';
   import unreadSvg from '/@/assets/svg/unread.svg';
   import readSvg from '/@/assets/svg/read.svg';

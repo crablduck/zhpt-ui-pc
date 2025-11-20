@@ -386,7 +386,7 @@
     recoveryMail,
     recoverySentMail,
     type MailDetailItem,
-  } from '/@/api/pub/mail';
+  } from '/@/api/pub/mail/index';
 
   const route = useRoute();
   const router = useRouter();
