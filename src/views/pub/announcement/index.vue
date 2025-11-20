@@ -486,6 +486,16 @@
       });
     }
 
+    if (['1', '2'].includes(anID.value)) {
+      baseColumns.push({
+        title: '是否已读',
+        dataIndex: 'isRead',
+        width: 100,
+        align: 'center',
+        customRender: ({ text }) => (text === 1 ? '已读' : '未读'),
+      });
+    }
+
     return baseColumns;
   });
 
