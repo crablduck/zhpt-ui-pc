@@ -35,5 +35,7 @@
   .@{prefix-cls} {
     padding: 3px 0;
     margin: 0;
+    white-space: pre-wrap; // 支持换行和空格
+    word-wrap: break-word; // 长单词自动换行
   }
 </style>

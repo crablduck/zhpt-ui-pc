@@ -7,17 +7,17 @@
           <a-tab-pane key="read" tab="已阅列表" />
         </a-tabs>
       </template>
-      
+
       <template #bodyCell="{ column, record }">
         <template v-if="column.key === 'action'">
           <TableAction :actions="getTableActions(record)" />
         </template>
       </template>
     </BasicTable>
-    
+
     <!-- 流程详情 -->
     <FlowParser @register="registerFlowParser" @reload="reload" />
-    
+
     <!-- 反馈弹窗 -->
     <FeedbackModal @register="registerFeedbackModal" @confirm="handleFeedbackConfirm" />
   </div>
@@ -30,12 +30,10 @@
   import { usePopup } from '/@/components/Popup';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useUserStore } from '/@/store/modules/user';
-  import { 
-    getCirculationListApi,
-    submitFeedbackApi,
-  } from '../../../../api/workFlow/withFlow/circulationList';
+  import { getCirculationListApi, submitFeedbackApi, markCirculationReadApi } from '../../../../api/workFlow/withFlow/circulationList';
   import FlowParser from '/@/views/workFlow/components/FlowParser.vue';
   import { FeedbackModal } from '/@/components/CommonModal';
+  import dayjs from 'dayjs';
 
   defineOptions({ name: 'CirculationList' });
 
@@ -48,12 +46,12 @@
   // 表格列配置
   const columns = [
     {
-      title: '业务标题',
+      title: '流程标题',
       dataIndex: 'flowTitle',
       width: 300,
     },
     {
-      title: '业务类型',
+      title: '所属流程',
       dataIndex: 'flowTemplateName',
       width: 150,
     },
@@ -100,7 +98,7 @@
       schemas: [
         {
           field: 'bizTitle',
-          label: '业务标题',
+          label: '流程标题',
           component: 'Input',
           colProps: { span: 6 },
           componentProps: {
@@ -144,8 +142,8 @@
           componentProps: {
             placeholder: '请选择',
             options: [
-              { label: '是', value: 1 },
-              { label: '否', value: 0 },
+              { fullName: '是', id: 1 },
+              { fullName: '否', id: 0 },
             ],
           },
         },
@@ -203,6 +201,15 @@
       return list.map(item => {
         const needFeedback = Number(item.needFeedback);
         const feedbackStatus = Number(item.feedbackStatus);
+        
+        // 转换传阅时间：如果是时间戳，转换为 yyyy-MM-DD HH:mm:ss 格式
+        let circulationTime = item.circulationTime || item.circulateTime || '';
+        if (circulationTime && typeof circulationTime === 'number') {
+          circulationTime = dayjs(circulationTime).format('YYYY-MM-DD HH:mm:ss');
+        } else if (circulationTime && !isNaN(Number(circulationTime))) {
+          circulationTime = dayjs(Number(circulationTime)).format('YYYY-MM-DD HH:mm:ss');
+        }
+        
         return {
           ...item,
           id: item.id || item.detailId || item.relationId,
@@ -212,7 +219,7 @@
           flowTemplateName: item.flowTemplateName || item.bizType || item.nodeName || '-',
           initiator: item.initiator || item.circulateUserName || '-',
           initiatorId: item.initiatorId || item.circulateUserId || '',
-          circulationTime: item.circulationTime || item.circulateTime || '',
+          circulationTime,
           circulationOpinion: item.circulationOpinion || item.opinions || '',
           needFeedback,
           needFeedbackText: needFeedback === 1 ? '是' : '否',
@@ -256,7 +263,21 @@
   }
 
   // 查看流程详情
-  function handleView(record: any) {
+  async function handleView(record: any) {
+    // 如果是待阅状态，标记为已读
+    if (activeTab.value === 'pending') {
+      try {
+        const userInfo = userStore.getUserInfo;
+        await markCirculationReadApi({
+          bizId: record.bizId || record.id,
+          userId: userInfo?.userId || '',
+          clientType: 'pc',
+        });
+      } catch (error) {
+        console.error('标记已读失败:', error);
+      }
+    }
+
     const data = {
       id: record.taskId || record.detailId || record.id,
       flowId: record.flowId || record.bizId,
@@ -283,7 +304,7 @@
   async function handleFeedbackConfirm(data: any) {
     try {
       const userInfo = userStore.getUserInfo;
-      
+
       // 构造反馈数据
       const feedbackData = {
         receiverId: data.receiverId,
@@ -295,7 +316,7 @@
         attachment: data.attachment || '',
         attachmentInfo: data.attachmentInfo || '',
       };
-      
+
       await submitFeedbackApi(data.detailId || data.bizId, feedbackData);
       createMessage.success('反馈成功');
       reload();
@@ -307,9 +328,12 @@
 </script>
 
 <style lang="less" scoped>
+  ::v-deep .zhpt-basic-popup {
+    top: 0;
+  }
   .circulation-list-container {
     padding: 16px;
-    
+
     :deep(.circulation-tabs) {
       .ant-tabs-nav {
         margin-bottom: 0;

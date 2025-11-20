@@ -299,8 +299,8 @@ export const createReceiptApi = (data: Partial<ReceiptItem>) => {
 
 export const updateReceiptApi = (id: string, data: Partial<ReceiptItem>) => {
   // 转换前端数据为后端数据
-  const backendData = transformFrontendToBackend(data);
-  return defHttp.put({ url: `${Api.UpdateReceipt}/${id}`, data: backendData });
+  // const backendData = transformFrontendToBackend(data);
+  return defHttp.put({ url: `${Api.UpdateReceipt}/${id}`, data: data });
 };
 
 export const deleteReceiptApi = (id: string) => {

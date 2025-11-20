@@ -166,6 +166,25 @@
         router.push('/workFlow/entrust?config=' + bodyText.type);
       } else {
         if (item.type == 1 || item.type == 3) {
+          // 判断是否为普通站内消息且业务类型为公告
+          if (item.type == 1 && item.flowType == 0) {
+            try {
+              // 如果业务类型是公告，跳转到公告列表并预览
+              if (item.bizType === 'bulletin' && item.bizId) {
+                closeDrawer();
+                router.push({
+                  path: '/pub/announcement/index',
+                  query: {
+                    anID: 1,
+                    previewId: item.bizId,
+                  },
+                });
+                return;
+              }
+            } catch (e) {
+              console.error('解析 bodyText 失败:', e);
+            }
+          }
           openDetailModal(true, { id: item.id, type: 1 });
         } else {
           if (!res.data.bodyText) return;

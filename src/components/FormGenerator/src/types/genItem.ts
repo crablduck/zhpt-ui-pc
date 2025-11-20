@@ -265,6 +265,43 @@ export interface BarcodeGenItem extends BasicGenItem {
   staticText: string;
   relationField: string;
 }
+// 照片信息
+export interface PhotoInfoGenItem extends BasicGenItem {
+  disabled: boolean;
+  infoFields: Array<{ label: string; field: string }>;
+  infoLabel: string;
+  imageWidth: number;
+  imageHeight: number;
+  fileSize: number;
+  sizeUnit: string;
+  type: string;
+  accept: string;
+  uploadButtonText: string;
+  deleteButtonText: string;
+}
+// 下载附件
+export interface DownloadFileGenItem extends BasicGenItem {
+  fileId: string;
+  buttonText: string;
+  fileName: string;
+  showIcon: boolean;
+  disabled: boolean;
+  files: Array<{ fileId: string; fileName?: string }>;
+  multiple: boolean;
+  showList: boolean;
+  showDownloadAll: boolean;
+}
+// 日期时间范围
+export interface DateTimeRangeGenItem extends BasicGenItem {
+  placeholder: string[];
+  format: string;
+  valueFormat: string;
+  showTime: boolean | Recordable;
+  disabled: boolean;
+  clearable: boolean;
+  startField: string; // 开始时间字段名
+  endField: string; // 结束时间字段名
+}
 // 计算公式
 export interface CalculateGenItem extends BasicGenItem {
   expression: any[];
@@ -429,6 +466,21 @@ export interface CardGenItem extends BasicGenItem {
 }
 // 表格容器
 export interface TableGridGenItem extends BasicGenItem {}
+// 引用表单列表
+export interface ReferenceFormTableGenItem extends BasicGenItem {
+  modelId: string;
+  pageSize: number;
+  showPagination: boolean;
+  showAction: boolean;
+  enableAdd: boolean;
+  enableImport: boolean;
+  enableExport: boolean;
+  enableView: boolean;
+  enableEdit: boolean;
+  enableDelete: boolean;
+  disabled: boolean;
+  relationConfig: any;
+}
 
 // export interface GenItem {
 //   __config__: ItemCfg;
@@ -460,6 +512,9 @@ export type GenItem =
   | AlertGenItem
   | QrcodeGenItem
   | BarcodeGenItem
+  | PhotoInfoGenItem
+  | DownloadFileGenItem
+  | DateTimeRangeGenItem
   | CalculateGenItem
   | OrgGenItem
   | UserSelectGenItem
@@ -480,4 +535,5 @@ export type GenItem =
   | StepsGenItem
   | RowGenItem
   | CardGenItem
-  | TableGridGenItem;
+  | TableGridGenItem
+  | ReferenceFormTableGenItem;

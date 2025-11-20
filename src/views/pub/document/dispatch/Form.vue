@@ -11,7 +11,11 @@
 
         <a-col :span="8">
           <a-form-item label="缓急程度" name="docUrgent">
-            <a-select v-model:value="dataForm.docUrgent" placeholder="请选择缓急程度" :options="urgencyOptions" />
+            <a-select
+              v-model:value="dataForm.docUrgent"
+              placeholder="请选择缓急程度"
+              :options="urgencyOptions"
+              :field-names="{ label: 'fullName', value: 'enCode' }" />
           </a-form-item>
         </a-col>
 
@@ -120,9 +124,17 @@
             </a-form-item>
 
             <a-form-item label="正文" name="content">
-              <a-button type="primary" @click="handleContentClick">
-                {{ dataForm.redheadDocUrl || dataForm.approveDocUrl ? '编辑正文' : '创建正文' }}
-              </a-button>
+              <a-space>
+                <a-button type="primary" @click="handleContentClick">
+                  {{ dataForm.redheadDocUrl || dataForm.approveDocUrl ? '编辑正文' : '创建正文' }}
+                </a-button>
+                <a-upload :before-upload="handleUploadContent" :show-upload-list="false" accept=".doc,.docx,.pdf,.ofd">
+                  <a-button type="default">
+                    <Icon icon="ant-design:upload-outlined" />
+                    上传正文
+                  </a-button>
+                </a-upload>
+              </a-space>
               <span v-if="dataForm.redheadDocUrl || dataForm.approveDocUrl" style="margin-left: 8px; color: #52c41a">
                 <Icon icon="ant-design:check-circle-filled" />
                 {{ dataForm.redheadDocUrl ? '正文已套红' : '正文已创建' }}
@@ -188,23 +200,37 @@
           </a-form-item>
         </a-col>
 
-        <!-- 第六行：存档信息 -->
+        <!-- 归档详细信息（只读显示） -->
         <a-col :span="8">
-          <a-form-item label="存档情况" name="bakStatus">
-            <a-input v-model:value="dataForm.bakStatus" placeholder="请输入存档情况" />
+          <a-form-item label="是否存档" name="bakStatus">
+            <a-radio-group v-model:value="dataForm.bakStatus" disabled>
+              <a-radio :value="1">是</a-radio>
+              <a-radio :value="2">否</a-radio>
+            </a-radio-group>
+          </a-form-item>
+        </a-col>
+        <a-col :span="8">
+          <a-form-item label="保管期限" name="archivePeriodText">
+            <a-input v-model:value="dataForm.archivePeriodText" placeholder="-" disabled />
+          </a-form-item>
+        </a-col>
+        <a-col :span="8">
+          <a-form-item label="归档年度" name="archiveYear">
+            <a-input v-model:value="dataForm.archiveYear" placeholder="-" disabled />
           </a-form-item>
         </a-col>
 
         <a-col :span="8">
-          <a-form-item label="存档期限" name="docKeepperiod">
-            <a-select
-              v-model:value="dataForm.docKeepperiod"
-              placeholder="请选择存档期限"
-              :options="archivePeriodOptions"
-              :field-names="{ label: 'fullName', value: 'enCode' }" />
+          <a-form-item label="所属分类" name="archiveCategoryText">
+            <a-input v-model:value="dataForm.archiveCategoryText" placeholder="-" disabled />
           </a-form-item>
         </a-col>
 
+        <a-col :span="8">
+          <a-form-item label="件号" name="fileNumber">
+            <a-input v-model:value="dataForm.fileNumber" placeholder="-" disabled />
+          </a-form-item>
+        </a-col>
         <a-col :span="8">
           <a-form-item label="存档目录" name="categoryName">
             <a-input
@@ -219,7 +245,6 @@
             </a-input>
           </a-form-item>
         </a-col>
-
         <!-- 备注 -->
         <a-col :span="24">
           <a-form-item label="备注" name="remark">
@@ -242,7 +267,7 @@
 
 <script lang="ts" setup>
   import { reactive, toRefs, onMounted, ref, unref, watch } from 'vue';
-  import { message } from 'ant-design-vue';
+  import { message, Upload as AUpload } from 'ant-design-vue';
   import { useFlowForm } from '/@/views/workFlow/workFlowForm/hooks/useFlowForm';
   import type { FormInstance } from 'ant-design-vue';
   import { FoxitDocEditor } from '/@/components/FoxitDocEditor';
@@ -253,6 +278,7 @@
   import { getDictionaryDataSelector } from '/@/api/systemData/dictionary';
   import { getRedTempByTypeApi } from '/@/api/pub/document/redTemp';
   import FileNumberModal from '/@/views/workFlow/components/modal/FileNumberModal.vue';
+  import { upload } from '/@/api/common';
 
   interface State {
     dataForm: any;
@@ -277,19 +303,13 @@
   const foxitEditorRef = ref();
 
   // 字典选项数据
-  const urgencyOptions = ref([
-    { label: '一般', value: '一般' },
-    { label: '加急', value: '加急' },
-    { label: '特急', value: '特急' },
-    { label: '特提', value: '特提' },
-  ]);
-
+  const urgencyOptions = ref<any[]>([]); // 缓急程度 - OaDocUrgent
   const securityOptions = ref<any[]>([]); // 密级 - OaDocSecurity
   const publicAttributeOptions = ref<any[]>([]); // 公开属性 - OaDocOpenProperty
   const sendToOptions = ref<any[]>([]); // 发往 - OaDocOutDoc
   const docTypeOptions = ref<any[]>([]); // 文种 - OaDocType
   const docCategoryOptions = ref<any[]>([]); // 公文类型 - OaDocClass
-  const archivePeriodOptions = ref<any[]>([]); // 存档期限 - ArchiveDeadline
+  const archiveCategoryOptions = ref<any[]>([]); // 归档所属分类 - ArchiveCategory
   const templateOptions = ref<any[]>([]); // 公文模板列表
 
   const state = reactive<State>({
@@ -322,9 +342,13 @@
       linkPhone: '',
       docPrintnum: undefined,
       docTotalnum: undefined,
-      bakStatus: '',
-      docKeepperiod: '',
       categoryName: '',
+      // 归档详细信息（只读显示）
+      archiveYear: '',
+      archivePeriodText: '',
+      bakStatus: '',
+      archiveCategoryText: '',
+      fileNumber: '',
       // 多附件以逗号分隔的 fileId 字符串
       attachment: '',
       seeMaterials: '',
@@ -560,6 +584,66 @@
     } catch (e) {}
   }
 
+  // 处理上传正文
+  async function handleUploadContent(file: File) {
+    // 验证文件类型
+    const allowedExtensions = ['.doc', '.docx', '.pdf', '.ofd'];
+    const fileName = file.name.toLowerCase();
+    const isValidType = allowedExtensions.some(ext => fileName.endsWith(ext));
+
+    if (!isValidType) {
+      message.error('仅支持上传 Word、PDF、OFD 格式的文件');
+      return false;
+    }
+
+    // 验证文件大小（限制50MB）
+    const isLt50M = file.size / 1024 / 1024 < 50;
+    if (!isLt50M) {
+      message.error('文件大小不能超过 50MB');
+      return false;
+    }
+
+    try {
+      message.loading({ content: '正在上传正文...', key: 'uploadContent', duration: 0 });
+
+      // 调用上传接口
+      const uploadRes = await upload(file);
+
+      if (!uploadRes || uploadRes.code !== 200 || !uploadRes.data) {
+        throw new Error(uploadRes?.msg || '文件上传失败');
+      }
+
+      // 获取上传后的文件信息
+      const fileData = uploadRes.data;
+      const filePath = fileData.filePath + fileData.fileName;
+
+      // 保存文件路径到表单
+      state.dataForm.approveDocUrl = filePath;
+      state.dataForm.content = '正文已上传';
+
+      message.destroy('uploadContent');
+      message.success('正文上传成功');
+
+      console.log('[发文表单] 正文上传成功:', {
+        filePath,
+        fileName: fileData.fileName,
+        originalName: fileData.originalName,
+      });
+
+      // 触发表单验证
+      try {
+        formRef.value?.validateFields?.(['content']);
+      } catch (e) {}
+    } catch (error: any) {
+      message.destroy('uploadContent');
+      message.error(error.message || '正文上传失败，请重试');
+      console.error('[发文表单] 正文上传失败:', error);
+    }
+
+    // 阻止默认上传行为
+    return false;
+  }
+
   // 编辑回显：处理附件与参阅文件对象数组
   function selfGetInfo(formData: any) {
     try {
@@ -595,6 +679,24 @@
         state.dataForm.content = '有内容';
       }
 
+      // 处理归档信息回显
+      if (formData.archiveYear) {
+        state.dataForm.archiveYear = formData.archiveYear;
+      }
+      if (formData.fileNumber) {
+        state.dataForm.fileNumber = formData.fileNumber;
+      }
+
+      // 保管期限字段已删除
+
+      // 所属分类：从 archiveCategory 转换为 fullName
+      if (formData.archiveCategory && archiveCategoryOptions.value.length > 0) {
+        const categoryOption = archiveCategoryOptions.value.find(opt => opt.enCode === formData.archiveCategory);
+        state.dataForm.archiveCategoryText = categoryOption ? categoryOption.fullName : formData.archiveCategory;
+      } else if (formData.archiveCategory) {
+        state.dataForm.archiveCategoryText = formData.archiveCategory;
+      }
+
       // 若仅返回逗号分隔的字符串且无对象数组，保持现状（无法构建列表项）
     } catch (e) {
       console.warn('[发文表单] 附件回显处理失败:', e);
@@ -604,14 +706,18 @@
   // 加载字典数据
   async function loadDictData() {
     try {
-      const [securityRes, publicAttrRes, sendToRes, docTypeRes, docCategoryRes, archivePeriodRes] = await Promise.all([
+      const [urgencyRes, securityRes, publicAttrRes, sendToRes, docTypeRes, docCategoryRes, archiveCategoryRes] = await Promise.all([
+        getDictionaryDataSelector('OADocUrgent'), // 注意：字典编码是 OADocUrgent，不是 OaDocUrgent
         getDictionaryDataSelector('OaDocSecurity'),
         getDictionaryDataSelector('OaDocOpenProperty'),
         getDictionaryDataSelector('OaDocOutDoc'),
         getDictionaryDataSelector('OaDocType'),
         getDictionaryDataSelector('OaDocClass'),
-        getDictionaryDataSelector('ArchiveDeadline'),
+        getDictionaryDataSelector('ArchiveCategory'),
       ]);
+
+      // 缓急程度选项（从字典获取）
+      urgencyOptions.value = urgencyRes?.data?.list || [];
 
       // 密级选项（从字典获取）
       securityOptions.value = securityRes?.data?.list || [];
@@ -628,8 +734,8 @@
       // 公文类型选项（从字典获取）
       docCategoryOptions.value = docCategoryRes?.data?.list || [];
 
-      // 存档期限选项（从字典获取）
-      archivePeriodOptions.value = archivePeriodRes?.data?.list || [];
+      // 归档所属分类选项（从字典获取）
+      archiveCategoryOptions.value = archiveCategoryRes?.data?.list || [];
     } catch (error) {
       console.error('加载字典数据失败:', error);
     }

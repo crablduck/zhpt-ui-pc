@@ -1,6 +1,11 @@
 <template>
   <a-form-item label="文本内容">
-    <a-input v-model:value="activeData.content" placeholder="请输入" />
+    <a-textarea 
+      v-model:value="activeData.content" 
+      placeholder="请输入，支持换行" 
+      :rows="4"
+      :auto-size="{ minRows: 4, maxRows: 10 }"
+    />
   </a-form-item>
   <a-form-item label="行高">
     <a-input-number v-model:value="activeData.textStyle['line-height']" :min="12" placeholder="请输入" :precision="0" />

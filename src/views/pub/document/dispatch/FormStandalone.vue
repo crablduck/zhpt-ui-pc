@@ -97,12 +97,6 @@
             </a-form-item>
           </a-col>
 
-          <a-col :span="8">
-            <a-form-item label="办结时间" name="docFinishtime">
-              <zhpt-date-picker v-model:value="dataForm.docFinishtime" format="YYYY-MM-DD HH:mm:ss" placeholder="请选择办结时间" />
-            </a-form-item>
-          </a-col>
-
           <!-- 公文内容部分 -->
           <a-col :span="24">
             <div style="font-weight: bold; margin: 16px 0">公文内容</div>
@@ -158,10 +152,9 @@
 
           <!-- 附件 -->
           <a-col :span="24">
-            <a-form-item label="附件" name="attachments">
+            <a-form-item label="附件" name="attachment">
               <FileManager
-                ref="fileManagerRef"
-                v-model:value="dataForm.attachments"
+                v-model:value="attachmentFileList"
                 :disabled="mode === 'view'"
                 type="annex"
                 :limit="10"
@@ -214,38 +207,46 @@
             </a-form-item>
           </a-col>
 
-          <!-- 存档信息 -->
+          <!-- 归档详细信息（只读显示） -->
           <a-col :span="8">
-            <a-form-item label="存档情况" name="bakStatus">
-              <a-input v-model:value="dataForm.bakStatus" placeholder="请输入存档情况" />
+            <a-form-item label="是否存档" name="bakStatus">
+              <a-radio-group v-model:value="dataForm.bakStatus" disabled>
+                <a-radio :value="1">是</a-radio>
+                <a-radio :value="2">否</a-radio>
+              </a-radio-group>
+            </a-form-item>
+          </a-col>
+          <a-col :span="8">
+            <a-form-item label="保管期限" name="archivePeriodText">
+              <a-input v-model:value="dataForm.archivePeriodText" placeholder="-" disabled />
+            </a-form-item>
+          </a-col>
+          <a-col :span="8">
+            <a-form-item label="归档年度" name="archiveYear">
+              <a-input v-model:value="dataForm.archiveYear" placeholder="-" disabled />
             </a-form-item>
           </a-col>
 
           <a-col :span="8">
-            <a-form-item label="存档期限" name="docKeepperiod">
-              <a-select
-                v-model:value="dataForm.docKeepperiod"
-                placeholder="请选择存档期限"
-                :options="archivePeriodOptions"
-                :field-names="{ label: 'label', value: 'value' }" />
+            <a-form-item label="所属分类" name="archiveCategoryText">
+              <a-input v-model:value="dataForm.archiveCategoryText" placeholder="-" disabled />
             </a-form-item>
           </a-col>
 
+          <a-col :span="8">
+            <a-form-item label="件号" name="fileNumber">
+              <a-input v-model:value="dataForm.fileNumber" placeholder="-" disabled />
+            </a-form-item>
+          </a-col>
           <a-col :span="8">
             <a-form-item label="存档目录" name="categoryName">
-              <a-input
-                v-model:value="dataForm.categoryName"
-                placeholder="请选择存档目录"
-                readonly
-                @click="handleSelectArchiveDirectory"
-                :disabled="mode === 'view'">
+              <a-input v-model:value="dataForm.categoryName" placeholder="请选择存档目录" readonly @click="handleSelectArchiveDirectory" disabled>
                 <template #suffix>
                   <span class="select-icon" v-if="mode !== 'view'">...</span>
                 </template>
               </a-input>
             </a-form-item>
           </a-col>
-
           <!-- 备注 -->
           <a-col :span="24">
             <a-form-item label="备注" name="remark">
@@ -260,10 +261,7 @@
     <FoxitDocEditor ref="foxitEditorRef" @save="handleDocSave" />
 
     <!-- 归档目录选择弹窗 -->
-    <ArchiveDirectorySelectModal
-      doc-type="DISPATCH"
-      @register="registerArchiveDirectoryModal"
-      @select="handleArchiveDirectorySelect" />
+    <ArchiveDirectorySelectModal doc-type="DISPATCH" @register="registerArchiveDirectoryModal" @select="handleArchiveDirectorySelect" />
   </BasicPopup>
 </template>
 
@@ -314,7 +312,6 @@
     docUserName: '',
     docTime: '',
     docDuetime: '',
-    docFinishtime: '',
     docTitle: '',
     docSendto: '', // 主送
     docCopyto: '', // 抄送
@@ -322,14 +319,19 @@
     approveDocUrl: '', // 正文文件路径
     redheadDocUrl: '', // 套红后的正文文件路径
     templateId: '', // 公文模板ID
-    attachments: [],
+    attachment: '', // 附件ID列表（逗号分隔）
+    seeMaterials: '', // 参阅文件ID列表（逗号分隔）
     linkPhone: '', // 联系电话
     docPrintnum: undefined, // 打印份数
     docTotalnum: undefined, // 总页数
-    bakStatus: '', // 存档情况
-    docKeepperiod: '', // 存档期限
     categoryName: '', // 存档目录名称
     categoryId: '', // 存档目录ID
+    // 归档详细信息（只读显示）
+    archiveYear: '',
+    archivePeriodText: '',
+    bakStatus: '',
+    archiveCategoryText: '',
+    fileNumber: '',
     remark: '',
   });
 
@@ -348,10 +350,11 @@
   const sendToOptions = ref([]);
   const docTypeOptions = ref([]);
   const docCategoryOptions = ref([]);
-  const archivePeriodOptions = ref([]); // 存档期限
+  const archiveCategoryOptions = ref([]); // 归档所属分类
   const templateOptions = ref([]); // 公文模板列表
 
-  // 附件和参阅文件列表
+  // 附件和参阅文件列表（用于 FileManager 组件显示）
+  const attachmentFileList = ref<any[]>([]);
   const referenceFileList = ref<any[]>([]);
 
   // 归档目录选择
@@ -360,14 +363,14 @@
   // 加载字典数据
   async function loadDictionaries() {
     try {
-      const [urgentRes, securityRes, publicAttrRes, sendToRes, docTypeRes, docCategoryRes, archivePeriodRes] = await Promise.all([
+      const [urgentRes, securityRes, publicAttrRes, sendToRes, docTypeRes, docCategoryRes, archiveCategoryRes] = await Promise.all([
         getDictionaryDataSelector('OADocUrgent'),
         getDictionaryDataSelector('OaDocSecurity'),
         getDictionaryDataSelector('OaDocOpenProperty'),
         getDictionaryDataSelector('OaDocOutDoc'),
         getDictionaryDataSelector('OaDocType'),
         getDictionaryDataSelector('OaDocClass'),
-        getDictionaryDataSelector('ArchiveDeadline'),
+        getDictionaryDataSelector('ArchiveCategory'),
       ]);
 
       urgencyOptions.value =
@@ -406,8 +409,10 @@
           value: item.enCode,
         })) || [];
 
-      archivePeriodOptions.value =
-        archivePeriodRes?.data?.list?.map((item: any) => ({
+      // archivePeriodOptions 已删除
+
+      archiveCategoryOptions.value =
+        archiveCategoryRes?.data?.list?.map((item: any) => ({
           label: item.fullName,
           value: item.enCode,
         })) || [];
@@ -447,10 +452,31 @@
     console.log('部门已选择:', { id: value, name: dataForm.docDeptName });
   }
 
+  // 监听附件列表变化，同步到 dataForm.attachment（逗号分隔的ID字符串）
+  watch(
+    attachmentFileList,
+    (list: any[]) => {
+      const ids = (list || []).map((f: any) => f.fileId || f.id).filter(Boolean);
+      dataForm.attachment = ids.join(',');
+    },
+    { deep: true },
+  );
+
+  // 监听参阅文件列表变化，同步到 dataForm.seeMaterials（逗号分隔的ID字符串）
+  watch(
+    referenceFileList,
+    (list: any[]) => {
+      const ids = (list || []).map((f: any) => f.fileId || f.id).filter(Boolean);
+      dataForm.seeMaterials = ids.join(',');
+    },
+    { deep: true },
+  );
+
   const [registerPopup, { closePopup, getVisible }] = usePopupInner(async data => {
     console.log('[DispatchFormStandalone] registerPopup triggered', data);
     // 重置表单
     formRef.value?.resetFields();
+    attachmentFileList.value = [];
     referenceFileList.value = [];
 
     mode.value = data.mode || 'view';
@@ -492,64 +518,56 @@
 
       if (res && typeof res === 'object') {
         const responseData = res.data || res;
+
+        // 映射基础字段到表单
         Object.keys(dataForm).forEach(key => {
           if (responseData[key] !== undefined) {
-            // 确保 attachments 始终是数组
-            if (key === 'attachments') {
-              if (Array.isArray(responseData[key])) {
-                (dataForm as any)[key] = responseData[key];
-              } else if (typeof responseData[key] === 'string' && responseData[key]) {
-                try {
-                  const parsed = JSON.parse(responseData[key]);
-                  (dataForm as any)[key] = Array.isArray(parsed) ? parsed : [];
-                } catch {
-                  (dataForm as any)[key] = [];
-                }
-              } else {
-                (dataForm as any)[key] = [];
-              }
-            } else {
-              (dataForm as any)[key] = responseData[key];
-            }
+            (dataForm as any)[key] = responseData[key];
           }
         });
 
-        // 处理附件对象数组回显（attachmentObj）
+        // 处理附件对象数组回显（attachmentObj -> attachmentFileList）
         if (Array.isArray(responseData.attachmentObj) && responseData.attachmentObj.length) {
-          dataForm.attachments = responseData.attachmentObj.map((f: any) => ({
-            fileId: f.id,
-            name: f.originalFilename || f.fileName,
-            fileName: f.originalFilename || f.fileName,
-            fileSize: f.size,
-            fileExtension: f.ext,
-            filePath: f.path ? `${f.path}${f.fileName}` : undefined,
+          attachmentFileList.value = responseData.attachmentObj.map((f: any) => ({
+            fileId: f.fileId || f.id,
+            name: f.originalFilename || f.fileName || f.name,
+            fileName: f.originalFilename || f.fileName || f.name,
+            fileSize: f.size || f.fileSize,
+            fileExtension: f.ext || f.fileExtension,
+            filePath: f.filePath || (f.path && f.fileName ? `${f.path}${f.fileName}` : ''),
             url: f.url,
           }));
         }
 
-        // 处理参阅文件对象数组回显（seeMaterialsObj）
+        // 处理参阅文件对象数组回显（seeMaterialsObj -> referenceFileList）
         if (Array.isArray(responseData.seeMaterialsObj) && responseData.seeMaterialsObj.length) {
           referenceFileList.value = responseData.seeMaterialsObj.map((f: any) => ({
-            fileId: f.id,
-            name: f.originalFilename || f.fileName,
-            fileName: f.originalFilename || f.fileName,
-            fileSize: f.size,
-            fileExtension: f.ext,
-            filePath: f.path ? `${f.path}${f.fileName}` : undefined,
+            fileId: f.fileId || f.id,
+            name: f.originalFilename || f.fileName || f.name,
+            fileName: f.originalFilename || f.fileName || f.name,
+            fileSize: f.size || f.fileSize,
+            fileExtension: f.ext || f.fileExtension,
+            filePath: f.filePath || (f.path && f.fileName ? `${f.path}${f.fileName}` : ''),
             url: f.url,
           }));
-        } else if (responseData.seeMaterials) {
-          // 兼容旧的字符串格式
-          if (Array.isArray(responseData.seeMaterials)) {
-            referenceFileList.value = responseData.seeMaterials;
-          } else if (typeof responseData.seeMaterials === 'string') {
-            try {
-              const parsed = JSON.parse(responseData.seeMaterials);
-              referenceFileList.value = Array.isArray(parsed) ? parsed : [];
-            } catch {
-              referenceFileList.value = [];
-            }
-          }
+        }
+
+        // 处理归档信息回显
+        if (responseData.archiveYear) {
+          dataForm.archiveYear = responseData.archiveYear;
+        }
+        if (responseData.fileNumber) {
+          dataForm.fileNumber = responseData.fileNumber;
+        }
+
+        // 保管期限字段已删除
+
+        // 所属分类：从 archiveCategory 转换为 fullName
+        if (responseData.archiveCategory && archiveCategoryOptions.value.length > 0) {
+          const categoryOption = archiveCategoryOptions.value.find((opt: any) => opt.value === responseData.archiveCategory);
+          dataForm.archiveCategoryText = categoryOption ? categoryOption.label : responseData.archiveCategory;
+        } else if (responseData.archiveCategory) {
+          dataForm.archiveCategoryText = responseData.archiveCategory;
         }
       }
     } catch (error: any) {
@@ -687,10 +705,8 @@
         ...dataForm,
       };
 
-      // 处理参阅文件
-      if (referenceFileList.value && referenceFileList.value.length > 0) {
-        submitData.seeMaterials = referenceFileList.value;
-      }
+      // attachment 和 seeMaterials 已通过 watch 自动同步为逗号分隔的ID字符串
+      // 无需额外处理
 
       // 调用更新接口（第一个参数是 ID，第二个参数是数据）
       await updateDispatchApi(recordId.value, submitData);

@@ -22,6 +22,9 @@
           </div>
         </template>
         <template #bodyCell="{ column, record }">
+          <template v-if="column.dataIndex === 'docTitle' && activeTab === 'published'">
+            <a style="color: #1890ff; cursor: pointer;" @click="handleView(record)">{{ record.docTitle || '-' }}</a>
+          </template>
           <template v-if="column.key === 'action'">
             <TableAction :actions="getTableActions(record)" />
           </template>
@@ -49,8 +52,8 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, computed, onMounted } from 'vue';
-  import { useRoute } from 'vue-router';
+  import { ref, computed, onMounted, h } from 'vue';
+  import { useRoute, useRouter } from 'vue-router';
   import { BasicTable, useTable, TableAction, BasicColumn, ActionItem } from '/@/components/Table';
   import { FormSchema } from '/@/components/Form';
   import { usePopup } from '/@/components/Popup';
@@ -58,7 +61,7 @@
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useDefineSetting } from '/@/hooks/setting/useDefineSetting';
   import { getDictionaryDataSelector } from '../../../../api/systemData/dictionary';
-  import { getDispatchListApi, deleteDispatchApi, archiveDispatchApi } from '../../../../api/pub/document/dispatch';
+  import { getDispatchListApi, deleteDispatchApi, archiveDispatchApi, getDispatchInfoApi } from '../../../../api/pub/document/dispatch';
   import { getFlowBeforeList } from '/@/api/workFlow/flowBefore';
   import { getFlowLaunchList, delFlowLaunch } from '/@/api/workFlow/flowLaunch';
   import { defHttp } from '/@/utils/http/axios';
@@ -69,6 +72,7 @@
   defineOptions({ name: 'DispatchManagement' });
 
   const route = useRoute();
+  const router = useRouter();
   const { createMessage } = useMessage();
   const { flowStatusList, getUrgentText } = useDefineSetting();
 
@@ -146,9 +150,9 @@
       ]);
 
       dictOptions.value = {
-        urgentOptions: urgentRes?.data?.list?.map((item: any) => ({ id: item.id, fullName: item.fullName })) || [],
-        securityOptions: securityRes?.data?.list?.map((item: any) => ({ id: item.id, fullName: item.fullName })) || [],
-        typeOptions: typeRes?.data?.list?.map((item: any) => ({ id: item.id, fullName: item.fullName })) || [],
+        urgentOptions: urgentRes?.data?.list || [],
+        securityOptions: securityRes?.data?.list || [],
+        typeOptions: typeRes?.data?.list || [],
       };
 
       console.log('字典数据加载成功:', dictOptions.value);
@@ -332,7 +336,15 @@
             title: '是否归档',
             dataIndex: 'hasArchived',
             width: 90,
-            customRender: ({ text }) => (text ? '已归档' : '未归档'),
+            customRender: ({ text, record }) => {
+              if (text) {
+                return h('a', {
+                  style: { color: '#1890ff', cursor: 'pointer' },
+                  onClick: () => handleArchiveClick(record),
+                }, '已归档');
+              }
+              return '未归档';
+            },
           },
         ];
     }
@@ -349,15 +361,11 @@
       label: '缓急程度',
       component: 'Select',
       colProps: { span: 6 },
-      componentProps: {
-        options: [
-          { id: '特急', fullName: '特急' },
-          { id: '加急', fullName: '加急' },
-          { id: '一般', fullName: '一般' },
-        ],
-        fieldNames: { label: 'fullName', value: 'id' },
+      componentProps: computed(() => ({
+        options: dictOptions.value.urgentOptions,
+        fieldNames: { label: 'fullName', value: 'enCode' },
         placeholder: '请选择缓急程度',
-      },
+      })),
     },
     {
       field: 'docStatus',
@@ -445,6 +453,32 @@
       title: '操作',
       dataIndex: 'action',
     },
+    customRow: (record) => {
+      return {
+        onDblclick: () => {
+          // 根据不同tab调用不同的查看方法
+          switch (activeTab.value) {
+            case 'pending':
+              // 待办列表：执行审批
+              handleFlowDetail(record, 1);
+              break;
+            case 'completed':
+              // 已办列表：查看详情
+              handleFlowDetail(record, 2);
+              break;
+            case 'myDrafts':
+              // 我的发起：查看详情
+              handleMyDraftDetail(record);
+              break;
+            default:
+              // 发文管理：查看
+              handleView(record);
+              break;
+          }
+        },
+        style: { cursor: 'pointer' },
+      };
+    },
     afterFetch: data => {
       // 对待办、已办和我的发起列表进行字典转换
       if (activeTab.value === 'pending' || activeTab.value === 'completed' || activeTab.value === 'myDrafts') {
@@ -465,6 +499,21 @@
           return record;
         });
       }
+
+      // 发文管理列表：转换缓急程度
+      if (activeTab.value === 'published') {
+        return data.map(record => {
+          // 缓急程度转换：从 enCode 转换为 fullName
+          if (record.docUrgent && dictOptions.value.urgentOptions.length > 0) {
+            const urgentOption = dictOptions.value.urgentOptions.find(opt => opt.enCode === record.docUrgent);
+            if (urgentOption) {
+              record.docUrgent = urgentOption.fullName;
+            }
+          }
+          return record;
+        });
+      }
+
       return data;
     },
   });
@@ -673,11 +722,13 @@
       await archiveDispatchApi({
         docId: selectedRowKeys.value[0],
         directoryName: archiveData.archiveDirectory || '', // 归档目录名称
-        archiveDocFrom: {
-          docArchiveDirectory: archiveData.archiveDirectoryId || '',
-          docKeepperiod: archiveData.archivePeriod || '',
-          bakStatus: archiveData.isArchive ? 1 : 2,
-        },
+        docArchiveDirectory: archiveData.archiveDirectoryId || '',
+        docKeepperiod: archiveData.docKeepperiod || '',
+        bakStatus: archiveData.isArchive ? 1 : 2,
+        // 新增归档字段
+        archiveYear: archiveData.archiveYear || '',
+        docCatagory: archiveData.docCatagory || '',
+        fileNumber: archiveData.fileNumber || '',
       });
 
       createMessage.success('归档成功');
@@ -693,6 +744,41 @@
       createMessage.error('归档失败');
       setArchiveModalProps({ confirmLoading: false });
       console.error('归档失败:', error);
+    }
+  }
+
+  // 处理归档点击 - 跳转到知识库
+  async function handleArchiveClick(record: any) {
+    try {
+      // 查询详情获取归档信息
+      const response = await getDispatchInfoApi(record.id);
+      if (response.code === 200 && response.data) {
+        const detail = response.data;
+        
+        // 获取归档目录ID
+        const archiveDirectoryId = detail.docArchiveDirectory || detail.archiveDirectoryId;
+        
+        if (!archiveDirectoryId) {
+          createMessage.warning('未找到归档目录信息');
+          return;
+        }
+        
+        // 跳转到知识库页面，传递归档目录ID
+        router.push({
+          path: '/system/knowledge',
+          query: {
+            isDept: '2', // 科室资料库
+            folderId: archiveDirectoryId, // 归档目录ID
+            from: 'dispatch', // 标记来源
+            docId: record.id, // 文档ID，用于定位具体文档
+          },
+        });
+      } else {
+        createMessage.error('查询归档信息失败');
+      }
+    } catch (error) {
+      console.error('查询归档信息失败:', error);
+      createMessage.error('查询归档信息失败');
     }
   }
 

@@ -87,6 +87,9 @@
               </div>
             </template>
             <template #bodyCell="{ column, record }">
+              <template v-if="column.dataIndex === 'subject'">
+                <a style="color: #1890ff; cursor: pointer;" @click="handlePreview(record.id)">{{ record.subject || '-' }}</a>
+              </template>
               <template v-if="column.key === 'needFeedback' && buttonConfig.showNeedFeedbackFilter">
                 <a-tag :color="record.needFeedback ? 'warning' : 'default'">
                   {{ record.needFeedback ? '是' : '否' }}
@@ -141,7 +144,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, computed, onMounted } from 'vue';
+  import { ref, computed, onMounted, nextTick, watch } from 'vue';
   import { BasicTable, useTable, TableAction, BasicColumn, ActionItem } from '/@/components/Table';
   import type { FormSchema } from '/@/components/Form';
   import { useI18n } from '/@/hooks/web/useI18n';
@@ -283,6 +286,15 @@
     setTimeout(() => {
       getDictionaryData();
     }, 2000);
+
+    // 检查是否有 previewId 查询参数，如果有则自动预览
+    const previewId = route.query.previewId as string;
+    if (previewId) {
+      // 等待表格数据加载完成后再预览
+      setTimeout(() => {
+        handlePreview(previewId);
+      }, 1000);
+    }
   });
 
   const [registerForm, { openPopup: openFormPopup }] = usePopup();
@@ -722,6 +734,37 @@
       width: 180,
       title: '操作',
       dataIndex: 'action',
+    },
+    customRow: (record) => {
+      return {
+        onDblclick: () => {
+          // 根据不同tab调用不同的查看方法
+          if (enableFlow.value) {
+            switch (activeTab.value) {
+              case 'pending':
+                // 待办列表：执行审批
+                handleFlowDetail(record, 1);
+                break;
+              case 'completed':
+                // 已办列表：查看详情
+                handleFlowDetail(record, 2);
+                break;
+              case 'myDrafts':
+                // 我的发起：查看详情
+                handleMyDraftDetail(record);
+                break;
+              default:
+                // 公告管理：预览
+                handlePreview(record.id);
+                break;
+            }
+          } else {
+            // 非流程模式：预览
+            handlePreview(record.id);
+          }
+        },
+        style: { cursor: 'pointer' },
+      };
     },
   });
 

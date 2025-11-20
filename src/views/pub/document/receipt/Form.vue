@@ -51,11 +51,7 @@
         <!-- 第三行：文件信息 -->
         <a-col :span="8">
           <a-form-item label="文种" name="docType">
-            <a-select
-              v-model:value="dataForm.docType"
-              placeholder="请选择文种"
-              :options="docTypeOptions"
-              :field-names="{ label: 'label', value: 'value' }" />
+            <a-select v-model:value="dataForm.docType" placeholder="请选择文种" :options="docTypeOptions" :field-names="{ label: 'label', value: 'value' }" />
           </a-form-item>
         </a-col>
 
@@ -176,7 +172,7 @@
 
         <a-col :span="8">
           <a-form-item label="是否存档" name="bakStatus">
-            <a-radio-group v-model:value="dataForm.bakStatus">
+            <a-radio-group v-model:value="dataForm.bakStatus" disabled>
               <a-radio :value="1">是</a-radio>
               <a-radio :value="2">否</a-radio>
             </a-radio-group>
@@ -186,6 +182,7 @@
         <a-col :span="8">
           <a-form-item label="保管期限" name="docKeepperiod">
             <a-select
+              disabled
               v-model:value="dataForm.docKeepperiod"
               placeholder="请选择保管期限"
               :options="retentionPeriodOptions"
@@ -196,6 +193,7 @@
         <a-col :span="8">
           <a-form-item label="归档年度" name="archiveYear">
             <a-select
+              disabled
               v-model:value="dataForm.archiveYear"
               placeholder="请选择归档年度"
               :options="archiveYearOptions"
@@ -207,6 +205,7 @@
         <a-col :span="8">
           <a-form-item label="所属分类" name="docCatagory">
             <a-select
+              disabled
               v-model:value="dataForm.docCatagory"
               placeholder="请选择所属分类"
               :options="categoryOptions"
@@ -227,7 +226,7 @@
               placeholder="请选择存档目录"
               readonly
               @click="handleSelectArchiveDirectory"
-              :disabled="config.disabled">
+              disabled>
               <template #suffix>
                 <span class="select-icon" v-if="!config.disabled">...</span>
               </template>
@@ -238,10 +237,7 @@
     </a-form>
 
     <!-- 归档目录选择弹窗 -->
-    <ArchiveDirectorySelectModal
-      doc-type="RECEIVE"
-      @register="registerArchiveDirectoryModal"
-      @select="handleArchiveDirectorySelect" />
+    <ArchiveDirectorySelectModal doc-type="RECEIVE" @register="registerArchiveDirectoryModal" @select="handleArchiveDirectorySelect" />
   </div>
 </template>
 
@@ -674,6 +670,7 @@
    */
   function generateArchiveNo() {
     const { archiveYear, docKeepperiod, docCatagory } = state.dataForm;
+    console.log(archiveYear, docKeepperiod, docCatagory, ' archiveYear, docKeepperiod, docCatagory');
 
     // 如果任一必需字段为空，则不生成
     if (!archiveYear || !docKeepperiod || !docCatagory) {

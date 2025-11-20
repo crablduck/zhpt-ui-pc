@@ -22,6 +22,9 @@
           </div>
         </template>
         <template #bodyCell="{ column, record }">
+          <template v-if="column.dataIndex === 'docTitle' && activeTab === 'published'">
+            <a style="color: #1890ff; cursor: pointer" @click="handleView(record)">{{ record.docTitle || '-' }}</a>
+          </template>
           <template v-if="column.key === 'action'">
             <TableAction :actions="getTableActions(record)" />
           </template>
@@ -50,8 +53,8 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, computed, onMounted } from 'vue';
-  import { useRoute } from 'vue-router';
+  import { ref, computed, onMounted, h } from 'vue';
+  import { useRoute, useRouter } from 'vue-router';
   import { BasicTable, useTable, TableAction, BasicColumn, ActionItem } from '/@/components/Table';
   import { FormSchema } from '/@/components/Form';
   import { usePopup } from '/@/components/Popup';
@@ -59,7 +62,7 @@
   import { useUserStore } from '/@/store/modules/user';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useDefineSetting } from '/@/hooks/setting/useDefineSetting';
-  import { getReceiptListApi, deleteReceiptApi, archiveReceiptApi, revokeReceiptApi } from '../../../../api/pub/document/receipt';
+  import { getReceiptListApi, deleteReceiptApi, archiveReceiptApi, revokeReceiptApi, getReceiptInfoApi } from '../../../../api/pub/document/receipt';
   import { getDictionaryDataSelector } from '../../../../api/systemData/dictionary';
   import { getFlowBeforeList } from '/@/api/workFlow/flowBefore';
   import { getFlowLaunchList, delFlowLaunch } from '/@/api/workFlow/flowLaunch';
@@ -73,6 +76,7 @@
   defineOptions({ name: 'ReceiptManagement' });
 
   const route = useRoute();
+  const router = useRouter();
   const userStore = useUserStore();
   const { createMessage } = useMessage();
   const { flowStatusList, getUrgentText } = useDefineSetting();
@@ -329,8 +333,14 @@
             title: '是否归档',
             dataIndex: 'isArchive',
             width: 90,
-            customRender: ({ text }) => {
-              return text === 1 ? '已归档' : '未归档';
+            customRender: ({ text, record }) => {
+              if (text === 1) {
+                return h('a', {
+                  style: { color: '#1890ff', cursor: 'pointer' },
+                  onClick: () => handleArchiveClick(record),
+                }, '已归档');
+              }
+              return '未归档';
             },
           },
         ];
@@ -464,6 +474,32 @@
       showQuickJumper: true,
       showTotal: (total, range) => `第 ${range[0]}-${range[1]} 条/总共 ${total} 条`,
     },
+    customRow: record => {
+      return {
+        onDblclick: () => {
+          // 根据不同tab调用不同的查看方法
+          switch (activeTab.value) {
+            case 'pending':
+              // 待办列表：执行审批
+              handleFlowDetail(record, 1);
+              break;
+            case 'completed':
+              // 已办列表：查看详情
+              handleFlowDetail(record, 2);
+              break;
+            case 'myDrafts':
+              // 我的发起：查看详情
+              handleMyDraftDetail(record);
+              break;
+            default:
+              // 收文管理：查看
+              handleView(record);
+              break;
+          }
+        },
+        style: { cursor: 'pointer' },
+      };
+    },
     afterFetch: data => {
       // 对待办、已办和我的发起列表进行字典转换
       if (activeTab.value === 'pending' || activeTab.value === 'completed' || activeTab.value === 'myDrafts') {
@@ -587,20 +623,20 @@
 
         // 只有草稿状态才可以编辑和删除
         // if (record.flowStatus === 0) {
-          actions.push(
-            {
-              label: '编辑',
-              onClick: () => handleEdit(record),
+        actions.push(
+          {
+            label: '编辑',
+            onClick: () => handleEdit(record),
+          },
+          {
+            label: '删除',
+            color: 'error',
+            popConfirm: {
+              title: '是否确认删除',
+              confirm: () => handleDelete(record),
             },
-            {
-              label: '删除',
-              color: 'error',
-              popConfirm: {
-                title: '是否确认删除',
-                confirm: () => handleDelete(record),
-              },
-            },
-          );
+          },
+        );
         // }
 
         // 已提交但未通过的可以撤回
@@ -887,15 +923,17 @@
     try {
       setArchiveModalProps({ confirmLoading: true });
 
-      // 单个归档：调用归档API
+      // 单个归档：调用收文归档API
       await archiveReceiptApi({
         docId: selectedRowKeys.value[0],
         directoryName: archiveData.archiveDirectory || '', // 归档目录名称
-        archiveDocFrom: {
-          docArchiveDirectory: archiveData.archiveDirectoryId || '',
-          docKeepperiod: archiveData.archivePeriod || '',
-          bakStatus: archiveData.isArchive ? 1 : 2,
-        },
+        docArchiveDirectory: archiveData.archiveDirectoryId || '',
+        docKeepperiod: archiveData.docKeepperiod || '',
+        bakStatus: archiveData.isArchive ? 1 : 2,
+        // 新增归档字段
+        archiveYear: archiveData.archiveYear || '',
+        docCatagory: archiveData.docCatagory || '',
+        fileNumber: archiveData.fileNumber || '',
       });
 
       createMessage.success('归档成功');
@@ -911,6 +949,41 @@
       createMessage.error('归档失败');
       setArchiveModalProps({ confirmLoading: false });
       console.error('归档失败:', error);
+    }
+  }
+
+  // 处理归档点击 - 跳转到知识库
+  async function handleArchiveClick(record: any) {
+    try {
+      // 查询详情获取归档信息
+      const response = await getReceiptInfoApi(record.id);
+      if (response.code === 200 && response.data) {
+        const detail = response.data;
+        
+        // 获取归档目录ID
+        const archiveDirectoryId = detail.docArchiveDirectory || detail.archiveDirectoryId;
+        
+        if (!archiveDirectoryId) {
+          createMessage.warning('未找到归档目录信息');
+          return;
+        }
+        
+        // 跳转到知识库页面，传递归档目录ID
+        router.push({
+          path: '/system/knowledge',
+          query: {
+            isDept: '2', // 科室资料库
+            folderId: archiveDirectoryId, // 归档目录ID
+            from: 'receipt', // 标记来源
+            docId: record.id, // 文档ID，用于定位具体文档
+          },
+        });
+      } else {
+        createMessage.error('查询归档信息失败');
+      }
+    } catch (error) {
+      console.error('查询归档信息失败:', error);
+      createMessage.error('查询归档信息失败');
     }
   }
 

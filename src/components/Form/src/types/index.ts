@@ -150,4 +150,8 @@ export type ComponentType =
   | 'CurrPosition'
   | 'Location'
   | 'Iframe'
-  | 'FlowSelector';
+  | 'FlowSelector'
+  | 'PhotoInfo'
+  | 'DownloadFile'
+  | 'DateTimeRange'
+  | 'ReferenceFormTable';
