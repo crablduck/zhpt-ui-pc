@@ -238,7 +238,7 @@
               placeholder="请选择存档目录"
               readonly
               @click="handleSelectArchiveDirectory"
-              :disabled="config.disabled">
+              disabled>
               <template #suffix>
                 <span class="select-icon" v-if="!config.disabled">...</span>
               </template>

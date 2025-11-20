@@ -36,18 +36,16 @@
 
       <a-form-item label="保管期限" name="docKeepperiod">
         <a-select v-model:value="formState.docKeepperiod" placeholder="请选择保管期限" @change="generateFileNumber">
-          <a-select-option value="00">永久制</a-select-option>
-          <a-select-option value="30">30年</a-select-option>
-          <a-select-option value="10">10年</a-select-option>
-          <a-select-option value="5">5年</a-select-option>
-          <a-select-option value="3">3年</a-select-option>
+          <a-select-option v-for="option in keepPeriodOptions" :key="option.value" :value="option.value">
+            {{ option.label }}
+          </a-select-option>
         </a-select>
       </a-form-item>
 
       <a-form-item label="所属分类" name="docCatagory">
         <a-select v-model:value="formState.docCatagory" placeholder="请选择所属分类" @change="generateFileNumber">
-          <a-select-option v-for="category in categoryOptions" :key="category.enCode" :value="category.enCode">
-            {{ category.fullName }}
+          <a-select-option v-for="category in categoryOptions" :key="category.value" :value="category.value">
+            {{ category.label }}
           </a-select-option>
         </a-select>
       </a-form-item>
@@ -66,7 +64,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { reactive, ref, watch, computed, onMounted } from 'vue';
+  import { reactive, ref, watch, onMounted } from 'vue';
   import { BasicModal, useModalInner, useModal } from '/@/components/Modal';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { ArchiveDirectorySelectModal } from '/@/components/ArchiveDirectorySelect';
@@ -103,42 +101,41 @@
 
   const docType = ref<DocType>(props.docType ?? 'DISPATCH'); // 文档类型：发文/收文
 
-  // 生成归档年度选项（当前年份前后5年）
-  const yearOptions = computed(() => {
-    const currentYear = new Date().getFullYear();
-    const years: { label: string; value: string }[] = [];
-    for (let i = -5; i <= 5; i++) {
-      const year = currentYear + i;
-      const shortYear = String(year).slice(-2); // 取后两位，如 2025 -> 25
-      years.push({ label: `${year}年`, value: shortYear });
-    }
-    return years;
-  });
+  const yearOptions = ref<{ label: string; value: string }[]>([]);
+  const keepPeriodOptions = ref<{ label: string; value: string }[]>([]);
+  const categoryOptions = ref<{ label: string; value: string }[]>([]);
 
-  // 所属分类选项（从字典加载）
-  const categoryOptions = ref<any[]>([]);
-
-  // 加载所属分类字典
-  async function loadCategoryOptions() {
+  async function loadDictionaryOptions() {
     try {
-      const res = await getDictionaryDataSelector('OaDocCatagory');
-      if (res && res.data && res.data.list) {
-        categoryOptions.value = res.data.list;
-      }
+      const [archiveYearRes, keepPeriodRes, categoryRes] = await Promise.all([
+        getDictionaryDataSelector('OaDocArchiveYear'),
+        getDictionaryDataSelector('OaDocKeepperiod'),
+        getDictionaryDataSelector('OaDocCatagory'),
+      ]);
+
+      yearOptions.value =
+        archiveYearRes?.data?.list?.map((item: any) => ({ label: item.fullName, value: item.enCode })) || [];
+
+      keepPeriodOptions.value =
+        keepPeriodRes?.data?.list?.map((item: any) => ({ label: item.fullName, value: item.enCode })) || [];
+
+      categoryOptions.value =
+        categoryRes?.data?.list?.map((item: any) => ({ label: item.fullName, value: item.enCode })) || [];
     } catch (error) {
-      console.error('加载所属分类字典失败:', error);
-      // 如果加载失败，使用默认选项
+      console.error('加载归档字典失败:', error);
+      yearOptions.value = [];
+      keepPeriodOptions.value = [];
       categoryOptions.value = [
-        { fullName: '党群工作类', enCode: '01' },
-        { fullName: '行政管理类', enCode: '02' },
-        { fullName: '业务工作类', enCode: '03' },
-        { fullName: '财务管理类', enCode: '04' },
-        { fullName: '人事管理类', enCode: '05' },
-        { fullName: '基建类', enCode: '06' },
-        { fullName: '设备仪器类', enCode: '07' },
-        { fullName: '产品类', enCode: '08' },
-        { fullName: '科研类', enCode: '09' },
-        { fullName: '出版物', enCode: '10' },
+        { label: '党群工作类', value: '01' },
+        { label: '行政管理类', value: '02' },
+        { label: '业务工作类', value: '03' },
+        { label: '财务管理类', value: '04' },
+        { label: '人事管理类', value: '05' },
+        { label: '基建类', value: '06' },
+        { label: '设备仪器类', value: '07' },
+        { label: '产品类', value: '08' },
+        { label: '科研类', value: '09' },
+        { label: '出版物', value: '10' },
       ];
     }
   }
@@ -260,14 +257,21 @@
     setModalProps({ confirmLoading: true });
 
     // 触发确认事件
+    const yearLabel = yearOptions.value.find(item => item.value === formState.archiveYear)?.label || '';
+    const keepPeriodLabel = keepPeriodOptions.value.find(item => item.value === formState.docKeepperiod)?.label || '';
+    const categoryLabel = categoryOptions.value.find(item => item.value === formState.docCatagory)?.label || '';
+
     emit('confirm', {
       isArchive: formState.isArchive,
       archiveDirectory: formState.archiveDirectory,
       archiveDirectoryId: selectedDirectoryId.value,
       archiveDirectoryParentId: selectedDirectoryParentId.value,
       archiveYear: formState.archiveYear,
+      archiveYearLabel: yearLabel,
       docKeepperiod: formState.docKeepperiod,
+      docKeepperiodLabel: keepPeriodLabel,
       docCatagory: formState.docCatagory,
+      docCatagoryLabel: categoryLabel,
       fileNumber: formState.fileNumber,
     });
   }
@@ -278,7 +282,7 @@
 
   // 组件挂载时加载字典数据
   onMounted(() => {
-    loadCategoryOptions();
+    loadDictionaryOptions();
   });
 </script>
 

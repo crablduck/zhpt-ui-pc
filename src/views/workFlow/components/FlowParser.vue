@@ -119,7 +119,7 @@
   <PrintBrowse @register="registerPrintBrowse" />
   <FileNumberModal @register="registerFileNumber" @confirm="fileNumberReceiver" />
   <CirculationSendModal @register="registerCirculation" @confirm="circulationReceiver" @success="circulationSuccess" />
-  <ArchiveModal :doc-type="resolveDocumentFlowType()" @register="registerArchive" @confirm="archiveReceiver" />
+  <ArchiveModal :doc-type="resolveDocumentFlowType() || 'DISPATCH'" @register="registerArchive" @confirm="archiveReceiver" />
   <RedTemplateSelectModal @register="registerRedTemplate" @select="redTemplateReceiver" />
   <FoxitDocEditor ref="foxitRedheadEditorRef" @save="handleRedheadSave" @taohong="handleRedheadTaohong" />
 </template>
@@ -1206,15 +1206,30 @@
       return;
     }
 
+    const bakStatus = data.isArchive ? 1 : 2;
+    const archiveDocFrom = {
+      docArchiveDirectory: data.archiveDirectoryId || '',
+      docKeepperiod: data.docKeepperiod || '',
+      bakStatus,
+    };
+
     const payload = {
       docId,
       directoryName: data.archiveDirectory || '',
-      docArchiveDirectory: data.archiveDirectoryId || '',
-      docKeepperiod: data.docKeepperiod || '',
-      bakStatus: data.isArchive ? 1 : 2,
-      // 新增归档字段
+      archiveDocFrom,
+    };
+
+    const archiveResult = {
+      bakStatus,
+      archiveDirectory: data.archiveDirectory || '',
+      archiveDirectoryId: data.archiveDirectoryId || '',
+      archiveDirectoryParentId: data.archiveDirectoryParentId || '',
       archiveYear: data.archiveYear || '',
+      archiveYearLabel: data.archiveYearLabel || '',
+      docKeepperiod: data.docKeepperiod || '',
+      docKeepperiodLabel: data.docKeepperiodLabel || '',
       docCatagory: data.docCatagory || '',
+      docCatagoryLabel: data.docCatagoryLabel || '',
       fileNumber: data.fileNumber || '',
     };
 
@@ -1227,6 +1242,45 @@
         await archiveDispatchApi(payload);
       } else {
         throw new Error('未能识别当前流程类型，无法归档');
+      }
+
+      // 同步归档结果到当前表单数据，便于立刻回显
+      if (state.config.formData) {
+        const target = state.config.formData;
+        target.bakStatus = archiveResult.bakStatus;
+        target.docArchiveDirectory = archiveResult.archiveDirectory;
+        target.docArchiveDirectoryId = archiveResult.archiveDirectoryId;
+        target.docKeepperiod = archiveResult.docKeepperiod;
+        target.archiveYear = archiveResult.archiveYear;
+        target.docCatagory = archiveResult.docCatagory;
+        target.fileNumber = archiveResult.fileNumber;
+        target.archiveYearLabel = archiveResult.archiveYearLabel;
+        target.docKeepperiodLabel = archiveResult.docKeepperiodLabel;
+        target.docCatagoryLabel = archiveResult.docCatagoryLabel;
+
+        // 兼容发文/收文不同字段命名
+        target.categoryName = archiveResult.archiveDirectory;
+        target.categoryId = archiveResult.archiveDirectoryId;
+        target.archiveCategoryText = archiveResult.docCatagoryLabel || archiveResult.docCatagory;
+        target.archivePeriodText = archiveResult.docKeepperiodLabel || archiveResult.docKeepperiod;
+        target.fondsId = archiveResult.fileNumber;
+      }
+
+      // 通知子表单组件更新显示
+      if (formRef.value?.dataForm) {
+        Object.assign(formRef.value.dataForm, {
+          bakStatus: archiveResult.bakStatus,
+          docArchiveDirectory: archiveResult.archiveDirectory,
+          docKeepperiod: archiveResult.docKeepperiod,
+          archiveYear: archiveResult.archiveYear,
+          docCatagory: archiveResult.docCatagory,
+          fondsId: archiveResult.fileNumber,
+          fileNumber: archiveResult.fileNumber,
+          categoryName: archiveResult.archiveDirectory,
+          categoryId: archiveResult.archiveDirectoryId,
+          archiveCategoryText: archiveResult.docCatagoryLabel || archiveResult.docCatagory,
+          archivePeriodText: archiveResult.docKeepperiodLabel || archiveResult.docKeepperiod,
+        });
       }
 
       createMessage.success('归档成功');
