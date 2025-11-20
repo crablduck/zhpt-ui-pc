@@ -70,6 +70,8 @@ export default {
   'permission-group': 'Group',
   'permission-authorize': 'Authorize',
   'permission-userOnline': 'UserOnline',
+  'permission-deptAttach': 'Department Attachment Management',
+  'permission-changeManage': 'Department Change Management',
   flowEngine: 'FlowEngine',
   formDesign: 'FlowForm',
   workFlow: 'WorkFlow',

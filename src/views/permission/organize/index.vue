@@ -31,9 +31,12 @@
     <PermissionPopup @register="registerPermission" />
     <ExportModal @register="registerExportModal" />
     <ImportModal @register="registerImportModal" @reload="reload" />
+    <!-- 附件管理弹窗 -->
+    <AttachManageModal ref="attachManageModalRef" @register="registerAttachManage" />
   </div>
 </template>
 <script lang="ts" setup>
+  import { ref } from 'vue';
   import { getOrganizeList, delOrganize } from '/@/api/permission/organize';
   import { BasicTable, useTable, TableAction, BasicColumn, FormProps, ActionItem } from '/@/components/Table';
   import { useMessage } from '/@/hooks/web/useMessage';
@@ -48,6 +51,7 @@
   import PermissionPopup from '../organize/Permission.vue';
   import ImportModal from '/@/views/permission/common/components/ImportModal.vue';
   import ExportModal from '/@/views/permission/common/components/ExportModal.vue';
+  import AttachManageModal from './components/AttachManageModal.vue';
 
   defineOptions({ name: 'permission-organize' });
 
@@ -60,6 +64,8 @@
   const [registerPermission, { openPopup: openPermissionPopup }] = usePopup();
   const [registerImportModal, { openModal: openImportModal }] = useModal();
   const [registerExportModal, { openModal: openExportModal }] = useModal();
+  const attachManageModalRef = ref();
+  const [registerAttachManage] = useModal();
 
   const columns: BasicColumn[] = [
     { title: '名称', dataIndex: 'fullName' },
@@ -124,13 +130,13 @@
         label: t('common.editText'),
         onClick: addOrUpdateHandle.bind(null, record.id, record.type, record.parentId),
       },
-      {
-        label: t('common.delText'),
-        color: 'error',
-        modelConfirm: {
-          onOk: handleDelete.bind(null, record.id),
-        },
-      },
+      // {
+      //   label: t('common.delText'),
+      //   color: 'error',
+      //   modelConfirm: {
+      //     onOk: handleDelete.bind(null, record.id),
+      //   },
+      // },
     ];
   }
   function getDropDownActions(record): ActionItem[] {
@@ -143,10 +149,17 @@
         label: '查看权限',
         onClick: handlePermission.bind(null, record.id, record.fullName, record.type),
       },
+      {
+        label: '附件管理',
+        onClick: handleAttachManage.bind(null, record.id, record.fullName),
+      },
     ];
   }
   function handlePermission(id, fullName, objectType) {
     openPermissionPopup(true, { id, fullName, objectType });
+  }
+  function handleAttachManage(id, fullName) {
+    attachManageModalRef.value?.open(id, fullName);
   }
   function handleAdd({ key }) {
     addOrUpdateHandle('', key);

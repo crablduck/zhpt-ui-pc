@@ -7,6 +7,7 @@
           placeholder="请选择"
           auth
           isOnlyOrg
+          disabled
           @change="onOrganizeChange"
           :currOrgId="id || '0'"
           :parentId="parentId || '0'" />
@@ -46,13 +47,15 @@
       component: 'OrganizeSelect',
       slot: 'parentId',
       rules: [{ required: true, trigger: 'change', message: '必填' }],
+      componentProps: { disabled: true },
     },
     {
       field: 'fullName',
       label: '单位名称',
       component: 'Input',
-      componentProps: { placeholder: '请输入', maxlength: 50 },
+      componentProps: { placeholder: '请输入', maxlength: 50, readonly: true },
       rules: [{ required: true, trigger: 'blur', message: '必填' }],
+      componentProps: { disabled: true },
     },
     {
       field: 'enCode',

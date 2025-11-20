@@ -71,6 +71,8 @@ export default {
   'permission-group': '分组管理',
   'permission-authorize': '权限管理',
   'permission-userOnline': '在线用户',
+  'permission-deptAttach': '科室附件管理',
+  'permission-changeManage': '科室变更管理',
   flowEngine: '流程引擎',
   formDesign: '流程表单',
   workFlow: '协同办公',
