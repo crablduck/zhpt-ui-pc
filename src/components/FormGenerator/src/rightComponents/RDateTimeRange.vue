@@ -26,7 +26,7 @@
   </a-form-item>
   <a-form-item label="开始字段">
     <zhpt-select 
-      v-model:value="activeData.startField" 
+      v-model:value="activeData.startRelationField" 
       placeholder="请选择开始时间字段" 
       :options="dateFieldOptions"
       :fieldNames="{ label: 'fullName', value: 'realField' }"
@@ -36,7 +36,7 @@
   </a-form-item>
   <a-form-item label="结束字段">
     <zhpt-select 
-      v-model:value="activeData.endField" 
+      v-model:value="activeData.endRelationField" 
       placeholder="请选择结束时间字段" 
       :options="dateFieldOptions"
       :fieldNames="{ label: 'fullName', value: 'realField' }"

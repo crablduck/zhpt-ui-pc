@@ -90,7 +90,7 @@
               :thousands="item.thousands"
               :isAmountChinese="item.isAmountChinese"
               disabled
-              detailed />
+              :detailed="!showDetailComponent(getConfig)" />
           </template>
           <template v-else-if="getConfig.zhptKey === 'calculate'">
             <zhpt-calculate
@@ -126,6 +126,23 @@
               :addonAfter="item.addonAfter"
               :useMask="item.useMask"
               :maskConfig="item.maskConfig"
+              :detailed="!showDetailComponent(getConfig)"
+              disabled />
+          </template>
+          <template v-else-if="getConfig.zhptKey === 'photoInfo'">
+            <zhpt-photo-info
+              v-model:value="getConfig.defaultValue"
+              :infoLabel="item.infoLabel"
+              :infoFields="item.infoFields"
+              :imageWidth="item.imageWidth"
+              :imageHeight="item.imageHeight"
+              :fileSize="item.fileSize"
+              :sizeUnit="item.sizeUnit"
+              :type="item.type"
+              :accept="item.accept"
+              :uploadButtonText="item.uploadButtonText"
+              :deleteButtonText="item.deleteButtonText"
+              :formData="formData"
               detailed />
           </template>
           <template v-else>
@@ -244,7 +261,7 @@
                             :thousands="column.thousands"
                             :isAmountChinese="column.isAmountChinese"
                             disabled
-                            detailed />
+                            :detailed="!showDetailComponent(column.__config__)" />
                         </template>
                         <template v-else-if="column.__config__?.zhptKey === 'calculate'">
                           <zhpt-calculate
@@ -273,7 +290,8 @@
                             :addonAfter="column.addonAfter"
                             :useMask="column.useMask"
                             :maskConfig="column.maskConfig"
-                            detailed />
+                            :detailed="!showDetailComponent(column.__config__)"
+                            disabled />
                         </template>
                         <template v-else>
                           <p>{{ getValue(record[column.dataIndex]) }}</p>
@@ -350,7 +368,7 @@
                   :thousands="column.thousands"
                   :isAmountChinese="column.isAmountChinese"
                   disabled
-                  detailed />
+                  :detailed="!showDetailComponent(column.__config__)" />
               </template>
               <template v-else-if="column.__config__?.zhptKey === 'calculate'">
                 <zhpt-calculate
@@ -379,7 +397,8 @@
                   :addonAfter="column.addonAfter"
                   :useMask="column.useMask"
                   :maskConfig="column.maskConfig"
-                  detailed />
+                  :detailed="!showDetailComponent(column.__config__)"
+                  disabled />
               </template>
               <template v-else>
                 <p>{{ getValue(record[column.dataIndex]) }}</p>
@@ -438,6 +457,8 @@
   import { thousandsFormat } from '/@/utils/zhpt';
   import { CaretRightOutlined } from '@ant-design/icons-vue';
   import { buildUUID } from '/@/utils/uuid';
+
+  const detailComponentKeys = ['input', 'inputNumber'];
 
   interface State {
     outerActiveKey: number[];
@@ -618,6 +639,11 @@
     for (let i = 0; i < unref(getDefaultValue).length; i++) {
       state.innerActiveKey.push(unref(getDefaultValue)[i].zhptId);
     }
+  }
+
+  function showDetailComponent(config) {
+    if (!config) return false;
+    return detailComponentKeys.includes(config.zhptKey) && !!config.detailComponent;
   }
 
   onMounted(() => {
