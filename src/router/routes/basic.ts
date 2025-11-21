@@ -203,5 +203,25 @@ export const COMMON_ROUTE: AppRouteRecordRaw = {
         icon: 'icon-zhpt icon-zhpt-btn-edit',
       },
     },
+    {
+      path: '/hr/attendance/config/group',
+      component: () => import('/@/views/hr/attendance/config/group/index.vue'),
+      name: 'hrAttendanceGroupConfig',
+      meta: {
+        title: 'routes.hr.attendanceGroupConfig',
+        defaultTitle: '考勤组配置',
+        icon: 'icon-zhpt icon-zhpt-btn-edit',
+      },
+    },
+    {
+      path: '/hr/attendance/config/time',
+      component: () => import('/@/views/hr/attendance/config/time/index.vue'),
+      name: 'hrAttendanceTimeConfig',
+      meta: {
+        title: 'routes.hr.attendanceTimeConfig',
+        defaultTitle: '考勤期限配置',
+        icon: 'icon-zhpt icon-zhpt-btn-edit',
+      },
+    },
   ],
 };
