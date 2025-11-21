@@ -219,6 +219,11 @@
     changeFormRef.value?.open();
   }
 
+  // 表单操作成功后的回调
+  function handleFormSuccess() {
+    reload();
+  }
+
   async function handleDelete(record) {
     try {
       await deleteChange(record.id);
