@@ -30,6 +30,13 @@ export function download(fileId: string) {
   );
 }
 
+// 获取文件信息
+export function getUploadInfo(fileId: string) {
+  return defHttp.get({
+    url: `/api/common/upload/info/${fileId}`,
+  });
+}
+
 // Word文档转HTML
 export function docToHtml(file: File) {
   const formData = new FormData();
