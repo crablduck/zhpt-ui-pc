@@ -300,8 +300,8 @@ export interface DateTimeRangeGenItem extends BasicGenItem {
   showTime: boolean | Recordable;
   disabled: boolean;
   clearable: boolean;
-  startField: string; // 开始时间字段名
-  endField: string; // 结束时间字段名
+  startRelationField: string; // 开始时间字段名
+  endRelationField: string; // 结束时间字段名
 }
 // 计算公式
 export interface CalculateGenItem extends BasicGenItem {

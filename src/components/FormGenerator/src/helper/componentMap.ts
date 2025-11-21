@@ -975,8 +975,8 @@ export const inputComponents: GenItem[] = [
     showTime: false,
     disabled: false,
     clearable: true,
-    startField: '', // 开始时间字段名
-    endField: '', // 结束时间字段名
+    startRelationField: '', // 开始时间字段名
+    endRelationField: '', // 结束时间字段名
   },
 ];
 

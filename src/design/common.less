@@ -907,9 +907,17 @@
       .ant-form-item-label {
         border-right: 1px solid @border-color-base;
         padding: 5px 0;
+        white-space: normal;
+        line-height: 1.4;
+        > label {
+          white-space: normal;
+          word-break: break-word;
+        }
       }
       .ant-form-item-label + .ant-form-item-control {
         padding: 5px 0;
+        white-space: normal;
+        word-break: break-word;
       }
       .ant-input,
       .ant-input-number,

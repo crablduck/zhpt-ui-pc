@@ -129,6 +129,22 @@
               :detailed="!showDetailComponent(getConfig)"
               disabled />
           </template>
+          <template v-else-if="getConfig.zhptKey === 'photoInfo'">
+            <zhpt-photo-info
+              v-model:value="getConfig.defaultValue"
+              :infoLabel="item.infoLabel"
+              :infoFields="item.infoFields"
+              :imageWidth="item.imageWidth"
+              :imageHeight="item.imageHeight"
+              :fileSize="item.fileSize"
+              :sizeUnit="item.sizeUnit"
+              :type="item.type"
+              :accept="item.accept"
+              :uploadButtonText="item.uploadButtonText"
+              :deleteButtonText="item.deleteButtonText"
+              :formData="formData"
+              detailed />
+          </template>
           <template v-else>
             <p>{{ getValue(item.__config__?.defaultValue || '') }}</p>
           </template>

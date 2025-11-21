@@ -327,14 +327,14 @@
           state.formData[scheme.__vModel__] = event;
           
           // 时间范围控件支持双字段绑定
-          if (config.zhptKey === 'dateTimeRange' && scheme.startField && scheme.endField) {
+          if (config.zhptKey === 'dateTimeRange' && scheme.startRelationField && scheme.endRelationField) {
             if (Array.isArray(event) && event.length === 2) {
-              state.formData[scheme.startField] = event[0];
-              state.formData[scheme.endField] = event[1];
+              state.formData[scheme.startRelationField] = event[0];
+              state.formData[scheme.endRelationField] = event[1];
             } else {
               // 清空时，同时清空两个字段
-              state.formData[scheme.startField] = null;
-              state.formData[scheme.endField] = null;
+              state.formData[scheme.startRelationField] = null;
+              state.formData[scheme.endRelationField] = null;
             }
           }
         };
@@ -440,7 +440,7 @@
           comSet('defaultValue', prop, value);
           state.formData[prop] = value;
           
-          // 时间范围控件双字段绑定：当设置 startField 或 endField 时，更新控件值
+          // 时间范围控件双字段绑定：当设置 startRelationField 或 endRelationField 时，更新控件值
           syncDateTimeRangeFields(prop);
         }
         nextTick(() => {
@@ -454,9 +454,9 @@
           const result: any[] = [];
           componentList.forEach(cur => {
             const config = cur.__config__;
-            if (config.zhptKey === 'dateTimeRange' && cur.startField && cur.endField) {
+            if (config.zhptKey === 'dateTimeRange' && cur.startRelationField && cur.endRelationField) {
               // 如果 changedField 为空，则进行全量同步，否则只同步受影响的控件
-              if (!changedField || changedField === cur.startField || changedField === cur.endField) {
+              if (!changedField || changedField === cur.startRelationField || changedField === cur.endRelationField) {
                 result.push(cur);
               }
             }
@@ -469,8 +469,8 @@
         
         const components = findDateTimeRangeComponents(state.formConfCopy.fields);
         components.forEach(component => {
-          const startValue = state.formData[component.startField];
-          const endValue = state.formData[component.endField];
+          const startValue = state.formData[component.startRelationField];
+          const endValue = state.formData[component.endRelationField];
           const hasStart = startValue !== undefined && startValue !== null && startValue !== '';
           const hasEnd = endValue !== undefined && endValue !== null && endValue !== '';
           // 如果两个字段都有值，则组合成数组赋值给控件
@@ -502,16 +502,16 @@
               tableValue.forEach(row => populateDateTimeRangeSplitFields(row, config.children || []));
             }
           } else {
-            const hasSplitField = component.startField && component.endField;
+            const hasSplitField = component.startRelationField && component.endRelationField;
             if (config.zhptKey === 'dateTimeRange' && hasSplitField && component.__vModel__) {
               const rangeValue = target[component.__vModel__];
               if (Array.isArray(rangeValue) && rangeValue.length) {
                 const [startValue = null, endValue = null] = rangeValue;
-                target[component.startField] = startValue;
-                target[component.endField] = endValue;
+                target[component.startRelationField] = startValue;
+                target[component.endRelationField] = endValue;
               } else if (!Array.isArray(rangeValue) || rangeValue.length === 0) {
-                target[component.startField] = null;
-                target[component.endField] = null;
+                target[component.startRelationField] = null;
+                target[component.endRelationField] = null;
               }
             }
             if (config.children?.length) {
@@ -532,7 +532,7 @@
               tableValue.forEach(row => removeDateTimeRangeProxyFields(row, config.children || []));
             }
           } else {
-            const hasSplitField = component.startField && component.endField;
+            const hasSplitField = component.startRelationField && component.endRelationField;
             if (config.zhptKey === 'dateTimeRange' && hasSplitField && component.__vModel__) {
               target[component.__vModel__] = undefined;
             }
