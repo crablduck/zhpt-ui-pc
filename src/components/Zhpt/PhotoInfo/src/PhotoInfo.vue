@@ -31,10 +31,8 @@
         :show-upload-list="false"
         :accept="accept"
         :disabled="disabled"
-        :action="getAction"
-        :headers="getHeaders"
         :before-upload="beforeUpload"
-        @change="handleChange"
+        :custom-request="customUpload"
         :data="getUploadData">
         <a-button :disabled="disabled">
           <UploadOutlined />
@@ -51,13 +49,13 @@
 
 <script lang="ts" setup>
   import { Form, Upload as AUpload, Button as AButton } from 'ant-design-vue';
+  import type { UploadProps } from 'ant-design-vue';
   import { PictureOutlined, UploadOutlined, DeleteOutlined } from '@ant-design/icons-vue';
-  import type { UploadChangeParam } from 'ant-design-vue';
   import { computed, ref, watch } from 'vue';
   import { photoInfoProps } from './props';
   import { useGlobSetting } from '/@/hooks/setting';
-  import { getToken } from '/@/utils/auth';
   import { useMessage } from '/@/hooks/web/useMessage';
+  import { upload as uploadApi, getUploadInfo } from '/@/api/common';
 
   defineOptions({ name: 'ZhptPhotoInfo', inheritAttrs: false });
   const props = defineProps(photoInfoProps);
@@ -67,11 +65,15 @@
   const apiUrl = ref(globSetting.apiUrl);
   const formItemContext = Form.useInjectFormItemContext();
 
+  console.log('[PhotoInfo setup] props.value:', props.value, 'detailed:', props.detailed);
+
+  type UploadRequestOptionType = Parameters<NonNullable<UploadProps['customRequest']>>[0];
+
   const imageUrl = ref<string>('');
   const loading = ref<boolean>(false);
+  const lastUploadPreview = ref<string>('');
+  const lastUploadValue = ref<string>('');
 
-  const getAction = computed(() => globSetting.uploadUrl + '/' + props.type);
-  const getHeaders = computed(() => ({ Authorization: getToken() as string }));
   const getUploadData = computed(() => ({
     pathType: 'defaultPath',
     sortRule: '',
@@ -87,16 +89,44 @@
 
   watch(
     () => props.value,
-    val => {
+    async val => {
+      console.log('[PhotoInfo] watch triggered, value:', val);
       if (val) {
-        // 如果是文件ID，拼接完整URL
-        if (!val.startsWith('http')) {
-          imageUrl.value = apiUrl.value + '/api/common/upload/' + val;
-        } else {
-          imageUrl.value = val;
+        const valStr = String(val);
+        // 如果是刚上传的，直接使用缓存的预览地址
+        if (lastUploadValue.value && valStr === lastUploadValue.value && lastUploadPreview.value) {
+          console.log('[PhotoInfo] 使用缓存预览地址');
+          imageUrl.value = lastUploadPreview.value;
+          return;
         }
+        // 如果是完整URL，直接使用
+        if (valStr.startsWith('http')) {
+          console.log('[PhotoInfo] 检测到完整URL');
+          imageUrl.value = valStr;
+          return;
+        }
+        // 如果是文件ID，先尝试获取文件信息
+        console.log('[PhotoInfo] 尝试获取文件信息, fileId:', valStr);
+        try {
+          const res: any = await getUploadInfo(valStr);
+          console.log('[PhotoInfo] getUploadInfo 响应:', res);
+          if (res?.code === 200 && res.data) {
+            setPreviewPath(res.data);
+            return;
+          } else {
+            console.warn('[PhotoInfo] 获取文件信息接口返回异常:', res);
+          }
+        } catch (error) {
+          console.warn('[PhotoInfo] 获取文件信息失败，使用默认路径:', error);
+        }
+        // 降级：拼接默认URL
+        console.log('[PhotoInfo] 使用降级路径');
+        imageUrl.value = apiUrl.value + '/api/common/upload/' + valStr;
       } else {
+        console.log('[PhotoInfo] 清空图片');
         imageUrl.value = '';
+        lastUploadValue.value = '';
+        lastUploadPreview.value = '';
       }
     },
     { immediate: true },
@@ -125,25 +155,52 @@
     return true;
   }
 
-  // 上传状态改变
-  function handleChange({ file }: UploadChangeParam) {
-    if (file.status === 'uploading') return (loading.value = true);
-    if (file.status === 'error') {
-      loading.value = false;
-      createMessage.error('上传失败');
+  function updateValueById(fileId: string) {
+    if (!fileId) return;
+    lastUploadValue.value = fileId;
+    emit('update:value', fileId);
+    emit('change', fileId);
+    formItemContext.onFieldChange();
+    createMessage.success('上传成功');
+  }
+
+  function setPreviewPath(data: Recordable) {
+    const { filePath, path, fileName, url } = data || {};
+    if (url) {
+      imageUrl.value = url.startsWith('http') ? url : `${apiUrl.value}${url}`;
+      lastUploadPreview.value = imageUrl.value;
       return;
     }
-    if (file.status === 'done') {
+    // 支持 filePath 或 path 字段
+    const pathValue = filePath || path;
+    if (!pathValue || !fileName) return;
+    const normalizedPath = pathValue.startsWith('/') ? pathValue.slice(1) : pathValue;
+    imageUrl.value = `/fileupload/${normalizedPath}${fileName}`;
+    lastUploadPreview.value = imageUrl.value;
+    console.log('[PhotoInfo] 设置预览路径:', imageUrl.value);
+  }
+
+  async function customUpload(options: UploadRequestOptionType) {
+    const { file, onError, onSuccess } = options;
+    loading.value = true;
+    try {
+      const res: any = await uploadApi(file as File);
       loading.value = false;
-      if (file.response.code === 200) {
-        const fileId = file.response.data.name;
-        emit('update:value', fileId);
-        emit('change', fileId);
-        formItemContext.onFieldChange();
-        createMessage.success('上传成功');
+      if (res?.code === 200 && res.data) {
+        const fileId = res.data.fileId || res.data.name || res.data.id;
+        setPreviewPath(res.data);
+        updateValueById(fileId);
+        onSuccess && onSuccess(res.data, file as any);
       } else {
-        createMessage.error(file.response.msg || '上传失败');
+        const message = res?.msg || '上传失败';
+        createMessage.error(message);
+        onError && onError(new Error(message));
       }
+    } catch (error: any) {
+      loading.value = false;
+      const errMsg = error?.message || '上传失败';
+      createMessage.error(errMsg);
+      onError && onError(error);
     }
   }
 

@@ -130,23 +130,32 @@
               disabled />
           </template>
           <template v-else-if="getConfig.zhptKey === 'photoInfo'">
-            <zhpt-photo-info
-              v-model:value="getConfig.defaultValue"
-              :infoLabel="item.infoLabel"
-              :infoFields="item.infoFields"
-              :imageWidth="item.imageWidth"
-              :imageHeight="item.imageHeight"
-              :fileSize="item.fileSize"
-              :sizeUnit="item.sizeUnit"
-              :type="item.type"
-              :accept="item.accept"
-              :uploadButtonText="item.uploadButtonText"
-              :deleteButtonText="item.deleteButtonText"
-              :formData="formData"
-              detailed />
+            <div class="photo-info-detail" style="display: flex; flex-direction: column; align-items: center;">
+              <!-- 照片展示 -->
+              <div class="photo-area" :style="{ width: item.imageWidth + 'px', height: item.imageHeight + 'px', border: '1px solid #d9d9d9', overflow: 'hidden' }">
+                <img
+                  v-if="getPhotoUrlSync(item.__vModel__)"
+                  :src="getPhotoUrlSync(item.__vModel__)"
+                  :style="{ width: '100%', height: '100%', objectFit: 'cover' }"
+                  alt="照片"
+                />
+                <div v-else :style="{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#fafafa' }">
+                  <span style="color: #d9d9d9; font-size: 14px;">{{ getConfig.defaultValue ? '加载中...' : '暂无照片' }}</span>
+                </div>
+              </div>
+              <!-- 信息展示 -->
+              <div v-if="item.infoLabel" style="margin-top: 8px; font-weight: bold;">{{ item.infoLabel }}</div>
+              <div v-if="item.infoFields && item.infoFields.length > 0" style="margin-top: 8px;">
+                <div v-for="(field, index) in item.infoFields" :key="index" style="margin-bottom: 4px;">
+                  <span style="color: #666;">{{ field.label }}:</span>
+                  <span style="margin-left: 8px;">{{ formData?.[field.field] || '-' }}</span>
+                </div>
+              </div>
+            </div>
           </template>
           <template v-else>
-            <p>{{ getValue(item.__config__?.defaultValue || '') }}</p>
+            <p v-if="getConfig.zhptKey === 'photoInfo'" style="color: red;">DEBUG: photoInfo 组件应该在这里，但走到了 else 分支！zhptKey={{ getConfig.zhptKey }}</p>
+            <p v-else>{{ getValue(item.__config__?.defaultValue || '') }}</p>
           </template>
         </a-form-item>
       </template>
@@ -455,6 +464,7 @@
   import { computed, unref, reactive, toRefs, onMounted } from 'vue';
   import { omit } from 'lodash-es';
   import { thousandsFormat } from '/@/utils/zhpt';
+  import { useGlobSetting } from '/@/hooks/setting';
   import { CaretRightOutlined } from '@ant-design/icons-vue';
   import { buildUUID } from '/@/utils/uuid';
 
@@ -463,6 +473,7 @@
   interface State {
     outerActiveKey: number[];
     innerActiveKey: string[];
+    photoUrls: Record<string, string>;
   }
 
   defineOptions({ name: 'Item' });
@@ -476,8 +487,9 @@
   const state = reactive<State>({
     outerActiveKey: [0],
     innerActiveKey: [],
+    photoUrls: {},
   });
-  const { outerActiveKey, innerActiveKey } = toRefs(state);
+  const { outerActiveKey, innerActiveKey, photoUrls } = toRefs(state);
 
   const getBindValue = computed(() => ({ ...omit(props, ['item']) }));
   const getConfig = computed(() => props.item.__config__);
@@ -644,6 +656,42 @@
   function showDetailComponent(config) {
     if (!config) return false;
     return detailComponentKeys.includes(config.zhptKey) && !!config.detailComponent;
+  }
+
+  function getPhotoUrlSync(vModel) {
+    const fileId = props.formData?.[vModel];
+    if (!fileId) return '';
+    // 如果已经缓存，直接返回
+    if (photoUrls.value[vModel]) return photoUrls.value[vModel];
+    // 如果是完整URL，直接返回并缓存
+    if (String(fileId).startsWith('http')) {
+      photoUrls.value[vModel] = fileId;
+      return fileId;
+    }
+    // 异步获取文件信息
+    fetchPhotoUrl(vModel, fileId);
+    return '';
+  }
+
+  async function fetchPhotoUrl(vModel, fileId) {
+    try {
+      const { getUploadInfo } = await import('/@/api/common');
+      const res: any = await getUploadInfo(fileId);
+      if (res?.code === 200 && res.data) {
+        const { path, filePath, fileName, url } = res.data;
+        if (url) {
+          photoUrls.value[vModel] = url.startsWith('http') ? url : `${useGlobSetting().apiUrl}${url}`;
+        } else {
+          const pathValue = filePath || path;
+          if (pathValue && fileName) {
+            const normalizedPath = pathValue.startsWith('/') ? pathValue.slice(1) : pathValue;
+            photoUrls.value[vModel] = `/fileupload/${normalizedPath}${fileName}`;
+          }
+        }
+      }
+    } catch (error) {
+      console.warn('[Item fetchPhotoUrl] 获取文件信息失败:', error);
+    }
   }
 
   onMounted(() => {

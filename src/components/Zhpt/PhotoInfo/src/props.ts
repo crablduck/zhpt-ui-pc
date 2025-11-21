@@ -1,3 +1,5 @@
+import type { PropType } from 'vue';
+
 export interface InfoFieldItem {
   label: string;
   field: string;

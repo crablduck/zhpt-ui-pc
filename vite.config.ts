@@ -67,7 +67,7 @@ export default ({ command, mode }: ConfigEnv): UserConfig => {
         ...createProxy(VITE_PROXY),
         // 添加文件上传代理
         '/fileupload': {
-          target: 'http://172.16.0.58:30000',
+          target: 'http://172.16.0.238:35003',
           changeOrigin: true,
           ws: true,
           rewrite: (path) => path.replace(/^\/fileupload/, '/fileupload'),

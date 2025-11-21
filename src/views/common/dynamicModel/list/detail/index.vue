@@ -92,6 +92,9 @@
           } else {
             const val = data.hasOwnProperty(item.__vModel__) ? data[item.__vModel__] : item.__config__.defaultValue;
             item.__config__.defaultValue = val;
+            if (item.__config__.zhptKey === 'photoInfo') {
+              console.log('[Detail fillFormData] photoInfo field:', item.__vModel__, 'value:', val, 'data:', data);
+            }
           }
           if (state.config.useFormPermission) {
             let id = item.__config__.isSubTable ? parent.__vModel__ + '-' + item.__vModel__ : item.__vModel__;
@@ -101,6 +104,11 @@
             }
             noShow = item.__config__.noShow ? item.__config__.noShow : noShow;
             item.__config__.noShow = noShow;
+            if (item.__config__.zhptKey === 'photoInfo') {
+              console.log('[Detail fillFormData] photoInfo noShow:', noShow, 'useFormPermission:', state.config.useFormPermission);
+            }
+          } else if (item.__config__.zhptKey === 'photoInfo') {
+            console.log('[Detail fillFormData] photoInfo noShow:', item.__config__.noShow, 'visibility:', item.__config__.visibility);
           }
         } else {
           if (['relationFormAttr', 'popupAttr'].includes(item.__config__.zhptKey)) {
