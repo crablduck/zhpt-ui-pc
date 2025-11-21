@@ -177,7 +177,8 @@
   // 处理原科室选择（单选）
   function handleOldOrganizeSelect(organize: any) {
     formData.value.oldName = organize.fullName || '';
-    formData.value.oldOrganizeId = organize.id || '';
+    // 名称变更和科室废除都使用 organizeId
+    formData.value.organizeId = organize.id || '';
   }
 
   // 选择被合并的科室（多选）
@@ -218,7 +219,7 @@
 
     // 名称变更验证
     if (operationType === '1') {
-      if (!formData.value.oldName || !formData.value.oldOrganizeId) {
+      if (!formData.value.oldName || !formData.value.organizeId) {
         createMessage.error('请选择原科室名称');
         return;
       }
@@ -234,7 +235,7 @@
 
     // 科室废除验证
     if (operationType === '2') {
-      if (!formData.value.oldName || !formData.value.oldOrganizeId) {
+      if (!formData.value.oldName || !formData.value.organizeId) {
         createMessage.error('请选择要废除的科室');
         return;
       }
@@ -273,12 +274,12 @@
       if (operationType === '1') {
         // 名称变更
         params.oldName = formData.value.oldName;
-        params.oldOrganizeId = formData.value.oldOrganizeId;
+        params.organizeId = formData.value.organizeId;
         params.newName = formData.value.newName.trim();
       } else if (operationType === '2') {
         // 科室废除
         params.oldName = formData.value.oldName;
-        params.oldOrganizeId = formData.value.oldOrganizeId;
+        params.organizeId = formData.value.organizeId;
       } else if (operationType === '3') {
         // 科室合并
         params.oldOrganizeId = selectedOldOrganizes.value.map(org => org.id).join(',');
@@ -329,4 +330,3 @@
     }
   }
 </style>
-

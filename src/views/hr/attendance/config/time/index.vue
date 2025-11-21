@@ -84,6 +84,8 @@
   const [registerForm, { setFieldsValue, validate, resetFields }] = useForm({
     labelWidth: 120,
     schemas: formSchemas,
+    showActionButtonGroup: true,
+    showResetButton: false,
     submitButtonOptions: {
       text: '保存',
     },

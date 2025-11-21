@@ -33,12 +33,15 @@
     <ImportModal @register="registerImportModal" @reload="reload" />
     <!-- 附件管理弹窗 -->
     <AttachManageModal ref="attachManageModalRef" @register="registerAttachManage" />
+    <!-- 变更信息弹窗 -->
+    <ChangeInfoModal ref="changeInfoModalRef" @register="registerChangeInfo" />
   </div>
 </template>
 <script lang="ts" setup>
   import { ref } from 'vue';
   import { getOrganizeList, delOrganize } from '/@/api/permission/organize';
-  import { BasicTable, useTable, TableAction, BasicColumn, FormProps, ActionItem } from '/@/components/Table';
+  import { BasicTable, useTable, TableAction, BasicColumn, ActionItem } from '/@/components/Table';
+  import type { FormProps } from '/@/components/Form';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useI18n } from '/@/hooks/web/useI18n';
   import { useModal } from '/@/components/Modal';
@@ -52,6 +55,7 @@
   import ImportModal from '/@/views/permission/common/components/ImportModal.vue';
   import ExportModal from '/@/views/permission/common/components/ExportModal.vue';
   import AttachManageModal from './components/AttachManageModal.vue';
+  import ChangeInfoModal from './components/ChangeInfoModal.vue';
 
   defineOptions({ name: 'permission-organize' });
 
@@ -66,6 +70,8 @@
   const [registerExportModal, { openModal: openExportModal }] = useModal();
   const attachManageModalRef = ref();
   const [registerAttachManage] = useModal();
+  const changeInfoModalRef = ref();
+  const [registerChangeInfo] = useModal();
 
   const columns: BasicColumn[] = [
     { title: '名称', dataIndex: 'fullName' },
@@ -153,6 +159,10 @@
         label: '附件管理',
         onClick: handleAttachManage.bind(null, record.id, record.fullName),
       },
+      {
+        label: '变更信息',
+        onClick: handleChangeInfo.bind(null, record.id),
+      },
     ];
   }
   function handlePermission(id, fullName, objectType) {
@@ -160,6 +170,9 @@
   }
   function handleAttachManage(id, fullName) {
     attachManageModalRef.value?.open(id, fullName);
+  }
+  function handleChangeInfo(id) {
+    changeInfoModalRef.value?.open(id);
   }
   function handleAdd({ key }) {
     addOrUpdateHandle('', key);
