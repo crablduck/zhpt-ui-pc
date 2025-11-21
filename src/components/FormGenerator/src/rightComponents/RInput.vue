@@ -46,6 +46,10 @@
   <a-form-item label="是否隐藏">
     <a-switch v-model:checked="activeData.__config__.noShow" />
   </a-form-item>
+  <a-form-item>
+    <template #label>详情显示控件<BasicHelp text="详情/查看弹窗中使用控件样式展示（禁用状态）" /></template>
+    <a-switch v-model:checked="activeData.__config__.detailComponent" />
+  </a-form-item>
   <a-divider>校验规则</a-divider>
   <a-form-item label="是否必填">
     <a-switch v-model:checked="activeData.__config__.required" />

@@ -22,6 +22,7 @@ export interface ItemCfg {
   regList?: RegItem[];
   trigger?: string | string[];
   isStorage?: number;
+  detailComponent?: boolean;
   dataType?: string;
   dictionaryType?: string;
   propsUrl?: string;

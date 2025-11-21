@@ -490,6 +490,59 @@
           }
         });
       }
+
+      function populateDateTimeRangeSplitFields(target, componentList) {
+        if (!target || !Array.isArray(componentList)) return;
+        componentList.forEach(component => {
+          const config = component.__config__;
+          if (!config) return;
+          if (config.zhptKey === 'table') {
+            const tableValue = target[component.__vModel__];
+            if (Array.isArray(tableValue)) {
+              tableValue.forEach(row => populateDateTimeRangeSplitFields(row, config.children || []));
+            }
+          } else {
+            const hasSplitField = component.startField && component.endField;
+            if (config.zhptKey === 'dateTimeRange' && hasSplitField && component.__vModel__) {
+              const rangeValue = target[component.__vModel__];
+              if (Array.isArray(rangeValue) && rangeValue.length) {
+                const [startValue = null, endValue = null] = rangeValue;
+                target[component.startField] = startValue;
+                target[component.endField] = endValue;
+              } else if (!Array.isArray(rangeValue) || rangeValue.length === 0) {
+                target[component.startField] = null;
+                target[component.endField] = null;
+              }
+            }
+            if (config.children?.length) {
+              populateDateTimeRangeSplitFields(target, config.children);
+            }
+          }
+        });
+      }
+
+      function removeDateTimeRangeProxyFields(target, componentList) {
+        if (!target || !Array.isArray(componentList)) return;
+        componentList.forEach(component => {
+          const config = component.__config__;
+          if (!config) return;
+          if (config.zhptKey === 'table') {
+            const tableValue = target[component.__vModel__];
+            if (Array.isArray(tableValue)) {
+              tableValue.forEach(row => removeDateTimeRangeProxyFields(row, config.children || []));
+            }
+          } else {
+            const hasSplitField = component.startField && component.endField;
+            if (config.zhptKey === 'dateTimeRange' && hasSplitField && component.__vModel__) {
+              target[component.__vModel__] = undefined;
+            }
+            if (config.children?.length) {
+              removeDateTimeRangeProxyFields(target, config.children);
+            }
+          }
+        });
+      }
+
       function setShowOrHide(prop, value) {
         const newVal = !!value;
         const isChildTable = prop.indexOf('.') > -1;
@@ -894,7 +947,10 @@
         if (!isTableValid.value) return false;
         const values = await formElRef.value?.validate();
         if (!values) return;
-        emit('submit', state.formData, afterSubmit);
+        const submitData = cloneDeep(state.formData);
+        populateDateTimeRangeSplitFields(submitData, state.formConfCopy.fields);
+        removeDateTimeRangeProxyFields(submitData, state.formConfCopy.fields);
+        emit('submit', submitData, afterSubmit);
       }
       function init() {
         initCss();
