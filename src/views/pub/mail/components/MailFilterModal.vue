@@ -116,6 +116,13 @@
     }
   });
 
+  // 将日期字符串（YYYY-MM-DD）转换为本地时区的时间戳
+  function parseDateString(dateString: string): number {
+    // 解析 YYYY-MM-DD 格式的日期字符串为本地时区的午夜时间
+    const [year, month, day] = dateString.split('-').map(Number);
+    return new Date(year, month - 1, day).getTime();
+  }
+
   // 打开弹窗
   function open(initialFilters: Partial<MailFilterParams> = {}) {
     // 如果有传入的筛选条件，使用传入的条件；否则使用当前保存的条件
@@ -128,11 +135,11 @@
     if (!dateMemoryDisabled.value) {
       // 收件箱类型使用收件时间
       if (isInboxType.value && filtersToUse.receiveTimeStart && filtersToUse.receiveTimeEnd) {
-        dateRange.value = [new Date(filtersToUse.receiveTimeStart).getTime(), new Date(filtersToUse.receiveTimeEnd).getTime()];
+        dateRange.value = [parseDateString(filtersToUse.receiveTimeStart), parseDateString(filtersToUse.receiveTimeEnd)];
       }
       // 其他类型使用发件时间
       else if (!isInboxType.value && filtersToUse.sendTimeStart && filtersToUse.sendTimeEnd) {
-        dateRange.value = [new Date(filtersToUse.sendTimeStart).getTime(), new Date(filtersToUse.sendTimeEnd).getTime()];
+        dateRange.value = [parseDateString(filtersToUse.sendTimeStart), parseDateString(filtersToUse.sendTimeEnd)];
       } else {
         dateRange.value = undefined;
       }
@@ -187,9 +194,17 @@
 
     // 处理日期范围
     if (dateRange.value && dateRange.value.length === 2) {
-      // 将时间戳转换为YYYY-MM-DD格式的字符串
-      const startDate = new Date(dateRange.value[0]).toISOString().split('T')[0];
-      const endDate = new Date(dateRange.value[1]).toISOString().split('T')[0];
+      // 将时间戳转换为YYYY-MM-DD格式的字符串（使用本地时区，避免时区转换问题）
+      const formatDate = (timestamp: number): string => {
+        const date = new Date(timestamp);
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+      };
+
+      const startDate = formatDate(dateRange.value[0]);
+      const endDate = formatDate(dateRange.value[1]);
 
       // 收件箱类型使用收件时间
       if (isInboxType.value) {
