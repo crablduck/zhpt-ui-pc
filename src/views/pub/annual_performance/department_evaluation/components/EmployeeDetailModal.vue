@@ -7,9 +7,13 @@
       <!-- 考核年度 -->
       <table class="detail-table" border="1" cellspacing="0" cellpadding="0">
         <tr>
-          <td colspan="8" class="text-right">
-            <strong>考核年度: {{ assessmentYear }}</strong>
+          <td colspan="6" class=""></td>
+          <td colspan="1" class="text-right">
+            <strong>考核年度:</strong>
           </td>
+          <td colspan="1" class="text-left">
+            <strong>{{ assessmentYear }}</strong></td
+          >
         </tr>
         <!-- 基本信息行 -->
         <tr>
@@ -32,20 +36,14 @@
                 本年度的工作任务
               </p>
               <p class="indent">一、职业道德与服务质量</p>
-              <p>
-                我始终坚守职业道德，以病人为中心，尊重病人的人格和权利，为病人保守医疗秘密，不泄露其隐私，在工作中，我努力做到公平公正
-              </p>
+              <p> 我始终坚守职业道德，以病人为中心，尊重病人的人格和权利，为病人保守医疗秘密，不泄露其隐私，在工作中，我努力做到公平公正 </p>
               <p>正</p>
               <p class="indent">· 对待每一位病人一视同仁，提供优质的服务，并时刻保持耐心和细心。</p>
               <p class="indent">二、专业能力与学习进步</p>
-              <p>
-                在业务能力上，我不断追求进步，严谨求实，钻研医术，通过参加医院组织培训到等专研业务技术，我努力提高自己的专业水平，同时
-              </p>
+              <p> 在业务能力上，我不断追求进步，严谨求实，钻研医术，通过参加医院组织培训到等专研业务技术，我努力提高自己的专业水平，同时 </p>
               <p>我也注重学习本专业的新知识、新成果，不断提升自己的医疗技能和服务质量。</p>
               <p class="indent">三、团队协作与奉献精神</p>
-              <p>
-                我深知团队协作的重要性，团结与同事之间保持互学互鉴、团队协作的良好关系，在工作中，我积极参与团队活动，共同为医院的成长
-              </p>
+              <p> 我深知团队协作的重要性，团结与同事之间保持互学互鉴、团队协作的良好关系，在工作中，我积极参与团队活动，共同为医院的成长 </p>
               <p>和发展贡献力量，同时，我也时刻怀"记"跨兴我兴，除袁我耻"的信念，为科室的发展出谋划策。</p>
               <p style="margin-top: 16px">
                 新的一年马上要开始了，我会继续用我的爱心、耐心和责任心解除病人的病痛，用无私的奉献精神支撑起无力的生命，重新扬起生活的风
@@ -94,7 +92,7 @@
   const assessmentYear = ref<string | number>(2024);
   const currentRecord = ref<any>(null);
 
-  const [registerModal] = useModalInner((data) => {
+  const [registerModal] = useModalInner(data => {
     // 接收传入的数据
     currentRecord.value = data?.record || null;
     assessmentYear.value = data?.assessmentYear || 2024;
@@ -151,6 +149,11 @@
         padding: 10px 16px;
       }
 
+      .text-left {
+        text-align: left;
+        padding: 10px 16px;
+      }
+
       .label-cell {
         background-color: #f5f5f5;
         font-weight: 500;
@@ -160,11 +163,17 @@
       }
 
       .vertical-label {
-        writing-mode: vertical-rl;
-        text-orientation: upright;
-        letter-spacing: 2px;
-        padding: 12px 8px;
-        min-width: 40px;
+        padding: 16px 12px;
+        width: 60px;
+        min-width: 60px;
+        max-width: 60px;
+        vertical-align: middle;
+        text-align: center;
+        font-size: 13px;
+        font-weight: 500;
+        background-color: #f5f5f5;
+        line-height: 1.5;
+        white-space: normal;
       }
 
       .content-cell {

@@ -76,33 +76,39 @@
               <template v-else-if="column.key === 'name'">
                 <a @click="handleNameClick(record)">{{ record.name }}</a>
               </template>
-              <!-- 评核总分列 -->
-              <template v-else-if="column.key === 'totalScore'">
-                {{ record.totalScore }}
+              <!-- 评分列输入框 -->
+              <template v-else-if="['theory1', 'learn1', 'solve1', 'work1'].includes(column.key)">
+                 <a-input-number
+                   v-model:value="record[column.key]"
+                   style="width: 100%"
+                   size="small"
+                   :min="0"
+                   :max="20"
+                   @change="calculateBusinessScore(record)" />
               </template>
-              <!-- 评定业务考核等级 -->
+              <!-- 业务考核100分 -->
+              <template v-else-if="column.key === 'businessScore'">
+                {{ record.businessScore }}
+              </template>
+              <!-- 加分 -->
+              <template v-else-if="column.key === 'bonusScore'">
+                <a-input v-model:value="record.bonusScore" style="width: 100%" size="small" />
+              </template>
+              <!-- 职业道德考核 -->
+              <template v-else-if="column.key === 'moralScore'">
+                <a-input v-model:value="record.moralScore" style="width: 100%" size="small" />
+              </template>
+              <!-- 等级 -->
               <template v-else-if="column.key === 'businessGrade'">
                 <a-select
                   v-model:value="record.businessGrade"
-                  style="width: 100px"
+                  style="width: 100%"
                   :options="gradeOptions"
-                  size="small" />
-              </template>
-              <!-- 评审组业务考核 -->
-              <template v-else-if="column.key === 'reviewScore'">
-                <a-input v-model:value="record.reviewScore" style="width: 80px" size="small" />
-              </template>
-              <!-- 守则 -->
-              <template v-else-if="column.key === 'rule'">
-                <a-select
-                  v-model:value="record.rule"
-                  style="width: 80px"
-                  :options="ruleOptions"
                   size="small" />
               </template>
               <!-- 备注 -->
               <template v-else-if="column.key === 'remark'">
-                <a-input v-model:value="record.remark" style="width: 120px" size="small" />
+                <a-input v-model:value="record.remark" style="width: 100%" size="small" />
               </template>
               <!-- 操作列 -->
               <template v-else-if="column.key === 'action'">
@@ -183,12 +189,6 @@
     { label: '良好', value: '良好' },
   ]);
 
-  // 守则选项
-  const ruleOptions = ref([
-    { label: '合格', value: '合格' },
-    { label: '不合格', value: '不合格' },
-  ]);
-
   // 表格列配置 - Mock (根据接口返回动态生成)
   const tableColumns = computed(() => {
     // 基础列
@@ -212,35 +212,39 @@
     // 专业技术识和能力评分列 - Mock数据
     const skillColumns = [
       {
-        title: '专业技术识和能力',
+        title: '专业理论知识',
         children: [
-          {
-            title: '学习、应用技能和服务能力',
-            children: [
-              { title: '20', dataIndex: 'skill1', key: 'skill1', width: 60 },
-              { title: '17', dataIndex: 'skill2', key: 'skill2', width: 60 },
-              { title: '13', dataIndex: 'skill3', key: 'skill3', width: 60 },
-              { title: '10', dataIndex: 'skill4', key: 'skill4', width: 60 },
-            ],
-          },
-          {
-            title: '解决业务力问题能力',
-            children: [
-              { title: '20', dataIndex: 'solve1', key: 'solve1', width: 60 },
-              { title: '17', dataIndex: 'solve2', key: 'solve2', width: 60 },
-              { title: '13', dataIndex: 'solve3', key: 'solve3', width: 60 },
-              { title: '10', dataIndex: 'solve4', key: 'solve4', width: 60 },
-            ],
-          },
-          {
-            title: '工作成效',
-            children: [
-              { title: '20', dataIndex: 'work1', key: 'work1', width: 60 },
-              { title: '17', dataIndex: 'work2', key: 'work2', width: 60 },
-              { title: '13', dataIndex: 'work3', key: 'work3', width: 60 },
-              { title: '10', dataIndex: 'work4', key: 'work4', width: 60 },
-            ],
-          },
+          { title: '熟悉', children: [{ title: '20', dataIndex: 'theory1', key: 'theory1', width: 60, customCell: () => ({ colSpan: 4 }) }] },
+          { title: '较系统掌握', children: [{ title: '17', dataIndex: 'theory2', key: 'theory2', width: 60, customCell: () => ({ colSpan: 0 }) }] },
+          { title: '基本掌握', children: [{ title: '13', dataIndex: 'theory3', key: 'theory3', width: 60, customCell: () => ({ colSpan: 0 }) }] },
+          { title: '差', children: [{ title: '10', dataIndex: 'theory4', key: 'theory4', width: 60, customCell: () => ({ colSpan: 0 }) }] },
+        ],
+      },
+      {
+        title: '学习、应用新技术能力',
+        children: [
+          { title: '优', children: [{ title: '20', dataIndex: 'learn1', key: 'learn1', width: 60, customCell: () => ({ colSpan: 4 }) }] },
+          { title: '良', children: [{ title: '17', dataIndex: 'learn2', key: 'learn2', width: 60, customCell: () => ({ colSpan: 0 }) }] },
+          { title: '中', children: [{ title: '13', dataIndex: 'learn3', key: 'learn3', width: 60, customCell: () => ({ colSpan: 0 }) }] },
+          { title: '差', children: [{ title: '10', dataIndex: 'learn4', key: 'learn4', width: 60, customCell: () => ({ colSpan: 0 }) }] },
+        ],
+      },
+      {
+        title: '解决业务技术问题能力',
+        children: [
+          { title: '优', children: [{ title: '20', dataIndex: 'solve1', key: 'solve1', width: 60, customCell: () => ({ colSpan: 4 }) }] },
+          { title: '良', children: [{ title: '17', dataIndex: 'solve2', key: 'solve2', width: 60, customCell: () => ({ colSpan: 0 }) }] },
+          { title: '中', children: [{ title: '13', dataIndex: 'solve3', key: 'solve3', width: 60, customCell: () => ({ colSpan: 0 }) }] },
+          { title: '差', children: [{ title: '10', dataIndex: 'solve4', key: 'solve4', width: 60, customCell: () => ({ colSpan: 0 }) }] },
+        ],
+      },
+      {
+        title: '工作成绩',
+        children: [
+          { title: '突出', children: [{ title: '20', dataIndex: 'work1', key: 'work1', width: 60, customCell: () => ({ colSpan: 4 }) }] },
+          { title: '较突出', children: [{ title: '17', dataIndex: 'work2', key: 'work2', width: 60, customCell: () => ({ colSpan: 0 }) }] },
+          { title: '一般', children: [{ title: '13', dataIndex: 'work3', key: 'work3', width: 60, customCell: () => ({ colSpan: 0 }) }] },
+          { title: '差', children: [{ title: '10', dataIndex: 'work4', key: 'work4', width: 60, customCell: () => ({ colSpan: 0 }) }] },
         ],
       },
     ];
@@ -248,34 +252,33 @@
     // 业务考核相关列
     const assessmentColumns = [
       {
-        title: '业务能修100分',
-        dataIndex: 'businessScore',
-        key: 'businessScore',
-        width: 120,
-      },
-      {
-        title: '评核总分',
-        key: 'totalScore',
-        dataIndex: 'totalScore',
-        width: 100,
-      },
-      {
-        title: '评定业务考核',
-        key: 'reviewScore',
-        dataIndex: 'reviewScore',
-        width: 120,
-      },
-      {
-        title: '等级',
-        key: 'businessGrade',
-        dataIndex: 'businessGrade',
-        width: 120,
-      },
-      {
-        title: '守则',
-        key: 'rule',
-        dataIndex: 'rule',
-        width: 100,
+        title: '考核结果',
+        children: [
+          {
+            title: '业务考核100分',
+            dataIndex: 'businessScore',
+            key: 'businessScore',
+            width: 100,
+          },
+          {
+            title: '加分',
+            dataIndex: 'bonusScore',
+            key: 'bonusScore',
+            width: 80,
+          },
+          {
+            title: '职业道德考核',
+            dataIndex: 'moralScore',
+            key: 'moralScore',
+            width: 100,
+          },
+          {
+            title: '等级',
+            key: 'businessGrade',
+            dataIndex: 'businessGrade',
+            width: 100,
+          },
+        ],
       },
       {
         title: '备注',
@@ -300,69 +303,42 @@
       id: 1,
       employeeNo: 'x0103',
       name: '胡建中',
-      skill1: '',
-      skill2: '',
-      skill3: '',
-      skill4: '',
+      theory1: '',
+      learn1: '',
       solve1: '',
-      solve2: '',
-      solve3: '',
-      solve4: '',
       work1: '',
-      work2: '',
-      work3: '',
-      work4: '',
       businessScore: 87,
-      totalScore: 87,
-      reviewScore: '',
+      bonusScore: '',
+      moralScore: '',
       businessGrade: '合格',
-      rule: '合格',
       remark: '',
     },
     {
       id: 2,
       employeeNo: 'x0011',
       name: '姚蝶',
-      skill1: '',
-      skill2: '',
-      skill3: '',
-      skill4: '',
+      theory1: '',
+      learn1: '',
       solve1: '',
-      solve2: '',
-      solve3: '',
-      solve4: '',
       work1: '',
-      work2: '',
-      work3: '',
-      work4: '',
       businessScore: 77,
-      totalScore: 77,
-      reviewScore: '',
+      bonusScore: '',
+      moralScore: '',
       businessGrade: '合格',
-      rule: '合格',
       remark: '',
     },
     {
       id: 3,
       employeeNo: 'x0004',
       name: '蔡利娜',
-      skill1: '',
-      skill2: '',
-      skill3: '',
-      skill4: '',
+      theory1: '',
+      learn1: '',
       solve1: '',
-      solve2: '',
-      solve3: '',
-      solve4: '',
       work1: '',
-      work2: '',
-      work3: '',
-      work4: '',
       businessScore: 95,
-      totalScore: 95,
-      reviewScore: '',
+      bonusScore: '',
+      moralScore: '',
       businessGrade: '优秀',
-      rule: '合格',
       remark: '',
     },
   ]);
@@ -407,6 +383,15 @@
       record,
       assessmentYear: 2024,
     });
+  }
+
+  // 计算业务考核分数
+  function calculateBusinessScore(record: any) {
+    const theory = Number(record.theory1) || 0;
+    const learn = Number(record.learn1) || 0;
+    const solve = Number(record.solve1) || 0;
+    const work = Number(record.work1) || 0;
+    record.businessScore = theory + learn + solve + work;
   }
 
   // 回退操作
