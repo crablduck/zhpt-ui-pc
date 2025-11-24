@@ -101,6 +101,7 @@
   import { ref, computed } from 'vue';
   import { BasicModal, useModal } from '/@/components/Modal';
   import { useMessage } from '/@/hooks/web/useMessage';
+  import { useUserStore } from '/@/store/modules/user';
   import { createChange } from '/@/api/permission/change';
   import OrganizeSelectModal from '/@/views/permission/deptAttach/components/OrganizeSelectModal.vue';
   import OrganizeMultiSelectModal from './OrganizeMultiSelectModal.vue';
@@ -108,6 +109,7 @@
   const emit = defineEmits(['success']);
 
   const { createMessage } = useMessage();
+  const userStore = useUserStore();
   const [registerModal, { openModal, closeModal }] = useModal();
   const [registerOldOrganizeModal] = useModal();
   const [registerNewOrganizeModal] = useModal();
@@ -282,8 +284,22 @@
         params.organizeId = formData.value.organizeId;
       } else if (operationType === '3') {
         // 科室合并
-        params.oldOrganizeId = selectedOldOrganizes.value.map(org => org.id).join(',');
+        // 获取被合并科室的ID和名称，保持顺序一致
+        const oldOrganizeIds = selectedOldOrganizes.value.map(org => org.id);
+        const oldNames = selectedOldOrganizes.value.map(org => org.fullName || '');
+
+        params.oldOrganizeId = oldOrganizeIds.join(',');
+        params.oldName = oldNames.join(',');
         params.organizeId = formData.value.organizeId;
+        params.newName = formData.value.newName || '';
+
+        // 获取当前用户信息
+        const currentUser = userStore.getUserInfo;
+        params.creatorUserId = currentUser?.userId || '';
+        params.creatorUserName = currentUser?.userName || '';
+
+        // 获取当前时间戳
+        params.changeTime = Date.now();
       }
 
       await createChange(params);

@@ -85,15 +85,15 @@
             @click="handleDownload"
             :title="canDownload ? '下载文件' : '请选择文件进行下载'" />
           <Icon
-            :icon="isCollected ? 'ant-design:heart-filled' : 'ant-design:heart-outlined'"
-            :class="['kb-icon', 'collect-icon', { disabled: !canCollect, collected: isCollected }]"
+            :icon="isCollected === true ? 'ant-design:heart-filled' : 'ant-design:heart-outlined'"
+            :class="['kb-icon', 'collect-icon', { disabled: !canCollect, collected: isCollected === true, indeterminate: isCollected === null }]"
             @click="handleCollect"
-            :title="canCollect ? (isCollected ? '取消收藏' : '收藏') : '请选择一个项目'" />
+            :title="getCollectTitle" />
           <Icon
             icon="ant-design:share-alt-outlined"
             :class="['kb-icon', { disabled: !canShare }]"
             @click="handleShare"
-            :title="canShare ? '分享' : '请选择一个项目'" />
+            :title="canShare ? (selectedRowKeys.length > 1 ? `分享（已选${selectedRowKeys.length}项）` : '分享') : '请选择项目'" />
         </div>
 
         <div class="toolbar-right">
@@ -677,18 +677,44 @@
 
   // 计算属性：是否可以收藏（只选中一个项目时）
   const canCollect = computed(() => {
-    return selectedRowKeys.value.length === 1;
+    return selectedRowKeys.value.length > 0;
   });
 
-  // 计算属性：是否可以分享（只选中一个项目时）
+  // 计算属性：是否可以分享（至少选中一个项目）
   const canShare = computed(() => {
-    return selectedRowKeys.value.length === 1;
+    return selectedRowKeys.value.length > 0;
   });
 
-  // 计算属性：当前选中项是否已收藏
+  // 计算属性：当前选中项是否已收藏（多选时：全部已收藏返回true，全部未收藏返回false，部分已收藏返回null）
   const isCollected = computed(() => {
-    if (!canCollect.value || !selectedItem.value) return false;
-    return selectedItem.value.originalData?.isCollected === 1;
+    if (!canCollect.value || selectedRowKeys.value.length === 0) return false;
+
+    // 单选情况
+    if (selectedRowKeys.value.length === 1) {
+      const item = selectedItem.value;
+      return item?.originalData?.isCollected === 1;
+    }
+
+    // 多选情况：检查所有选中项的收藏状态
+    const selectedItems = tableData.value.filter(item => selectedRowKeys.value.includes(item.key));
+    if (selectedItems.length === 0) return false;
+
+    const collectedCount = selectedItems.filter(item => item.originalData?.isCollected === 1).length;
+    if (collectedCount === 0) return false; // 全部未收藏
+    if (collectedCount === selectedItems.length) return true; // 全部已收藏
+    return null; // 部分已收藏（用于显示不确定状态）
+  });
+
+  // 计算属性：收藏按钮的提示文本
+  const getCollectTitle = computed(() => {
+    if (!canCollect.value) return '请选择项目';
+    if (selectedRowKeys.value.length === 1) {
+      return isCollected.value === true ? '取消收藏' : '收藏';
+    }
+    // 多选情况
+    if (isCollected.value === true) return `取消收藏（已选${selectedRowKeys.value.length}项）`;
+    if (isCollected.value === null) return `收藏/取消收藏（已选${selectedRowKeys.value.length}项，部分已收藏）`;
+    return `收藏（已选${selectedRowKeys.value.length}项）`;
   });
 
   // 计算属性：是否可以新建（科室资料库需要选择科室，专题信息库和个人知识库直接可用）
@@ -1439,23 +1465,28 @@
 
   // 处理收藏按钮点击
   async function handleCollect() {
-    if (!canCollect.value || !selectedItem.value) {
-      createMessage.warning('请先选择一个项目');
+    if (!canCollect.value || selectedRowKeys.value.length === 0) {
+      createMessage.warning('请先选择项目');
       return;
     }
 
-    const item = selectedItem.value;
-    const itemId = item.key;
-    const currentCollected = item.originalData?.isCollected === 1;
-    const actionText = currentCollected ? '取消收藏' : '收藏';
+    // 获取所有选中项的ID
+    const selectedIds = selectedRowKeys.value;
+    const selectedItems = tableData.value.filter(item => selectedIds.includes(item.key));
+
+    // 判断操作类型：如果全部已收藏，则取消收藏；否则进行收藏
+    const collectedCount = selectedItems.filter(item => item.originalData?.isCollected === 1).length;
+    const isAllCollected = collectedCount === selectedItems.length;
+    const actionText = isAllCollected ? '取消收藏' : '收藏';
+    const count = selectedIds.length;
 
     try {
       loading.value = true;
 
-      // 调用收藏接口
-      await collectKnowledgeItem(itemId);
+      // 调用收藏接口（支持多选，多个ID用逗号分隔）
+      await collectKnowledgeItem(selectedIds);
 
-      createMessage.success(`${actionText}成功！`);
+      createMessage.success(`${actionText}成功！已处理${count}项`);
 
       // 刷新文件结构树形导航
       await loadKnowledgeTreeData(false);
@@ -1472,17 +1503,22 @@
 
   // 处理分享按钮点击
   function handleShare() {
-    if (!canShare.value || !selectedItem.value) {
-      createMessage.warning('请先选择一个项目');
+    if (!canShare.value || selectedRowKeys.value.length === 0) {
+      createMessage.warning('请先选择项目');
       return;
     }
 
-    const item = selectedItem.value;
+    // 获取所有选中项的ID
+    const selectedIds = selectedRowKeys.value;
+    const selectedItems = tableData.value.filter(item => selectedIds.includes(item.key));
+
+    // 多选分享：使用第一个选中项的分享类型和分享ID作为默认值
+    const firstItem = selectedItems[0];
     shareModalRef.value?.open({
-      id: item.key,
+      ids: selectedIds, // 传递多个ID数组
       docType: docType.value,
-      shareType: item.originalData?.shareType || 'ALL',
-      shareIds: item.originalData?.shareIds || [],
+      shareType: firstItem?.originalData?.shareType || 'ALL',
+      shareIds: firstItem?.originalData?.shareIds || [],
     });
   }
 
@@ -1816,14 +1852,67 @@
       const isCacheValid = lastItem.name && lastItem.name !== '未知文件夹';
 
       if (isCacheValid) {
-        // 缓存数据完整，直接使用
-        breadcrumbItems.value = savedPath.map(item => ({ ...item, path: item.id }));
-        console.log('面包屑导航（从缓存恢复）:', {
-          folderId,
-          breadcrumbItems: breadcrumbItems.value,
-          count: breadcrumbItems.value.length,
-        });
-        return;
+        // 验证缓存路径是否仍然有效：从树形数据中查找目标文件夹的实际路径，与缓存路径对比
+        let actualPathFromTree: Array<{ id: string; name: string }> = [];
+        let foundInTree = false;
+
+        // 从树形数据中查找目标文件夹的实际路径
+        function findActualPath(items: any[], targetId: string, currentPath: Array<{ id: string; name: string }> = []): boolean {
+          for (const item of items) {
+            const newPath = [...currentPath, { id: item.id, name: item.name }];
+            if (item.id === targetId) {
+              // 找到目标，构建完整路径
+              actualPathFromTree = [{ id: '0', name: knowledgeLibraryName.value }, ...newPath];
+              foundInTree = true;
+              return true;
+            }
+            if (item.children && item.children.length > 0) {
+              if (findActualPath(item.children, targetId, newPath)) {
+                return true;
+              }
+            }
+          }
+          return false;
+        }
+
+        findActualPath(fileTreeData.value, folderId);
+
+        // 比较缓存路径和实际路径是否一致
+        let isPathValid = false;
+        if (foundInTree && actualPathFromTree.length > 0) {
+          // 比较路径长度和每个节点的ID
+          if (actualPathFromTree.length === savedPath.length) {
+            isPathValid = actualPathFromTree.every((item, index) => {
+              return item.id === savedPath[index]?.id;
+            });
+          }
+        }
+
+        if (isPathValid) {
+          // 缓存路径有效，直接使用
+          breadcrumbItems.value = savedPath.map(item => ({ ...item, path: item.id }));
+          console.log('面包屑导航（从缓存恢复，已验证有效）:', {
+            folderId,
+            breadcrumbItems: breadcrumbItems.value,
+            count: breadcrumbItems.value.length,
+          });
+          return;
+        } else {
+          // 缓存路径无效（文件位置已变动），删除缓存，继续后续逻辑重新构建
+          console.log('缓存路径无效（文件位置已变动），删除缓存并重新构建:', {
+            folderId,
+            savedPath,
+            actualPathFromTree,
+            lastItem,
+          });
+          folderPathMap.value.delete(folderId);
+          // 同时清除该路径中所有子文件夹的缓存，因为它们的位置也可能已变动
+          savedPath.forEach(pathItem => {
+            if (pathItem.id !== folderId && pathItem.id !== '0') {
+              folderPathMap.value.delete(pathItem.id);
+            }
+          });
+        }
       } else {
         // 缓存数据不完整，删除缓存，继续后续逻辑重新构建
         console.log('缓存数据不完整，删除缓存:', { savedPath, lastItem });
@@ -2298,6 +2387,11 @@
           &.collect-icon {
             &.collected {
               color: #ff4d4f;
+            }
+
+            &.indeterminate {
+              color: #ff7875;
+              opacity: 0.7;
             }
 
             &:hover:not(.disabled) {

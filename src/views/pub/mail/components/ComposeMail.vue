@@ -217,7 +217,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, reactive, onBeforeUnmount, onMounted, computed } from 'vue';
+  import { ref, reactive, onBeforeUnmount, onMounted, computed, nextTick } from 'vue';
   import { Icon } from '/@/components/Icon';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useRouter } from 'vue-router';
@@ -864,6 +864,16 @@
             formData.subject = subject.startsWith('转发：') || subject.startsWith('Fw:') ? subject : `转发：${subject}`;
           }
 
+          // 确保转发模式下富文本编辑器为空（原邮件已在下方显示）
+          formData.content = '';
+          if (editorInstance.value) {
+            try {
+              editorInstance.value.setContent('');
+            } catch (e) {
+              console.warn('清空编辑器内容失败:', e);
+            }
+          }
+
           console.log('已加载转发数据:', forwardMailData.value);
         } catch (e) {
           console.error('解析转发数据失败:', e);
@@ -945,11 +955,15 @@
         console.log('已设置主题:', formData.subject);
       }
 
-      // // 设置引用内容
-      // if (replyData.content) {
-      //   formData.content = `<br/><br/>--- 原始邮件 ---<br/>${replyData.content}`;
-      //   console.log('已设置引用内容');
-      // }
+      // 确保回复模式下富文本编辑器为空（原邮件已在下方显示）
+      formData.content = '';
+      if (editorInstance.value) {
+        try {
+          editorInstance.value.setContent('');
+        } catch (e) {
+          console.warn('清空编辑器内容失败:', e);
+        }
+      }
 
       // 处理抄送人（从allCcReceiverId获取）
       if (replyData.allCcReceiverId) {
@@ -1100,6 +1114,11 @@
 
   // 初始化AI助手传递的数据
   const initAIAssistantData = () => {
+    // 回复和转发模式下不处理AI助手数据，避免覆盖content
+    if (props.mode === 'reply' || props.mode === 'forward') {
+      return;
+    }
+
     const storedData = sessionStorage.getItem('aiAssistantData');
     if (storedData) {
       try {
@@ -1131,7 +1150,7 @@
     await loadUserList('', true);
     initialUserOptions.value = [...recipientOptions.value];
 
-    // 初始化AI助手传递的数据（优先处理）
+    // 初始化AI助手传递的数据（优先处理，但回复/转发模式下跳过）
     initAIAssistantData();
 
     // 初始化转发数据
@@ -1142,6 +1161,22 @@
 
     // 初始化草稿数据（异步）
     await initDraftData();
+
+    // 确保回复和转发模式下富文本编辑器为空（使用nextTick确保编辑器已初始化）
+    if (props.mode === 'reply' || props.mode === 'forward') {
+      await nextTick();
+      // 使用setTimeout确保编辑器已完全初始化
+      setTimeout(() => {
+        formData.content = '';
+        if (editorInstance.value) {
+          try {
+            editorInstance.value.setContent('');
+          } catch (e) {
+            console.warn('清空编辑器内容失败:', e);
+          }
+        }
+      }, 100);
+    }
   });
 
   // 组件卸载前清理定时器和清空表单数据

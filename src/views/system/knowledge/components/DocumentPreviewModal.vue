@@ -32,7 +32,12 @@
             <span class="attachment-name">{{ state.attachFileName }}</span>
             <span class="attachment-actions">
               <Icon icon="ant-design:eye-outlined" class="action-icon preview-icon" title="预览附件" @click="handlePreviewAttachment" />
-              <Icon icon="ant-design:download-outlined" class="action-icon download-icon" title="下载附件" @click="handleDownloadAttachment" />
+              <Icon
+                v-if="state.attachDownload !== '0'"
+                icon="ant-design:download-outlined"
+                class="action-icon download-icon"
+                title="下载附件"
+                @click="handleDownloadAttachment" />
             </span>
           </span>
         </div>
@@ -182,6 +187,12 @@
 
   // 下载附件
   async function handleDownloadAttachment() {
+    // 检查是否允许下载
+    if (state.attachDownload === '0') {
+      createMessage.warning('该附件不允许下载');
+      return;
+    }
+
     if (!state.attachFileId) {
       createMessage.warning('附件信息缺失');
       return;

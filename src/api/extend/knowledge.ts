@@ -237,14 +237,16 @@ export function updateDocument(relationId: string, params: UpdateDocumentParams)
   return defHttp.put({ url: '/api/pub/knowledgeDoc/' + relationId, data: params });
 }
 
-// 收藏/取消收藏知识库项目
-export function collectKnowledgeItem(id: string) {
-  return defHttp.get({ url: `${Api.Prefix}/collect/${id}` });
+// 收藏/取消收藏知识库项目（支持多选，多个ID用逗号分隔）
+export function collectKnowledgeItem(ids: string | string[]) {
+  const idStr = Array.isArray(ids) ? ids.join(',') : ids;
+  return defHttp.get({ url: `${Api.Prefix}/collect/${idStr}` });
 }
 
-// 分享知识库项目
-export function shareKnowledgeItem(id: string, data: { shareType: string; shareIds?: string[] }) {
-  return defHttp.post({ url: `${Api.Prefix}/share/${id}`, data });
+// 分享知识库项目（支持多选，多个ID用逗号分隔）
+export function shareKnowledgeItem(ids: string | string[], data: { shareType: string; shareIds?: string[] }) {
+  const idStr = Array.isArray(ids) ? ids.join(',') : ids;
+  return defHttp.post({ url: `${Api.Prefix}/share/${idStr}`, data });
 }
 
 // 记录知识库浏览日志

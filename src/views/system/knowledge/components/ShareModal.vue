@@ -1,5 +1,5 @@
 <template>
-  <BasicModal @register="registerModal" title="分享" :width="600" :showOkBtn="false" :showCancelBtn="false">
+  <BasicModal @register="registerModal" :title="shareTitle" :width="600" :showOkBtn="false" :showCancelBtn="false">
     <div class="modal-content">
       <div class="share-form">
         <div class="form-item">
@@ -13,7 +13,7 @@
           </a-radio-group>
         </div>
 
-        <div class="form-item" v-if="formData.shareType !== 'ALL'">
+        <div class="form-item" v-if="formData.shareType !== 'ALL' && formData.shareType !== 'DEPT'">
           <label class="form-label">特定人员：</label>
           <div class="user-select-wrapper">
             <a-button class="user-select-btn" @click="openUserSelect">选择人员</a-button>
@@ -40,7 +40,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, reactive, watch } from 'vue';
+  import { ref, reactive, watch, computed } from 'vue';
   import { BasicModal, useModal } from '/@/components/Modal';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { shareKnowledgeItem } from '/@/api/extend/knowledge';
@@ -48,7 +48,8 @@
   import AdvancedUsersSelectModal from './AdvancedUsersSelectModal.vue';
 
   interface ShareModalOpenParams {
-    id: string;
+    id?: string; // 单个ID（兼容旧版本）
+    ids?: string[]; // 多个ID（新版本）
     docType?: string;
     shareType?: string;
     shareIds?: string[];
@@ -60,18 +61,24 @@
   const [registerModal, { openModal, closeModal }] = useModal();
   const [registerUsersSelect, { openModal: openUsersSelectModal }] = useModal();
 
-  const currentItemId = ref('');
+  const currentItemIds = ref<string[]>([]); // 支持多个ID
   const formData = reactive({
     shareType: 'ALL',
   });
 
   const shareUsers = ref<any[]>([]);
 
-  // 当分享类型切换为 ALL 时，清空人员
+  // 计算属性：分享弹窗标题
+  const shareTitle = computed(() => {
+    const count = currentItemIds.value.length;
+    return count > 1 ? `分享（已选${count}项）` : '分享';
+  });
+
+  // 当分享类型切换为 ALL 或 DEPT 时，清空人员
   watch(
     () => formData.shareType,
     newValue => {
-      if (newValue === 'ALL') {
+      if (newValue === 'ALL' || newValue === 'DEPT') {
         shareUsers.value = [];
       }
     },
@@ -79,11 +86,20 @@
 
   // 打开弹窗
   async function open(params: ShareModalOpenParams) {
-    currentItemId.value = params.id;
+    // 支持单个ID或多个ID
+    if (params.ids && params.ids.length > 0) {
+      currentItemIds.value = params.ids;
+    } else if (params.id) {
+      currentItemIds.value = [params.id];
+    } else {
+      currentItemIds.value = [];
+    }
+
     formData.shareType = params.shareType || 'ALL';
     shareUsers.value = [];
 
-    if (params.shareIds && params.shareIds.length > 0) {
+    // 只有在需要选择特定人员的情况下才加载 shareIds
+    if (params.shareIds && params.shareIds.length > 0 && params.shareType !== 'ALL' && params.shareType !== 'DEPT') {
       try {
         const res = await getUserInfoList(params.shareIds);
         shareUsers.value = res.data?.list || [];
@@ -115,22 +131,25 @@
 
   // 确认分享
   async function handleConfirm() {
-    if (!currentItemId.value) {
+    if (!currentItemIds.value || currentItemIds.value.length === 0) {
       closeModal();
       return;
     }
 
-    if (formData.shareType !== 'ALL' && shareUsers.value.length === 0) {
+    if (formData.shareType !== 'ALL' && formData.shareType !== 'DEPT' && shareUsers.value.length === 0) {
       createMessage.error('请选择分享人员');
       return;
     }
 
     try {
-      await shareKnowledgeItem(currentItemId.value, {
+      // 支持多选，传递多个ID（数组或逗号分隔的字符串）
+      await shareKnowledgeItem(currentItemIds.value, {
         shareType: formData.shareType,
         shareIds: shareUsers.value.map(user => user.id),
       });
 
+      const count = currentItemIds.value.length;
+      createMessage.success(`分享成功！已处理${count}项`);
       closeModal();
       emit('success');
     } catch (error) {
