@@ -20,6 +20,32 @@
   defineOptions({ name: 'SummaryStatisticsIndex' });
 
   // 搜索表单配置
+  const yearOptions = [
+    { fullName: '2025', id: 2025 },
+    { fullName: '2024', id: 2024 },
+    { fullName: '2023', id: 2023 },
+  ];
+
+  const genderOptions = [
+    { fullName: '男', id: '男' },
+    { fullName: '女', id: '女' },
+  ];
+
+  const departmentOptions = [
+    { fullName: '见习', id: '见习' },
+    { fullName: '九级职员', id: '九级职员' },
+    { fullName: '医师', id: '医师' },
+  ];
+
+  const assessmentLevelOptions = [
+    { fullName: '不定等次', id: '不定等次' },
+    { fullName: '不参加考核', id: '不参加考核' },
+    { fullName: '优秀', id: '优秀' },
+    { fullName: '合格', id: '合格' },
+    { fullName: '基本合格', id: '基本合格' },
+    { fullName: '不合格', id: '不合格' },
+  ];
+
   const searchSchemas: FormSchema[] = [
     {
       field: 'year',
@@ -27,14 +53,11 @@
       component: 'Select',
       colProps: { span: 6 },
       componentProps: {
-        options: [
-          { label: '2025', value: 2025 },
-          { label: '2024', value: 2024 },
-          { label: '2023', value: 2023 },
-        ],
+        options: yearOptions,
+        fieldNames: { label: 'fullName', value: 'id' },
         placeholder: '请选择年份',
       },
-      defaultValue: 2025,
+      defaultValue: yearOptions[0]?.id,
     },
     {
       field: 'employeeNo',
@@ -60,11 +83,10 @@
       component: 'Select',
       colProps: { span: 6 },
       componentProps: {
-        options: [
-          { label: '男', value: '男' },
-          { label: '女', value: '女' },
-        ],
+        options: genderOptions,
+        fieldNames: { label: 'fullName', value: 'id' },
         placeholder: '请选择性别',
+        allowClear: true,
       },
     },
     {
@@ -73,12 +95,10 @@
       component: 'Select',
       colProps: { span: 6 },
       componentProps: {
-        options: [
-          { label: '见习', value: '见习' },
-          { label: '九级职员', value: '九级职员' },
-          { label: '医师', value: '医师' },
-        ],
+        options: departmentOptions,
+        fieldNames: { label: 'fullName', value: 'id' },
         placeholder: '请选择科室',
+        allowClear: true,
       },
     },
     {
@@ -96,15 +116,10 @@
       component: 'Select',
       colProps: { span: 6 },
       componentProps: {
-        options: [
-          { label: '不定等次', value: '不定等次' },
-          { label: '不参加考核', value: '不参加考核' },
-          { label: '优秀', value: '优秀' },
-          { label: '合格', value: '合格' },
-          { label: '基本合格', value: '基本合格' },
-          { label: '不合格', value: '不合格' },
-        ],
+        options: assessmentLevelOptions,
+        fieldNames: { label: 'fullName', value: 'id' },
         placeholder: '请选择考核档次',
+        allowClear: true,
       },
     },
   ];
