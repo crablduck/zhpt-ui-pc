@@ -5,10 +5,11 @@
         <!-- 第一行 -->
         <a-col :span="8">
           <a-form-item label="年度" name="year">
-            <a-select v-model:value="dataForm.year" placeholder="请选择年度">
-              <a-select-option :value="2025">2025</a-select-option>
-              <a-select-option :value="2024">2024</a-select-option>
-              <a-select-option :value="2023">2023</a-select-option>
+            <a-select 
+              v-model:value="dataForm.year" 
+              placeholder="请选择年度"
+              :options="yearOptions"
+              :field-names="{ label: 'fullName', value: 'id' }">
             </a-select>
           </a-form-item>
         </a-col>
@@ -21,9 +22,11 @@
 
         <a-col :span="8">
           <a-form-item label="设立考评小组" name="hasAssessmentGroup">
-            <a-select v-model:value="dataForm.hasAssessmentGroup" placeholder="请选择">
-              <a-select-option value="是">是</a-select-option>
-              <a-select-option value="否">否</a-select-option>
+            <a-select 
+              v-model:value="dataForm.hasAssessmentGroup" 
+              placeholder="请选择"
+              :options="yesNoOptions"
+              :field-names="{ label: 'fullName', value: 'id' }">
             </a-select>
           </a-form-item>
         </a-col>
@@ -92,17 +95,21 @@
           <template #bodyCell="{ column, record, index }">
             <!-- 是否考评 -->
             <template v-if="column.key === 'isAssessment'">
-              <a-select v-model:value="record.isAssessment" style="width: 100%">
-                <a-select-option value="是">是</a-select-option>
-                <a-select-option value="否">否</a-select-option>
+              <a-select 
+                v-model:value="record.isAssessment" 
+                style="width: 100%"
+                :options="yesNoOptions"
+                :field-names="{ label: 'fullName', value: 'id' }">
               </a-select>
             </template>
             <!-- 不考评类型 -->
             <template v-else-if="column.key === 'notAssessType'">
-              <a-select v-model:value="record.notAssessType" style="width: 100%" :disabled="record.isAssessment === '是'">
-                <a-select-option value="无">无</a-select-option>
-                <a-select-option value="不定等次">不定等次</a-select-option>
-                <a-select-option value="不参加评价">不参加评价</a-select-option>
+              <a-select 
+                v-model:value="record.notAssessType" 
+                style="width: 100%" 
+                :disabled="record.isAssessment === '是'"
+                :options="notAssessTypeOptions"
+                :field-names="{ label: 'fullName', value: 'id' }">
               </a-select>
             </template>
             <!-- 不考评原因 -->
@@ -178,6 +185,26 @@
 
   // 注册智能分析 Modal
   const [registerAnalysisModal, { openModal: openAnalysisModal }] = useModal();
+
+  // 年度选项
+  const yearOptions = ref([
+    { fullName: '2025', id: 2025 },
+    { fullName: '2024', id: 2024 },
+    { fullName: '2023', id: 2023 },
+  ]);
+
+  // 是否选项
+  const yesNoOptions = ref([
+    { fullName: '是', id: '是' },
+    { fullName: '否', id: '否' },
+  ]);
+
+  // 不考评类型选项
+  const notAssessTypeOptions = ref([
+    { fullName: '无', id: '无' },
+    { fullName: '不定等次', id: '不定等次' },
+    { fullName: '不参加评价', id: '不参加评价' },
+  ]);
 
   // 表单数据
   const dataForm = reactive({

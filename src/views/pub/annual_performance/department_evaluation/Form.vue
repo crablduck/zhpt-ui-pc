@@ -47,7 +47,12 @@
               <a-input v-model:value="searchForm.name" placeholder="请输入姓名" style="width: 180px" />
             </a-form-item>
             <a-form-item label="考核年度">
-              <a-select v-model:value="searchForm.assessmentYear" placeholder="全部" style="width: 180px" :options="yearOptions" />
+              <a-select 
+                v-model:value="searchForm.assessmentYear" 
+                placeholder="全部" 
+                style="width: 180px" 
+                :options="yearOptions"
+                :field-names="{ label: 'fullName', value: 'id' }" />
             </a-form-item>
             <a-form-item>
               <a-space>
@@ -104,6 +109,7 @@
                   v-model:value="record.businessGrade"
                   style="width: 100%"
                   :options="gradeOptions"
+                  :field-names="{ label: 'fullName', value: 'id' }"
                   size="small" />
               </template>
               <!-- 备注 -->
@@ -176,17 +182,17 @@
 
   // 年度选项
   const yearOptions = ref([
-    { label: '全部', value: undefined },
-    { label: '2025', value: 2025 },
-    { label: '2024', value: 2024 },
-    { label: '2023', value: 2023 },
+    { fullName: '全部', id: undefined },
+    { fullName: '2025', id: 2025 },
+    { fullName: '2024', id: 2024 },
+    { fullName: '2023', id: 2023 },
   ]);
 
   // 等级选项
   const gradeOptions = ref([
-    { label: '合格', value: '合格' },
-    { label: '优秀', value: '优秀' },
-    { label: '良好', value: '良好' },
+    { fullName: '合格', id: '合格' },
+    { fullName: '优秀', id: '优秀' },
+    { fullName: '良好', id: '良好' },
   ]);
 
   // 表格列配置 - Mock (根据接口返回动态生成)

@@ -37,23 +37,23 @@
           </a-col>
           <a-col :span="8">
             <a-form-item label="文化程度">
-              <a-select v-model:value="dataForm.education" placeholder="请选择" :disabled="disabled">
-                <a-select-option value="博士研究生">博士研究生</a-select-option>
-                <a-select-option value="硕士研究生">硕士研究生</a-select-option>
-                <a-select-option value="本科">本科</a-select-option>
-                <a-select-option value="专科">专科</a-select-option>
-                <a-select-option value="高中">高中</a-select-option>
+              <a-select 
+                v-model:value="dataForm.education" 
+                placeholder="请选择" 
+                :disabled="disabled"
+                :options="educationOptions"
+                :field-names="{ label: 'fullName', value: 'id' }">
               </a-select>
             </a-form-item>
           </a-col>
           <a-col :span="8">
             <a-form-item label="政治面貌">
-              <a-select v-model:value="dataForm.politicalStatus" placeholder="请选择" :disabled="disabled">
-                <a-select-option value="中共党员">中共党员</a-select-option>
-                <a-select-option value="中共预备党员">中共预备党员</a-select-option>
-                <a-select-option value="共青团员">共青团员</a-select-option>
-                <a-select-option value="民主党派">民主党派</a-select-option>
-                <a-select-option value="群众">群众</a-select-option>
+              <a-select 
+                v-model:value="dataForm.politicalStatus" 
+                placeholder="请选择" 
+                :disabled="disabled"
+                :options="politicalStatusOptions"
+                :field-names="{ label: 'fullName', value: 'id' }">
               </a-select>
             </a-form-item>
           </a-col>
@@ -97,7 +97,7 @@
   import { ref, reactive, watch } from 'vue';
   import dayjs, { Dayjs } from 'dayjs';
 
-  defineProps({
+  const props = defineProps({
     record: {
       type: Object,
       default: () => ({}),
@@ -107,6 +107,24 @@
       default: false,
     },
   });
+
+  // 文化程度选项
+  const educationOptions = ref([
+    { fullName: '博士研究生', id: '博士研究生' },
+    { fullName: '硕士研究生', id: '硕士研究生' },
+    { fullName: '本科', id: '本科' },
+    { fullName: '专科', id: '专科' },
+    { fullName: '高中', id: '高中' },
+  ]);
+
+  // 政治面貌选项
+  const politicalStatusOptions = ref([
+    { fullName: '中共党员', id: '中共党员' },
+    { fullName: '中共预备党员', id: '中共预备党员' },
+    { fullName: '共青团员', id: '共青团员' },
+    { fullName: '民主党派', id: '民主党派' },
+    { fullName: '群众', id: '群众' },
+  ]);
 
   const emit = defineEmits(['update:data']);
 

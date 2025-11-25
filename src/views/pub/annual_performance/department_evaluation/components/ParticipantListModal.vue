@@ -11,7 +11,12 @@
             <a-input v-model:value="searchForm.name" placeholder="请输入姓名" style="width: 150px" />
           </a-form-item>
           <a-form-item label="上报状态">
-            <a-select v-model:value="searchForm.reportStatus" placeholder="全部" style="width: 150px" :options="reportStatusOptions" />
+            <a-select 
+              v-model:value="searchForm.reportStatus" 
+              placeholder="全部" 
+              style="width: 150px" 
+              :options="reportStatusOptions"
+              :field-names="{ label: 'fullName', value: 'id' }" />
           </a-form-item>
           <a-form-item>
             <a-space>
@@ -75,9 +80,9 @@
 
   // 上报状态选项
   const reportStatusOptions = ref([
-    { label: '全部', value: undefined },
-    { label: '未上报', value: '未上报' },
-    { label: '已上报', value: '已上报' },
+    { fullName: '全部', id: undefined },
+    { fullName: '未上报', id: '未上报' },
+    { fullName: '已上报', id: '已上报' },
   ]);
 
   // 表格列定义

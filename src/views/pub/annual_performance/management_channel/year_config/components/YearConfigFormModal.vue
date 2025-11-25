@@ -16,10 +16,9 @@
           v-model:value="formData.year"
           :disabled="isDetail"
           style="width: 100%"
-          placeholder="请选择年度">
-          <a-select-option v-for="year in yearOptions" :key="year" :value="year">
-            {{ year }}
-          </a-select-option>
+          placeholder="请选择年度"
+          :options="yearOptions"
+          :field-names="{ label: 'fullName', value: 'id' }">
         </a-select>
       </a-form-item>
 
@@ -79,7 +78,10 @@
 
   // 年度选项（当前年+未来10年）
   const currentYear = new Date().getFullYear();
-  const yearOptions = Array.from({ length: 11 }, (_, i) => currentYear + i);
+  const yearOptions = Array.from({ length: 11 }, (_, i) => ({
+    fullName: String(currentYear + i),
+    id: currentYear + i,
+  }));
 
   const formData = reactive<{
     id: string;
