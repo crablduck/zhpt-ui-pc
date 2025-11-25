@@ -25,7 +25,7 @@
           </a-radio-group>
         </a-form-item>
         <a-form-item label="文档浏览安全水印">
-          <a-radio-group v-model:value="formData.wartermark">
+          <a-radio-group v-model:value="formData.watermark">
             <a-radio value="1">是</a-radio>
             <a-radio value="0">否</a-radio>
           </a-radio-group>
@@ -115,7 +115,7 @@
     fileName: '',
     description: '',
     enabled: '1',
-    wartermark: '0',
+    watermark: '0',
     viewCfg: '1',
     downloadCfg: '1',
     docEditAuthType: 'ALL',
@@ -194,7 +194,7 @@
         fileName: formData.value.fileName.trim(),
         description: formData.value.description || '',
         enabled: formData.value.enabled,
-        wartermark: formData.value.wartermark,
+        watermark: formData.value.watermark,
         // 将多选数组转换为逗号分隔的字符串
         viewCfg: viewCfgArray.value.join(','),
         downloadCfg: downloadCfgArray.value.join(','),
@@ -241,7 +241,7 @@
       fileName: '',
       description: '',
       enabled: '1',
-      wartermark: '0',
+      watermark: '0',
       viewCfg: '1',
       downloadCfg: '1',
       docEditAuthType: 'ALL',

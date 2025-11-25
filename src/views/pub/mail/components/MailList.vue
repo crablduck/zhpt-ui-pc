@@ -52,7 +52,7 @@
             </div>
           </div>
           <div class="mail-date" :class="{ 'unread-text': (props.mailType === 'inbox' || props.mailType === 'deleted') && mail.isRead === 0 }">{{
-            formatDate(mail.lastModifyTime || mail.sendTime)
+            formatDate(mail.creatorTime)
           }}</div>
         </div>
       </div>

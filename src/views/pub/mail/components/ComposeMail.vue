@@ -158,7 +158,9 @@
           <div class="info-row">
             <span class="info-label">发件人：</span>
             <span class="info-value">
-              【{{ originalMailData.senderDeptName || originalMailData.senderDept || '' }}】{{ originalMailData.senderName || originalMailData.sender }}
+              （{{ extractDeptName(originalMailData.senderDeptName || originalMailData.senderDept) }}）{{
+                originalMailData.senderName || originalMailData.sender
+              }}
             </span>
           </div>
           <div class="info-row">
@@ -348,7 +350,13 @@
   }
 
   function handleUserModalSelect(users: any[]) {
-    const mapped = users.map(u => ({ label: u.fullName, value: u.id }));
+    const mapped = users.map(u => {
+      const name = u.realName || extractNameFromFullName(u.fullName) || '';
+      return {
+        label: `${name}（${u.organize || ''}）`,
+        value: u.id,
+      };
+    });
     if (currentSelectType.value === 'to') {
       formData.recipients = mapped;
     } else if (currentSelectType.value === 'cc') {
@@ -404,10 +412,13 @@
         return [];
       }
 
-      const userOptions = response.data.list.map(user => ({
-        label: `${user.realName}(${user.account || ''}##${user.organize || ''})`,
-        value: user.id,
-      }));
+      const userOptions = response.data.list.map((user: any) => {
+        const name = user.realName || extractNameFromFullName(user.fullName) || '';
+        return {
+          label: `${name}（${user.organize || ''}）`,
+          value: user.id,
+        };
+      });
 
       // 如果是重置，直接赋值；否则追加
       if (reset) {
@@ -501,7 +512,20 @@
 
   const importanceToCode = (val: string) => (val === '重要' ? '2' : val === '紧急' ? '3' : '1');
 
-  const buildReceiverArray = (arr: any[]) => (arr || []).map((item: any) => ({ userId: item.value, userName: String(item.label).split('(')[0] }));
+  // 提取 fullName 中的名字部分（去掉 / 和后面的内容）
+  const extractNameFromFullName = (fullName?: string): string => {
+    if (!fullName) return '';
+    // 如果包含 /，只取 / 前面的部分
+    return fullName.split('/')[0].trim();
+  };
+
+  const buildReceiverArray = (arr: any[]) =>
+    (arr || []).map((item: any) => {
+      // 提取用户名：从 label 中提取括号前的部分（支持中文和英文括号）
+      const label = String(item.label || '');
+      const userName = label.split(/[（(]/)[0].trim();
+      return { userId: item.value, userName };
+    });
 
   // 格式化时间
   const formatFullDate = (dateStr: string | number) => {
@@ -537,6 +561,16 @@
     if (importanceNum === 2) return '重要';
     if (importanceNum === 3) return '紧急';
     return '一般';
+  };
+
+  // 提取部门名称（取最后一个 / 后面的字符）
+  const extractDeptName = (deptName?: string): string => {
+    if (!deptName) return '';
+    const lastSlashIndex = deptName.lastIndexOf('/');
+    if (lastSlashIndex >= 0 && lastSlashIndex < deptName.length - 1) {
+      return deptName.substring(lastSlashIndex + 1);
+    }
+    return deptName;
   };
 
   // 切换转发邮件信息显示
@@ -918,19 +952,21 @@
           // 调用接口获取完整用户信息
           const userRes = await getUserListByIds([replyData.senderId]);
           if (userRes.data && userRes.data.list && userRes.data.list.length > 0) {
-            const user = userRes.data.list[0];
+            const user: any = userRes.data.list[0];
+            const name = user.realName || extractNameFromFullName(user.fullName) || '';
             formData.recipients = [
               {
-                label: `${user.realName}(${user.account || ''}##${user.organize || ''})`,
+                label: `${name}（${user.organize || ''}）`,
                 value: user.id,
               },
             ];
             console.log('已设置收件人（从接口获取）:', formData.recipients);
           } else {
             // 如果接口没有返回数据，使用原始的 senderName
+            const fallbackName = extractNameFromFullName(replyData.senderName) || '未知用户';
             formData.recipients = [
               {
-                label: replyData.senderName || '未知用户',
+                label: fallbackName,
                 value: replyData.senderId,
               },
             ];
@@ -939,9 +975,10 @@
         } catch (error) {
           console.error('获取用户信息失败:', error);
           // 降级处理，使用原始的 senderName
+          const fallbackName = extractNameFromFullName(replyData.senderName) || '未知用户';
           formData.recipients = [
             {
-              label: replyData.senderName || '未知用户',
+              label: fallbackName,
               value: replyData.senderId,
             },
           ];
@@ -979,10 +1016,13 @@
             // 调用接口获取抄送人的详细信息
             const ccUserRes = await getUserListByIds(ccUserIds);
             if (ccUserRes.data && ccUserRes.data.list && ccUserRes.data.list.length > 0) {
-              formData.ccRecipients = ccUserRes.data.list.map(user => ({
-                label: `${user.realName}(${user.account || ''}##${user.organize || ''})`,
-                value: user.id,
-              }));
+              formData.ccRecipients = ccUserRes.data.list.map((user: any) => {
+                const name = user.realName || extractNameFromFullName(user.fullName) || '';
+                return {
+                  label: `${name}（${user.organize || ''}）`,
+                  value: user.id,
+                };
+              });
               console.log('已设置抄送人（从接口获取）:', formData.ccRecipients);
             }
           }
@@ -1081,9 +1121,10 @@
                 const ccUsers: any[] = [];
                 const bccUsers: any[] = [];
 
-                userRes.data.list.forEach(user => {
+                userRes.data.list.forEach((user: any) => {
+                  const name = user.realName || extractNameFromFullName(user.fullName) || '';
                   const userInfo = {
-                    label: `${user.realName}(${user.account || ''}##${user.organize || ''})`,
+                    label: `${name}（${user.organize || ''}）`,
                     value: user.id,
                   };
 

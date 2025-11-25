@@ -33,7 +33,7 @@
   import { Icon } from '/@/components/Icon';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { uploadFile } from '/@/api/extend/knowledge';
-  import { defHttp } from '/@/utils/http/axios';
+  import { submitFeedback } from '/@/api/pub/mail/index';
 
   const emit = defineEmits(['success', 'register']);
   const { createMessage } = useMessage();
@@ -134,10 +134,7 @@
       }
 
       // 调用提交接口
-      await defHttp.post({
-        url: '/api/pub/common/feedback/submitFeedback',
-        data: params,
-      });
+      await submitFeedback(params);
 
       createMessage.success('反馈提交成功！');
       closeModal();

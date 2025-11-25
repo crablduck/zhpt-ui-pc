@@ -26,7 +26,7 @@ export interface CreateFolderParams {
   fileName: string;
   description?: string;
   enabled: string;
-  wartermark: string;
+  watermark: string;
   viewCfg: string;
   downloadCfg: string;
   folderAdminUserIds: string[];
@@ -134,7 +134,7 @@ export interface UpdateFolderParams {
   fileName: string;
   description?: string;
   enabled: string;
-  wartermark: string;
+  watermark: string;
   viewCfg: string;
   downloadCfg: string;
   folderAdminUserIds: string[];

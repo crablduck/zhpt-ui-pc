@@ -218,7 +218,7 @@ export interface UserListResponse {
 // 获取用户列表
 export function getUserList(query?: UserListQuery): Promise<{ data: UserListResponse }> {
   return defHttp.get({
-    url: '/api/permission/Users',
+    url: '/api/permission/Users/noAuth',
     params: query,
   });
 }
@@ -302,6 +302,25 @@ export function batchRemind(relationId: string, userIds: string[]) {
   return defHttp.post({
     url: `/api/pub/common/feedback/batchRemind/MAIL/${relationId}`,
     data: { userIds },
+  });
+}
+
+// 提交反馈参数类型
+export interface SubmitFeedbackParams {
+  relationType: string; // 关联类型（MAIL）
+  relationId: string; // 关联ID（邮件ID）
+  receiverId: string; // 接收人ID（发件人ID）
+  receiverName: string; // 接收人姓名
+  feedbackContent: string; // 反馈内容
+  attachment?: string; // 附件ID（可选）
+  attachmentInfo?: any; // 附件信息（可选）
+}
+
+// 提交反馈
+export function submitFeedback(data: SubmitFeedbackParams) {
+  return defHttp.post({
+    url: '/api/pub/common/feedback/submitFeedback',
+    data,
   });
 }
 

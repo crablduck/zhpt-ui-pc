@@ -121,7 +121,9 @@
             <!-- 只在收件箱和已删除收件箱显示发件人，已发送、草稿箱和已删除已发送不显示 -->
             <div v-if="mailType === 'inbox' || (mailType === 'deleted' && deletedActiveTab === 'inbox')" class="info-row">
               <span class="info-label">发件人：</span>
-              <span class="info-value">【{{ displayMailData.senderDeptName || displayMailData.senderDept || '' }}】{{ displayMailData.senderName }}</span>
+              <span class="info-value"
+                >（{{ extractDeptName(displayMailData.senderDeptName || displayMailData.senderDept) }}）{{ displayMailData.senderName }}</span
+              >
             </div>
             <!-- 如果是转发邮件，显示转发人 -->
             <!-- <div v-if="isForwardedMail && (mailType === 'inbox' || (mailType === 'deleted' && deletedActiveTab === 'inbox'))" class="info-row forward-info">
@@ -207,7 +209,9 @@
               <div class="info-row">
                 <span class="info-label">发件人：</span>
                 <span class="info-value"
-                  >【{{ replyInfoData.senderDeptName || replyInfoData.senderDept || '' }}】{{ replyInfoData.senderName || replyInfoData.sender }}</span
+                  >（{{ extractDeptName(replyInfoData.senderDeptName || replyInfoData.senderDept) }}）{{
+                    replyInfoData.senderName || replyInfoData.sender
+                  }}</span
                 >
               </div>
               <div class="info-row">
@@ -275,7 +279,9 @@
               <div class="info-row">
                 <span class="info-label">发件人：</span>
                 <span class="info-value"
-                  >【{{ forwardInfoData.senderDeptName || forwardInfoData.senderDept || '' }}】{{ forwardInfoData.senderName || forwardInfoData.sender }}</span
+                  >（{{ extractDeptName(forwardInfoData.senderDeptName || forwardInfoData.senderDept) }}）{{
+                    forwardInfoData.senderName || forwardInfoData.sender
+                  }}</span
                 >
               </div>
               <div class="info-row">
@@ -636,6 +642,16 @@
     if (importanceNum === 2) return '重要';
     if (importanceNum === 3) return '紧急';
     return '一般';
+  };
+
+  // 提取部门名称（取最后一个 / 后面的字符）
+  const extractDeptName = (deptName?: string): string => {
+    if (!deptName) return '';
+    const lastSlashIndex = deptName.lastIndexOf('/');
+    if (lastSlashIndex >= 0 && lastSlashIndex < deptName.length - 1) {
+      return deptName.substring(lastSlashIndex + 1);
+    }
+    return deptName;
   };
 
   // 预览附件
