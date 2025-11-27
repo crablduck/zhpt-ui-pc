@@ -72,6 +72,8 @@ export default {
   'permission-userOnline': 'UserOnline',
   'permission-deptAttach': 'Department Attachment Management',
   'permission-changeManage': 'Department Change Management',
+  'permission-attendanceReport': 'Attendance Report',
+  'permission-attendanceMonthly': 'Attendance Monthly Report',
   hr: 'Human Resources',
   'hr-attendanceGroupConfig': 'Attendance Group Config',
   'hr-attendanceTimeConfig': 'Attendance Time Config',

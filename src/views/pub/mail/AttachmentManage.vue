@@ -233,10 +233,35 @@
     ];
   }
 
+  // 从响应头中提取文件名
+  const extractFilenameFromHeaders = (headers: any): string | null => {
+    const contentDisposition = headers['content-disposition'] || headers['Content-Disposition'];
+    if (!contentDisposition) {
+      return null;
+    }
+
+    // 匹配 filename= 后面的值
+    const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+    if (filenameMatch && filenameMatch[1]) {
+      let filename = filenameMatch[1];
+      // 移除引号
+      filename = filename.replace(/['"]/g, '');
+      // URL 解码
+      try {
+        filename = decodeURIComponent(filename);
+      } catch (e) {
+        // 如果解码失败，使用原始值
+        console.warn('文件名解码失败，使用原始值:', filename);
+      }
+      return filename;
+    }
+    return null;
+  };
+
   // 下载单个附件
   const downloadSingleAttachment = async (attachId: string, attachName: string) => {
     try {
-      // 调用下载接口
+      // 调用下载接口，使用 isReturnNativeResponse 获取完整响应对象（包含响应头）
       const response = await defHttp.get(
         {
           url: `/api/common/upload/${attachId}`,
@@ -244,15 +269,23 @@
         },
         {
           isTransformResponse: false, // 不转换响应数据，直接返回blob
+          isReturnNativeResponse: true, // 返回原生响应对象，以便获取响应头
         },
       );
 
+      // 从响应头中提取文件名
+      let downloadFileName = attachName; // 默认使用传入的文件名
+      const extractedFilename = extractFilenameFromHeaders(response.headers);
+      if (extractedFilename) {
+        downloadFileName = extractedFilename;
+      }
+
       // 创建下载链接
-      const blob = new Blob([response], { type: 'application/octet-stream' });
+      const blob = new Blob([response.data], { type: 'application/octet-stream' });
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = attachName;
+      link.download = downloadFileName;
 
       // 触发下载
       document.body.appendChild(link);
@@ -278,7 +311,7 @@
     }
   }
 
-  // 批量下载附件
+  // 批量下载附件（打包下载）
   async function handleBatchDownload() {
     if (!hasSelected.value) {
       createMessage.warning('请先选择要下载的附件');
@@ -292,19 +325,57 @@
     }
 
     try {
-      // 依次下载所有选中的附件
-      for (let i = 0; i < selectedRows.length; i++) {
-        const attachment = selectedRows[i];
+      // 收集所有选中附件的 ID
+      const attachIds: string[] = [];
+      selectedRows.forEach((attachment: any) => {
         if (attachment.attachId) {
-          await downloadSingleAttachment(attachment.attachId, attachment.attachName);
-          // 添加短暂延迟，避免同时下载太多文件
-          if (i < selectedRows.length - 1) {
-            await new Promise(resolve => setTimeout(resolve, 300));
-          }
+          attachIds.push(attachment.attachId);
         }
+      });
+
+      if (attachIds.length === 0) {
+        createMessage.warning('没有可下载的附件');
+        return;
       }
 
-      createMessage.success(`成功下载 ${selectedRows.length} 个附件！`);
+      // 将 ID 用逗号连接成字符串
+      const filelds = attachIds.join(',');
+
+      // 调用打包下载接口，使用 isReturnNativeResponse 获取完整响应对象（包含响应头）
+      const response = await defHttp.get(
+        {
+          url: `/api/common/upload/packageDownload/${filelds}`,
+          responseType: 'blob',
+        },
+        {
+          isTransformResponse: false, // 不转换响应数据，直接返回blob
+          isReturnNativeResponse: true, // 返回原生响应对象，以便获取响应头
+        },
+      );
+
+      // 从响应头中提取文件名
+      let downloadFileName = `附件打包_${new Date().getTime()}.zip`; // 默认文件名
+      const extractedFilename = extractFilenameFromHeaders(response.headers);
+      if (extractedFilename) {
+        downloadFileName = extractedFilename;
+      }
+
+      // 创建下载链接
+      const blob = new Blob([response.data], { type: 'application/octet-stream' });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = downloadFileName;
+
+      // 触发下载
+      document.body.appendChild(link);
+      link.click();
+
+      // 清理
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      createMessage.success(`成功下载 ${attachIds.length} 个附件！`);
 
       // 清空选中状态
       selectedRowKeys.value = [];

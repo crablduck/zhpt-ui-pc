@@ -73,6 +73,8 @@ export default {
   'permission-userOnline': '在线用户',
   'permission-deptAttach': '科室附件管理',
   'permission-changeManage': '科室变更管理',
+  'permission-attendanceReport': '考勤上报',
+  'permission-attendanceMonthly': '考勤月报',
   hr: '人力资源',
   'hr-attendanceGroupConfig': '考勤组配置',
   'hr-attendanceTimeConfig': '考勤期限配置',

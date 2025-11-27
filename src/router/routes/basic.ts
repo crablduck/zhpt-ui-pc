@@ -204,6 +204,26 @@ export const COMMON_ROUTE: AppRouteRecordRaw = {
       },
     },
     {
+      path: '/permission/attendanceReport',
+      component: () => import('/@/views/permission/attendanceReport/index.vue'),
+      name: 'permissionAttendanceReport',
+      meta: {
+        title: 'routes.permission.attendanceReport',
+        defaultTitle: '考勤上报',
+        icon: 'icon-zhpt icon-zhpt-btn-edit',
+      },
+    },
+    {
+      path: '/permission/attendanceMonthly',
+      component: () => import('/@/views/permission/attendanceMonthly/index.vue'),
+      name: 'permissionAttendanceMonthly',
+      meta: {
+        title: 'routes.permission.attendanceMonthly',
+        defaultTitle: '考勤月报',
+        icon: 'icon-zhpt icon-zhpt-btn-edit',
+      },
+    },
+    {
       path: '/hr/attendance/config/group',
       component: () => import('/@/views/hr/attendance/config/group/index.vue'),
       name: 'hrAttendanceGroupConfig',

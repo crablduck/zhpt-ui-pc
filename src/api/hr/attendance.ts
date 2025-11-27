@@ -1,15 +1,17 @@
 import { defHttp } from '/@/utils/http/axios';
 
 export enum Api {
-  GetGroupList = '/hr/attendance/config/group/list',
-  GetGroupDetail = '/hr/attendance/config/group',
-  CreateGroup = '/hr/attendance/config/group',
-  UpdateGroup = '/hr/attendance/config/group',
-  GetMemberList = '/hr/attendance/config/group/member',
-  AddMember = '/hr/attendance/config/group/member',
-  DeleteMember = '/hr/attendance/config/group/member',
-  GetTimeConfig = '/hr/attendance/config/time',
-  UpdateTimeConfig = '/hr/attendance/config/time',
+  GetGroupList = '/api/hr/attendance/config/group/list',
+  GetAttendanceList = '/api/hr/attendance/config/group/list',
+  GetAttendanceMonthlyList = '/api/hr/attendance/list',
+  GetGroupDetail = '/api/hr/attendance/config/group',
+  CreateGroup = '/api/hr/attendance/config/group',
+  UpdateGroup = '/api/hr/attendance/config/group',
+  GetMemberList = '/api/hr/attendance/config/group/member',
+  AddMember = '/api/hr/attendance/config/group/member',
+  DeleteMember = '/api/hr/attendance/config/group/member',
+  GetTimeConfig = '/api/hr/attendance/config/time',
+  UpdateTimeConfig = '/api/hr/attendance/config/time',
 }
 
 export interface GroupListParams {
@@ -62,6 +64,16 @@ export interface GroupListResult {
 export function getGroupList(params: GroupListParams) {
   return defHttp.get<{ data: GroupListResult }>({
     url: Api.GetGroupList,
+    params,
+  });
+}
+
+/**
+ * 获取考勤组列表（用于下拉选择）
+ */
+export function getAttendanceList(params?: any) {
+  return defHttp.get<{ data: GroupListResult }>({
+    url: Api.GetAttendanceList,
     params,
   });
 }
@@ -189,5 +201,41 @@ export function updateTimeConfig(params: TimeConfigParams) {
   return defHttp.put({
     url: Api.UpdateTimeConfig,
     data: params,
+  });
+}
+
+export interface AttendanceMonthlyParams {
+  groupName?: string;
+  attendanceDate?: string;
+  keyword?: string;
+  pageSize?: number;
+  currentPage?: number;
+  [key: string]: any;
+}
+
+export interface AttendanceMonthlyItem {
+  id?: string;
+  attendanceDate?: string;
+  groupName?: string;
+  flowStatus?: number | string;
+  [key: string]: any;
+}
+
+export interface AttendanceMonthlyResult {
+  list: AttendanceMonthlyItem[];
+  pagination: {
+    currentPage: number;
+    pageSize: number;
+    total: number;
+  } | null;
+}
+
+/**
+ * 获取考勤月报列表
+ */
+export function getAttendanceMonthlyList(params: AttendanceMonthlyParams) {
+  return defHttp.get<{ data: AttendanceMonthlyResult }>({
+    url: Api.GetAttendanceMonthlyList,
+    params,
   });
 }
