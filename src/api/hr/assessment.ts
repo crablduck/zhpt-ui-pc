@@ -53,9 +53,9 @@ export interface AssessmentConfigDetail {
 export interface AssessmentConfigForm {
   id?: string;
   assessmentYear: string;
-  startTime?: string;
-  endTime?: string;
-  auditDate?: string;
+  startTime?: number;
+  endTime?: number;
+  auditDate?: number;
   status?: number;
 }
 

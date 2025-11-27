@@ -159,9 +159,9 @@
 
       const submitData = {
         assessmentYear: String(formData.assessmentYear),
-        startTime: formData.startTime ? formData.startTime.format('YYYY-MM-DD HH:mm:ss') : undefined,
-        endTime: formData.endTime ? formData.endTime.format('YYYY-MM-DD HH:mm:ss') : undefined,
-        auditDate: formData.auditDate ? formData.auditDate.format('YYYY-MM-DD HH:mm:ss') : undefined,
+        startTime: formData.startTime ? formData.startTime.valueOf() : undefined,
+        endTime: formData.endTime ? formData.endTime.valueOf() : undefined,
+        auditDate: formData.auditDate ? formData.auditDate.valueOf() : undefined,
         status: formData.status,
       };
 

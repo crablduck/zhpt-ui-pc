@@ -31,6 +31,7 @@
   import { BasicTable, useTable, TableAction, BasicColumn, ActionItem } from '/@/components/Table';
   import { useModal } from '/@/components/Modal';
   import { message } from 'ant-design-vue';
+  import dayjs from 'dayjs';
   import YearConfigFormModal from './components/YearConfigFormModal.vue';
   import { getAssessmentConfigPageList, deleteAssessmentConfig } from '/@/api/hr/assessment';
 
@@ -61,7 +62,13 @@
       align: 'center',
     },
     {
-      title: '最后修改人',
+      title: '人事科审核时间',
+      dataIndex: 'auditDate',
+      width: 200,
+      align: 'center',
+    },
+    {
+      title: '最后修改人员',
       dataIndex: 'modifyUserName',
       width: 150,
       align: 'center',
@@ -76,22 +83,26 @@
 
   // 注册表格
   const [registerTable, { reload }] = useTable({
-    api: async (params) => {
-      const res = await getAssessmentConfigPageList({
+    api: (params) => {
+      return getAssessmentConfigPageList({
         currentPage: params.page,
         pageSize: params.pageSize,
         sort: params.sortInfo?.order === 'ascend' ? 'ASC' : 'DESC',
         sidx: params.sortInfo?.field || 'modifyTime',
       });
-      return {
-        list: res.data.list.map(item => ({
-          ...item,
-          reportTime: item.startTime && item.endTime ? `${item.startTime} 至 ${item.endTime}` : '',
-        })),
-        total: res.data.pagination.total,
-      };
+    },
+    afterFetch: (dataList) => {
+      return dataList.map(item => ({
+        ...item,
+        statusName: item.statusName || (item.status === 1 ? '启用' : '禁用'),
+        reportTime: item.startTime && item.endTime 
+          ? `${dayjs(item.startTime).format('YYYY-MM-DD')} 至 ${dayjs(item.endTime).format('YYYY-MM-DD')}` 
+          : '',
+        modifyTime: item.modifyTime ? dayjs(item.modifyTime).format('YYYY-MM-DD HH:mm:ss') : '',
+      }));
     },
     columns,
+    rowKey: 'id',
     showIndexColumn: false,
     bordered: true,
     showTableSetting: true,
