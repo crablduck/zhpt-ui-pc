@@ -57,6 +57,17 @@
   // 注册分配比例 Modal
   const [registerRatioModal, { openModal: openRatioModal }] = useModal();
 
+  const yearFilterOptions = [
+    { fullName: '2025', id: 2025 },
+    { fullName: '2024', id: 2024 },
+    { fullName: '2023', id: 2023 },
+  ];
+
+  const yesNoFilterOptions = [
+    { fullName: '是', id: '是' },
+    { fullName: '否', id: '否' },
+  ];
+
   // 搜索表单配置
   const searchSchemas: FormSchema[] = [
     {
@@ -65,13 +76,11 @@
       component: 'Select',
       colProps: { span: 6 },
       componentProps: {
-        options: [
-          { label: '2025', value: 2025 },
-          { label: '2024', value: 2024 },
-          { label: '2023', value: 2023 },
-        ],
+        options: yearFilterOptions,
+        fieldNames: { label: 'fullName', value: 'id' },
+        placeholder: '全部年份',
       },
-      defaultValue: 2025,
+      defaultValue: yearFilterOptions[0]?.id,
     },
     {
       field: 'departmentName',
@@ -82,8 +91,14 @@
     {
       field: 'hasAssessmentGroup',
       label: '是否设置考评小组',
-      component: 'Input',
+      component: 'Select',
       colProps: { span: 6 },
+      componentProps: {
+        options: yesNoFilterOptions,
+        fieldNames: { label: 'fullName', value: 'id' },
+        placeholder: '全部',
+        allowClear: true,
+      },
     },
     {
       field: 'participantMember',

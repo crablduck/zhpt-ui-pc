@@ -627,16 +627,28 @@
 
     // 如果配置了关联字段，自动填充关联值
     if (props.relationConfig?.parentField && props.relationConfig?.childField) {
+      console.log('[ReferenceFormTable] 新增 - props.formData 完整内容:', props.formData);
+      console.log('[ReferenceFormTable] 新增 - props.formData 的所有 keys:', Object.keys(props.formData));
       const parentValue = props.formData[props.relationConfig.parentField];
-      if (parentValue) {
+      console.log('[ReferenceFormTable] 新增 - 关联配置:', {
+        parentField: props.relationConfig.parentField,
+        childField: props.relationConfig.childField,
+        parentValue,
+        parentValueType: typeof parentValue
+      });
+      if (parentValue !== undefined && parentValue !== null && parentValue !== '') {
         editFormData.value[props.relationConfig.childField] = parentValue;
         // 填充关联字段值
         fillFormData(state.formConf.fields, editFormData.value);
+        console.log('[ReferenceFormTable] 新增 - 已填充关联字段:', editFormData.value);
+      } else {
+        console.warn('[ReferenceFormTable] 新增 - 主表字段值为空，未填充关联字段');
       }
     }
 
     // 将数据设置到 formConf.formData，供 Parser 使用
     state.formConf.formData = cloneDeep(editFormData.value);
+    console.log('[ReferenceFormTable] 新增 - formConf.formData:', state.formConf.formData);
     // 强制 Parser 重新渲染
     modalKey.value++;
     openModal();
@@ -810,6 +822,31 @@
   async function handleFormSubmit(formData: any, afterSubmit?: Function) {
     try {
       setModalProps({ confirmLoading: true });
+
+      console.log('[ReferenceFormTable] 提交 - 原始 formData:', formData);
+      console.log('[ReferenceFormTable] 提交 - editMode:', editMode.value);
+      console.log('[ReferenceFormTable] 提交 - relationConfig:', props.relationConfig);
+
+      // 如果是新增模式且配置了关联字段，确保关联字段值被包含在提交数据中
+      if (editMode.value === 'add' && props.relationConfig?.parentField && props.relationConfig?.childField) {
+        const parentValue = props.formData[props.relationConfig.parentField];
+        console.log('[ReferenceFormTable] 提交 - 主表字段值:', parentValue);
+        console.log('[ReferenceFormTable] 提交 - 子表字段当前值:', formData[props.relationConfig.childField]);
+        
+        if (parentValue !== undefined && parentValue !== null && parentValue !== '') {
+          // 如果 formData 中没有该字段或者值为空，则补充上
+          if (!formData[props.relationConfig.childField]) {
+            formData[props.relationConfig.childField] = parentValue;
+            console.log('[ReferenceFormTable] 提交 - 已补充关联字段值:', parentValue);
+          } else {
+            console.log('[ReferenceFormTable] 提交 - 子表字段已有值，不需补充');
+          }
+        } else {
+          console.warn('[ReferenceFormTable] 提交 - 主表字段值为空，无法补充');
+        }
+      }
+
+      console.log('[ReferenceFormTable] 提交 - 最终 formData:', formData);
 
       // 构建保存数据格式
       const saveData: any = {

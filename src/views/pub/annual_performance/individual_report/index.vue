@@ -15,13 +15,21 @@
         </template>
       </BasicTable>
     </div>
+
+    <!-- 表单弹窗 -->
+    <ReportFormModal @register="registerFormModal" @success="reload" />
   </div>
 </template>
 
 <script lang="ts" setup>
   import { BasicTable, useTable, TableAction, BasicColumn, ActionItem } from '/@/components/Table';
+  import { useModal } from '/@/components/Modal';
+  import ReportFormModal from './components/ReportFormModal.vue';
 
   defineOptions({ name: 'IndividualReportIndex' });
+
+  // 注册表单弹窗
+  const [registerFormModal, { openModal: openFormModal }] = useModal();
 
   // 表格列定义
   const columns: BasicColumn[] = [
@@ -176,19 +184,22 @@
   // 年度考核上报
   function handleReport() {
     console.log('年度考核上报');
-    // TODO: 实现上报功能
+    // 打开表单弹窗，新增模式
+    openFormModal(true, {});
   }
 
   // 查看详情
   function handleDetail(record: any) {
     console.log('查看详情:', record);
-    // TODO: 实现详情查看功能
+    // 打开表单弹窗，详情模式
+    openFormModal(true, { record, isDetail: true });
   }
 
   // 编辑
   function handleEdit(record: any) {
     console.log('编辑:', record);
-    // TODO: 实现编辑功能
+    // 打开表单弹窗，编辑模式
+    openFormModal(true, { record });
   }
 </script>
 
