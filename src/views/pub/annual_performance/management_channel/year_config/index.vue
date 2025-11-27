@@ -10,8 +10,8 @@
         <template #bodyCell="{ column, record }">
           <!-- 状态列 -->
           <template v-if="column.key === 'status'">
-            <a-tag :color="record.status === '启用' ? 'success' : 'error'">
-              {{ record.status }}
+            <a-tag :color="record.status === 1 ? 'success' : 'error'">
+              {{ record.statusName }}
             </a-tag>
           </template>
           <!-- 操作列 -->
@@ -30,7 +30,9 @@
 <script lang="ts" setup>
   import { BasicTable, useTable, TableAction, BasicColumn, ActionItem } from '/@/components/Table';
   import { useModal } from '/@/components/Modal';
+  import { message } from 'ant-design-vue';
   import YearConfigFormModal from './components/YearConfigFormModal.vue';
+  import { getAssessmentConfigPageList, deleteAssessmentConfig } from '/@/api/hr/assessment';
 
   defineOptions({ name: 'YearConfigIndex' });
 
@@ -41,7 +43,7 @@
   const columns: BasicColumn[] = [
     {
       title: '年度',
-      dataIndex: 'year',
+      dataIndex: 'assessmentYear',
       width: 100,
       align: 'center',
     },
@@ -53,26 +55,20 @@
       align: 'center',
     },
     {
-      title: '个人上报截止时间',
-      dataIndex: 'reportDeadline',
-      width: 200,
+      title: '个人上报起止时间',
+      dataIndex: 'reportTime',
+      width: 250,
       align: 'center',
     },
     {
-      title: '人事科审核时间',
-      dataIndex: 'auditTime',
+      title: '最后修改人',
+      dataIndex: 'modifyUserName',
       width: 150,
       align: 'center',
     },
     {
-      title: '单后修改人员',
-      dataIndex: 'lastModifier',
-      width: 150,
-      align: 'center',
-    },
-    {
-      title: '单后修改时间',
-      dataIndex: 'lastModifyTime',
+      title: '最后修改时间',
+      dataIndex: 'modifyTime',
       width: 180,
       align: 'center',
     },
@@ -80,44 +76,20 @@
 
   // 注册表格
   const [registerTable, { reload }] = useTable({
-    api: async () => {
-      // TODO: 替换为实际接口
-      return Promise.resolve({
-        code: 200,
-        msg: 'success',
-        data: {
-          list: [
-            {
-              id: '1',
-              year: 2025,
-              status: '启用',
-              reportDeadline: '2025-01-07 至 2025-01-19',
-              auditTime: '2025-03-03',
-              lastModifier: 'XXX',
-              lastModifyTime: '2025-01-14 10:09:49',
-            },
-            {
-              id: '2',
-              year: 2024,
-              status: '停用',
-              reportDeadline: '2024-01-07 至 2024-01-19',
-              auditTime: '2024-03-03',
-              lastModifier: 'XXX',
-              lastModifyTime: '2024-01-14 10:09:49',
-            },
-            {
-              id: '3',
-              year: 2023,
-              status: '停用',
-              reportDeadline: '2023-01-07 至 2023-01-19',
-              auditTime: '2023-03-03',
-              lastModifier: 'XXX',
-              lastModifyTime: '2023-01-14 10:09:49',
-            },
-          ],
-          total: 3,
-        },
+    api: async (params) => {
+      const res = await getAssessmentConfigPageList({
+        currentPage: params.page,
+        pageSize: params.pageSize,
+        sort: params.sortInfo?.order === 'ascend' ? 'ASC' : 'DESC',
+        sidx: params.sortInfo?.field || 'modifyTime',
       });
+      return {
+        list: res.data.list.map(item => ({
+          ...item,
+          reportTime: item.startTime && item.endTime ? `${item.startTime} 至 ${item.endTime}` : '',
+        })),
+        total: res.data.pagination.total,
+      };
     },
     columns,
     showIndexColumn: false,
@@ -126,7 +98,7 @@
     pagination: true,
     immediate: true,
     actionColumn: {
-      width: 120,
+      width: 160,
       title: '操作',
       dataIndex: 'action',
       fixed: 'right',
@@ -144,6 +116,14 @@
         label: '编辑',
         onClick: () => handleEdit(record),
       },
+      {
+        label: '删除',
+        color: 'error',
+        popConfirm: {
+          title: '确定删除该年度配置吗?',
+          confirm: () => handleDelete(record),
+        },
+      },
     ];
   }
 
@@ -160,6 +140,17 @@
   // 编辑
   function handleEdit(record: any) {
     openFormModal(true, { record });
+  }
+
+  // 删除
+  async function handleDelete(record: any) {
+    try {
+      await deleteAssessmentConfig(record.id);
+      message.success('删除成功');
+      reload();
+    } catch (error) {
+      console.error('删除失败:', error);
+    }
   }
 </script>
 
