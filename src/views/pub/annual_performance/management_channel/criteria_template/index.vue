@@ -126,13 +126,22 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, onMounted } from 'vue';
+  import { ref, onMounted, computed } from 'vue';
   import { message, Modal } from 'ant-design-vue';
   import { PlusCircleOutlined, EditOutlined, MinusCircleOutlined, ReloadOutlined } from '@ant-design/icons-vue';
   import { useModal } from '/@/components/Modal';
+  import { useRoute } from 'vue-router';
   import CriteriaFormModal from './components/CriteriaFormModal.vue';
+  import {
+    getTemplateList,
+    deleteTemplate,
+    getQuotasDetailList,
+    deleteQuotasDetail,
+  } from '/@/api/hr/quotasTemplate';
 
   defineOptions({ name: 'CriteriaTemplateIndex' });
+
+  const route = useRoute();
 
   // Modal 注册
   const [registerFormModal, { openModal: openFormModal }] = useModal();
@@ -153,52 +162,46 @@
 
   // 列定义
   const level1Columns = [
-    { title: '指标名称', dataIndex: 'name', key: 'name', ellipsis: true },
-    { title: '状态', dataIndex: 'status', key: 'status', width: 60, align: 'center' },
+    { title: '指标名称', dataIndex: 'templateName', key: 'templateName', ellipsis: true },
+    { title: '状态', dataIndex: 'status', key: 'status', width: 80, align: 'center' },
   ];
 
   const level2Columns = [
-    { title: '指标名称', dataIndex: 'name', key: 'name' },
+    { title: '指标名称', dataIndex: 'title', key: 'title' },
     { title: '得分', dataIndex: 'score', key: 'score', width: 60, align: 'center' },
     { title: '默认得分', dataIndex: 'defaultScore', key: 'defaultScore', width: 80, align: 'center' },
-    { title: '排序', dataIndex: 'sort', key: 'sort', width: 60, align: 'center' },
+    { title: '排序', dataIndex: 'sortSeq', key: 'sortSeq', width: 60, align: 'center' },
   ];
 
   const level3Columns = [
-    { title: '指标名称', dataIndex: 'name', key: 'name' },
+    { title: '指标名称', dataIndex: 'title', key: 'title' },
     { title: '得分', dataIndex: 'score', key: 'score', width: 60, align: 'center' },
-    { title: '排序', dataIndex: 'sort', key: 'sort', width: 60, align: 'center' },
+    { title: '排序', dataIndex: 'sortSeq', key: 'sortSeq', width: 60, align: 'center' },
   ];
 
-  // 加载一级指标
-  function loadLevel1Data() {
-    // TODO: 替换为实际接口
-    level1Data.value = [
-      { id: '1', name: '编内卫计初级', status: '1' },
-      { id: '2', name: '编内卫计中级', status: '1' },
-      { id: '3', name: '编内卫计高级', status: '1' },
-      { id: '4', name: '编内行政工勤', status: '1' },
-      { id: '5', name: '编外专业技术', status: '1' },
-      { id: '6', name: '编内工程', status: '1' },
-    ];
-    // 默认选中第一条
-    if (level1Data.value.length > 0 && !currentLevel1.value) {
-      selectLevel1(level1Data.value[0]);
+  // 加载模板列表（一级）
+  async function loadLevel1Data() {
+    try {
+      const res = await getTemplateList();
+      level1Data.value = res.data || [];
+      // 默认选中第一条
+      if (level1Data.value.length > 0 && !currentLevel1.value) {
+        selectLevel1(level1Data.value[0]);
+      }
+    } catch (error) {
+      console.error('加载模板列表失败:', error);
+      message.error('加载模板列表失败');
     }
   }
 
-  // 加载二级指标
-  function loadLevel2Data(parentId: string) {
-    // 模拟数据
-    if (parentId === '3') {
-      level2Data.value = [
-        { id: '2-1', name: '专业理论知识', score: 20, defaultScore: '', sort: 1 },
-        { id: '2-2', name: '引进、吸收、应用新技术的能力', score: 20, defaultScore: '', sort: 2 },
-        { id: '2-3', name: '解决复杂疑难技术问题的能力', score: 20, defaultScore: '', sort: 3 },
-        { id: '2-4', name: '工作成绩', score: 25, defaultScore: '', sort: 4 },
-        { id: '2-5', name: '发表学术论文（一篇）', score: 15, defaultScore: '', sort: 5 },
-      ];
-    } else {
+  // 加载模板下的一级指标（二级）
+  async function loadLevel2Data(templateId: string) {
+    try {
+      // 使用getQuotasDetailList，parentId为templateId
+      const res = await getQuotasDetailList(templateId, templateId);
+      level2Data.value = res.data || [];
+    } catch (error) {
+      console.error('加载一级指标失败:', error);
       level2Data.value = [];
     }
     // 清空下级选中
@@ -209,17 +212,15 @@
     selectedLevel3Keys.value = [];
   }
 
-  // 加载三级指标
-  function loadLevel3Data(parentId: string) {
-    // 模拟数据
-    if (parentId === '2-2') {
-      level3Data.value = [
-        { id: '3-1', name: '优', score: 20, sort: 1 },
-        { id: '3-2', name: '良', score: 17, sort: 2 },
-        { id: '3-3', name: '中', score: 13, sort: 3 },
-        { id: '3-4', name: '差', score: 10, sort: 4 },
-      ];
-    } else {
+  // 加载二级指标（三级）
+  async function loadLevel3Data(parentId: string) {
+    try {
+      // 使用getQuotasDetailList，templateId为当前模板，parentId为二级指标ID
+      const templateId = currentLevel1.value?.id;
+      const res = await getQuotasDetailList(templateId, parentId);
+      level3Data.value = res.data || [];
+    } catch (error) {
+      console.error('加载二级指标失败:', error);
       level3Data.value = [];
     }
     // 清空下级选中
@@ -297,38 +298,72 @@
   // 新增
   function handleAdd(level: number) {
     let parentId = '';
-    if (level === 2) parentId = currentLevel1.value?.id;
-    if (level === 3) parentId = currentLevel2.value?.id;
-    openFormModal(true, { level, parentId });
+    let templateId = '';
+    if (level === 1) {
+      // 一级：新增模板
+      openFormModal(true, { level, isTemplate: true });
+      return;
+    } else if (level === 2) {
+      // 二级：添加模板下的一级指标，parentId为templateId
+      templateId = currentLevel1.value?.id;
+      parentId = templateId;
+    } else if (level === 3) {
+      // 三级：添加二级指标，parentId为当前二级指标
+      parentId = currentLevel2.value?.id;
+      templateId = currentLevel1.value?.id;
+    }
+    openFormModal(true, { level, parentId, templateId });
   }
 
   // 编辑
   function handleEdit(level: number, record: any) {
     if (!record) return;
+    if (level === 1) {
+      // 编辑模板
+      openFormModal(true, { level, record, isTemplate: true });
+      return;
+    }
     let parentId = '';
-    if (level === 2) parentId = currentLevel1.value?.id;
-    if (level === 3) parentId = currentLevel2.value?.id;
-    openFormModal(true, { level, record, parentId });
+    let templateId = '';
+    if (level === 2) {
+      // 二级：一级指标，parentId就是templateId
+      templateId = currentLevel1.value?.id;
+      parentId = record.parentId || templateId;
+    } else if (level === 3) {
+      // 三级：二级指标
+      parentId = record.parentId || currentLevel2.value?.id;
+      templateId = currentLevel1.value?.id;
+    }
+    openFormModal(true, { level, record, parentId, templateId });
   }
 
   // 删除
   function handleDelete(level: number, record: any) {
     if (!record) return;
-    const levelName = ['一', '二', '三'][level - 1];
+    const levelName = ['模板', '一级指标', '二级指标'][level - 1];
+    const name = level === 1 ? record.templateName : record.title;
     Modal.confirm({
       title: '确认删除',
-      content: `确认删除${levelName}级指标「${record.name}」吗？`,
+      content: `确认删除${levelName}「${name}」吗？`,
       okText: '确认',
       cancelText: '取消',
       okType: 'danger',
       onOk: async () => {
         try {
+          if (level === 1) {
+            // 删除模板
+            await deleteTemplate(record.id);
+          } else {
+            // 删除指标
+            await deleteQuotasDetail(record.id);
+          }
           message.success('删除成功');
           // 刷新
           if (level === 1) reloadLevel1();
           else if (level === 2) reloadLevel2();
           else if (level === 3) reloadLevel3();
         } catch (error) {
+          console.error('删除失败:', error);
           message.error('删除失败');
         }
       },
