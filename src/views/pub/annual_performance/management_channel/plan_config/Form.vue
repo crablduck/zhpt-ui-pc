@@ -171,10 +171,11 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, reactive, computed, watch } from 'vue';
+  import { ref, reactive, computed, watch, onMounted } from 'vue';
   import { message } from 'ant-design-vue';
   import { useModal } from '/@/components/Modal';
   import IntelligentAnalysisModal from './components/IntelligentAnalysisModal.vue';
+  import { getAssessmentConfigPageList } from '/@/api/hr/assessment';
 
   defineOptions({ name: 'PlanConfigForm' });
 
@@ -186,12 +187,8 @@
   // 注册智能分析 Modal
   const [registerAnalysisModal, { openModal: openAnalysisModal }] = useModal();
 
-  // 年度选项
-  const yearOptions = ref([
-    { fullName: '2025', id: 2025 },
-    { fullName: '2024', id: 2024 },
-    { fullName: '2023', id: 2023 },
-  ]);
+  // 年度选项，从 year_config 接口获取
+  const yearOptions = ref<any[]>([]);
 
   // 是否选项
   const yesNoOptions = ref([
@@ -422,6 +419,33 @@
       return false;
     }
   }
+
+  // 加载年份选项
+  async function loadYearOptions() {
+    try {
+      const res = await getAssessmentConfigPageList({
+        currentPage: 1,
+        pageSize: 999,
+        sort: 'DESC',
+        sidx: 'assessmentYear',
+      });
+      const list = res.data?.list || [];
+      yearOptions.value = list.map(item => ({
+        fullName: String(item.assessmentYear),
+        id: item.assessmentYear,
+      }));
+      // 如果有数据且表单是新增模式，设置默认值
+      if (yearOptions.value.length > 0 && !dataForm.id) {
+        dataForm.year = yearOptions.value[0].id;
+      }
+    } catch (error) {
+      console.error('加载年份选项失败:', error);
+    }
+  }
+
+  onMounted(() => {
+    loadYearOptions();
+  });
 
   defineExpose({ init, handleSubmit });
 </script>

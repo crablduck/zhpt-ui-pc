@@ -42,12 +42,14 @@
 </template>
 
 <script lang="ts" setup>
+  import { ref, onMounted } from 'vue';
   import { BasicTable, useTable, TableAction, BasicColumn, ActionItem } from '/@/components/Table';
   import { FormSchema } from '/@/components/Form';
   import { usePopup } from '/@/components/Popup';
   import { useModal } from '/@/components/Modal';
   import FormPopup from './FormPopup.vue';
   import RatioConfigModal from './components/RatioConfigModal.vue';
+  import { getAssessmentConfigPageList } from '/@/api/hr/assessment';
 
   defineOptions({ name: 'PlanConfigIndex' });
 
@@ -57,11 +59,8 @@
   // 注册分配比例 Modal
   const [registerRatioModal, { openModal: openRatioModal }] = useModal();
 
-  const yearFilterOptions = [
-    { fullName: '2025', id: 2025 },
-    { fullName: '2024', id: 2024 },
-    { fullName: '2023', id: 2023 },
-  ];
+  // 年份选项，从 year_config 接口获取
+  const yearFilterOptions = ref<any[]>([]);
 
   const yesNoFilterOptions = [
     { fullName: '是', id: '是' },
@@ -80,7 +79,7 @@
         fieldNames: { label: 'fullName', value: 'id' },
         placeholder: '全部年份',
       },
-      defaultValue: yearFilterOptions[0]?.id,
+      defaultValue: yearFilterOptions.value[0]?.id,
     },
     {
       field: 'departmentName',
@@ -349,6 +348,33 @@
     console.log('编辑:', record);
     openFormPopup(true, { record });
   }
+
+  // 加载年份选项
+  async function loadYearOptions() {
+    try {
+      const res = await getAssessmentConfigPageList({
+        currentPage: 1,
+        pageSize: 999,
+        sort: 'DESC',
+        sidx: 'assessmentYear',
+      });
+      const list = res.data?.list || [];
+      yearFilterOptions.value = list.map(item => ({
+        fullName: String(item.assessmentYear),
+        id: item.assessmentYear,
+      }));
+      // 如果有数据，设置默认值
+      if (yearFilterOptions.value.length > 0) {
+        searchSchemas[0].defaultValue = yearFilterOptions.value[0].id;
+      }
+    } catch (error) {
+      console.error('加载年份选项失败:', error);
+    }
+  }
+
+  onMounted(() => {
+    loadYearOptions();
+  });
 </script>
 
 <style lang="less" scoped>
