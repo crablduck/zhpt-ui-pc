@@ -24,44 +24,50 @@
           </div>
           <div class="table-toolbar">
             <a-button type="primary" size="small" @click="handleAddMember"> 新增人员 </a-button>
+            <a-button danger size="small" style="margin-left: 8px" :disabled="!canDeleteMember" @click="handleDeleteMember"> 删除人员 </a-button>
           </div>
-          <a-table
-            :columns="memberColumns"
-            :dataSource="dataForm.userList"
-            :pagination="false"
-            :rowKey="record => String(record.userId || record.id)"
-            :rowSelection="rowSelection"
-            :customRow="handleCustomRow"
-            size="small"
-            bordered>
-            <template #bodyCell="{ column, record }">
-              <template v-if="column.key === 'userType'">
-                <a-select
-                  v-model:value="record.userType"
-                  :options="userTypeOptions"
-                  :field-names="{ label: 'label', value: 'value' }"
-                  placeholder="请选择人员类别" />
+          <div class="left-table-container">
+            <a-table
+              :columns="memberColumns"
+              :dataSource="dataForm.userList"
+              :pagination="false"
+              :rowKey="record => String(record.userId || record.id)"
+              :rowSelection="rowSelection"
+              :customRow="handleCustomRow"
+              size="small"
+              bordered>
+              <template #bodyCell="{ column, record }">
+                <template v-if="column.key === 'userName'">
+                  <span>{{ formatUserNameDisplay(record.userName) }}</span>
+                </template>
+                <template v-else-if="column.key === 'userType'">
+                  <a-select
+                    v-model:value="record.userType"
+                    :options="userTypeOptions"
+                    :field-names="{ label: 'label', value: 'value' }"
+                    placeholder="请选择人员类别" />
+                </template>
+                <template v-else-if="column.key === 'qualityControl'">
+                  <a-input-number v-model:value="record.qualityControl" :min="0" :max="20" style="width: 100%" />
+                </template>
+                <template v-else-if="column.key === 'workload'">
+                  <a-input-number v-model:value="record.workload" :min="0" :max="100" style="width: 100%" />
+                </template>
+                <template v-else-if="column.key === 'remark'">
+                  <a-input v-model:value="record.remark" placeholder="请输入备注" />
+                </template>
+                <template v-else-if="column.key === 'isAll'">
+                  <span>{{ getIsAllText(record) }}</span>
+                </template>
+                <template v-else-if="column.key === 'leaveInfo'">
+                  <span>{{ getLeaveInfoText(record) }}</span>
+                </template>
+                <template v-else-if="column.key === 'attendanceDays'">
+                  <span>{{ getAttendanceDaysText(record) }}</span>
+                </template>
               </template>
-              <template v-if="column.key === 'qualityControl'">
-                <a-input-number v-model:value="record.qualityControl" :min="0" :max="20" style="width: 100%" />
-              </template>
-              <template v-else-if="column.key === 'workload'">
-                <a-input-number v-model:value="record.workload" :min="0" :max="100" style="width: 100%" />
-              </template>
-              <template v-else-if="column.key === 'remark'">
-                <a-input v-model:value="record.remark" placeholder="请输入备注" />
-              </template>
-              <template v-else-if="column.key === 'isAll'">
-                <span>{{ getIsAllText(record) }}</span>
-              </template>
-              <template v-else-if="column.key === 'leaveInfo'">
-                <span>{{ getLeaveInfoText(record) }}</span>
-              </template>
-              <template v-else-if="column.key === 'attendanceDays'">
-                <span>{{ getAttendanceDaysText(record) }}</span>
-              </template>
-            </template>
-          </a-table>
+            </a-table>
+          </div>
         </div>
 
         <!-- 右侧应出勤情况 -->
@@ -69,7 +75,7 @@
           <div class="right-card">
             <div class="right-card-header">应出勤情况</div>
             <div class="right-info">
-              <div>姓名：{{ selectedUser?.userName || '-' }}</div>
+              <div>姓名：{{ formatUserNameDisplay(selectedUser?.userName) }}</div>
               <div>科室：{{ selectedUser?.deptName || '-' }}</div>
             </div>
             <div class="calendar-title" v-if="attendanceMonthLabel">考勤月份：{{ attendanceMonthLabel }}</div>
@@ -147,7 +153,7 @@
   import { useFlowForm } from '/@/views/workFlow/workFlowForm/hooks/useFlowForm';
   import { getDictionaryDataSelector } from '/@/api/systemData/dictionary';
   import { getReceiptDocNumApi } from '/@/api/pub/document/receipt';
-  import { getMemberList, addMember } from '/@/api/hr/attendance';
+  import { getMemberList } from '/@/api/hr/attendance';
   import { defHttp } from '/@/utils/http/axios';
   import { FileManager } from '/@/components/FileManager';
   import { ArchiveDirectorySelectModal } from '/@/components/ArchiveDirectorySelect';
@@ -388,6 +394,14 @@
     };
   });
 
+  // 是否可以删除成员（需选中一行）
+  const canDeleteMember = computed(() => {
+    const key = selectedUserKey.value;
+    if (!key) return false;
+    const list = state.dataForm.userList || [];
+    return list.some((u: any) => String(u.userId || u.id) === key);
+  });
+
   // 根据选中用户过滤请假列表
   const filteredLeaveList = computed(() => {
     if (!selectedUser.value) return [];
@@ -442,6 +456,15 @@
     } catch (error) {
       return dateStr;
     }
+  }
+
+  // 过滤姓名显示（去掉第一个 / 及其之后内容）
+  function formatUserNameDisplay(name: string | undefined | null): string {
+    if (!name) return '-';
+    const str = String(name);
+    const idx = str.indexOf('/');
+    if (idx === -1) return str;
+    return str.slice(0, idx) || '-';
   }
 
   // 获取字典标签
@@ -1100,24 +1123,120 @@
     openUsersSelectModal(true, { preSelectedIds: [] });
   }
 
-  // 人员选择回调
+  // 人员选择回调（直接加入 userList，并为新增成员补充请假记录）
   async function handleUserSelect(users: any[]) {
     if (!users || users.length === 0) return;
 
-    try {
-      const payload = users.map(user => ({
-        userId: user.id,
-        userName: user.fullName,
-        deptId: user.parentId || user.organizeId || '',
-        deptName: user.organize || '',
-      }));
-
-      await addMember(currentGroupId.value, payload);
-      // 重新加载成员列表
-      await loadMemberListByGroup(currentGroupId.value);
-    } catch (error) {
-      console.error('添加人员失败:', error);
+    // 确保月份天数已初始化，用于初始化 planDate
+    if (!monthDays.value.length && state.dataForm.attendanceDate) {
+      initMonthDays();
     }
+
+    const existingList = state.dataForm.userList || [];
+    const existingUserIds = new Set(existingList.map((u: any) => String(u.userId || u.id)));
+
+    const defaultUserType = userTypeOptions.value[0]?.value;
+
+    const newMembers = users
+      .filter(user => !existingUserIds.has(String(user.id)))
+      .map(user => {
+        const userId = user.id;
+        const planDate =
+          monthDays.value.length > 0
+            ? monthDays.value.map(day => ({
+                id: userId,
+                userId: userId,
+                planDate: String(day),
+              }))
+            : [];
+
+        return {
+          // 注意：不再保留原始 id，仅使用 userId
+          userId,
+          userName: user.fullName,
+          deptId: user.parentId || user.organizeId || '',
+          deptName: user.organize || '',
+          creatorTime: undefined,
+          creatorTimeText: '',
+          qualityControl: 20,
+          workload: 100,
+          remark: '',
+          isAll: 1,
+          userType: defaultUserType,
+          planDate,
+        };
+      });
+
+    if (!newMembers.length) return;
+
+    state.dataForm.userList = [...existingList, ...newMembers];
+
+    // 为新增成员补充请假记录：仅查询新增人员的请假数据，追加到 leaveList
+    try {
+      const newUserIds = newMembers
+        .map(m => m.userId)
+        .filter(id => !!id)
+        .join(',');
+
+      if (newUserIds) {
+        const leaveRes = await defHttp.get({
+          url: '/api/workflow/Form/LeaveApply/flowLeave',
+          params: { userIds: newUserIds },
+        });
+
+        const leaveData: any = leaveRes.data;
+        let newLeaveList: any[] = [];
+        if (Array.isArray(leaveData)) {
+          newLeaveList = leaveData;
+        } else if (leaveData && Array.isArray(leaveData.list)) {
+          newLeaveList = leaveData.list;
+        } else if (leaveData) {
+          newLeaveList = [leaveData];
+        }
+
+        if (newLeaveList.length > 0) {
+          const prevLeaveList = state.dataForm.leaveList || [];
+          const newUserIdSet = new Set(newMembers.map(m => String(m.userId)));
+
+          // 先移除这些用户旧的请假记录（如果有），再追加新的，避免重复/脏数据
+          const filteredPrev = prevLeaveList.filter((item: any) => !newUserIdSet.has(String(item.userId)));
+
+          state.dataForm.leaveList = [...filteredPrev, ...newLeaveList];
+        }
+      }
+    } catch (error) {
+      console.error('加载新增成员请假记录失败:', error);
+    }
+
+    // 如果之前没有选中任何成员，则默认选中新添加的第一位
+    if (!selectedUserKey.value) {
+      const first = newMembers[0];
+      selectedUserKey.value = String(first.userId);
+    }
+  }
+
+  // 删除选中的成员（仅本地删除，不调用接口）
+  function handleDeleteMember() {
+    const key = selectedUserKey.value;
+    if (!key) return;
+
+    const list = state.dataForm.userList || [];
+    const target = list.find((u: any) => String(u.userId || u.id) === key);
+    if (!target) return;
+
+    const userId = target.userId || target.id;
+
+    // 从 userList 中删除
+    state.dataForm.userList = list.filter((u: any) => String(u.userId || u.id) !== key);
+
+    // 从 leaveList 中删除对应用户的请假记录
+    if (userId) {
+      state.dataForm.leaveList = (state.dataForm.leaveList || []).filter((leave: any) => String(leave.userId) !== String(userId));
+    }
+
+    // 重置选中项：如果还有成员，则选中第一个；否则清空
+    const remaining = state.dataForm.userList || [];
+    selectedUserKey.value = remaining.length ? String(remaining[0].userId || remaining[0].id) : null;
   }
 
   // 提交前处理数据
@@ -1415,6 +1534,7 @@
       min-width: 0;
       display: flex;
       flex-direction: column;
+      min-height: 0;
     }
 
     .info-bar {
@@ -1445,6 +1565,13 @@
 
     .table-toolbar {
       margin-bottom: 8px;
+    }
+
+    .left-table-container {
+      flex: 1;
+      max-height: calc(100% - 160px);
+      min-height: 0;
+      overflow-y: scroll;
     }
 
     .right-panel {
