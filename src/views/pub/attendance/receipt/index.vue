@@ -57,7 +57,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, computed, onMounted, h } from 'vue';
+  import { ref, computed, onMounted, h, nextTick } from 'vue';
   import { useRoute, useRouter } from 'vue-router';
   import { BasicTable, useTable, TableAction, BasicColumn, ActionItem } from '/@/components/Table';
   import { FormSchema, BasicForm, useForm } from '/@/components/Form';
@@ -93,12 +93,16 @@
 
   // 初始化表单弹窗
   const [registerInitModal, { setModalProps: setInitModalProps, openModal: openInitModal, closeModal: closeInitModal }] = useModal();
+  console.log('[初始化] 开始创建 useForm');
+  const initSchemas = getInitFormSchemas();
+  console.log('[初始化] getInitFormSchemas 返回:', initSchemas);
   const [registerInitForm, { validate, updateSchema }] = useForm({
     labelWidth: 120,
-    schemas: getInitFormSchemas(),
+    schemas: initSchemas,
     showActionButtonGroup: false,
     baseColProps: { span: 24 },
   });
+  console.log('[初始化] useForm 创建完成');
 
   // 考勤组列表缓存
   const groupList = ref<any[]>([]);
@@ -612,17 +616,53 @@
   }
 
   async function handleAdd() {
+    console.log('[handleAdd] 开始执行');
+
     // 先加载考勤组数据
+    let options: any[] = [];
     try {
+      console.log('[handleAdd] 开始调用 getAttendanceList API');
       const res = await getAttendanceList();
+      console.log('[handleAdd] API 返回结果:', res);
+      console.log('[handleAdd] res.data:', res.data);
+      console.log('[handleAdd] res.data?.list:', res.data?.list);
+
       if (res.data && res.data.list) {
         groupList.value = res.data.list;
-        const options = res.data.list.map((item: any) => ({
+        console.log('[handleAdd] groupList.value 已设置:', groupList.value);
+
+        options = res.data.list.map((item: any) => ({
           label: item.groupName,
           value: item.id,
         }));
-        // 更新表单选项
-        updateSchema({
+        console.log('[handleAdd] 生成的 options:', options);
+        console.log('[handleAdd] options 长度:', options.length);
+      } else {
+        console.warn('[handleAdd] res.data 或 res.data.list 为空:', { data: res.data });
+      }
+    } catch (error) {
+      console.error('[handleAdd] 获取考勤组列表失败:', error);
+      createMessage.error('获取考勤组列表失败');
+    }
+
+    // 先打开弹窗，让表单渲染
+    console.log('[handleAdd] 准备打开弹窗');
+    openInitModal();
+    console.log('[handleAdd] 弹窗已打开');
+
+    // 等待弹窗和表单渲染完成后再更新 schema
+    await nextTick();
+    console.log('[handleAdd] 第一个 nextTick 完成');
+
+    // 再等待一下确保表单完全渲染
+    await new Promise(resolve => setTimeout(resolve, 100));
+    console.log('[handleAdd] 延迟 100ms 完成');
+
+    // 现在更新表单选项
+    if (options.length > 0) {
+      console.log('[handleAdd] 准备调用 updateSchema，options:', options);
+      try {
+        await updateSchema({
           field: 'groupId',
           componentProps: {
             placeholder: '请选择考勤组',
@@ -631,18 +671,17 @@
             options: options,
           },
         });
+        console.log('[handleAdd] updateSchema 调用成功');
+      } catch (error) {
+        console.error('[handleAdd] updateSchema 调用失败:', error);
       }
-    } catch (error) {
-      console.error('获取考勤组列表失败:', error);
-      createMessage.error('获取考勤组列表失败');
     }
-    // 打开初始化表单弹窗
-    openInitModal();
   }
 
   // 初始化表单配置
   function getInitFormSchemas(): FormSchema[] {
-    return [
+    console.log('[getInitFormSchemas] 被调用，返回初始 schema');
+    const schemas = [
       {
         field: 'groupId',
         label: '考勤组',
@@ -651,15 +690,17 @@
           placeholder: '请选择考勤组',
           showSearch: true,
           fieldNames: { label: 'label', value: 'value' },
+          options: [],
         },
         required: true,
       },
     ];
+    console.log('[getInitFormSchemas] 返回的 schemas:', schemas);
+    return schemas;
   }
 
   // 处理初始化表单提交
   async function handleInitSubmit() {
-    
     // handleManualRegistration();
     // return
     try {
@@ -761,6 +802,7 @@
 
         // 存储到 localStorage
         localStorage.setItem('attendanceGroupId', finalGroupId);
+        localStorage.setItem('attendanceGroupName', groupName);
         localStorage.setItem('attendanceDate', attendanceDate);
 
         createMessage.success('初始化成功！');

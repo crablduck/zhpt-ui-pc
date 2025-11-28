@@ -4,6 +4,24 @@
       <div class="attendance-layout">
         <!-- 左侧表格 -->
         <div class="left-panel">
+          <div class="info-bar">
+            <div class="info-item">
+              <span class="info-label">科室：</span>
+              <span class="info-value">{{ currentGroupName || '-' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">考勤年月：</span>
+              <span class="info-value">{{ formattedAttendanceDate || '-' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">本月应出勤天数：</span>
+              <span class="info-value">{{ monthTotalDays || '-' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">总人数：</span>
+              <span class="info-value">{{ totalMemberCount }}</span>
+            </div>
+          </div>
           <div class="table-toolbar">
             <a-button type="primary" size="small" @click="handleAddMember"> 新增人员 </a-button>
           </div>
@@ -34,7 +52,13 @@
                 <a-input v-model:value="record.remark" placeholder="请输入备注" />
               </template>
               <template v-else-if="column.key === 'isAll'">
-                <span>{{ record.isAll === 1 ? '满勤' : '非满勤' }}</span>
+                <span>{{ getIsAllText(record) }}</span>
+              </template>
+              <template v-else-if="column.key === 'leaveInfo'">
+                <span>{{ getLeaveInfoText(record) }}</span>
+              </template>
+              <template v-else-if="column.key === 'attendanceDays'">
+                <span>{{ getAttendanceDaysText(record) }}</span>
               </template>
             </template>
           </a-table>
@@ -60,12 +84,48 @@
                 :key="cell.key"
                 :class="['calendar-day', !cell.day ? 'empty' : '', cell.day && isDaySelected(cell.day) ? 'selected' : '']"
                 @click="cell.day && toggleDay(cell.day)">
-                {{ cell.day || '' }}
+                <div class="calendar-day-number">{{ cell.day || '' }}</div>
+                <div v-if="cell.day && isDaySelected(cell.day) && currentGroupName" class="calendar-day-group">
+                  {{ currentGroupName }}
+                </div>
               </div>
             </div>
           </div>
           <div class="right-card bottom-card">
-            <!-- 预留下半部分 -->
+            <div class="right-card-header">
+              <div style="display: flex; justify-content: space-between; align-items: center">
+                <span>请假信息</span>
+                <a-button type="primary" size="small" @click="handleAddLeave">新增</a-button>
+              </div>
+            </div>
+            <a-table
+              :columns="leaveColumns"
+              :dataSource="filteredLeaveList"
+              :pagination="false"
+              :rowKey="record => String(record.id || record.userId)"
+              size="small"
+              bordered>
+              <template #bodyCell="{ column, record }">
+                <template v-if="column.key === 'holidayType'">
+                  {{ getDictLabel(record.holidayType, holidayTypeOptions) }}
+                </template>
+                <template v-else-if="column.key === 'startDate'">
+                  {{ formatDate(record.startDate) }}
+                </template>
+                <template v-else-if="column.key === 'endDate'">
+                  {{ formatDate(record.endDate) }}
+                </template>
+                <template v-else-if="column.key === 'realStaTotal'">
+                  {{ record.realStaTotal ?? '-' }}
+                </template>
+                <template v-else-if="column.key === 'realWeekendTotal'">
+                  {{ record.realWeekendTotal ?? '-' }}
+                </template>
+                <template v-else-if="column.key === 'realTotal'">
+                  {{ record.realTotal ?? '-' }}
+                </template>
+              </template>
+            </a-table>
           </div>
         </div>
       </div>
@@ -75,11 +135,15 @@
     <ArchiveDirectorySelectModal doc-type="RECEIVE" @register="registerArchiveDirectoryModal" @select="handleArchiveDirectorySelect" />
     <!-- 人员选择弹窗 -->
     <AdvancedUsersSelectModal @register="registerUsersSelect" @select="handleUserSelect" />
+    <!-- 请假申请弹窗 -->
+    <BasicModal @register="registerLeaveModal" title="请假申请" :width="600" @ok="handleLeaveSubmit">
+      <BasicForm @register="registerLeaveForm" />
+    </BasicModal>
   </div>
 </template>
 
 <script lang="ts" setup>
-  import { reactive, toRefs, onMounted, ref, unref, watch, computed } from 'vue';
+  import { reactive, toRefs, onMounted, ref, unref, watch, computed, nextTick } from 'vue';
   import { useFlowForm } from '/@/views/workFlow/workFlowForm/hooks/useFlowForm';
   import { getDictionaryDataSelector } from '/@/api/systemData/dictionary';
   import { getReceiptDocNumApi } from '/@/api/pub/document/receipt';
@@ -87,7 +151,9 @@
   import { defHttp } from '/@/utils/http/axios';
   import { FileManager } from '/@/components/FileManager';
   import { ArchiveDirectorySelectModal } from '/@/components/ArchiveDirectorySelect';
-  import { useModal } from '/@/components/Modal';
+  import { useModal, BasicModal } from '/@/components/Modal';
+  import { BasicForm, useForm, FormSchema } from '/@/components/Form';
+  import { useMessage } from '/@/hooks/web/useMessage';
   import AdvancedUsersSelectModal from '/@/views/system/knowledge/components/AdvancedUsersSelectModal.vue';
   import type { FormInstance } from 'ant-design-vue';
 
@@ -126,6 +192,7 @@
   const archiveYearOptions = ref<any[]>([]); // 归档年度 - OaDocArchiveYear
   const categoryOptions = ref<any[]>([]); // 所属分类 - OaDocCatagory
   const userTypeOptions = ref<any[]>([]); // 人员类别 - AttendanceUserType
+  const holidayTypeOptions = ref<any[]>([]); // 请假类型 - holidayType
 
   // 右侧日历和选中人员
   const monthDays = ref<number[]>([]);
@@ -135,16 +202,32 @@
   const attendanceMonthLabel = ref<string>('');
 
   const memberColumns = [
-    { title: '姓名', dataIndex: 'userName', key: 'userName' },
-    { title: '创建时间', dataIndex: 'creatorTimeText', key: 'creatorTimeText' },
-    { title: '人员类别', dataIndex: 'userType', key: 'userType' },
-    { title: '质控', dataIndex: 'qualityControl', key: 'qualityControl' },
-    { title: '工作量', dataIndex: 'workload', key: 'workload' },
-    { title: '备注', dataIndex: 'remark', key: 'remark' },
-    { title: '是否满勤', dataIndex: 'isAll', key: 'isAll' },
+    { title: '姓名', dataIndex: 'userName', key: 'userName', width: 100 },
+    // { title: '创建时间', dataIndex: 'creatorTimeText', key: 'creatorTimeText', width: 150 },
+    { title: '人员类别', dataIndex: 'userType', key: 'userType', width: 80 },
+    { title: '质控', dataIndex: 'qualityControl', key: 'qualityControl', width: 60 },
+    { title: '工作量', dataIndex: 'workload', key: 'workload', width: 80 },
+    { title: '是否满勤', dataIndex: 'isAll', key: 'isAll', width: 90 },
+    { title: '请假情况', dataIndex: 'leaveInfo', key: 'leaveInfo' },
+    { title: '出勤天数', dataIndex: 'attendanceDays', key: 'attendanceDays', width: 100 },
+    { title: '备注', dataIndex: 'remark', key: 'remark', width: 150 },
   ];
 
   const currentGroupId = ref<string>('');
+  const currentGroupName = ref<string>('');
+
+  // 请假申请弹窗
+  const [registerLeaveModal, { openModal: openLeaveModal, closeModal: closeLeaveModal, setModalProps: setLeaveModalProps }] = useModal();
+  const [
+    registerLeaveForm,
+    { validate: validateLeaveForm, getFieldsValue: getLeaveFormFieldsValue, setFieldsValue: setLeaveFormFieldsValue, updateSchema: updateLeaveFormSchema },
+  ] = useForm({
+    labelWidth: 100,
+    schemas: getLeaveFormSchemas(),
+    showActionButtonGroup: false,
+    baseColProps: { span: 24 },
+  });
+  const { createMessage } = useMessage();
 
   const state = reactive<State>({
     dataForm: {
@@ -305,6 +388,516 @@
     };
   });
 
+  // 根据选中用户过滤请假列表
+  const filteredLeaveList = computed(() => {
+    if (!selectedUser.value) return [];
+    const userId = selectedUser.value.userId || selectedUser.value.id;
+    if (!userId) return [];
+    return (state.dataForm.leaveList || []).filter((leave: any) => {
+      return String(leave.userId) === String(userId);
+    });
+  });
+
+  // 格式化考勤年月（从 2025-11 转为 2025年11月）
+  const formattedAttendanceDate = computed(() => {
+    const dateStr = state.dataForm.attendanceDate;
+    if (!dateStr) return '-';
+    const [year, month] = dateStr.split('-');
+    if (!year || !month) return dateStr;
+    return `${year}年${month}月`;
+  });
+
+  // 计算本月应出勤天数（医疗行业，周末也算）
+  const monthTotalDays = computed(() => {
+    const dateStr = state.dataForm.attendanceDate;
+    if (!dateStr) return '-';
+    const [yearStr, monthStr] = dateStr.split('-');
+    const year = Number(yearStr);
+    const month = Number(monthStr);
+    if (!year || !month) return '-';
+    const daysInMonth = new Date(year, month, 0).getDate();
+    return daysInMonth;
+  });
+
+  // 总人数
+  const totalMemberCount = computed(() => {
+    const count = (state.dataForm.userList || []).length;
+    return `${count}人`;
+  });
+
+  // 格式化日期（接口返回 yyyy-MM-dd 格式，直接返回）
+  function formatDate(dateStr: string) {
+    if (!dateStr) return '-';
+    // 如果已经是 yyyy-MM-dd 格式，直接返回
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+      return dateStr;
+    }
+    // 否则尝试格式化
+    try {
+      const date = new Date(dateStr);
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    } catch (error) {
+      return dateStr;
+    }
+  }
+
+  // 获取字典标签
+  function getDictLabel(value: string, options: any[]) {
+    if (!value) return '-';
+    if (!Array.isArray(options) || options.length === 0) return value;
+    const option = options.find((opt: any) => opt.value === value);
+    return option ? option.label : value;
+  }
+
+  // 获取是否满勤文本
+  function getIsAllText(record: any): string {
+    const userId = record.userId || record.id;
+    if (!userId) return '非满勤';
+
+    // 检查 leaveList 中是否有该用户的请假记录
+    const hasLeave = (state.dataForm.leaveList || []).some((leave: any) => {
+      return String(leave.userId) === String(userId);
+    });
+
+    return hasLeave ? '非满勤' : '满勤';
+  }
+
+  // 获取请假情况文本
+  function getLeaveInfoText(record: any): string {
+    const userId = record.userId || record.id;
+    if (!userId) return '-';
+
+    const userLeaves = (state.dataForm.leaveList || []).filter((leave: any) => {
+      return String(leave.userId) === String(userId);
+    });
+
+    if (userLeaves.length === 0) return '-';
+
+    // 确保 holidayTypeOptions 是数组
+    const options = Array.isArray(holidayTypeOptions.value) ? holidayTypeOptions.value : [];
+
+    // 按请假类型分组并汇总天数
+    const leaveMap = new Map<string, number>();
+    userLeaves.forEach((leave: any) => {
+      const type = getDictLabel(leave.holidayType, options);
+      const days = parseFloat(leave.realTotal) || 0;
+      leaveMap.set(type, (leaveMap.get(type) || 0) + days);
+    });
+
+    // 拼接成字符串，如"事假2天，病假1天"
+    const parts: string[] = [];
+    leaveMap.forEach((days, type) => {
+      parts.push(`${type}${days}天`);
+    });
+
+    return parts.join('，') || '-';
+  }
+
+  // 获取出勤天数文本
+  function getAttendanceDaysText(record: any): string {
+    const attendanceDate = state.dataForm.attendanceDate;
+    if (!attendanceDate) return '-';
+
+    // 计算该月的总天数（应出勤天数）
+    const [yearStr, monthStr] = attendanceDate.split('-');
+    const year = Number(yearStr);
+    const month = Number(monthStr);
+    if (!year || !month) return '-';
+
+    const daysInMonth = new Date(year, month, 0).getDate();
+    const totalDays = daysInMonth;
+
+    // 获取 planDate 中选中的日期集合（字符串格式，如 "1", "2", "3"）
+    const planDateSet = new Set<string>();
+    if (Array.isArray(record.planDate)) {
+      record.planDate.forEach((p: any) => {
+        if (p && p.planDate) {
+          planDateSet.add(String(p.planDate));
+        }
+      });
+    } else {
+      // 如果 planDate 为空，默认全选
+      for (let day = 1; day <= daysInMonth; day++) {
+        planDateSet.add(String(day));
+      }
+    }
+
+    // 获取请假日期范围覆盖的所有日期集合
+    const userId = record.userId || record.id;
+    const userLeaves = (state.dataForm.leaveList || []).filter((leave: any) => {
+      return String(leave.userId) === String(userId);
+    });
+
+    const leaveDateSet = new Set<string>();
+    userLeaves.forEach((leave: any) => {
+      if (!leave.startDate || !leave.endDate) return;
+
+      const startDate = new Date(leave.startDate);
+      const endDate = new Date(leave.endDate);
+
+      // 只处理当前月份的日期
+      if (startDate.getFullYear() === year && startDate.getMonth() + 1 === month) {
+        const startDay = startDate.getDate();
+        const endDay = Math.min(endDate.getDate(), daysInMonth);
+
+        for (let day = startDay; day <= endDay; day++) {
+          leaveDateSet.add(String(day));
+        }
+      } else if (endDate.getFullYear() === year && endDate.getMonth() + 1 === month) {
+        // 如果请假跨月，只处理当前月的部分
+        const endDay = endDate.getDate();
+        for (let day = 1; day <= endDay; day++) {
+          leaveDateSet.add(String(day));
+        }
+      } else if (startDate.getFullYear() < year || (startDate.getFullYear() === year && startDate.getMonth() + 1 < month)) {
+        if (endDate.getFullYear() > year || (endDate.getFullYear() === year && endDate.getMonth() + 1 > month)) {
+          // 请假完全覆盖当前月份
+          for (let day = 1; day <= daysInMonth; day++) {
+            leaveDateSet.add(String(day));
+          }
+        }
+      }
+    });
+
+    // 从 planDate 中排除请假覆盖的日期，得到实际出勤日期
+    const actualDateSet = new Set<string>();
+    planDateSet.forEach((day: string) => {
+      if (!leaveDateSet.has(day)) {
+        actualDateSet.add(day);
+      }
+    });
+
+    // 实际出勤天数 = 排除请假日期后的 planDate 数量
+    const actualDays = actualDateSet.size;
+
+    return `${actualDays.toFixed(1)}/${totalDays.toFixed(1)}`;
+  }
+
+  // 请假信息表格列
+  const leaveColumns = [
+    { title: '姓名', dataIndex: 'userName', key: 'userName', width: 100 },
+    { title: '类型', dataIndex: 'holidayType', key: 'holidayType', width: 100 },
+    { title: '开始日期', dataIndex: 'startDate', key: 'startDate', width: 110 },
+    { title: '结束日期', dataIndex: 'endDate', key: 'endDate', width: 110 },
+    { title: '周六', dataIndex: 'realStaTotal', key: 'realStaTotal', width: 80 },
+    { title: '周末', dataIndex: 'realWeekendTotal', key: 'realWeekendTotal', width: 80 },
+    { title: '小计', dataIndex: 'realTotal', key: 'realTotal', width: 80 },
+  ];
+
+  // 计算并更新请假天数
+  function updateLeaveDays() {
+    const values = getLeaveFormFieldsValue();
+    if (values?.startDate && values?.endDate && values?.startTime && values?.endTime) {
+      const days = calculateLeaveDays(values.startDate, values.startTime, values.endDate, values.endTime);
+      setLeaveFormFieldsValue({ realTotal: days.toFixed(1) });
+    }
+  }
+
+  // 请假申请表单配置
+  function getLeaveFormSchemas(): FormSchema[] {
+    return [
+      {
+        field: 'userName',
+        label: '姓名',
+        component: 'Input',
+        componentProps: {
+          disabled: true,
+        },
+        required: true,
+        colProps: { span: 24 },
+      },
+      {
+        field: 'holidayType',
+        label: '请假类型',
+        component: 'Select',
+        componentProps: {
+          placeholder: '请选择请假类型',
+          options: holidayTypeOptions,
+          fieldNames: { label: 'label', value: 'value' },
+        },
+        required: true,
+        colProps: { span: 24 },
+      },
+      {
+        field: 'realTotal',
+        label: '请假天数',
+        component: 'Input',
+        componentProps: {
+          disabled: true,
+          placeholder: '自动计算',
+        },
+        colProps: { span: 24 },
+      },
+      {
+        field: 'startDate',
+        label: '起始日期',
+        component: 'DatePicker',
+        componentProps: {
+          placeholder: '请选择起始日期',
+          format: 'YYYY-MM-DD',
+          valueFormat: 'YYYY-MM-DD',
+          onChange: () => {
+            nextTick(() => {
+              updateLeaveDays();
+            });
+          },
+        },
+        required: true,
+        colProps: { span: 12 },
+      },
+      {
+        field: 'startTime',
+        label: '',
+        component: 'Select',
+        componentProps: {
+          placeholder: '时段',
+          fieldNames: { label: 'label', value: 'value' },
+          options: [
+            { label: '全天', value: 1 },
+            { label: '上午', value: 2 },
+            { label: '下午', value: 3 },
+          ],
+          onChange: () => {
+            nextTick(() => {
+              updateLeaveDays();
+            });
+          },
+        },
+        defaultValue: 1,
+        colProps: { span: 12 },
+      },
+      {
+        field: 'endDate',
+        label: '结束日期',
+        component: 'DatePicker',
+        componentProps: {
+          placeholder: '请选择结束日期',
+          format: 'YYYY-MM-DD',
+          valueFormat: 'YYYY-MM-DD',
+          onChange: () => {
+            nextTick(() => {
+              updateLeaveDays();
+            });
+          },
+        },
+        required: true,
+        colProps: { span: 12 },
+      },
+      {
+        field: 'endTime',
+        label: '',
+        component: 'Select',
+        componentProps: {
+          placeholder: '时段',
+          fieldNames: { label: 'label', value: 'value' },
+          options: [
+            { label: '全天', value: 1 },
+            { label: '上午', value: 2 },
+            { label: '下午', value: 3 },
+          ],
+          onChange: () => {
+            nextTick(() => {
+              updateLeaveDays();
+            });
+          },
+        },
+        defaultValue: 1,
+        colProps: { span: 12 },
+      },
+    ];
+  }
+
+  // 计算请假天数
+  function calculateLeaveDays(startDate: string, startTime: number, endDate: string, endTime: number): number {
+    if (!startDate || !endDate) return 0;
+
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+
+    if (start > end) return 0;
+
+    // 计算日期差（天数）
+    const daysDiff = Math.floor((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
+
+    let totalDays = 0;
+
+    if (daysDiff === 0) {
+      // 同一天
+      if (startTime === 1 && endTime === 1) {
+        totalDays = 1; // 全天
+      } else if (startTime === 1 && endTime === 2) {
+        totalDays = 0.5; // 全天到上午，算半天
+      } else if (startTime === 1 && endTime === 3) {
+        totalDays = 1; // 全天到下午，算一天
+      } else if (startTime === 2 && endTime === 2) {
+        totalDays = 0.5; // 上午到上午
+      } else if (startTime === 2 && endTime === 3) {
+        totalDays = 1; // 上午到下午
+      } else if (startTime === 3 && endTime === 3) {
+        totalDays = 0.5; // 下午到下午
+      }
+    } else {
+      // 跨天
+      // 开始日期
+      if (startTime === 1) {
+        totalDays += 1; // 全天
+      } else if (startTime === 2) {
+        totalDays += 0.5; // 上午
+      } else if (startTime === 3) {
+        totalDays += 0.5; // 下午
+      }
+
+      // 中间日期（全天）
+      if (daysDiff > 1) {
+        totalDays += daysDiff - 1;
+      }
+
+      // 结束日期
+      if (endTime === 1) {
+        totalDays += 1; // 全天
+      } else if (endTime === 2) {
+        totalDays += 0.5; // 上午
+      } else if (endTime === 3) {
+        totalDays += 0.5; // 下午
+      }
+    }
+
+    return totalDays;
+  }
+
+  // 计算周六数量
+  function calculateSaturdayCount(startDate: string, endDate: string): number {
+    if (!startDate || !endDate) return 0;
+
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+
+    if (start > end) return 0;
+
+    let count = 0;
+    const current = new Date(start);
+
+    while (current <= end) {
+      if (current.getDay() === 6) {
+        // 周六
+        count++;
+      }
+      current.setDate(current.getDate() + 1);
+    }
+
+    return count;
+  }
+
+  // 计算周日数量
+  function calculateSundayCount(startDate: string, endDate: string): number {
+    if (!startDate || !endDate) return 0;
+
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+
+    if (start > end) return 0;
+
+    let count = 0;
+    const current = new Date(start);
+
+    while (current <= end) {
+      if (current.getDay() === 0) {
+        // 周日
+        count++;
+      }
+      current.setDate(current.getDate() + 1);
+    }
+
+    return count;
+  }
+
+  // 新增请假信息
+  async function handleAddLeave() {
+    if (!selectedUser.value) {
+      createMessage.warning('请先选择人员');
+      return;
+    }
+
+    const userName = selectedUser.value.userName || '-';
+    const userId = selectedUser.value.userId || selectedUser.value.id;
+
+    // 先打开弹窗
+    openLeaveModal();
+
+    // 等待弹窗和表单渲染完成后再设置表单值
+    await nextTick();
+    await new Promise(resolve => setTimeout(resolve, 100));
+
+    // 设置表单初始值
+    await setLeaveFormFieldsValue({
+      userName: userName,
+      holidayType: undefined,
+      realTotal: '',
+      startDate: undefined,
+      startTime: 1,
+      endDate: undefined,
+      endTime: 1,
+    });
+  }
+
+  // 提交请假申请
+  async function handleLeaveSubmit() {
+    try {
+      const values = await validateLeaveForm();
+      if (!values) return;
+
+      const { userName, holidayType, realTotal, startDate, startTime, endDate, endTime } = values;
+
+      if (!selectedUser.value) {
+        createMessage.error('未找到选中用户');
+        return;
+      }
+
+      const userId = selectedUser.value.userId || selectedUser.value.id;
+      const realStaTotal = calculateSaturdayCount(startDate, endDate);
+      const realWeekendTotal = calculateSundayCount(startDate, endDate);
+
+      // 创建请假记录
+      const leaveRecord = {
+        id: '',
+        userId: userId,
+        userName: userName,
+        kqUserId: userId,
+        deptId: selectedUser.value.deptId || '',
+        holidayType: holidayType,
+        startDate: startDate,
+        endDate: endDate,
+        startTime: startTime || 1,
+        endTime: endTime || 1,
+        realTotal: parseFloat(realTotal) || 0,
+        realStaTotal: realStaTotal,
+        realWeekendTotal: realWeekendTotal,
+        leaveIcon: '',
+        kqId: '',
+        holidayRemark: '',
+        status: '',
+      };
+
+      // 添加到 leaveList
+      if (!state.dataForm.leaveList) {
+        state.dataForm.leaveList = [];
+      }
+      state.dataForm.leaveList.push(leaveRecord);
+
+      // 触发响应式更新，使表格中的相关字段重新计算
+      state.dataForm.leaveList = [...state.dataForm.leaveList];
+      state.dataForm.userList = [...state.dataForm.userList];
+
+      createMessage.success('请假信息添加成功');
+      closeLeaveModal();
+    } catch (error) {
+      console.error('提交请假申请失败:', error);
+    }
+  }
+
   // 行点击也能切换当前选中人员
   function handleCustomRow(record: any) {
     return {
@@ -382,6 +975,9 @@
         planDate: dayStr,
       });
     }
+    // 触发响应式更新，使表格中的出勤天数重新计算
+    // 通过修改 userList 来触发更新
+    state.dataForm.userList = [...state.dataForm.userList];
   }
 
   // 格式化时间戳为 yyyy-MM-dd HH:mm:ss
@@ -453,6 +1049,8 @@
             leaveList = [leaveData];
           }
           state.dataForm.leaveList = leaveList;
+          // 触发响应式更新，使表格中的相关字段重新计算
+          state.dataForm.userList = [...state.dataForm.userList];
         } catch (error) {
           console.error('调用考勤请假接口失败:', error);
         }
@@ -548,7 +1146,7 @@
   // 加载字典数据
   async function loadDictData() {
     try {
-      const [urgentRes, securityRes, typeRes, fromUnitRes, retentionRes, archiveYearRes, categoryRes, userTypeRes] = await Promise.all([
+      const [urgentRes, securityRes, typeRes, fromUnitRes, retentionRes, archiveYearRes, categoryRes, userTypeRes, holidayTypeRes] = await Promise.all([
         getDictionaryDataSelector('OADocUrgent'),
         getDictionaryDataSelector('OaDocSecurity'),
         getDictionaryDataSelector('OaDocType'),
@@ -557,6 +1155,7 @@
         getDictionaryDataSelector('OaDocArchiveYear'),
         getDictionaryDataSelector('OaDocCatagory'),
         getDictionaryDataSelector('AttendanceUserType'),
+        getDictionaryDataSelector('holidayType'),
       ]);
 
       urgencyOptions.value =
@@ -608,6 +1207,13 @@
       // 人员类别选项（从字典获取）
       userTypeOptions.value =
         userTypeRes?.data?.list?.map((item: any) => ({
+          label: item.fullName,
+          value: item.enCode,
+        })) || [];
+
+      // 请假类型选项（从字典获取）
+      holidayTypeOptions.value =
+        holidayTypeRes?.data?.list?.map((item: any) => ({
           label: item.fullName,
           value: item.enCode,
         })) || [];
@@ -714,6 +1320,7 @@
   function selfInit() {
     // 从 localStorage 获取考勤组和日期信息
     let groupId = localStorage.getItem('attendanceGroupId');
+    const groupName = localStorage.getItem('attendanceGroupName');
     const attendanceDate = localStorage.getItem('attendanceDate');
 
     // 如果未获取到考勤组ID，则使用固定默认值
@@ -727,6 +1334,12 @@
       // 加载考勤人员列表
       loadMemberListByGroup(groupId);
     }
+
+    if (groupName) {
+      currentGroupName.value = groupName;
+      state.dataForm.groupName = groupName;
+    }
+
     if (attendanceDate) {
       state.dataForm.attendanceDate = attendanceDate;
     }
@@ -800,6 +1413,38 @@
     .left-panel {
       flex: 2;
       min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .info-bar {
+      display: flex;
+      gap: 24px;
+      padding: 12px;
+      background: #f5f5f5;
+      border-radius: 4px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .info-item {
+      display: flex;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .info-label {
+      color: #666;
+      margin-right: 4px;
+    }
+
+    .info-value {
+      color: #333;
+      font-weight: 500;
+    }
+
+    .table-toolbar {
+      margin-bottom: 8px;
     }
 
     .right-panel {
@@ -808,6 +1453,7 @@
       display: flex;
       flex-direction: column;
       gap: 16px;
+      height: 100%;
     }
 
     .right-card {
@@ -815,6 +1461,29 @@
       border-radius: 4px;
       padding: 12px;
       background: #fff;
+      flex-shrink: 0;
+    }
+
+    .right-card:first-child {
+      flex-shrink: 0;
+    }
+
+    .bottom-card {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .bottom-card .right-card-header {
+      flex-shrink: 0;
+    }
+
+    .bottom-card :deep(.ant-table-wrapper) {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
     }
 
     .right-card-header {
@@ -856,8 +1525,9 @@
     }
 
     .calendar-day {
-      height: 26px;
+      min-height: 26px;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
       border: 1px solid #d9d9d9;
@@ -866,6 +1536,23 @@
       cursor: pointer;
       user-select: none;
       background: #fafafa;
+      padding: 2px;
+    }
+
+    .calendar-day-number {
+      line-height: 1.2;
+    }
+
+    .calendar-day-group {
+      font-size: 10px;
+      line-height: 1;
+      margin-top: 2px;
+      color: #fff;
+      text-align: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 100%;
     }
 
     .calendar-day.empty {
@@ -878,10 +1565,6 @@
       background: #1890ff;
       color: #fff;
       border-color: #1890ff;
-    }
-
-    .bottom-card {
-      min-height: 80px;
     }
 
     .flow-com-docTitle {
