@@ -6,7 +6,8 @@
           <div class="table-header-wrapper">
             <!-- 操作按钮 -->
             <div class="action-buttons">
-              <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="handleAdd()">表单</a-button>
+              <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="handleAdd()">考勤上报</a-button>
+              <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="handleAddSupplement()">考勤补报</a-button>
               <a-button type="primary" ghost preIcon="icon-zhpt icon-zhpt-archive" @click="handleArchive" :disabled="!canArchive">归档</a-button>
             </div>
 
@@ -50,7 +51,13 @@
     <RegistrationMethodModal @register="registerMethodModal" @select="handleMethodSelect" />
     <ArchiveModal doc-type="RECEIVE" @register="registerArchiveModal" @confirm="handleArchiveConfirm" />
     <!-- 初始化表单弹窗 -->
-    <BasicModal @register="registerInitModal" title="选择考勤组和日期" :width="600" @ok="handleInitSubmit" :maskClosable="false" :closable="false">
+    <BasicModal
+      @register="registerInitModal"
+      :title="isSupplement ? '考勤补报 - 选择考勤组和日期' : '考勤上报 - 选择考勤组和日期'"
+      :width="600"
+      @ok="handleInitSubmit"
+      :maskClosable="false"
+      :closable="false">
       <BasicForm @register="registerInitForm" />
     </BasicModal>
   </div>
@@ -91,6 +98,9 @@
   const [registerMethodModal, { openModal: openMethodModal }] = useModal();
   const [registerArchiveModal, { openModal: openArchiveModal, setModalProps: setArchiveModalProps }] = useModal();
 
+  // 是否是补报模式
+  const isSupplement = ref(false);
+
   // 初始化表单弹窗
   const [registerInitModal, { setModalProps: setInitModalProps, openModal: openInitModal, closeModal: closeInitModal }] = useModal();
   const initSchemas = getInitFormSchemas();
@@ -104,6 +114,9 @@
 
   // 考勤组列表缓存
   const groupList = ref<any[]>([]);
+
+  // 考勤期限配置缓存（避免重复请求）
+  const timeConfigRef = ref<any | null>(null);
 
   // 收文登记流程模板ID（考勤收文）
   const RECEIPT_TEMPLATE_ID = '762950882445793029';
@@ -125,6 +138,23 @@
     // 其他tab可按需禁止归档，这里默认允许（若后续不需要，可直接 return false）
     return true;
   });
+
+  // 将考勤时间戳或字符串格式化为 yyyy-MM
+  function formatAttendanceMonth(value: any): string {
+    if (value === null || value === undefined || value === '') return '-';
+    let ts: number;
+    if (typeof value === 'number') {
+      ts = value;
+    } else {
+      ts = Number(value);
+    }
+    if (Number.isNaN(ts)) return String(value);
+    const date = new Date(ts);
+    if (Number.isNaN(date.getTime())) return String(value);
+    const year = date.getFullYear();
+    const monthStr = String(date.getMonth() + 1).padStart(2, '0');
+    return `${year}-${monthStr}`;
+  }
 
   // 判断是否显示"收文管理"标签页
   // 只有当 programId 为 fe2b1ff9-359f-e6e8-def1-ab13eaf70928 时才显示
@@ -291,7 +321,12 @@
       default:
         // 考勤收文管理（默认）的列配置
         return [
-          { title: '考勤年月', dataIndex: 'attendanceDate', width: 150 },
+          {
+            title: '考勤年月',
+            dataIndex: 'attendanceDate',
+            width: 150,
+            customRender: ({ text }) => formatAttendanceMonth(text),
+          },
           { title: '考勤组', dataIndex: 'groupName', width: 150 },
           { title: '上报人', dataIndex: 'creatorUser', width: 120 },
           {
@@ -614,6 +649,16 @@
   }
 
   async function handleAdd() {
+    isSupplement.value = false;
+    await openInitForm();
+  }
+
+  async function handleAddSupplement() {
+    isSupplement.value = true;
+    await openInitForm();
+  }
+
+  async function openInitForm() {
     // 先加载考勤组数据
     let options: any[] = [];
     try {
@@ -627,10 +672,10 @@
           value: item.id,
         }));
       } else {
-        console.warn('[handleAdd] getAttendanceList 返回数据为空:', { data: res.data });
+        console.warn('[openInitForm] getAttendanceList 返回数据为空:', { data: res.data });
       }
     } catch (error) {
-      console.error('[handleAdd] 获取考勤组列表失败:', error);
+      console.error('[openInitForm] 获取考勤组列表失败:', error);
       createMessage.error('获取考勤组列表失败');
     }
 
@@ -643,7 +688,99 @@
     // 再等待一下确保表单完全渲染
     await new Promise(resolve => setTimeout(resolve, 100));
 
-    // 现在更新表单选项，并记录调试信息
+    // 计算当前月份，格式为 YYYY-MM
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = Number(now.getMonth() + 1);
+    const currentMonth = `${year}-${String(month).padStart(2, '0')}`;
+
+    // 默认考勤月份（根据考勤期限配置计算），仅正常上报时计算
+    let attendanceDefaultMonth = currentMonth;
+    if (!isSupplement.value) {
+      try {
+        const timeConfigRes = await getTimeConfig();
+        const timeConfig = timeConfigRes.data;
+        timeConfigRef.value = timeConfig;
+
+        // 仅在启用时根据配置计算考勤期
+        if (timeConfig.enable === 1) {
+          const today = now;
+          const currentYear = today.getFullYear();
+          const currentMonthNum = today.getMonth() + 1;
+          const currentDay = today.getDate();
+
+          // 计算开始日期
+          let startYear = currentYear;
+          let startMonth = currentMonthNum;
+          if (timeConfig.startTimeType === 2) {
+            // 下月
+            startMonth = currentMonthNum + 1;
+            if (startMonth > 12) {
+              startMonth = 1;
+              startYear = currentYear + 1;
+            }
+          }
+          const startDate = new Date(startYear, startMonth - 1, timeConfig.startTimeDay);
+          startDate.setHours(0, 0, 0, 0);
+
+          // 计算结束日期
+          let endYear = currentYear;
+          let endMonth = currentMonthNum;
+          if (timeConfig.endTimeType === 2) {
+            // 下月
+            endMonth = currentMonthNum + 1;
+            if (endMonth > 12) {
+              endMonth = 1;
+              endYear = currentYear + 1;
+            }
+          }
+          const endDate = new Date(endYear, endMonth - 1, timeConfig.endTimeDay);
+          endDate.setHours(0, 0, 0, 0);
+
+          // 今日
+          const todayDate = new Date(currentYear, currentMonthNum - 1, currentDay);
+          todayDate.setHours(0, 0, 0, 0);
+
+          const todayTimestamp = todayDate.getTime();
+          const startTimestamp = startDate.getTime();
+          const endTimestamp = endDate.getTime();
+
+          // 规则：
+          // - 如果今天 <= 本次考勤期开始日，则视为上一考勤月
+          // - 否则视为当前月份
+          if (todayTimestamp <= startTimestamp) {
+            let prevYear = year;
+            let prevMonth = month - 1;
+            if (prevMonth < 1) {
+              prevMonth = 12;
+              prevYear -= 1;
+            }
+            attendanceDefaultMonth = `${prevYear}-${String(prevMonth).padStart(2, '0')}`;
+          } else {
+            attendanceDefaultMonth = currentMonth;
+          }
+        } else {
+          attendanceDefaultMonth = currentMonth;
+        }
+      } catch (error) {
+        console.error('[openInitForm] 获取考勤期限配置失败:', error);
+        attendanceDefaultMonth = currentMonth;
+      }
+    }
+
+    // 计算可选月份范围（补报时使用）
+    // 规则：只能选择“今年且早于本月”的月份（动态按当前年份计算）
+    const monthOptions: { label: string; value: string }[] = [];
+    for (let m = 1; m < month; m++) {
+      const monthStr = String(m).padStart(2, '0');
+      const value = `${year}-${monthStr}`;
+      monthOptions.push({
+        label: `${year}年${m}月`,
+        value,
+      });
+    }
+
+    // 更新考勤组选项
     if (options.length > 0) {
       try {
         await updateSchema({
@@ -656,33 +793,62 @@
           },
         });
       } catch (error) {
-        console.error('[handleAdd] updateSchema 调用失败:', error);
+        console.error('[openInitForm] updateSchema 调用失败:', error);
       }
     }
 
-    // 每次打开弹窗时，将考勤日期字段设置为当前月份（即使字段禁用也会显示最新值）
-    // 并打印调试信息，确认传入和表单中的实际值
+    // 更新考勤日期字段
     try {
-      const now = new Date();
-      const year = now.getFullYear();
-      const month = String(now.getMonth() + 1).padStart(2, '0');
-      const currentMonth = `${year}-${month}`;
-      await setFieldsValue({ attendanceDate: currentMonth });
+      if (isSupplement.value) {
+        // 补报：使用下拉选择，可选之前的月份（可选）
+        await updateSchema({
+          field: 'attendanceDate',
+          componentProps: {
+            placeholder: '请选择考勤日期',
+            showSearch: true,
+            fieldNames: { label: 'label', value: 'value' },
+            options: monthOptions,
+            disabled: false,
+          },
+          defaultValue: undefined,
+        });
+        await setFieldsValue({ attendanceDate: undefined });
+      } else {
+        // 正常上报：使用下拉框，但禁用，仅显示根据考勤配置计算出的考勤月份
+        await updateSchema({
+          field: 'attendanceDate',
+          componentProps: {
+            placeholder: '考勤日期',
+            showSearch: true,
+            fieldNames: { label: 'label', value: 'value' },
+            options: [
+              {
+                label: attendanceDefaultMonth,
+                value: attendanceDefaultMonth,
+              },
+            ],
+            disabled: true,
+          },
+          defaultValue: attendanceDefaultMonth,
+        });
+        await setFieldsValue({ attendanceDate: attendanceDefaultMonth });
+      }
       const formValues = getFieldsValue ? getFieldsValue() : {};
-      console.debug('[handleAdd][debug] 设定考勤日期值:', currentMonth, '表单当前值:', formValues.attendanceDate, '完整表单:', formValues);
+      console.debug(
+        '[openInitForm][debug] 设定考勤日期值:',
+        isSupplement.value ? '可选' : attendanceDefaultMonth,
+        '表单当前值:',
+        formValues.attendanceDate,
+        '完整表单:',
+        formValues,
+      );
     } catch (error) {
-      console.error('[handleAdd][debug] 设置考勤日期失败:', error);
+      console.error('[openInitForm][debug] 设置考勤日期失败:', error);
     }
   }
 
-  // 初始化表单配置
+  // 初始化表单配置（attendanceDate 统一使用 Select，具体可选/禁用逻辑在 openInitForm 中处理）
   function getInitFormSchemas(): FormSchema[] {
-    // 计算当前月份，格式为 YYYY-MM
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const currentMonth = `${year}-${month}`;
-
     const schemas: FormSchema[] = [
       {
         field: 'groupId',
@@ -699,11 +865,15 @@
       {
         field: 'attendanceDate',
         label: '考勤日期',
-        component: 'Input',
+        component: 'Select',
         componentProps: {
-          disabled: true,
+          placeholder: '请选择考勤日期',
+          showSearch: true,
+          fieldNames: { label: 'label', value: 'value' },
+          options: [],
+          disabled: false,
         },
-        defaultValue: currentMonth,
+        defaultValue: undefined,
         required: true,
       },
     ];
@@ -747,76 +917,81 @@
       setInitModalProps({ confirmLoading: true });
 
       try {
-        // 调用接口获取考勤期限配置
-        const timeConfigRes = await getTimeConfig();
-        const timeConfig = timeConfigRes.data;
+        // 补报模式不检查考勤期限配置
+        if (!isSupplement.value && timeConfigRef.value) {
+          const timeConfig = timeConfigRef.value;
 
-        // 检查 enable 字段
-        if (timeConfig.enable === 0) {
-          createMessage.error('当前考勤未开启');
-          setInitModalProps({ confirmLoading: false });
-          return;
-        }
-
-        // 如果 enable 为 1，继续判断日期范围
-        if (timeConfig.enable === 1) {
-          const today = new Date();
-          const currentYear = today.getFullYear();
-          const currentMonth = today.getMonth() + 1; // 月份从 1 开始
-          const currentDay = today.getDate();
-
-          // 计算开始日期
-          let startYear = currentYear;
-          let startMonth = currentMonth;
-          if (timeConfig.startTimeType === 2) {
-            // 下月
-            startMonth = currentMonth + 1;
-            if (startMonth > 12) {
-              startMonth = 1;
-              startYear = currentYear + 1;
-            }
-          }
-          const startDate = new Date(startYear, startMonth - 1, timeConfig.startTimeDay);
-          startDate.setHours(0, 0, 0, 0);
-
-          // 计算结束日期
-          let endYear = currentYear;
-          let endMonth = currentMonth;
-          if (timeConfig.endTimeType === 2) {
-            // 下月
-            endMonth = currentMonth + 1;
-            if (endMonth > 12) {
-              endMonth = 1;
-              endYear = currentYear + 1;
-            }
-          }
-          const endDate = new Date(endYear, endMonth - 1, timeConfig.endTimeDay);
-          endDate.setHours(0, 0, 0, 0);
-
-          // 判断今天是否在范围内（包含边界）
-          const todayDate = new Date(currentYear, currentMonth - 1, currentDay);
-          todayDate.setHours(0, 0, 0, 0);
-
-          // 比较时间戳
-          const todayTimestamp = todayDate.getTime();
-          const startTimestamp = startDate.getTime();
-          const endTimestamp = endDate.getTime();
-
-          if (todayTimestamp < startTimestamp || todayTimestamp > endTimestamp) {
-            createMessage.error('未到考勤上报日期');
+          // 检查 enable 字段
+          if (timeConfig.enable === 0) {
+            createMessage.error('当前考勤未开启');
             setInitModalProps({ confirmLoading: false });
             return;
           }
+
+          // 如果 enable 为 1，继续判断日期范围
+          if (timeConfig.enable === 1) {
+            const today = new Date();
+            const currentYear = today.getFullYear();
+            const currentMonth = today.getMonth() + 1; // 月份从 1 开始
+            const currentDay = today.getDate();
+
+            // 计算开始日期
+            let startYear = currentYear;
+            let startMonth = currentMonth;
+            if (timeConfig.startTimeType === 2) {
+              // 下月
+              startMonth = currentMonth + 1;
+              if (startMonth > 12) {
+                startMonth = 1;
+                startYear = currentYear + 1;
+              }
+            }
+            const startDate = new Date(startYear, startMonth - 1, timeConfig.startTimeDay);
+            startDate.setHours(0, 0, 0, 0);
+
+            // 计算结束日期
+            let endYear = currentYear;
+            let endMonth = currentMonth;
+            if (timeConfig.endTimeType === 2) {
+              // 下月
+              endMonth = currentMonth + 1;
+              if (endMonth > 12) {
+                endMonth = 1;
+                endYear = currentYear + 1;
+              }
+            }
+            const endDate = new Date(endYear, endMonth - 1, timeConfig.endTimeDay);
+            endDate.setHours(0, 0, 0, 0);
+
+            // 判断今天是否在范围内（包含边界）
+            const todayDate = new Date(currentYear, currentMonth - 1, currentDay);
+            todayDate.setHours(0, 0, 0, 0);
+
+            // 比较时间戳
+            const todayTimestamp = todayDate.getTime();
+            const startTimestamp = startDate.getTime();
+            const endTimestamp = endDate.getTime();
+
+            if (todayTimestamp < startTimestamp || todayTimestamp > endTimestamp) {
+              createMessage.error('未到考勤上报日期');
+              setInitModalProps({ confirmLoading: false });
+              return;
+            }
+          }
         }
 
-        // 调用接口获取成员列表
-        const res = await getMemberList(finalGroupId);
-        console.log('获取成员列表返回:', res);
+        // 补报模式不自动加载成员列表，需要用户手动添加
+        if (!isSupplement.value) {
+          // 调用接口获取成员列表
+          const res = await getMemberList(finalGroupId);
+          console.log('获取成员列表返回:', res);
+        }
 
         // 存储到 localStorage
         localStorage.setItem('attendanceGroupId', finalGroupId);
         localStorage.setItem('attendanceGroupName', groupName);
         localStorage.setItem('attendanceDate', attendanceDate);
+        localStorage.setItem('isSupplement', String(isSupplement.value));
 
         createMessage.success('初始化成功！');
         closeInitModal();
@@ -972,19 +1147,56 @@
   }
 
   function handleEdit(record) {
-    // 使用独立表单打开编辑模式（不走流程）
-    openFormStandalone(true, {
+    // 编辑时也走考勤上报流程：
+    // 1. 将考勤组和考勤年月写入 localStorage
+    if (record.groupId) {
+      localStorage.setItem('attendanceGroupId', record.groupId);
+    }
+    if (record.groupName) {
+      localStorage.setItem('attendanceGroupName', record.groupName);
+    }
+    if (record.attendanceDate !== undefined && record.attendanceDate !== null) {
+      const monthStr = formatAttendanceMonth(record.attendanceDate);
+      if (monthStr && monthStr !== '-') {
+        localStorage.setItem('attendanceDate', monthStr);
+      }
+    }
+    // 编辑视为正常上报流程，不是补报
+    localStorage.setItem('isSupplement', 'false');
+
+    // 2. 通过流程解析器打开当前记录对应的考勤表单（Form.vue），以编辑模式进入
+    const data = {
       id: record.id,
-      mode: 'edit',
-    });
+      flowId: record.flowId,
+      opType: '-1', // -1 表示编辑
+    };
+    openFlowParser(true, data);
   }
 
   function handleView(record) {
-    // 使用独立表单打开查看模式（不走流程）
-    openFormStandalone(true, {
+    // 进入本模块的考勤表单（Form.vue），并将考勤组和考勤年月写入 localStorage
+    if (record.groupId) {
+      localStorage.setItem('attendanceGroupId', record.groupId);
+    }
+    if (record.groupName) {
+      localStorage.setItem('attendanceGroupName', record.groupName);
+    }
+    if (record.attendanceDate !== undefined && record.attendanceDate !== null) {
+      const monthStr = formatAttendanceMonth(record.attendanceDate);
+      if (monthStr && monthStr !== '-') {
+        localStorage.setItem('attendanceDate', monthStr);
+      }
+    }
+    // 查看不属于补报，显式标记
+    localStorage.setItem('isSupplement', 'false');
+
+    // 使用流程查看模式
+    const data = {
       id: record.id,
-      mode: 'view',
-    });
+      flowId: record.flowId,
+      opType: '0', // 0 表示查看详情
+    };
+    openFlowParser(true, data);
   }
 
   function handleFlowInfo(record) {

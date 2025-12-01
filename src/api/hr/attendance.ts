@@ -12,6 +12,8 @@ export enum Api {
   DeleteMember = '/api/hr/attendance/config/group/member',
   GetTimeConfig = '/api/hr/attendance/config/time',
   UpdateTimeConfig = '/api/hr/attendance/config/time',
+  GetUserPlanByGroupId = '/api/hr/attendance/user/plan/byGroupId',
+  ListUserPlan = '/api/hr/attendance/user/plan/listUserPlan',
 }
 
 export interface GroupListParams {
@@ -237,5 +239,41 @@ export function getAttendanceMonthlyList(params: AttendanceMonthlyParams) {
   return defHttp.get<{ data: AttendanceMonthlyResult }>({
     url: Api.GetAttendanceMonthlyList,
     params,
+  });
+}
+
+export interface UserPlanItem {
+  userId?: string;
+  planDate?: any[];
+  [key: string]: any;
+}
+
+export interface UserPlanResult {
+  list?: UserPlanItem[];
+  [key: string]: any;
+}
+
+/**
+ * 根据考勤组ID获取用户计划日期
+ */
+export function getUserPlanByGroupId(groupId: string, month: string) {
+  return defHttp.get<{ data: UserPlanResult }>({
+    url: `${Api.GetUserPlanByGroupId}/${groupId}`,
+    params: { month },
+  });
+}
+
+export interface ListUserPlanParams {
+  userIds: string[];
+  month: string;
+}
+
+/**
+ * 批量获取用户计划日期
+ */
+export function listUserPlan(params: ListUserPlanParams) {
+  return defHttp.post<{ data: UserPlanResult }>({
+    url: Api.ListUserPlan,
+    data: params,
   });
 }
