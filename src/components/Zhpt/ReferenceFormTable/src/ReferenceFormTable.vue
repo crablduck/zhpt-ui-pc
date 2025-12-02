@@ -521,6 +521,28 @@
 
     loop(fields);
   }
+  
+  // 获取表单中所有字段的名称
+  function getAllFieldNames(fields: any[]): string[] {
+    if (!fields) return [];
+    
+    const fieldNames: string[] = [];
+    const loop = (list: any[]) => {
+      for (let i = 0; i < list.length; i++) {
+        const item = list[i];
+        if (item.__vModel__ && !item.__config__.isSubTable) {
+          fieldNames.push(item.__vModel__);
+        }
+        // 递归处理子字段
+        if (item.__config__?.children && item.__config__.children.length) {
+          loop(item.__config__.children);
+        }
+      }
+    };
+    
+    loop(fields);
+    return fieldNames;
+  }
 
   // 判断顶部按钮是否可见
   function isButtonVisible(btn: any): boolean {
@@ -634,25 +656,29 @@
     // 清空之前填充的数据
     clearFormData(state.formConf.fields);
 
-    // 如果配置了关联字段，自动填充关联值
+    // 1. 如果配置了关联字段，自动填充关联值
     if (props.relationConfig?.parentField && props.relationConfig?.childField) {
-      console.log('[ReferenceFormTable] 新增 - props.formData 完整内容:', props.formData);
-      console.log('[ReferenceFormTable] 新增 - props.formData 的所有 keys:', Object.keys(props.formData));
       const parentValue = props.formData[props.relationConfig.parentField];
-      console.log('[ReferenceFormTable] 新增 - 关联配置:', {
-        parentField: props.relationConfig.parentField,
-        childField: props.relationConfig.childField,
-        parentValue,
-        parentValueType: typeof parentValue,
-      });
       if (parentValue !== undefined && parentValue !== null && parentValue !== '') {
         editFormData.value[props.relationConfig.childField] = parentValue;
-        // 填充关联字段值
-        fillFormData(state.formConf.fields, editFormData.value);
-        console.log('[ReferenceFormTable] 新增 - 已填充关联字段:', editFormData.value);
-      } else {
-        console.warn('[ReferenceFormTable] 新增 - 主表字段值为空，未填充关联字段');
       }
+    }
+    
+    // 2. 自动匹配主表和子表的同名字段，将主表的值填充到子表
+    const childFieldNames = getAllFieldNames(state.formConf.fields);
+    Object.keys(props.formData).forEach(parentFieldName => {
+      // 如果子表也有这个字段，且主表的值不为空
+      if (childFieldNames.includes(parentFieldName)) {
+        const parentValue = props.formData[parentFieldName];
+        if (parentValue !== undefined && parentValue !== null && parentValue !== '') {
+          editFormData.value[parentFieldName] = parentValue;
+        }
+      }
+    });
+    
+    // 3. 填充关联字段值到表单配置中
+    if (Object.keys(editFormData.value).length > 0) {
+      fillFormData(state.formConf.fields, editFormData.value);
     }
 
     // 将数据设置到 formConf.formData，供 Parser 使用
