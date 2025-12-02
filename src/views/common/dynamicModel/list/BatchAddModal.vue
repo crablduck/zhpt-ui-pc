@@ -297,6 +297,8 @@
           rowIndex: 0,
           formData: record,
           setFormData: (field: string, val: any) => {
+            // 检查值是否相同，避免重复触发
+            if (record[field] === val) return;
             record[field] = val;
             nextTick(() => {
               handleRelation(field, record);
@@ -341,6 +343,8 @@
             rowIndex,
             formData: record,
             setFormData: (field: string, val: any) => {
+              // 检查值是否相同，避免重复触发
+              if (record[field] === val) return;
               record[field] = val;
               // 字段值变化后触发关联更新
               nextTick(() => {
@@ -366,8 +370,8 @@
             if (key === 'change') {
               // change 事件特殊处理
               const config = column.__config__;
-              // 处理 transferList（用户选择、弹窗选择等组件）
-              if (['userSelect', 'popupSelect', 'relationForm'].includes(config.zhptKey)) {
+              // 处理 transferList（只针对 popupSelect 和 relationForm）
+              if (['popupSelect', 'relationForm'].includes(config.zhptKey)) {
                 setTransferFormData(data, config, record);
               }
               func(params);
@@ -417,28 +421,8 @@
       }
       
       // 处理 userSelect 的关联
-      if (config.zhptKey === 'userSelect') {
-        // 检查 transferList 配置（用户选择后自动填充其他字段）
-        if (config.transferList && config.transferList.length) {
-          for (let i = 0; i < config.transferList.length; i++) {
-            const transfer = config.transferList[i];
-            let item = {
-              ...cur,
-              realVModel: transfer.sourceValue, // 目标字段
-              opType: 'setTransferValue',
-              transferConfig: transfer
-            };
-            if (relations.hasOwnProperty(cur.__vModel__)) {
-              let boo = relations[cur.__vModel__].some(o => o.realVModel === item.realVModel);
-              if (!boo) relations[cur.__vModel__].push(item);
-            } else {
-              relations[cur.__vModel__] = [item];
-            }
-          }
-        }
-        
-        // 原有的 relationField 逻辑
-        if (['dep', 'pos', 'role', 'group'].includes(cur.selectType) && cur.relationField) {
+      if (config.zhptKey === 'userSelect' && ['dep', 'pos', 'role', 'group'].includes(cur.selectType)) {
+        if (cur.relationField) {
           let item = {
             ...cur,
             realVModel: cur.__config__.isSubTable ? cur.__config__.parentVModel + '-' + cur.__vModel__ : cur.__vModel__,
@@ -473,6 +457,38 @@
                 relations[e.relationField] = [item];
               }
             }
+          }
+        }
+      }
+      
+      // 处理 datePicker 的关联（开始/结束时间限制）
+      if (config.zhptKey === 'datePicker') {
+        // 处理开始时间关联
+        if (config.startTimeRule && config.startTimeType == 2 && config.startRelationField) {
+          const item = {
+            ...cur,
+            realVModel: cur.__config__.isSubTable ? cur.__config__.parentVModel + '-' + cur.__vModel__ : cur.__vModel__,
+            opType: 'setStartTime',
+          };
+          if (relations.hasOwnProperty(config.startRelationField)) {
+            let boo = relations[config.startRelationField].some(o => o.realVModel === item.realVModel);
+            if (!boo) relations[config.startRelationField].push(item);
+          } else {
+            relations[config.startRelationField] = [item];
+          }
+        }
+        // 处理结束时间关联
+        if (config.endTimeRule && config.endTimeType == 2 && config.endRelationField) {
+          const item = {
+            ...cur,
+            realVModel: cur.__config__.isSubTable ? cur.__config__.parentVModel + '-' + cur.__vModel__ : cur.__vModel__,
+            opType: 'setEndTime',
+          };
+          if (relations.hasOwnProperty(config.endRelationField)) {
+            let boo = relations[config.endRelationField].some(o => o.realVModel === item.realVModel);
+            if (!boo) relations[config.endRelationField].push(item);
+          } else {
+            relations[config.endRelationField] = [item];
           }
         }
       }
@@ -523,16 +539,14 @@
             setUserOptions(vModel, Array.isArray(value) ? value : [value], record);
           }
           
-          if (e.opType === 'setTransferValue') {
-            // 处理用户选择后的字段转移
-            const userData = record[field]; // 用户数据
-            if (userData && e.transferConfig) {
-              const targetValue = userData[e.transferConfig.targetField];
-              if (targetValue !== undefined) {
-                record[vModel] = targetValue;
-                console.log(`[BatchAddModal] 转移字段值: ${field} -> ${vModel} = ${targetValue}`);
-              }
-            }
+          if (e.opType === 'setStartTime') {
+            const value = record[config.startRelationField] || null;
+            setDateTimeLimit(vModel, 'startTime', value, record);
+          }
+          
+          if (e.opType === 'setEndTime') {
+            const value = record[config.endRelationField] || null;
+            setDateTimeLimit(vModel, 'endTime', value, record);
           }
         }
       }
@@ -566,9 +580,23 @@
     for (let index = 0; index < config.transferList.length; index++) {
       const element = config.transferList[index];
       const targetValue = data[element.targetField];
-      if (targetValue !== undefined) {
+      if (targetValue !== undefined && record[element.sourceValue] !== targetValue) {
         record[element.sourceValue] = targetValue;
+        // 触发关联更新
+        nextTick(() => {
+          handleRelation(element.sourceValue, record);
+        });
       }
+    }
+  }
+  
+  // 设置日期时间限制
+  function setDateTimeLimit(fieldName: string, limitType: 'startTime' | 'endTime', value: any, _record?: any) {
+    const column = columns.value.find(col => col.dataIndex === fieldName);
+    if (column) {
+      column[limitType] = value;
+      // 触发重新渲染
+      column.__config__.renderKey = +new Date() + fieldName;
     }
   }
 
