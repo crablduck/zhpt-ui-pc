@@ -32,7 +32,7 @@
       </div>
     </template>
     <a-row type="flex" justify="center" align="middle" class="basic-content" v-show="!activeStep">
-      <a-col :span="12" :xxl="10" class="basic-form">
+      <a-col :span="12" :xxl="12" class="basic-form">
         <BasicForm @register="registerForm" />
         <a-table :data-source="tables" :columns="columns" size="small" :pagination="false" :scroll="{ x: 'max-content' }">
           <template #bodyCell="{ column, record, index }">
@@ -60,6 +60,17 @@
                 :field-names="{ value: 'field', label: 'field' }"
                 showSearch
                 class="!w-144px" />
+            </template>
+            <template v-if="column.key === 'compareFields' && record.typeId !== '1'">
+              <zhpt-select
+                v-model:value="record.compareFields"
+                placeholder="请选择"
+                :options="record.fields || []"
+                :field-names="{ value: 'field', label: 'field' }"
+                :multiple="true"
+                showSearch
+                allowClear
+                class="!w-192px" />
             </template>
             <template v-if="column.key === 'action'">
               <a-button class="action-btn" type="link" color="error" @click="handleDelItem(record, index)" size="small">移除</a-button>
@@ -226,6 +237,7 @@
     { title: '表名', dataIndex: 'table', key: 'table' },
     { title: '外键字段', dataIndex: 'tableField', key: 'tableField', width: 160 },
     { title: '关联主键', dataIndex: 'relationField', key: 'relationField', width: 160 },
+    { title: '更新关联字段', dataIndex: 'compareFields', key: 'compareFields', width: 200 },
     { title: '操作', dataIndex: 'action', key: 'action', width: 50, fixed: 'right' },
   ];
   function handleDelItem(record, index) {
@@ -366,6 +378,7 @@
           tableField: '',
           typeId,
           fields,
+          compareFields: [],
         };
         checkList.push(item);
       }
@@ -387,6 +400,7 @@
             tableField: '',
             typeId: '0',
             fields,
+            updateFields: [],
           };
           checkList.push(item);
         }

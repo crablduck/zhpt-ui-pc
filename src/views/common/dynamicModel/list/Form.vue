@@ -146,6 +146,24 @@
         let item = list[i];
         if (item.__vModel__) {
           let val = data.hasOwnProperty(item.__vModel__) ? data[item.__vModel__] : item.__config__.defaultValue;
+          // 处理静态数据选择框的类型匹配问题
+          if (['select', 'radio', 'checkbox'].includes(item.__config__.zhptKey) && item.__config__.dataType === 'static' && item.options && item.options.length && val !== undefined && val !== null) {
+            const props = item.props || { value: 'id', label: 'fullName' };
+            const valueKey = props.value || 'id';
+            const firstOptionValue = item.options[0][valueKey];
+            const optionValueType = typeof firstOptionValue;
+            // 如果选项值类型与当前值类型不一致，进行类型转换
+            if (Array.isArray(val)) {
+              val = val.map(v => {
+                if (typeof v !== optionValueType) {
+                  return optionValueType === 'string' ? String(v) : optionValueType === 'number' ? Number(v) : v;
+                }
+                return v;
+              });
+            } else if (typeof val !== optionValueType) {
+              val = optionValueType === 'string' ? String(val) : optionValueType === 'number' ? Number(val) : val;
+            }
+          }
           if (!item.__config__.isSubTable) item.__config__.defaultValue = val;
           if (isAdd || item.__config__.isSubTable) {
             if (item.__config__.defaultCurrent) {

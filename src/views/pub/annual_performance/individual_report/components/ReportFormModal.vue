@@ -42,10 +42,13 @@
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { message } from 'ant-design-vue';
   import { SaveOutlined, CheckOutlined, CloseOutlined } from '@ant-design/icons-vue';
+  import { useUserStore } from '/@/store/modules/user';
   import MedicalTechForm from './MedicalTechForm.vue';
   import InstitutionStaffForm from './InstitutionStaffForm.vue';
   import ContractTechForm from './ContractTechForm.vue';
   import ContractStaffForm from './ContractStaffForm.vue';
+  
+  const userStore = useUserStore();
 
   const emit = defineEmits(['success', 'register']);
 
@@ -111,12 +114,28 @@
       // 新增时，默认使用卫技人员初级表单（可根据实际需求调整）
       formType.value = data?.formType || 'medical-junior';
       formLevel.value = 'junior';
+      
+      // 新增时，自动填充当前登录用户的基本信息
+      const userInfo = userStore.getUserInfo;
+      currentRecord.value = {
+        name: userInfo.userName || '',
+        department: userInfo.organizeName || userInfo.departmentName || '',
+        year: new Date().getFullYear(),
+        // 可以根据实际情况添加更多字段
+        position: userInfo.positionName || '',
+        // title: userInfo.title || '',
+      };
     }
 
     // 等待组件渲染后初始化数据
     await nextTick();
-    if (data?.record && formRef.value) {
-      formRef.value.initData?.(data.record);
+    if (formRef.value) {
+      if (data?.record) {
+        formRef.value.initData?.(data.record);
+      } else {
+        // 新增时，使用当前用户信息初始化
+        formRef.value.initData?.(currentRecord.value);
+      }
     }
   });
 
