@@ -10,7 +10,7 @@
     <div class="batch-add-container">
       <div class="batch-add-toolbar">
         <a-space>
-          <a-button type="primary" @click="handleAddRow" preIcon="icon-zhpt icon-zhpt-btn-add">添加人员</a-button>
+          <a-button type="primary" @click="handleAddRow" preIcon="icon-zhpt icon-zhpt-btn-add">添加</a-button>
           <a-button @click="handleRemoveSelected" :disabled="!selectedRowKeys.length">删除选中</a-button>
         </a-space>
       </div>
