@@ -103,7 +103,6 @@
     // 根据表单配置生成表格列
     generateColumns(data.formConf);
     
-    
     // 构建关联关系
     buildRelations(data.formConf.fields, relations.value);
     
@@ -112,6 +111,11 @@
     
     // 默认添加一行
     handleAddRow();
+    
+    // 执行 onLoad 脚本
+    // nextTick(() => {
+    //   executeOnLoad();
+    // });
   }
 
   function generateColumns(formConf: any) {
@@ -737,22 +741,153 @@
     return true;
   }
 
-  function handleSubmit() {
+  async function handleSubmit() {
     if (!validate()) return;
     
-    // 清理数据，移除 _id 等临时字段
-    const submitData = dataSource.value.map(row => {
-      const cleanRow = { ...row };
-      delete cleanRow._id;
-      return cleanRow;
-    });
+    try {
+      // 执行 beforeSubmit 脚本
+      const canSubmit = await executeBeforeSubmit();
+      if (canSubmit === false) {
+        return; // beforeSubmit 返回 false 或 reject，阻止提交
+      }
+      
+      // 清理数据，移除 _id 等临时字段
+      const submitData = dataSource.value.map(row => {
+        const cleanRow = { ...row };
+        delete cleanRow._id;
+        return cleanRow;
+      });
 
-    emit('success', submitData);
-    closeModal();
+      // 将 afterSubmit 作为回调传递给父组件，由父组件在实际保存成功后调用
+      emit('success', submitData, executeAfterSubmit);
+      
+      closeModal();
+    } catch (error) {
+      console.error('[BatchAddModal] 提交失败:', error);
+    }
   }
 
   function handleCancel() {
     closeModal();
+  }
+  
+  // 执行 onLoad 脚本
+  function executeOnLoad() {
+    if (!formConf.value?.funcs?.onLoad) return;
+    
+    const onLoadFunc: any = getScriptFunc(formConf.value.funcs.onLoad);
+    if (!onLoadFunc) return;
+    
+    try {
+      // 为每一行数据执行 onLoad
+      dataSource.value.forEach((record, rowIndex) => {
+        const params = {
+          data: null,
+          rowIndex,
+          formData: record,
+          setFormData: (field: string, val: any) => {
+            if (record[field] === val) return;
+            record[field] = val;
+            nextTick(() => {
+              handleRelation(field, record);
+            });
+          },
+          setShowOrHide: (_field: string, _show: boolean) => {
+            console.warn('批量添加模式不支持动态显示/隐藏');
+          },
+          setRequired: (_field: string, _required: boolean) => {
+            console.warn('批量添加模式不支持动态设置必填');
+          },
+          setDisabled: (_field: string, _disabled: boolean) => {
+            console.warn('批量添加模式不支持动态设置禁用');
+          },
+          onlineUtils,
+        };
+        onLoadFunc(params);
+      });
+    } catch (error) {
+      console.error('[BatchAddModal] onLoad 脚本执行错误:', error);
+    }
+  }
+  
+  // 执行 beforeSubmit 脚本
+  async function executeBeforeSubmit(): Promise<boolean> {
+    if (!formConf.value?.funcs?.beforeSubmit) return true;
+    
+    const beforeSubmitFunc: any = getScriptFunc(formConf.value.funcs.beforeSubmit);
+    if (!beforeSubmitFunc) return true;
+    
+    try {
+      // 为所有行数据执行 beforeSubmit
+      for (let rowIndex = 0; rowIndex < dataSource.value.length; rowIndex++) {
+        const record = dataSource.value[rowIndex];
+        const params = {
+          data: null,
+          rowIndex,
+          formData: record,
+          setFormData: (field: string, val: any) => {
+            if (record[field] === val) return;
+            record[field] = val;
+          },
+          setShowOrHide: (_field: string, _show: boolean) => {
+            console.warn('批量添加模式不支持动态显示/隐藏');
+          },
+          setRequired: (_field: string, _required: boolean) => {
+            console.warn('批量添加模式不支持动态设置必填');
+          },
+          setDisabled: (_field: string, _disabled: boolean) => {
+            console.warn('批量添加模式不支持动态设置禁用');
+          },
+          onlineUtils,
+        };
+        
+        const result = await beforeSubmitFunc(params);
+        // 如果返回 false 或 Promise.reject，阻止提交
+        if (result === false) {
+          return false;
+        }
+      }
+      return true;
+    } catch (error) {
+      console.error('[BatchAddModal] beforeSubmit 脚本执行错误:', error);
+      return false;
+    }
+  }
+  
+  // 执行 afterSubmit 脚本
+  function executeAfterSubmit() {
+    if (!formConf.value?.funcs?.afterSubmit) return;
+    
+    const afterSubmitFunc: any = getScriptFunc(formConf.value.funcs.afterSubmit);
+    if (!afterSubmitFunc) return;
+    
+    try {
+      // 为所有行数据执行 afterSubmit
+      dataSource.value.forEach((record, rowIndex) => {
+        const params = {
+          data: null,
+          rowIndex,
+          formData: record,
+          setFormData: (field: string, val: any) => {
+            if (record[field] === val) return;
+            record[field] = val;
+          },
+          setShowOrHide: (_field: string, _show: boolean) => {
+            console.warn('批量添加模式不支持动态显示/隐藏');
+          },
+          setRequired: (_field: string, _required: boolean) => {
+            console.warn('批量添加模式不支持动态设置必填');
+          },
+          setDisabled: (_field: string, _disabled: boolean) => {
+            console.warn('批量添加模式不支持动性设置禁用');
+          },
+          onlineUtils,
+        };
+        afterSubmitFunc(params);
+      });
+    } catch (error) {
+      console.error('[BatchAddModal] afterSubmit 脚本执行错误:', error);
+    }
   }
 </script>
 

@@ -1124,7 +1124,7 @@
     openBatchAddModal(true, { formConf: state.formConf });
   }
   // 批量添加成功回调
-  async function handleBatchAddSuccess(dataList: any[]) {
+  async function handleBatchAddSuccess(dataList: any[], afterSubmit?: Function) {
     try {
       const promises = dataList.map(data => {
         const saveData = {
@@ -1137,6 +1137,11 @@
       await Promise.all(promises);
       createMessage.success(`成功添加 ${dataList.length} 条数据`);
       reload();
+      
+      // 在所有数据保存成功后，调用 afterSubmit 回调
+      if (afterSubmit) {
+        afterSubmit();
+      }
     } catch (error) {
       createMessage.error('批量添加失败');
     }
