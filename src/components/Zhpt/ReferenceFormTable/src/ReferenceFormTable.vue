@@ -129,6 +129,7 @@
   import { useDesign } from '/@/hooks/web/useDesign';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useModal, BasicModal } from '/@/components/Modal';
+  import { useGeneratorStore } from '/@/store/modules/generator';
   import { BasicHelp, BasicCaption } from '/@/components/Basic';
   import { referenceFormTableProps } from './props';
   import type { ReferenceFormTableState } from './types';
@@ -151,6 +152,7 @@
   const { prefixCls } = useDesign('zhpt-reference-form-table');
   const { createMessage } = useMessage();
   const [registerModal, { openModal, closeModal, setModalProps }] = useModal();
+  const generatorStore = useGeneratorStore();
 
   const parserRef = ref<any>(null);
   const editFormData = ref<any>({});
@@ -409,14 +411,15 @@
       // 构建查询参数
       const queryParams: any = {
         currentPage: state.currentPage,
-        pageSize: state.pageSize
+        pageSize: state.pageSize,
       };
 
       // 如果配置了主子表关联，添加关联条件
-      if (props.relationConfig?.parentField && props.relationConfig?.childField) {
-        const parentValue = props.formData[props.relationConfig.parentField];
-        let masterId = '';
-        masterId = parentValue ? parentValue : '';
+      // masterId 应该是主表的 id 值，从 generatorStore 中获取
+      const dynamicModelExtra = generatorStore.dynamicModelExtra;
+      const masterId = dynamicModelExtra?.id || props.formData?.id || props.formData?.F_ID || '';
+      // 只有在有 masterId 时才传递，新增模式下不传递
+      if (masterId) {
         queryParams.masterId = masterId;
       }
       const res = await getModelList({ modelId: props.modelId, ...queryParams });
@@ -633,7 +636,7 @@
         parentField: props.relationConfig.parentField,
         childField: props.relationConfig.childField,
         parentValue,
-        parentValueType: typeof parentValue
+        parentValueType: typeof parentValue,
       });
       if (parentValue !== undefined && parentValue !== null && parentValue !== '') {
         editFormData.value[props.relationConfig.childField] = parentValue;
@@ -831,7 +834,7 @@
         const parentValue = props.formData[props.relationConfig.parentField];
         console.log('[ReferenceFormTable] 提交 - 主表字段值:', parentValue);
         console.log('[ReferenceFormTable] 提交 - 子表字段当前值:', formData[props.relationConfig.childField]);
-        
+
         if (parentValue !== undefined && parentValue !== null && parentValue !== '') {
           // 如果 formData 中没有该字段或者值为空，则补充上
           if (!formData[props.relationConfig.childField]) {
