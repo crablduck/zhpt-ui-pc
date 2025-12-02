@@ -416,11 +416,18 @@
 
       // 如果配置了主子表关联，添加关联条件
       // masterId 应该是主表的 id 值，从 generatorStore 中获取
-      const dynamicModelExtra = generatorStore.dynamicModelExtra;
-      const masterId = dynamicModelExtra?.id || props.formData?.id || props.formData?.F_ID || '';
-      // 只有在有 masterId 时才传递，新增模式下不传递
-      if (masterId) {
-        queryParams.masterId = masterId;
+      // const dynamicModelExtra = generatorStore.dynamicModelExtra;
+      // const masterId = dynamicModelExtra?.id || props.formData?.id || props.formData?.F_ID || '';
+      // // 只有在有 masterId 时才传递，新增模式下不传递
+      // if (masterId) {
+      //   queryParams.masterId = masterId;
+      // }
+       // 如果配置了主子表关联，添加关联条件
+      if (props.relationConfig?.parentField && props.relationConfig?.childField) {
+        const parentValue = props.formData[props.relationConfig.parentField];
+        const queryJsonObj = {};
+        queryJsonObj[props.relationConfig.childField] = parentValue ? parentValue : '';
+        queryParams.queryJson = JSON.stringify(queryJsonObj);
       }
       const res = await getModelList({ modelId: props.modelId, ...queryParams });
       if (res.data) {

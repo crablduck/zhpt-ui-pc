@@ -9,7 +9,7 @@
       @change="onModelIdChange" />
   </a-form-item>
 
-  <!-- <a-divider>主子表关联</a-divider>
+  <a-divider>主子表关联</a-divider>
 
   <a-form-item>
     <template #label>
@@ -38,7 +38,7 @@
       showSearch
       allowClear
       @change="onRelationChange" />
-  </a-form-item> -->
+  </a-form-item>
   
   <a-divider>列表设置</a-divider>
   
