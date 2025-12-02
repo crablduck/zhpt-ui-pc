@@ -540,6 +540,7 @@
     <PrintSelect @register="registerPrintSelect" @change="handleShowBrowse" />
     <PrintBrowse @register="registerPrintBrowse" />
     <SelectFlowModal @register="registerSelectFlowModal" @change="selectFlow" />
+    <BatchAddModal @register="registerBatchAddModal" @success="handleBatchAddSuccess" />
   </div>
 </template>
 
@@ -565,6 +566,7 @@
   import CustomForm from './CustomForm.vue';
   import Detail from './detail/index.vue';
   import ChildTableColumn from './ChildTableColumn.vue';
+  import BatchAddModal from './BatchAddModal.vue';
   import FlowParser from '/@/views/workFlow/components/FlowParser.vue';
   import CandidateModal from '/@/views/workFlow/components/modal/CandidateModal.vue';
   import { ExportModal, ImportModal, SuperQueryModal, SelectFlowModal } from '/@/components/CommonModal';
@@ -635,6 +637,7 @@
   const [registerPrintSelect, { openModal: openPrintSelect }] = useModal();
   const [registerPrintBrowse, { openModal: openPrintBrowse }] = useModal();
   const [registerSelectFlowModal, { openModal: openSelectFlowModal }] = useModal();
+  const [registerBatchAddModal, { openModal: openBatchAddModal }] = useModal();
   const leftTreeRef = ref<Nullable<TreeActionType>>(null);
   const formRef = ref<any>(null);
   const customFormRef = ref<any>(null);
@@ -1054,6 +1057,8 @@
   function headBtnsHandle(key) {
     // 新建
     if (key === 'add') return addHandle();
+    // 批量添加
+    if (key === 'batchAdd') return handleBatchAdd();
     // 导出
     if (key == 'download') return openExportModal(true, { columnList: state.exportList, selectIds: getSelectRowKeys(), webType: state.config.webType });
     // 导入
@@ -1112,6 +1117,29 @@
   }
   function handleShowBrowse(id) {
     openPrintBrowse(true, { id, batchIds: getSelectRowKeys().join() });
+  }
+  // 批量添加
+  function handleBatchAdd() {
+    if (props.isPreview) return createMessage.warning('功能预览不支持批量添加');
+    openBatchAddModal(true, { formConf: state.formConf });
+  }
+  // 批量添加成功回调
+  async function handleBatchAddSuccess(dataList: any[]) {
+    try {
+      const promises = dataList.map(data => {
+        const saveData = {
+          id: '',
+          data: JSON.stringify(data),
+        };
+        return createModel(props.modelId, saveData);
+      });
+      
+      await Promise.all(promises);
+      createMessage.success(`成功添加 ${dataList.length} 条数据`);
+      reload();
+    } catch (error) {
+      createMessage.error('批量添加失败');
+    }
   }
   // 行按钮点击事件
   function columnBtnsHandle(key, record) {

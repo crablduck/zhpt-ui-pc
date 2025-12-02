@@ -588,6 +588,7 @@
   ];
   const defaultBtnsOption = [
     { value: 'add', icon: 'icon-zhpt icon-zhpt-btn-add', label: '新增' },
+    { value: 'batchAdd', icon: 'icon-zhpt icon-zhpt-btn-add', label: '批量添加' },
     { value: 'download', icon: 'icon-zhpt icon-zhpt-btn-download', label: '导出' },
     { value: 'upload', icon: 'icon-zhpt icon-zhpt-btn-upload', label: '导入' },
     { value: 'batchRemove', icon: 'icon-zhpt icon-zhpt-btn-clearn', label: '批量删除' },
@@ -853,6 +854,9 @@
     switch (key) {
       case 'download':
         text = '导出';
+        break;
+      case 'batchAdd':
+        text = '批量添加';
         break;
       case 'batchRemove':
         text = '批量删除';
