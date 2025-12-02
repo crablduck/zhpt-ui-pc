@@ -32,7 +32,7 @@
       </div>
     </template>
     <a-row type="flex" justify="center" align="middle" class="basic-content" v-show="!activeStep">
-      <a-col :span="12" :xxl="10" class="basic-form">
+      <a-col :span="12" :xxl="12" class="basic-form">
         <BasicForm @register="registerForm" />
         <a-table :data-source="tables" :columns="columns" size="small" :pagination="false" :scroll="{ x: 'max-content' }">
           <template #bodyCell="{ column, record, index }">
