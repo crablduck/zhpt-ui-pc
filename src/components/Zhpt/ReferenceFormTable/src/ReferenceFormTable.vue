@@ -409,8 +409,7 @@
       // 构建查询参数
       const queryParams: any = {
         currentPage: state.currentPage,
-        pageSize: state.pageSize,
-        queryJson: '',
+        pageSize: state.pageSize
       };
 
       // 如果配置了主子表关联，添加关联条件
@@ -418,7 +417,7 @@
         const parentValue = props.formData[props.relationConfig.parentField];
         let masterId = '';
         masterId = parentValue ? parentValue : '';
-        queryParams.masterId = JSON.stringify(masterId);
+        queryParams.masterId = masterId;
       }
       const res = await getModelList({ modelId: props.modelId, ...queryParams });
       if (res.data) {
