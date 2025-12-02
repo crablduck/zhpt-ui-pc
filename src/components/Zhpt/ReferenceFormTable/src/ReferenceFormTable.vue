@@ -416,9 +416,9 @@
       // 如果配置了主子表关联，添加关联条件
       if (props.relationConfig?.parentField && props.relationConfig?.childField) {
         const parentValue = props.formData[props.relationConfig.parentField];
-        const queryJsonObj = {};
-        queryJsonObj[props.relationConfig.childField] = parentValue ? parentValue : '';
-        queryParams.queryJson = JSON.stringify(queryJsonObj);
+        let masterId = '';
+        masterId = parentValue ? parentValue : '';
+        queryParams.masterId = JSON.stringify(masterId);
       }
       const res = await getModelList({ modelId: props.modelId, ...queryParams });
       if (res.data) {
