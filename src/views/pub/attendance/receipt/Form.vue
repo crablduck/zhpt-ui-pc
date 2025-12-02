@@ -1,5 +1,6 @@
 <template>
-  <div class="flow-form">
+  <div class="flow-form"
+    >{{ dataForm.userlist ? dataForm.userlist[0] : '' }}
     <a-form :colon="false" :labelCol="{ style: { width: '120px' } }" :model="dataForm" :rules="dataRule" ref="formRef" :disabled="config.disabled">
       <div class="attendance-layout">
         <!-- 左侧表格 -->
@@ -115,6 +116,7 @@
               :pagination="false"
               :rowKey="record => String(record.id || record.userId)"
               :scroll="{ x: 800 }"
+              :rowClassName="leaveRowClassName"
               size="small"
               bordered>
               <template #bodyCell="{ column, record }">
@@ -167,6 +169,7 @@
   import { getDictionaryDataSelector } from '/@/api/systemData/dictionary';
   import { getReceiptDocNumApi } from '/@/api/pub/document/receipt';
   import { getMemberList, getUserPlanByGroupId, listUserPlan } from '/@/api/hr/attendance';
+  import { getFlowLeave } from '/@/api/workFlow/leaveApply';
   import { defHttp } from '/@/utils/http/axios';
   import { FileManager } from '/@/components/FileManager';
   import { ArchiveDirectorySelectModal } from '/@/components/ArchiveDirectorySelect';
@@ -176,6 +179,8 @@
   import AdvancedUsersSelectModal from '/@/views/system/knowledge/components/AdvancedUsersSelectModal.vue';
   import type { FormInstance } from 'ant-design-vue';
 
+  // const { getCandidates, getFlowBeforeInfo } = await import('/@/api/workFlow/flowBefore');
+  // console.log('getFlowBeforeInfo',getFlowBeforeInfo)
   interface State {
     dataForm: any;
     dataRule: any;
@@ -296,9 +301,6 @@
   function fillFormWithOcrData(ocrData: any, uploadedFile?: any) {
     if (!ocrData) return;
 
-    console.log('OCR识别数据:', ocrData);
-    console.log('上传的文件:', uploadedFile);
-
     // 缓急程度 (urgency) - 需要匹配字典值
     if (ocrData.urgency) {
       const urgentOption = urgencyOptions.value.find(opt => opt.label.includes(ocrData.urgency) || ocrData.urgency.includes(opt.label));
@@ -377,8 +379,6 @@
         },
       ];
     }
-
-    console.log('表单数据已填充:', state.dataForm);
   }
 
   // 下拉框搜索过滤函数
@@ -423,9 +423,27 @@
     if (!selectedUser.value) return [];
     const userId = selectedUser.value.userId || selectedUser.value.id;
     if (!userId) return [];
-    return (state.dataForm.leaveList || []).filter((leave: any) => {
-      return String(leave.userId) === String(userId);
+    const allLeaves = state.dataForm.leaveList || [];
+    const result = allLeaves.filter((leave: any) => {
+      const leaveUserId = leave.userId || leave.kqUserId || leave.id;
+      return String(leaveUserId) === String(userId);
     });
+    if (process.env.NODE_ENV !== 'production') {
+      console.log(
+        '[AttendanceReceipt][filteredLeaveList]',
+        JSON.stringify(
+          {
+            selectedUser: { userId, raw: selectedUser.value },
+            totalLeaveCount: allLeaves.length,
+            filteredCount: result.length,
+            sampleLeave: result[0] || null,
+          },
+          null,
+          2,
+        ),
+      );
+    }
+    return result;
   });
 
   // 格式化考勤年月（从 2025-11 转为 2025年11月）
@@ -518,7 +536,11 @@
 
     // 检查 leaveList 中是否有该用户的请假记录
     const hasLeave = (state.dataForm.leaveList || []).some((leave: any) => {
-      return String(leave.userId) === String(userId);
+      const leaveUserId = leave.userId || leave.kqUserId || leave.id;
+      const status = leave.status;
+      // status 为 1 的记录不计入考勤
+      if (status === 1 || status === '1') return false;
+      return String(leaveUserId) === String(userId);
     });
 
     return hasLeave ? '非满勤' : '满勤';
@@ -530,7 +552,11 @@
     if (!userId) return '-';
 
     const userLeaves = (state.dataForm.leaveList || []).filter((leave: any) => {
-      return String(leave.userId) === String(userId);
+      const leaveUserId = leave.userId || leave.kqUserId || leave.id;
+      const status = leave.status;
+      // status 为 1 的记录不计入考勤统计
+      if (status === 1 || status === '1') return false;
+      return String(leaveUserId) === String(userId);
     });
 
     if (userLeaves.length === 0) return '-';
@@ -596,7 +622,11 @@
     // 获取请假日期范围覆盖的所有日期集合
     const userId = record.userId || record.id;
     const userLeaves = (state.dataForm.leaveList || []).filter((leave: any) => {
-      return String(leave.userId) === String(userId);
+      const leaveUserId = leave.userId || leave.kqUserId || leave.id;
+      const status = leave.status;
+      // status 为 1 的记录不计入出勤天数计算
+      if (status === 1 || status === '1') return false;
+      return String(leaveUserId) === String(userId);
     });
 
     const leaveDateSet = new Set<string>();
@@ -641,7 +671,13 @@
     // 实际出勤天数 = 排除请假日期后的 planDate 数量
     const actualDays = actualDateSet.size;
 
-    return `${actualDays.toFixed(1)}/${totalDays.toFixed(1)}`;
+    // 写回到 userList 对应成员上，供外部使用
+    const realAttend = Number(actualDays.toFixed(1));
+    const shouldAttend = Number(totalDays.toFixed(1));
+    record.realAttend = realAttend;
+    record.shouldAttend = shouldAttend;
+
+    return `${realAttend.toFixed(1)}/${shouldAttend.toFixed(1)}`;
   }
 
   // 请假信息表格列
@@ -655,6 +691,15 @@
     { title: '小计', dataIndex: 'realTotal', key: 'realTotal', width: 80 },
     { title: '操作', key: 'action', width: 120, fixed: 'right' },
   ];
+
+  // 请假信息表格行样式：status 为 1 的记录整体置灰
+  function leaveRowClassName(record: any) {
+    const status = record?.status;
+    if (status === 1 || status === '1') {
+      return 'leave-row-ignored';
+    }
+    return '';
+  }
 
   // 计算并更新请假天数
   function updateLeaveDays() {
@@ -892,6 +937,20 @@
 
     const userName = selectedUser.value.userName || '-';
     const userId = selectedUser.value.userId || selectedUser.value.id;
+
+    if (process.env.NODE_ENV !== 'production') {
+      console.log(
+        '[AttendanceReceipt][handleAddLeave]',
+        JSON.stringify(
+          {
+            selectedUser: selectedUser.value,
+            userId,
+          },
+          null,
+          2,
+        ),
+      );
+    }
 
     // 设置为新增模式
     currentEditingLeave.value = null;
@@ -1148,7 +1207,11 @@
 
     const userId = user.userId || user.id;
     const userLeaves = (state.dataForm.leaveList || []).filter((leave: any) => {
-      return String(leave.userId) === String(userId);
+      const leaveUserId = leave.userId || leave.kqUserId || leave.id;
+      const status = leave.status;
+      // status 为 1 的记录不计入应出勤/日历禁用
+      if (status === 1 || status === '1') return false;
+      return String(leaveUserId) === String(userId);
     });
 
     if (userLeaves.length === 0) return false;
@@ -1458,19 +1521,8 @@
   async function loadUserPlanByGroup(groupId: string, attendanceDate: string) {
     if (!groupId || !attendanceDate) return;
     try {
-      console.log('=== 开始加载用户计划日期 ===');
-      console.log('groupId:', groupId);
-      console.log('attendanceDate:', attendanceDate);
-      console.log('当前 userList 长度:', state.dataForm.userList.length);
-      console.log('当前 userList:', state.dataForm.userList);
-
       const planRes = await getUserPlanByGroupId(groupId, attendanceDate);
-      console.log('planRes 原始数据:', planRes);
       const planData: any = planRes.data;
-      console.log('planData:', planData);
-      console.log('planData 类型:', typeof planData);
-      console.log('planData 是否为对象:', planData && typeof planData === 'object' && !Array.isArray(planData));
-      console.log('planData 的所有键:', planData ? Object.keys(planData) : 'N/A');
 
       // 使用统一函数更新 planDate
       updateUserPlanDate(planData);
@@ -1515,19 +1567,18 @@
         userType: item.userType ?? userTypeOptions.value[0]?.value,
       }));
 
-      // 成员列表加载完成后，调用请假信息接口（暂时仅打印返回）
+      // 成员列表加载完成后，调用请假信息接口
       const userIds = state.dataForm.userList
-        .map((item: any) => item.id || item.userId)
+        .map((item: any) => item.userId || item.id)
         .filter((id: string) => !!id)
         .join(',');
 
       if (userIds) {
         try {
-          const leaveRes = await defHttp.get({
-            url: '/api/workflow/Form/LeaveApply/flowLeave',
-            params: { userIds },
+          const leaveRes = await getFlowLeave({
+            userIds,
+            queryMonth: state.dataForm.attendanceDate,
           });
-          console.log('考勤请假接口返回数据:', leaveRes);
           const leaveData: any = leaveRes.data;
           let leaveList: any[] = [];
           if (Array.isArray(leaveData)) {
@@ -1538,6 +1589,22 @@
             leaveList = [leaveData];
           }
           state.dataForm.leaveList = leaveList;
+          if (process.env.NODE_ENV !== 'production') {
+            console.log(
+              '[AttendanceReceipt][loadMemberListByGroup][flowLeave]',
+              JSON.stringify(
+                {
+                  groupId,
+                  attendanceDate: state.dataForm.attendanceDate,
+                  userIds,
+                  leaveCount: leaveList.length,
+                  sampleLeave: leaveList[0] || null,
+                },
+                null,
+                2,
+              ),
+            );
+          }
           // 触发响应式更新，使表格中的相关字段重新计算
           state.dataForm.userList = [...state.dataForm.userList];
         } catch (error) {
@@ -1664,9 +1731,9 @@
         .join(',');
 
       if (newUserIds) {
-        const leaveRes = await defHttp.get({
-          url: '/api/workflow/Form/LeaveApply/flowLeave',
-          params: { userIds: newUserIds },
+        const leaveRes = await getFlowLeave({
+          userIds: newUserIds,
+          queryMonth: state.dataForm.attendanceDate,
         });
 
         const leaveData: any = leaveRes.data;
@@ -1849,7 +1916,6 @@
       const res = await getReceiptDocNumApi();
       if (res && res.code === 200) {
         state.dataForm.docNumber = res.msg;
-        console.log('获取收文编号成功:', res.msg);
       }
     } catch (error) {
       console.error('获取收文编号失败:', error);
@@ -1857,7 +1923,133 @@
   }
 
   // 编辑回显时处理数据
-  function selfGetInfo(formData: any) {
+  async function selfGetInfo(formData: any) {
+    // 处理考勤日期：从时间戳转换为 YYYY-MM 格式
+    if (formData.attendanceDate) {
+      if (typeof formData.attendanceDate === 'number' || (typeof formData.attendanceDate === 'string' && /^\d+$/.test(formData.attendanceDate))) {
+        // 时间戳格式，转换为 YYYY-MM
+        const timestamp = typeof formData.attendanceDate === 'string' ? Number(formData.attendanceDate) : formData.attendanceDate;
+        const date = new Date(timestamp);
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        state.dataForm.attendanceDate = `${year}-${month}`;
+      } else if (typeof formData.attendanceDate === 'string' && /^\d{4}-\d{2}$/.test(formData.attendanceDate)) {
+        // 已经是 YYYY-MM 格式，直接使用
+        state.dataForm.attendanceDate = formData.attendanceDate;
+      }
+    }
+
+    // 设置考勤组信息
+    if (formData.groupId) {
+      state.dataForm.groupId = formData.groupId;
+      currentGroupId.value = formData.groupId;
+    }
+    if (formData.groupName) {
+      state.dataForm.groupName = formData.groupName;
+      currentGroupName.value = formData.groupName;
+    }
+
+    // 处理用户列表
+    if (formData.userList && Array.isArray(formData.userList) && formData.userList.length > 0) {
+      // 格式化用户列表数据
+      state.dataForm.userList = formData.userList.map((item: any) => ({
+        // 必要标识字段
+        id: item.id,
+        userId: item.userId || item.id,
+        // 展示字段
+        userName: item.userName,
+        creatorTime: item.creatorTime,
+        creatorTimeText: item.creatorTime ? formatDateTime(item.creatorTime) : '',
+        // 表单可编辑字段
+        qualityControl: item.qualityControl ?? 20,
+        workload: item.workload ?? 100,
+        remark: item.remark ?? '',
+        isAll: item.isAll ?? 1,
+        userType: item.userType ?? userTypeOptions.value[0]?.value,
+        // 计划日期（如果存在则保留，否则后续会加载）
+        planDate: item.planDate || [],
+      }));
+
+      // 如果有考勤日期和考勤组ID，加载用户计划日期
+      if (state.dataForm.attendanceDate && state.dataForm.groupId) {
+        try {
+          await loadUserPlanByGroup(state.dataForm.groupId, state.dataForm.attendanceDate);
+        } catch (error) {
+          console.error('加载用户计划日期失败:', error);
+        }
+      }
+
+      // 默认选中第一行
+      if (state.dataForm.userList.length > 0) {
+        const first = state.dataForm.userList[0];
+        selectedUserKey.value = String(first.userId || first.id);
+      }
+    } else if (state.dataForm.groupId && state.dataForm.attendanceDate) {
+      // 如果 userList 为空，但有 groupId 和 attendanceDate，尝试加载成员列表
+      try {
+        await loadMemberListByGroup(state.dataForm.groupId);
+        if (state.dataForm.attendanceDate) {
+          await loadUserPlanByGroup(state.dataForm.groupId, state.dataForm.attendanceDate);
+        }
+      } catch (error) {
+        console.error('加载考勤人员列表失败:', error);
+      }
+    }
+
+    // 处理请假列表
+    if (formData.leaveList && Array.isArray(formData.leaveList)) {
+      state.dataForm.leaveList = formData.leaveList;
+    } else {
+      // 如果有用户列表，尝试加载请假信息
+      if (state.dataForm.userList && state.dataForm.userList.length > 0 && state.dataForm.attendanceDate) {
+        try {
+          const userIds = state.dataForm.userList
+            .map((item: any) => item.userId || item.id)
+            .filter((id: string) => !!id)
+            .join(',');
+
+          if (userIds) {
+            const leaveRes = await getFlowLeave({
+              userIds,
+              queryMonth: state.dataForm.attendanceDate,
+            });
+            const leaveData: any = leaveRes.data;
+            let leaveList: any[] = [];
+            if (Array.isArray(leaveData)) {
+              leaveList = leaveData;
+            } else if (leaveData && Array.isArray(leaveData.list)) {
+              leaveList = leaveData.list;
+            } else if (leaveData) {
+              leaveList = [leaveData];
+            }
+            state.dataForm.leaveList = leaveList;
+            if (process.env.NODE_ENV !== 'production') {
+              console.log(
+                '[AttendanceReceipt][selfGetInfo][flowLeave]',
+                JSON.stringify(
+                  {
+                    attendanceDate: state.dataForm.attendanceDate,
+                    userIds,
+                    leaveCount: leaveList.length,
+                    sampleLeave: leaveList[0] || null,
+                  },
+                  null,
+                  2,
+                ),
+              );
+            }
+          }
+        } catch (error) {
+          console.error('加载请假信息失败:', error);
+        }
+      }
+    }
+
+    // 初始化日历（需要先有 attendanceDate）
+    if (state.dataForm.attendanceDate) {
+      initMonthDays();
+    }
+
     // 将协办科室字符串转换为数组
     if (formData.xbDept && typeof formData.xbDept === 'string') {
       state.dataForm.xbDept = formData.xbDept.split(',').filter(item => item);
@@ -1955,7 +2147,6 @@
         // 加载用户计划日期
         if (attendanceDate) {
           await loadUserPlanByGroup(groupId, attendanceDate);
-          console.log(state.dataForm.userList, 'state.dataForm.userList');
         } else {
           // 如果没有 attendanceDate，也要初始化日历（使用默认值）
           initMonthDays();
@@ -2085,7 +2276,7 @@
 
     .left-table-container {
       flex: 1;
-      max-height: calc(100% - 160px);
+      max-height: 72.5vh;
       min-height: 0;
       overflow-y: scroll;
     }
@@ -2114,6 +2305,7 @@
     .bottom-card {
       flex: 1;
       min-height: 0;
+      max-height: 45vh;
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -2127,6 +2319,11 @@
       flex: 1;
       min-height: 0;
       overflow: auto;
+    }
+
+    // 请假信息表格中 status 为 1 的记录置灰
+    .bottom-card :deep(.leave-row-ignored td) {
+      color: #999 !important;
     }
 
     .right-card-header {

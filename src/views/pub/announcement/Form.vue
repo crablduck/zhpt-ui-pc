@@ -529,20 +529,19 @@
         disabledTime: (current: any) => {
           // 只有选择今天时，才禁用当前时间之前的时间（精确到秒）
           if (!current) return {};
-          
+
           const now = new Date();
           const selectedDate = new Date(current);
-          const isToday = selectedDate.getFullYear() === now.getFullYear() &&
-                         selectedDate.getMonth() === now.getMonth() &&
-                         selectedDate.getDate() === now.getDate();
-          
+          const isToday =
+            selectedDate.getFullYear() === now.getFullYear() && selectedDate.getMonth() === now.getMonth() && selectedDate.getDate() === now.getDate();
+
           // 如果不是今天，不禁用任何时间
           if (!isToday) return {};
-          
+
           const currentHour = now.getHours();
           const currentMinute = now.getMinutes();
           const currentSecond = now.getSeconds();
-          
+
           return {
             disabledHours: () => {
               const hours: number[] = [];
@@ -1211,7 +1210,7 @@
   // 计算截止日期
   function calculateDeadlineDate(deadlineType: string, publishTime: Date | string): string {
     const baseDate = publishTime ? new Date(publishTime) : new Date();
-    
+
     switch (deadlineType) {
       case 'forever':
         return ''; // 永久不设置截止日期
@@ -1270,7 +1269,6 @@
     wordFileInput.value?.click();
   }
 
-
   // 处理Word导入的HTML，修复表格样式
   function processWordHtml(html: string): string {
     const parser = new DOMParser();
@@ -1295,32 +1293,32 @@
       table.setAttribute('cellpadding', '5');
       table.setAttribute('cellspacing', '0');
 
-    //   // 处理表格单元格
-    //   const cells = table.querySelectorAll('td, th');
-    //   cells.forEach(cell => {
-    //     if (!cell.getAttribute('style')?.includes('border')) {
-    //       const currentStyle = cell.getAttribute('style') || '';
-    //       cell.setAttribute('style', currentStyle + '; border: 1px solid #ddd; padding: 8px;');
-    //     }
-    //   });
+      //   // 处理表格单元格
+      //   const cells = table.querySelectorAll('td, th');
+      //   cells.forEach(cell => {
+      //     if (!cell.getAttribute('style')?.includes('border')) {
+      //       const currentStyle = cell.getAttribute('style') || '';
+      //       cell.setAttribute('style', currentStyle + '; border: 1px solid #ddd; padding: 8px;');
+      //     }
+      //   });
 
-    //   // 处理表头
-    //   const ths = table.querySelectorAll('th');
-    //   ths.forEach(th => {
-    //     const currentStyle = th.getAttribute('style') || '';
-    //     if (!currentStyle.includes('background')) {
-    //       th.setAttribute('style', currentStyle + '; background-color: #f5f5f5; font-weight: bold;');
-    //     }
-    //   });
-    // });
+      //   // 处理表头
+      //   const ths = table.querySelectorAll('th');
+      //   ths.forEach(th => {
+      //     const currentStyle = th.getAttribute('style') || '';
+      //     if (!currentStyle.includes('background')) {
+      //       th.setAttribute('style', currentStyle + '; background-color: #f5f5f5; font-weight: bold;');
+      //     }
+      //   });
+      // });
 
-    // // 处理图片 - 限制最大宽度
-    // const images = doc.querySelectorAll('img');
-    // images.forEach(img => {
-    //   const currentStyle = img.getAttribute('style') || '';
-    //   if (!currentStyle.includes('max-width')) {
-    //     img.setAttribute('style', currentStyle + '; max-width: 100%; height: auto;');
-    //   }
+      // // 处理图片 - 限制最大宽度
+      // const images = doc.querySelectorAll('img');
+      // images.forEach(img => {
+      //   const currentStyle = img.getAttribute('style') || '';
+      //   if (!currentStyle.includes('max-width')) {
+      //     img.setAttribute('style', currentStyle + '; max-width: 100%; height: auto;');
+      //   }
     });
 
     return doc.body.innerHTML;
@@ -1348,7 +1346,7 @@
 
     try {
       console.log('开始上传Word文档进行转换...');
-      
+
       // 调用封装的API接口
       const response = await docToHtml(file);
 
@@ -1436,7 +1434,7 @@
     clearValidate();
     id.value = data.id;
     flowStatus.value = 0; // 默认为草稿状态
-    
+
     // 保存传入的公告配置
     if (data.bulletinConfig) {
       bulletinConfig.value = data.bulletinConfig;
@@ -1445,7 +1443,7 @@
 
     // 获取当前用户信息
     const currentUser = userStore.getUserInfo;
-console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUsercurrentUser');
+    console.log(currentUser, 'currentUsercurrentUsercurrentUsercurrentUsercurrentUser');
 
     // 设置默认值，包括当前用户和部门信息
     const defaultValues = {
@@ -1474,22 +1472,22 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUsercurrentUser
       changeLoading(true);
       try {
         const res = await getAnnouncementInfoApi({ id: id.value });
-        
+
         // 保存流程状态
         flowStatus.value = res.data.flowStatus || 0; // 0-草稿，1-待审核，2-审核中，3-已发布
-        
+
         // 处理范围数据回显（同时会构建用户对象）
         const processedScopeData = processScopeDataForForm(res.data);
 
-         // 将接口返回的字段映射到表单字段
+        // 将接口返回的字段映射到表单字段
         const publishTime = res.data.draftTime ? new Date(res.data.draftTime) : res.data.creatorTime ? new Date(res.data.creatorTime) : new Date();
-        
+
         // 处理截止期限 - 后端返回 deadline（key） 和 deadTime（时间戳）
         const deadlineType = res.data.deadline || 'forever'; // 期限类型（key）
-        
+
         // 处理 deadTime - 直接使用时间戳，DatePicker 可以自动处理
         let deadlineDate = res.data.deadTime || '';
-        
+
         const formData = {
           // 基础信息字段映射
           title: res.data.subject, // 接口的subject映射到表单的title
@@ -1532,14 +1530,12 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUsercurrentUser
 
         // 处理附件数据，转换为 FileManager 组件需要的格式
         let attachments: any[] = [];
-        
+
         // 优先处理 attachmentUrl 数组（多文件）
         if (res.data.attachmentUrl && Array.isArray(res.data.attachmentUrl) && res.data.attachmentUrl.length > 0) {
           attachments = res.data.attachmentUrl.map((file: any) => {
-            const fullPath = file.path && file.fileName 
-              ? `${file.path}${file.fileName}` 
-              : file.filePath || '';
-            
+            const fullPath = file.path && file.fileName ? `${file.path}${file.fileName}` : file.filePath || '';
+
             return {
               fileId: file.id,
               name: file.originalFilename || file.fileName || '未命名文件',
@@ -1553,12 +1549,10 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUsercurrentUser
         } else if (res.data.attachment && res.data.attachmentUrl && !Array.isArray(res.data.attachmentUrl)) {
           // 兼容单个附件对象（attachmentUrl 是对象而非数组）
           const file = res.data.attachmentUrl;
-          
+
           // 构建完整的文件路径：path + fileName
-          const fullPath = file.path && file.fileName 
-            ? `${file.path}${file.fileName}` 
-            : '';
-          
+          const fullPath = file.path && file.fileName ? `${file.path}${file.fileName}` : '';
+
           attachments = [
             {
               fileId: res.data.attachment || file.id, // 使用 attachment 字段作为 fileId
@@ -1569,14 +1563,12 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUsercurrentUser
               url: file.url || '',
               filePath: fullPath,
             },
-           ];
+          ];
         } else if (res.data.attachmentList && Array.isArray(res.data.attachmentList) && res.data.attachmentList.length > 0) {
           // 兼容旧版本的 attachmentList 字段
           attachments = res.data.attachmentList.map((file: any) => {
-            const fullPath = file.path && file.fileName 
-              ? `${file.path}${file.fileName}` 
-              : file.filePath || '';
-            
+            const fullPath = file.path && file.fileName ? `${file.path}${file.fileName}` : file.filePath || '';
+
             return {
               fileId: file.fileId || file.id,
               name: file.originalFilename || file.name || file.fileName || '未命名文件',
@@ -1594,7 +1586,7 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUsercurrentUser
 
         // 将附件数据设置到表单中
         setFieldsValue(formData);
-        
+
         // 单独设置附件数据（因为 formData 类型中没有 attachments 字段）
         if (attachments.length > 0) {
           setFieldsValue({ attachments: attachments });
@@ -1640,7 +1632,7 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUsercurrentUser
 
       // 获取当前用户信息
       const currentUser = userStore.getUserInfo;
-console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
+      console.log(currentUser, 'currentUsercurrentUsercurrentUsercurrentUser');
 
       // 获取发布人名称
       let draftUserName = '系统管理员';
@@ -1671,9 +1663,8 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
         const customDeadTime = (values as any).deadTime;
         // 如果是时间戳或 Date 对象，转换为 yyyy-MM-dd 格式
         if (customDeadTime) {
-          deadlineDate = typeof customDeadTime === 'string' && customDeadTime.match(/^\d{4}-\d{2}-\d{2}$/)
-            ? customDeadTime
-            : formatDate(new Date(customDeadTime));
+          deadlineDate =
+            typeof customDeadTime === 'string' && customDeadTime.match(/^\d{4}-\d{2}-\d{2}$/) ? customDeadTime : formatDate(new Date(customDeadTime));
         }
       } else {
         deadlineDate = calculateDeadlineDate(deadlineType, (values as any).publishTime);
@@ -1682,7 +1673,10 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
       // 从 FileManager 组件获取附件 fileId（支持多文件，逗号分隔）
       let attachmentFileId = '';
       if ((values as any).attachments && Array.isArray((values as any).attachments) && (values as any).attachments.length > 0) {
-        attachmentFileId = (values as any).attachments.map((file: any) => file.fileId).filter(Boolean).join(',');
+        attachmentFileId = (values as any).attachments
+          .map((file: any) => file.fileId)
+          .filter(Boolean)
+          .join(',');
       }
 
       // 构造预览数据，使用默认值填充空字段，字段名对应接口文档
@@ -1722,7 +1716,10 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
       // 从 FileManager 组件获取附件 fileId（支持多文件，逗号分隔）
       let attachmentFileId = '';
       if ((values as any).attachments && Array.isArray((values as any).attachments) && (values as any).attachments.length > 0) {
-        attachmentFileId = (values as any).attachments.map((file: any) => file.fileId).filter(Boolean).join(',');
+        attachmentFileId = (values as any).attachments
+          .map((file: any) => file.fileId)
+          .filter(Boolean)
+          .join(',');
       }
 
       // 获取部门和用户名称
@@ -1761,7 +1758,7 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
         }
       }
 
-       // 计算截止日期
+      // 计算截止日期
       const deadlineType = (values as any).deadline || 'forever';
       let deadTime = '';
       if (deadlineType === 'custom') {
@@ -1780,7 +1777,13 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
         bulletinType: parseInt((values as any).type) || 2, // 公告类型，数字
         range: (values as any).scope === 'all' ? 0 : (values as any).scope === 'department' ? 1 : 2, // 可见范围
         messagePushScope: (values as any).messagePush ? ((values as any).pushScope === 'all' ? 0 : (values as any).pushScope === 'department' ? 1 : 2) : 0, // 消息推送范围
-        feedbackScope: (values as any).needFeedback ? ((values as any).feedbackScope === 'all' ? 0 : (values as any).feedbackScope === 'department' ? 1 : 2) : 0, // 反馈范围
+        feedbackScope: (values as any).needFeedback
+          ? (values as any).feedbackScope === 'all'
+            ? 0
+            : (values as any).feedbackScope === 'department'
+            ? 1
+            : 2
+          : 0, // 反馈范围
         flowStatus: 0, // 流程状态：0-草稿
         visibleScopeConfig: getVisibleScopeConfig(),
         notifyScopeConfig: getNotifyScopeConfig(),
@@ -1840,7 +1843,10 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
       // 从 FileManager 组件获取附件 fileId
       let attachmentFileId = '';
       if (values.attachments && Array.isArray(values.attachments) && values.attachments.length > 0) {
-        attachmentFileId = values.attachments.map((file: any) => file.fileId).filter(Boolean).join(',');
+        attachmentFileId = values.attachments
+          .map((file: any) => file.fileId)
+          .filter(Boolean)
+          .join(',');
       }
 
       // 获取部门和用户名称
@@ -1884,11 +1890,11 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
 
       // 导入工作流相关函数
       const { create } = await import('/@/api/workFlow/workFlowForm');
-      const { getCandidates, getFlowBeforeInfo } = await import('/@/api/workFlow/flowBefore');
+      // const { getCandidates, getFlowBeforeInfo } = await import('/@/api/workFlow/flowBefore');
 
       // 先调用getFlowBeforeInfo接口获取流程详情（使用从getFlowJsonList获取的表单ID）
       const query = { flowId: formId };
-      const flowBeforeInfo = await getFlowBeforeInfo(0, query);
+      // const flowBeforeInfo = await getFlowBeforeInfo(0, query);
 
       // 准备工作流表单数据，按照API要求的格式
       const flowFormData = {
@@ -2032,7 +2038,10 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
       // 从 FileManager 组件获取附件 fileId
       let attachmentFileId = '';
       if (values.attachments && Array.isArray(values.attachments) && values.attachments.length > 0) {
-        attachmentFileId = values.attachments.map((file: any) => file.fileId).filter(Boolean).join(',');
+        attachmentFileId = values.attachments
+          .map((file: any) => file.fileId)
+          .filter(Boolean)
+          .join(',');
       }
 
       // 获取部门和用户名称
@@ -2071,7 +2080,7 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
         }
       }
 
-       // 计算截止日期
+      // 计算截止日期
       const deadlineType = values.deadline || 'forever';
       let deadTime = '';
       if (deadlineType === 'custom') {
@@ -2165,17 +2174,17 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
 
     .left-section {
       width: 100%;
-      background: #ffffff;
+      background: #fff;
       border: 1px solid #e8e8e8;
       padding: 24px;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      box-shadow: 0 2px 8px rgb(0 0 0 / 6%);
       height: 100%;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
 
       .basic-form {
-        background: #ffffff;
+        background: #fff;
         width: 100%;
         display: flex;
         flex-direction: column;
@@ -2214,7 +2223,7 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
         transform: translateY(-50%);
         width: 36px;
         height: 36px;
-        background: #ffffff;
+        background: #fff;
         border: 1px solid #d9d9d9;
         border-radius: 50%;
         display: flex;
@@ -2222,13 +2231,13 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
         justify-content: center;
         cursor: pointer;
         z-index: 10;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        box-shadow: 0 2px 8px rgb(0 0 0 / 10%);
         transition: all 0.2s ease;
 
         &:hover {
           background: #f5f5f5;
           border-color: #1890ff;
-          box-shadow: 0 4px 12px rgba(24, 144, 255, 0.15);
+          box-shadow: 0 4px 12px rgb(24 144 255 / 15%);
         }
 
         &:active {
@@ -2251,7 +2260,7 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
           top: 50%;
           transform: translateY(-50%);
           padding: 6px 10px;
-          background: rgba(0, 0, 0, 0.75);
+          background: rgb(0 0 0 / 75%);
           color: white;
           font-size: 12px;
           border-radius: 6px;
@@ -2268,7 +2277,7 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
             top: 50%;
             transform: translateY(-50%);
             border: 5px solid transparent;
-            border-left-color: rgba(0, 0, 0, 0.75);
+            border-left-color: rgb(0 0 0 / 75%);
           }
         }
 
@@ -2278,10 +2287,10 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
       }
 
       .advanced-config-panel {
-        background: #ffffff;
+        background: #fff;
         border: 1px solid #e8e8e8;
         padding: 24px;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+        box-shadow: 0 2px 8px rgb(0 0 0 / 6%);
         height: 100%;
         overflow-y: auto;
         display: flex;
@@ -2302,7 +2311,7 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
         }
 
         .advanced-form {
-          background: #ffffff;
+          background: #fff;
           flex: 1;
           display: flex;
           flex-direction: column;
@@ -2313,12 +2322,12 @@ console.log(currentUser,'currentUsercurrentUsercurrentUsercurrentUser');
 
   // 覆盖默认的滚动条背景
   ::v-deep .scrollbar__view {
-    background: #ffffff !important;
+    background: #fff !important;
   }
 
   // 确保弹窗内容区域背景为白色
   ::v-deep .zhpt-popup-content {
-    background: #ffffff !important;
+    background: #fff !important;
   }
 
   // 表单项样式优化
