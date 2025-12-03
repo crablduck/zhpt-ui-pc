@@ -39,10 +39,12 @@
 
 <script lang="ts" setup>
   import { ref, computed, nextTick } from 'vue';
+  import dayjs from 'dayjs';
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { message } from 'ant-design-vue';
   import { SaveOutlined, CheckOutlined, CloseOutlined } from '@ant-design/icons-vue';
   import { useUserStore } from '/@/store/modules/user';
+  import { saveAssessmentMain, getAssessmentMainDetailByUser } from '/@/api/hr/assessment';
   import MedicalTechForm from './MedicalTechForm.vue';
   import InstitutionStaffForm from './InstitutionStaffForm.vue';
   import ContractTechForm from './ContractTechForm.vue';
@@ -99,17 +101,34 @@
     // 重置数据
     currentRecord.value = {};
     isDetail.value = data?.isDetail || false;
-    
-    // 确定表单类型
-    // 根据 record 中的人员类型和技术职称判断使用哪个表单
+
+    // 编辑 / 详情模式：优先根据 userId 调用详情接口，获取完整数据
     if (data?.record) {
-      currentRecord.value = { ...data.record };
-      formType.value = determineFormType(data.record);
-      
+      const baseRecord = { ...data.record };
+      const userId = baseRecord.userId || baseRecord.id || '';
+
+      let detail = baseRecord;
+      if (userId) {
+        try {
+          const res = await getAssessmentMainDetailByUser(userId);
+          if (res?.data) {
+            detail = res.data;
+          }
+        } catch (error) {
+          console.error('获取年度考核详情失败:', error);
+        }
+      }
+
+      currentRecord.value = detail;
+      formType.value = determineFormType(detail);
+
       // 如果是卫技人员，需要确定等级
       if (formType.value.startsWith('medical-')) {
         formLevel.value = formType.value.split('-')[1]; // junior/intermediate/senior
       }
+
+      await nextTick();
+      formRef.value?.initData?.(detail);
     } else {
       // 新增时，默认使用卫技人员初级表单（可根据实际需求调整）
       formType.value = data?.formType || 'medical-junior';
@@ -125,17 +144,10 @@
         position: userInfo.positionName || '',
         // title: userInfo.title || '',
       };
-    }
 
-    // 等待组件渲染后初始化数据
-    await nextTick();
-    if (formRef.value) {
-      if (data?.record) {
-        formRef.value.initData?.(data.record);
-      } else {
-        // 新增时，使用当前用户信息初始化
-        formRef.value.initData?.(currentRecord.value);
-      }
+      await nextTick();
+      // 新增时，使用当前用户信息初始化
+      formRef.value?.initData?.(currentRecord.value);
     }
   });
 
@@ -184,6 +196,117 @@
     console.log('表单数据更新:', data);
   }
 
+  /**
+   * 根据当前表单类型和表单数据，构造年度考核主表保存所需的请求体
+   * 字段名严格按照 年度考评.md 文档（HrYearAssessmentMainCrForm、HrYearAssessmentExtraVo），
+   * 页面上 label 和子表单内部字段保持不变，只在这里做字段映射。
+   */
+  function buildMainPayload(formData: any, action: 'save' | 'submit') {
+    const userInfo = userStore.getUserInfo || {};
+
+    // 以当前记录为基础，保留后端返回的所有字段，避免覆盖未知字段
+    const payload: any = {
+      ...currentRecord.value,
+    };
+
+    // 基本人员信息
+    payload.userId = payload.userId || userInfo.userId || '';
+    payload.realName = payload.realName || userInfo.userName || formData.name || '';
+    payload.deptName =
+      payload.deptName ||
+      userInfo.organizeName ||
+      userInfo.departmentName ||
+      formData.department ||
+      formData.unit ||
+      '';
+    payload.deptId = payload.deptId || userInfo.departmentId || '';
+
+    // 考核年度
+    if (formData.year) {
+      payload.assessmentYear = formData.year;
+    } else if (!payload.assessmentYear) {
+      payload.assessmentYear = new Date().getFullYear();
+    }
+
+    // 出生年月
+    if (Object.prototype.hasOwnProperty.call(formData, 'birthDate')) {
+      payload.birthDate = formData.birthDate || '';
+    }
+
+    // 根据不同表单类型映射工作总结/工作成绩字段
+    if (formType.value.startsWith('medical-') || formType.value === 'contract-tech') {
+      // 卫技人员、合同制专技人员：使用 achievements 映射到工作成绩 workPerformance
+      payload.workPerformance = formData.achievements || '';
+    } else {
+      // 事业单位、合同制工作人员：使用 summary 映射到工作总结 workSummary
+      payload.workSummary = formData.summary || '';
+    }
+
+    // 处理附加项列表（论文、获奖），统一映射到 paperList（HrYearAssessmentExtraVo[]）
+    const extraList: any[] = [];
+    let sortSeq = 1;
+
+    // 论文列表
+    if (Array.isArray(formData.paperList)) {
+      formData.paperList.forEach((item: any) => {
+        if (!item) return;
+        extraList.push({
+          id: item.id || '',
+          assessmentId: payload.id || '',
+          title: item.title || '',
+          publishYear: '', // 前端暂不拆分年份，完整信息放在 publishInfo
+          publishInfo: item.publication || '',
+          authorOrder: item.author || '',
+          awardDate: '',
+          approvingAuthority: '',
+          awardLevel: '',
+          extraType: '1', // 1-论文信息
+          sortSeq: sortSeq++,
+        });
+      });
+    }
+
+    // 获奖列表
+    if (Array.isArray(formData.awardList)) {
+      formData.awardList.forEach((item: any) => {
+        if (!item) return;
+        extraList.push({
+          id: item.id || '',
+          assessmentId: payload.id || '',
+          title: item.name || '',
+          publishYear: '',
+          publishInfo: '',
+          authorOrder: item.author || '',
+          awardDate: item.date || '',
+          approvingAuthority: item.organization || '',
+          awardLevel: item.level || '',
+          extraType: '2', // 2-获奖情况
+          sortSeq: sortSeq++,
+        });
+      });
+    }
+
+    if (extraList.length) {
+      payload.paperList = extraList;
+    }
+
+    // 标记为个人上报
+    payload.isUserReport = 1;
+
+    // 保存 / 提交区分：通过 reportStatus、reportTime 体现
+    if (action === 'submit') {
+      payload.reportStatus = 1; // 已上报
+      payload.reportTime = dayjs().format('YYYY-MM-DD HH:mm:ss');
+    } else {
+      // 保存为草稿或维持原状态
+      if (payload.reportStatus === undefined || payload.reportStatus === null) {
+        payload.reportStatus = 0; // 未上报
+      }
+    }
+
+    return payload;
+  }
+
   // 取消
   function handleCancel() {
     closeModal();
@@ -202,8 +325,9 @@
 
       setModalProps({ confirmLoading: true });
 
-      // TODO: 调用保存接口
-      // await saveApi(formData);
+      // 调用保存接口（草稿）：reportStatus 保持为 0
+      const payload = buildMainPayload(formData, 'save');
+      await saveAssessmentMain(payload);
 
       message.success('保存成功');
       setModalProps({ confirmLoading: false });
@@ -227,8 +351,9 @@
 
       setModalProps({ confirmLoading: true });
 
-      // TODO: 调用提交接口
-      // await submitApi(formData);
+      // 调用提交接口：reportStatus=1，reportTime 为当前时间
+      const payload = buildMainPayload(formData, 'submit');
+      await saveAssessmentMain(payload);
 
       message.success('提交成功');
       setModalProps({ confirmLoading: false });

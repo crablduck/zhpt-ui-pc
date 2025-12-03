@@ -251,9 +251,20 @@
   }
 
   // 设定分配比例
-  function handleSetRatio() {
-    console.log('设定分配比例');
-    openRatioModal(true, {});
+  async function handleSetRatio() {
+    try {
+      const form = getForm();
+      let configYear: number | undefined = undefined;
+      if (form && form.getFieldsValue) {
+        const values = await form.getFieldsValue();
+        configYear = values?.assessmentYear;
+      }
+
+      openRatioModal(true, { configYear });
+    } catch (error) {
+      console.error('打开分配比例弹窗失败:', error);
+      openRatioModal(true, {});
+    }
   }
 
   // 考评人数点击 -> 打开表单并定位到“科室成员”Tab

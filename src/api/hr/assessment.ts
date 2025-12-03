@@ -6,12 +6,22 @@ export enum Api {
   Create = '/api/hr/assessment/config',
   Update = '/api/hr/assessment/config',
   Delete = '/api/hr/assessment/config',
+  // 配额配置相关
+  ConfigItemGetListWithLastYear = '/api/hr/assessment/config-item/getListWithLastYear',
+  ConfigItemBatchSave = '/api/hr/assessment/config-item/batchSave',
   // 考评科室相关
   DeptpoolGetPageList = '/api/hr/assessment/deptpool/getPageList',
   DeptpoolGetDetail = '/api/hr/assessment/deptpool/getDetail',
   DeptpoolCreate = '/api/hr/assessment/deptpool/create',
   DeptpoolUpdate = '/api/hr/assessment/deptpool/update',
   DeptpoolDelete = '/api/hr/assessment/deptpool/delete',
+  // 年度考核主表（个人上报）
+  AssessmentMainPage = '/api/hr/assessment/main/page',
+  AssessmentMainDetail = '/api/hr/assessment/main/detail',
+  AssessmentMainSimple = '/api/hr/assessment/main',
+  AssessmentMainSave = '/api/hr/assessment/main/save',
+  AssessmentMainDelete = '/api/hr/assessment/main/delete',
+  AssessmentMainWithdraw = '/api/hr/assessment/main/withdraw',
 }
 
 export interface AssessmentConfigQuery {
@@ -122,6 +132,26 @@ export function deleteAssessmentConfig(id: string) {
   });
 }
 
+/**
+ * 获取配额配置列表（包含前一年数据）
+ */
+export function getAssessmentConfigItemListWithLastYear(params: any) {
+  return defHttp.post({
+    url: Api.ConfigItemGetListWithLastYear,
+    data: params,
+  });
+}
+
+/**
+ * 批量保存配额配置（创建/更新）
+ */
+export function saveAssessmentConfigItems(params: any) {
+  return defHttp.post({
+    url: Api.ConfigItemBatchSave,
+    data: params,
+  });
+}
+
 // ==================== 考评科室相关 ====================
 
 export interface AssessmentDeptpoolQuery {
@@ -216,5 +246,89 @@ export function updateAssessmentDeptpool(id: string, params: any) {
 export function deleteAssessmentDeptpool(id: string) {
   return defHttp.delete({
     url: `${Api.DeptpoolDelete}/${id}`,
+  });
+}
+
+// ==================== 年度考核主表（个人上报） ====================
+
+// 对应文档 HrYearAssessmentMainQuery
+export interface AssessmentMainQuery {
+  keyword?: string;
+  pageSize?: number;
+  sort?: string;
+  sidx?: string;
+  currentPage?: number;
+  id?: string;
+  assessmentYear?: string;
+  userId?: string;
+  deptPoolId?: string;
+  deptId?: string;
+  deptName?: string;
+  reportStatus?: number;
+  flowStatus?: number;
+}
+
+export interface AssessmentMainPageResult {
+  list: any[];
+  pagination: {
+    currentPage: number;
+    pageSize: number;
+    total: number;
+  };
+}
+
+/**
+ * 获取年度考核主表分页列表
+ */
+export function getAssessmentMainPageList(params: AssessmentMainQuery) {
+  return defHttp.post<{ data: AssessmentMainPageResult }>({
+    url: Api.AssessmentMainPage,
+    data: params,
+  });
+}
+
+/**
+ * 根据 userId 获取年度考核上报详情（包含 paperList 等）
+ */
+export function getAssessmentMainDetailByUser(userId: string) {
+  return defHttp.get({
+    url: `${Api.AssessmentMainDetail}/${userId}`,
+  });
+}
+
+/**
+ * 根据 userId 获取年度考核简单信息
+ */
+export function getAssessmentMainSimpleByUser(userId: string) {
+  return defHttp.get({
+    url: `${Api.AssessmentMainSimple}/${userId}`,
+  });
+}
+
+/**
+ * 新增或更新年度考核（个人上报）
+ */
+export function saveAssessmentMain(data: any) {
+  return defHttp.post({
+    url: Api.AssessmentMainSave,
+    data,
+  });
+}
+
+/**
+ * 删除年度考核
+ */
+export function deleteAssessmentMain(id: string) {
+  return defHttp.delete({
+    url: `${Api.AssessmentMainDelete}/${id}`,
+  });
+}
+
+/**
+ * 撤回年度考核
+ */
+export function withdrawAssessmentMain(id: string) {
+  return defHttp.post({
+    url: `${Api.AssessmentMainWithdraw}/${id}`,
   });
 }

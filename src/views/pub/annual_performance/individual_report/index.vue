@@ -24,9 +24,13 @@
 <script lang="ts" setup>
   import { BasicTable, useTable, TableAction, BasicColumn, ActionItem } from '/@/components/Table';
   import { useModal } from '/@/components/Modal';
+  import { useUserStore } from '/@/store/modules/user';
+  import { getAssessmentMainPageList } from '/@/api/hr/assessment';
   import ReportFormModal from './components/ReportFormModal.vue';
 
   defineOptions({ name: 'IndividualReportIndex' });
+
+  const userStore = useUserStore();
 
   // 注册表单弹窗
   const [registerFormModal, { openModal: openFormModal }] = useModal();
@@ -35,43 +39,43 @@
   const columns: BasicColumn[] = [
     {
       title: '年份',
-      dataIndex: 'year',
+      dataIndex: 'assessmentYear',
       width: 80,
       align: 'center',
     },
     {
       title: '姓名',
-      dataIndex: 'name',
+      dataIndex: 'realName',
       width: 100,
       align: 'center',
     },
     {
       title: '科室',
-      dataIndex: 'department',
+      dataIndex: 'deptName',
       width: 120,
       align: 'center',
     },
     {
       title: '人员性质',
-      dataIndex: 'personnelType',
+      dataIndex: 'userPro',
       width: 100,
       align: 'center',
     },
     {
       title: '人员类别',
-      dataIndex: 'personnelCategory',
+      dataIndex: 'userType',
       width: 100,
       align: 'center',
     },
     {
       title: '技术职称',
-      dataIndex: 'technicalTitle',
+      dataIndex: 'appointTitles',
       width: 150,
       align: 'center',
     },
     {
       title: '上报状态',
-      dataIndex: 'reportStatus',
+      dataIndex: 'reportStatusName',
       width: 100,
       align: 'center',
     },
@@ -83,13 +87,13 @@
     },
     {
       title: '当前节点',
-      dataIndex: 'currentNode',
+      dataIndex: 'flowStatusName',
       width: 120,
       align: 'center',
     },
     {
       title: '审核结果',
-      dataIndex: 'reviewResult',
+      dataIndex: 'finalComment',
       width: 200,
       align: 'center',
       customRender: ({ text }) => {
@@ -98,62 +102,21 @@
     },
   ];
 
-  // Mock API 函数
-  const mockApi = (params) => {
-    console.log('加载个人上报数据', params);
-    return Promise.resolve({
-      code: 200,
-      msg: 'success',
-      data: {
-        list: [
-          {
-            id: '1',
-            year: 2025,
-            name: 'XXX',
-            department: 'XXX',
-            personnelType: '编内',
-            personnelCategory: '医疗',
-            technicalTitle: '专技一级（正高）',
-            reportStatus: '草稿',
-            reportTime: '2025-01-14 10:09:49',
-            currentNode: '拟稿',
-            reviewResult: '',
-          },
-          {
-            id: '2',
-            year: 2024,
-            name: 'XXX',
-            department: 'XXX',
-            personnelType: '编外',
-            personnelCategory: '医疗',
-            technicalTitle: '专技五级（副高）',
-            reportStatus: '草稿',
-            reportTime: '2024-01-14 10:09:49',
-            currentNode: '科主任审核',
-            reviewResult: '年度考评格式不正确，需要完善后提交',
-          },
-          {
-            id: '3',
-            year: 2023,
-            name: 'XXX',
-            department: 'XXX',
-            personnelType: '编外',
-            personnelCategory: '医疗',
-            technicalTitle: '专技六级（副高）',
-            reportStatus: '已上报',
-            reportTime: '2023-01-14 10:09:49',
-            currentNode: '考核组审核',
-            reviewResult: '已通过',
-          },
-        ],
-        total: 3,
-      },
-    });
-  };
-
   // 注册表格
   const [registerTable, { reload }] = useTable({
-    api: mockApi,
+    api: params => {
+      const userInfo = userStore.getUserInfo || {};
+      const query: any = {
+        currentPage: params.page,
+        pageSize: params.pageSize,
+        sort: params.sortInfo?.order === 'ascend' ? 'ASC' : 'DESC',
+        sidx: params.sortInfo?.field || 'reportTime',
+        // 个人上报列表按当前登录用户过滤
+        userId: userInfo.userId || '',
+        assessmentYear: new Date().getFullYear(),
+      };
+      return getAssessmentMainPageList(query);
+    },
     columns,
     showIndexColumn: false,
     bordered: true,

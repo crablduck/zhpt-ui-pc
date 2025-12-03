@@ -1,45 +1,31 @@
 <template>
-  <BasicModal
-    v-bind="$attrs"
-    @register="registerModal"
-    title="设定分配比例"
-    width="98%"
-    :showOkBtn="true"
-    :showCancelBtn="true"
-    @ok="handleOk">
+  <BasicModal v-bind="$attrs" @register="registerModal" title="设定分配比例" width="98%" :showOkBtn="true" :showCancelBtn="true" @ok="handleOk">
     <div class="ratio-config-modal">
       <div class="table-wrapper">
-        <a-table
-          :columns="columns"
-          :data-source="dataSource"
-          :pagination="false"
-          :scroll="{ x: 2000 }"
-          bordered
-          size="small">
+        <a-table :columns="columns" :data-source="dataSource" :pagination="false" :scroll="{ x: 2000, y: 400 }" bordered size="small">
           <template #headerCell="{ column }">
-            <template v-if="column.key === 'period-2024'">
-              <div class="header-group">2024 年度</div>
+            <template v-if="column.key === 'period-prev'">
+              <div class="header-group">{{ prevYearLabel }} 年度</div>
             </template>
-            <template v-else-if="column.key === 'period-2025'">
-              <div class="header-group">2025 年度</div>
+            <template v-else-if="column.key === 'period-curr'">
+              <div class="header-group">{{ currYearLabel }} 年度</div>
             </template>
-            <template v-else-if="column.key === 'out-2024'">
-              <div class="header-group">2024 年度</div>
+            <template v-else-if="column.key === 'out-prev'">
+              <div class="header-group">{{ prevYearLabel }} 年度</div>
             </template>
-            <template v-else-if="column.key === 'out-2025'">
-              <div class="header-group">2025 年度</div>
+            <template v-else-if="column.key === 'out-curr'">
+              <div class="header-group">{{ currYearLabel }} 年度</div>
             </template>
           </template>
-          <template #bodyCell="{ column, record, index }">
-            <!-- 可编辑的数字输入列 -->
+          <template #bodyCell="{ column, record }">
+            <!-- 可编辑的数字输入列（计划优秀人数） -->
             <template v-if="column.editable">
               <a-input-number
                 v-model:value="record[column.dataIndex]"
                 :min="0"
-                :max="column.dataIndex.includes('率') ? 100 : undefined"
-                :precision="1"
                 size="small"
-                style="width: 100%" />
+                style="width: 100%"
+                @change="value => handlePlannedCountChange(value, record, column.dataIndex)" />
             </template>
           </template>
         </a-table>
@@ -49,13 +35,19 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref } from 'vue';
+  import { ref, computed } from 'vue';
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { message } from 'ant-design-vue';
+  import { getAssessmentConfigItemListWithLastYear, saveAssessmentConfigItems } from '/@/api/hr/assessment';
 
   defineOptions({ name: 'RatioConfigModal' });
 
   const emit = defineEmits(['register', 'success']);
+
+  // 当前配置年度（由外部传入），用于动态显示“上一年度 / 本年度”
+  const configYear = ref<number | null>(null);
+  const currYearLabel = computed(() => configYear.value ?? new Date().getFullYear());
+  const prevYearLabel = computed(() => currYearLabel.value - 1);
 
   // 表格列定义
   const columns = ref([
@@ -81,8 +73,8 @@
       align: 'center',
       children: [
         {
-          title: '2024 年度',
-          key: 'period-2024',
+          title: '上一年度',
+          key: 'period-prev',
           align: 'center',
           children: [
             {
@@ -109,8 +101,8 @@
           ],
         },
         {
-          title: '2025 年度',
-          key: 'period-2025',
+          title: '本年度',
+          key: 'period-curr',
           align: 'center',
           children: [
             {
@@ -159,8 +151,8 @@
       align: 'center',
       children: [
         {
-          title: '2024 年度',
-          key: 'out-2024',
+          title: '上一年度',
+          key: 'out-prev',
           align: 'center',
           children: [
             {
@@ -187,8 +179,8 @@
           ],
         },
         {
-          title: '2025 年度',
-          key: 'out-2025',
+          title: '本年度',
+          key: 'out-curr',
           align: 'center',
           children: [
             {
@@ -444,18 +436,142 @@
     },
   ]);
 
-  const [registerModal, { closeModal }] = useModalInner((data) => {
+  // 根据“计划优秀人数”与参评人数自动计算“计划优秀率(%)”
+  function handlePlannedCountChange(value: number | null, record: any, dataIndex: string) {
+    const count = Number(value ?? record[dataIndex] ?? 0);
+
+    if (dataIndex === 'period2025PlannedCount') {
+      const total = Number(record.period2025Participants ?? 0);
+      record.period2025PlannedCount = count;
+      record.period2025PlannedRate = total > 0 ? Number(((count / total) * 100).toFixed(1)) : 0;
+    } else if (dataIndex === 'out2025PlannedCount') {
+      const total = Number(record.out2025Participants ?? 0);
+      record.out2025PlannedCount = count;
+      record.out2025PlannedRate = total > 0 ? Number(((count / total) * 100).toFixed(1)) : 0;
+    }
+  }
+
+  const [registerModal, { closeModal }] = useModalInner(async data => {
     console.log('分配比例弹窗数据:', data);
-    // TODO: 根据传入的数据加载分配比例
+    const year = data?.configYear;
+    configYear.value = typeof year === 'number' ? year : null;
+
+    try {
+      const res: any = await getAssessmentConfigItemListWithLastYear({
+        configYear: year,
+        pageSize: 999,
+        currentPage: 1,
+        sort: 'DESC',
+        sidx: 'deptId',
+      });
+      console.log('配额配置列表（包含前一年数据）:', res);
+
+      const list = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+
+      if (Array.isArray(list)) {
+        dataSource.value = list.map((item: any) => {
+          const joinNunber = Number(item.joinNunber ?? 0);
+          const outJoinNunber = Number(item.outJoinNunber ?? 0);
+          const totalParticipants = joinNunber + outJoinNunber;
+
+          return {
+            // 原始字段（用于保存）
+            id: String(item.id || ''),
+            configId: item.configId || '',
+            configYear: item.configYear ?? null,
+            deptId: item.deptId || '',
+            userNumber: Number(item.userNumber ?? 0),
+            joinNunber,
+            deptuserNumber: Number(item.deptuserNumber ?? 0),
+            outJoinNunber,
+            innerRemainRatio: Number(item.innerRemainRatio ?? 0),
+            outerRemainRatio: Number(item.outerRemainRatio ?? 0),
+
+            // 展示字段
+            department: item.deptName || '',
+            totalParticipants,
+
+            // 上一年（configYear-1）- 编内
+            period2024PlannedRate: Number(item.lastYearRatio ?? 0),
+            period2024ActualRate: Number(item.lastYearRealRatio ?? 0),
+            period2024ActualCount: 0,
+            period2024Remaining: Number(item.lastYearInnerRemainRatio ?? 0),
+            period2024Participants: 0,
+            period2024PlannedCount: 0,
+
+            // 本年（configYear）- 编内
+            period2025Participants: joinNunber,
+            period2025PlannedRate: Number(item.ratio ?? 0),
+            period2025PlannedCount: Number(item.excellentNumber ?? 0),
+            period2025ActualRate: Number(item.realRatio ?? 0),
+            period2025ActualCount: Number(item.realExcellentNumber ?? 0),
+
+            // 上一年（configYear-1）- 编外
+            out2024PlannedRate: Number(item.lastYearOutRatio ?? 0),
+            out2024ActualRate: Number(item.lastYearOutRealRatio ?? 0),
+            out2024ActualCount: 0,
+            out2024Remaining: Number(item.lastYearOuterRemainRatio ?? 0),
+            out2024Participants: 0,
+            out2024PlannedRate2: 0,
+
+            // 本年（configYear）- 编外
+            out2025Participants: outJoinNunber,
+            out2025PlannedRate: Number(item.outRatio ?? 0),
+            out2025PlannedCount: Number(item.outExcellentNumber ?? 0),
+            out2025ActualRate: Number(item.outRealRatio ?? 0),
+            out2025ActualCount: Number(item.outRealExcellentNumber ?? 0),
+          };
+        });
+      }
+    } catch (error) {
+      console.error('加载配额配置列表失败:', error);
+      message.error('加载配额配置失败');
+    }
   });
 
-  // 确定按钮
-  function handleOk() {
-    console.log('保存分配比例:', dataSource.value);
-    // TODO: 调用接口保存数据
-    message.success('保存成功');
-    closeModal();
-    emit('success');
+  // 确定按钮：批量保存当前年度配额配置
+  async function handleOk() {
+    try {
+      if (!configYear.value) {
+        message.error('缺少配置年度，无法保存');
+        return;
+      }
+
+      const year = configYear.value;
+
+      const items = dataSource.value.map((row: any) => ({
+        id: row.id || undefined,
+        configId: row.configId || undefined,
+        configYear: year,
+        deptId: row.deptId || undefined,
+        userNumber: Number(row.userNumber ?? 0),
+        joinNunber: Number(row.period2025Participants ?? row.joinNunber ?? 0),
+        ratio: Number(row.period2025PlannedRate ?? 0),
+        excellentNumber: Number(row.period2025PlannedCount ?? 0),
+        realRatio: Number(row.period2025ActualRate ?? 0),
+        realExcellentNumber: Number(row.period2025ActualCount ?? 0),
+        deptuserNumber: Number(row.deptuserNumber ?? 0),
+        outJoinNunber: Number(row.out2025Participants ?? row.outJoinNunber ?? 0),
+        outRatio: Number(row.out2025PlannedRate ?? 0),
+        outExcellentNumber: Number(row.out2025PlannedCount ?? 0),
+        outRealRatio: Number(row.out2025ActualRate ?? 0),
+        outRealExcellentNumber: Number(row.out2025ActualCount ?? 0),
+        innerRemainRatio: Number(row.innerRemainRatio ?? 0),
+        outerRemainRatio: Number(row.outerRemainRatio ?? 0),
+      }));
+
+      await saveAssessmentConfigItems({
+        year,
+        items,
+      });
+
+      message.success('保存成功');
+      closeModal();
+      emit('success');
+    } catch (error) {
+      console.error('保存配额配置失败:', error);
+      message.error('保存失败');
+    }
   }
 
   defineExpose({});
