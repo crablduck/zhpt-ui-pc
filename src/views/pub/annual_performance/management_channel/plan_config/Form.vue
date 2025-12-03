@@ -20,7 +20,7 @@
           </a-form-item>
         </a-col>
 
-        <a-col :span="8">
+        <a-col v-if="showHasCheckGroup" :span="8">
           <a-form-item label="设立考评小组" name="hasCheckGroup">
             <a-select 
               v-model:value="dataForm.hasCheckGroup" 
@@ -99,21 +99,24 @@
           <template #bodyCell="{ column, record, index }">
             <!-- 是否考评 -->
             <template v-if="column.key === 'isAssessment'">
-              <a-select 
-                v-model:value="record.isAssessment" 
+              <a-select
+                v-model:value="record.isAssessment"
                 style="width: 100%"
-                :options="yesNoOptions"
-                :field-names="{ label: 'fullName', value: 'id' }">
+                :options="yesNoTextOptions"
+                :field-names="{ label: 'fullName', value: 'id' }"
+                @change="(val) => handleIsAssessmentChange(record, val)"
+              >
               </a-select>
             </template>
             <!-- 不考评类型 -->
             <template v-else-if="column.key === 'notAssessType'">
-              <a-select 
-                v-model:value="record.notAssessType" 
-                style="width: 100%" 
+              <a-select
+                v-model:value="record.notAssessType"
+                style="width: 100%"
                 :disabled="record.isAssessment === '是'"
-                :options="notAssessTypeOptions"
-                :field-names="{ label: 'fullName', value: 'id' }">
+                :options="record.isAssessment === '是' ? notAssessTypeAllOptions : notAssessTypeOptions"
+                :field-names="{ label: 'fullName', value: 'id' }"
+              >
               </a-select>
             </template>
             <!-- 不考评原因 -->
@@ -188,6 +191,7 @@
 
   const formRef = ref();
   const activeTab = ref('members');
+  const isEditMode = ref(false);
 
   // 注册智能分析 Modal
   const [registerAnalysisModal, { openModal: openAnalysisModal }] = useModal();
@@ -201,12 +205,31 @@
     { fullName: '否', id: '0' },
   ]);
 
+  const yesNoTextOptions = ref([
+    { fullName: '是', id: '是' },
+    { fullName: '否', id: '否' },
+  ]);
+
   // 不考评类型选项
-  const notAssessTypeOptions = ref([
+  // 全量类型（含“无”），用于展示和“是”场景
+  const notAssessTypeAllOptions = ref([
     { fullName: '无', id: '无' },
     { fullName: '不定等次', id: '不定等次' },
     { fullName: '不参加评价', id: '不参加评价' },
   ]);
+
+  // 仅“不考评”场景（是否考评=否）可选的类型
+  const notAssessTypeOptions = ref([
+    { fullName: '不定等次', id: '不定等次' },
+    { fullName: '不参加评价', id: '不参加评价' },
+  ]);
+
+  // 是否显示“设立考评小组”选项：
+  // 新增时不显示；编辑时，仅当科室类型为自有科室（deptType !== 1）时显示
+  const showHasCheckGroup = computed(() => {
+    if (!isEditMode.value) return false;
+    return dataForm.deptType !== 1;
+  });
 
   // 表单数据
   const dataForm = reactive({
@@ -339,6 +362,16 @@
   // 选人组件相关
   const selectedUserIds = ref<string[]>([]);
 
+  function handleIsAssessmentChange(record: any, value: string) {
+    record.isAssessment = value;
+    if (value === '是') {
+      record.notAssessType = '无';
+      record.notAssessReason = '';
+    } else if (!record.notAssessType) {
+      record.notAssessType = '不定等次';
+    }
+  }
+
   // 选人组件 change 事件（用户确认选择后触发）
   function handleUserSelectChange(userIds: string[], selectedUsers: any[]) {
     if (!userIds || userIds.length === 0) {
@@ -407,7 +440,7 @@
   }
 
   // 移出考评组
-  function handleRemoveFromGroup(record: any, index: number) {
+  function handleRemoveFromGroup(_record: any, index: number) {
     memberList.value[index].inAssessmentGroup = false;
     message.success('已移出考评组');
   }
@@ -430,6 +463,8 @@
 
   // 初始化表单
   function init(data?: any, defaultTab: string = 'members') {
+    isEditMode.value = !!(data && data.id);
+
     if (data?.id) {
       // 编辑模式 - 从详情接口获取的数据
       Object.assign(dataForm, {
@@ -438,7 +473,8 @@
         deptName: data.deptName,
         deptId: data.deptId || '', // 科室ID
         deptType: data.deptType ?? 1,
-        hasCheckGroup: String(data.hasCheckGroup),
+        // 考评专用科室默认设立考评小组
+        hasCheckGroup: (data.deptType ?? 1) === 1 ? '1' : String(data.hasCheckGroup),
         deptMemberCount: data.deptMemberCount || 0,
         checkGroupMemberCount: data.checkGroupMemberCount || 0,
         participantCount: data.participantCount || 0,
@@ -476,14 +512,14 @@
         });
       }
     } else {
-      // 新增模式
+      // 新增模式：考评专用科室，且默认设立考评小组
       Object.assign(dataForm, {
         id: '',
         assessmentYear: 2025,
         deptName: '',
         deptId: '',
         deptType: 1,
-        hasCheckGroup: '0',
+        hasCheckGroup: '1',
         deptMemberCount: 0,
         checkGroupMemberCount: 0,
         participantCount: 0,
