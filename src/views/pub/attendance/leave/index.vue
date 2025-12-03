@@ -462,11 +462,33 @@
             label: '编辑',
             onClick: () => handleEdit(record),
           },
+          {
+            label: '删除',
+            color: 'error',
+            popConfirm: {
+              title: '是否确认删除该请假申请？',
+              confirm: () => handleDelete(record),
+            },
+          },
         );
         break;
     }
 
     return actions;
+  }
+
+  // 删除请假申请（请假管理 tab）
+  async function handleDelete(record) {
+    try {
+      await defHttp.delete({
+        url: `/api/workflow/Form/LeaveApply/${record.id}`,
+      });
+      createMessage.success('删除成功');
+      reload();
+    } catch (error) {
+      console.error('删除请假申请失败:', error);
+      createMessage.error('删除失败');
+    }
   }
 
   function handleAdd() {
