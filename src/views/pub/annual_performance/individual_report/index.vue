@@ -22,15 +22,19 @@
 </template>
 
 <script lang="ts" setup>
+  import { ref, onMounted } from 'vue';
   import { BasicTable, useTable, TableAction, BasicColumn, ActionItem } from '/@/components/Table';
   import { useModal } from '/@/components/Modal';
   import { useUserStore } from '/@/store/modules/user';
-  import { getAssessmentMainPageList } from '/@/api/hr/assessment';
+  import { getAssessmentMainPageList, getAssessmentMainDetailByUser,getAssessmentMainSimpleByUser } from '/@/api/hr/assessment';
   import ReportFormModal from './components/ReportFormModal.vue';
 
   defineOptions({ name: 'IndividualReportIndex' });
 
   const userStore = useUserStore();
+
+  // 当前登录用户的年度考评详情（用于“年度考核上报”时判断使用哪个表单）
+  const currentUserDetail = ref<any | null>(null);
 
   // 注册表单弹窗
   const [registerFormModal, { openModal: openFormModal }] = useModal();
@@ -130,6 +134,25 @@
     },
   });
 
+  // 进入页面时，预先查询当前登录用户的年度考评详情
+  async function loadCurrentUserDetail() {
+    const userInfo = userStore.getUserInfo || {};
+    const userId = userInfo.userId;
+    if (!userId) return;
+    try {
+      const res = await getAssessmentMainSimpleByUser(userId);
+      if (res?.data) {
+        currentUserDetail.value = res.data;
+      }
+    } catch (error) {
+      console.error('获取个人年度考评详情失败:', error);
+    }
+  }
+
+  onMounted(() => {
+    loadCurrentUserDetail();
+  });
+
   // 获取操作列配置
   function getTableActions(record: any): ActionItem[] {
     return [
@@ -145,10 +168,21 @@
   }
 
   // 年度考核上报
-  function handleReport() {
+  async function handleReport() {
     console.log('年度考核上报');
-    // 打开表单弹窗，新增模式
-    openFormModal(true, {});
+
+    // 若尚未加载到详情，先尝试加载一次
+    if (!currentUserDetail.value) {
+      await loadCurrentUserDetail();
+    }
+
+    // 如果已经有详情，则作为 record 传入，方便在弹窗内根据后端数据判断表单类型
+    if (currentUserDetail.value) {
+      openFormModal(true, { record: currentUserDetail.value, fromDetail: true });
+    } else {
+      // 否则走原来的新增逻辑，让弹窗内部按当前用户信息初始化
+      openFormModal(true, {});
+    }
   }
 
   // 查看详情

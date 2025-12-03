@@ -105,10 +105,12 @@
     // 编辑 / 详情模式：优先根据 userId 调用详情接口，获取完整数据
     if (data?.record) {
       const baseRecord = { ...data.record };
+      const fromDetail = data?.fromDetail;
       const userId = baseRecord.userId || baseRecord.id || '';
 
       let detail = baseRecord;
-      if (userId) {
+      // 如果不是列表页预先加载的详情，则在这里再调一次详情接口
+      if (!fromDetail && userId) {
         try {
           const res = await getAssessmentMainDetailByUser(userId);
           if (res?.data) {
@@ -153,40 +155,107 @@
 
   // 根据记录判断表单类型
   function determineFormType(record: any): string {
-    const { personnelType, personnelCategory, technicalTitle } = record;
-
     // 如果已经有 formType 字段，直接使用
     if (record.formType) {
       return record.formType;
     }
 
-    // 根据人员性质和类别判断
-    if (personnelType === '编内') {
-      if (personnelCategory === '医疗' || personnelCategory === '护理' || personnelCategory === '医技') {
-        // 卫技人员，根据职称判断等级
-        if (technicalTitle?.includes('初级') || technicalTitle?.includes('专技十')) {
-          return 'medical-junior';
-        } else if (technicalTitle?.includes('中级') || technicalTitle?.includes('专技八') || technicalTitle?.includes('专技九')) {
-          return 'medical-intermediate';
-        } else if (technicalTitle?.includes('高级') || technicalTitle?.includes('副高') || technicalTitle?.includes('正高')) {
-          return 'medical-senior';
-        }
-        return 'medical-junior'; // 默认初级
-      } else {
-        // 其他编内人员使用事业单位表单
-        return 'institution';
+    // 兼容老字段 personnelType/personnelCategory/technicalTitle
+    const personnelType = record.personnelType;
+    const personnelCategory = record.personnelCategory as string | undefined;
+    const technicalTitle: string = record.technicalTitle || record.appointTitlesName || '';
+
+    // 人员性质 userPro：1-在编（编内），2-6 编外
+    const userPro = record.userPro;
+    const normUserPro = typeof userPro === 'string' ? parseInt(userPro, 10) : userPro;
+    const isInner = personnelType === '编内' || normUserPro === 1;
+    const isOuter = personnelType === '编外' || (!!normUserPro && normUserPro !== 1);
+
+    // 人员类别 userType：1-行政，2-工勤，3-工程，4-医疗，5-医技，6-护理，10-其他专技
+    const userType = record.userType;
+    const numericUserType = typeof userType === 'string' ? parseInt(userType, 10) : userType;
+    const medicalTypeCodes = [4, 5, 6];
+    const adminWorkerEngineerOtherCodes = [1, 2, 3, 10];
+
+    const isMedicalCategory =
+      personnelCategory === '医疗' ||
+      personnelCategory === '护理' ||
+      personnelCategory === '医技' ||
+      (numericUserType && medicalTypeCodes.includes(numericUserType));
+
+    const isAdminWorkerEngineerOther =
+      (personnelCategory &&
+        (personnelCategory.includes('行政') ||
+          personnelCategory.includes('工勤') ||
+          personnelCategory.includes('其他专技'))) ||
+      (numericUserType && adminWorkerEngineerOtherCodes.includes(numericUserType));
+
+    // 卫技人员：根据技术职级 titlesLevel 或职称名称精确区分初/中/高级
+    let level: 'junior' | 'intermediate' | 'senior' = 'junior';
+    const titlesLevelRaw = record.titlesLevel;
+    const titlesLevelNum = Number(titlesLevelRaw || 0);
+
+    if (titlesLevelNum) {
+      // 编内专技初级：专技11、12、13级
+      if (titlesLevelNum >= 11 && titlesLevelNum <= 13) {
+        level = 'junior';
       }
-    } else if (personnelType === '编外') {
-      if (personnelCategory === '医疗' || personnelCategory === '护理' || personnelCategory === '医技') {
-        // 合同制专技人员
-        return 'contract-tech';
-      } else {
-        // 合同制工作人员
-        return 'contract-staff';
+      // 编内专技中级：专技8、9、10级
+      else if (titlesLevelNum >= 8 && titlesLevelNum <= 10) {
+        level = 'intermediate';
+      }
+      // 编内专技高级：专技1-7级
+      else if (titlesLevelNum >= 1 && titlesLevelNum <= 7) {
+        level = 'senior';
+      }
+    } else if (technicalTitle) {
+      const t = technicalTitle;
+      // 初级：专技十一级、专技十二级、专技十三级
+      if (t.includes('专技十一级') || t.includes('专技十二级') || t.includes('专技十三级')) {
+        level = 'junior';
+      }
+      // 中级：专技八级、专技九级、专技十级
+      else if (t.includes('专技八级') || t.includes('专技九级') || t.includes('专技十级')) {
+        level = 'intermediate';
+      }
+      // 高级：专技一级~专技七级（含正高/副高关键字）
+      else if (
+        t.includes('专技一级') ||
+        t.includes('专技二级') ||
+        t.includes('专技三级') ||
+        t.includes('专技四级') ||
+        t.includes('专技五级') ||
+        t.includes('专技六级') ||
+        t.includes('专技七级') ||
+        t.includes('正高') ||
+        t.includes('副高')
+      ) {
+        level = 'senior';
       }
     }
 
-    // 默认返回卫技人员初级
+    // 根据人员性质和类别判断表单类型
+    // 编内专技（医疗/护理/医技）：卫技人员表：初级/中级/高级
+    if (isInner && isMedicalCategory) {
+      return `medical-${level}`;
+    }
+
+    // 编内行政/工勤/工程/其他专技（非医疗专技）：事业单位工作人员表
+    if (isInner && isAdminWorkerEngineerOther) {
+      return 'institution';
+    }
+
+    // 编外专技（医疗/护理/医技）：合同制专技人员
+    if (isOuter && isMedicalCategory) {
+      return 'contract-tech';
+    }
+
+    // 编外工勤/行政/其他专技（非医疗专技）：合同制工作人员
+    if (isOuter && isAdminWorkerEngineerOther) {
+      return 'contract-staff';
+    }
+
+    // 其他情况兜底为卫技初级
     return 'medical-junior';
   }
 
