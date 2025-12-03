@@ -14,16 +14,16 @@
         </template>
         <template #bodyCell="{ column, record }">
           <!-- 考评人数 - 可点击 -->
-          <template v-if="column.key === 'assessmentCount'">
-            <a @click="handleAssessmentCount(record)">{{ record.assessmentCount }}</a>
+          <template v-if="column.key === 'participantCount'">
+            <a @click="handleAssessmentCount(record)">{{ record.participantCount }}</a>
           </template>
           <!-- 不定等级 - 可点击 -->
-          <template v-else-if="column.key === 'uncertainLevel'">
-            <a @click="handleUncertainLevel(record)">{{ record.uncertainLevel }}</a>
+          <template v-else-if="column.key === 'undeterminedGradeCount'">
+            <a @click="handleUncertainLevel(record)">{{ record.undeterminedGradeCount }}</a>
           </template>
           <!-- 不参与评价 - 可点击 -->
-          <template v-else-if="column.key === 'notParticipate'">
-            <a @click="handleNotParticipate(record)">{{ record.notParticipate }}</a>
+          <template v-else-if="column.key === 'notParticipatingCount'">
+            <a @click="handleNotParticipate(record)">{{ record.notParticipatingCount }}</a>
           </template>
           <!-- 操作列 -->
           <template v-else-if="column.key === 'action'">
@@ -42,14 +42,15 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, onMounted } from 'vue';
+  import { ref, onMounted, nextTick } from 'vue';
+  import { message } from 'ant-design-vue';
   import { BasicTable, useTable, TableAction, BasicColumn, ActionItem } from '/@/components/Table';
   import { FormSchema } from '/@/components/Form';
   import { usePopup } from '/@/components/Popup';
   import { useModal } from '/@/components/Modal';
   import FormPopup from './FormPopup.vue';
   import RatioConfigModal from './components/RatioConfigModal.vue';
-  import { getAssessmentConfigPageList } from '/@/api/hr/assessment';
+  import { getAssessmentConfigPageList, getAssessmentDeptpoolPageList, getAssessmentDeptpoolDetail, deleteAssessmentDeptpool } from '/@/api/hr/assessment';
 
   defineOptions({ name: 'PlanConfigIndex' });
 
@@ -63,14 +64,14 @@
   const yearFilterOptions = ref<any[]>([]);
 
   const yesNoFilterOptions = [
-    { fullName: '是', id: '是' },
-    { fullName: '否', id: '否' },
+    { fullName: '是', id: '1' },
+    { fullName: '否', id: '0' },
   ];
 
   // 搜索表单配置
   const searchSchemas: FormSchema[] = [
     {
-      field: 'year',
+      field: 'assessmentYear',
       label: '年份',
       component: 'Select',
       colProps: { span: 6 },
@@ -82,13 +83,13 @@
       defaultValue: yearFilterOptions.value[0]?.id,
     },
     {
-      field: 'departmentName',
+      field: 'deptName',
       label: '考评科室名称',
       component: 'Input',
       colProps: { span: 6 },
     },
     {
-      field: 'hasAssessmentGroup',
+      field: 'hasCheckGroup',
       label: '是否设置考评小组',
       component: 'Select',
       colProps: { span: 6 },
@@ -100,7 +101,7 @@
       },
     },
     {
-      field: 'participantMember',
+      field: 'participantName',
       label: '参评成员',
       component: 'Input',
       colProps: { span: 6 },
@@ -114,52 +115,52 @@
   const columns: BasicColumn[] = [
     {
       title: '考评科室名称',
-      dataIndex: 'departmentName',
+      dataIndex: 'deptName',
       width: 150,
       align: 'center',
     },
     {
       title: '考评科室类型',
-      dataIndex: 'departmentType',
+      dataIndex: 'deptTypeName',
       width: 120,
       align: 'center',
     },
     {
       title: '是否设置考评小组',
-      dataIndex: 'hasAssessmentGroup',
+      dataIndex: 'hasCheckGroupName',
       width: 140,
       align: 'center',
     },
     {
       title: '科室成员',
-      dataIndex: 'memberCount',
+      dataIndex: 'deptMemberCount',
       width: 100,
       align: 'center',
     },
     {
       title: '考评人数',
-      dataIndex: 'assessmentCount',
-      key: 'assessmentCount',
+      dataIndex: 'participantCount',
+      key: 'participantCount',
       width: 100,
       align: 'center',
     },
     {
       title: '不定等级',
-      dataIndex: 'uncertainLevel',
-      key: 'uncertainLevel',
+      dataIndex: 'undeterminedGradeCount',
+      key: 'undeterminedGradeCount',
       width: 100,
       align: 'center',
     },
     {
       title: '不参与评价',
-      dataIndex: 'notParticipate',
-      key: 'notParticipate',
+      dataIndex: 'notParticipatingCount',
+      key: 'notParticipatingCount',
       width: 120,
       align: 'center',
     },
     {
       title: '创建人',
-      dataIndex: 'creator',
+      dataIndex: 'createUserName',
       width: 100,
       align: 'center',
     },
@@ -168,122 +169,37 @@
       dataIndex: 'createTime',
       width: 160,
       align: 'center',
+      format: 'date|YYYY-MM-DD',
     },
     {
       title: '最后修改人',
-      dataIndex: 'lastModifier',
+      dataIndex: 'modifyUserName',
       width: 120,
       align: 'center',
     },
     {
       title: '最后修改时间',
-      dataIndex: 'lastModifyTime',
+      dataIndex: 'modifyTime',
       width: 160,
       align: 'center',
+      format: 'date|YYYY-MM-DD',
     },
   ];
 
-  // Mock API 函数
-  const mockApi = (params) => {
-    console.log('加载考评方案配置数据', params);
-    return Promise.resolve({
-      code: 200,
-      msg: 'success',
-      data: {
-        list: [
-          {
-            id: '1',
-            departmentName: '党委办公室',
-            departmentType: '自有科室',
-            hasAssessmentGroup: '否',
-            memberCount: 3,
-            assessmentCount: 2,
-            uncertainLevel: 0,
-            notParticipate: 1,
-            creator: 'XXX',
-            createTime: '2025-01-14 10:09:49',
-            lastModifier: 'XXX',
-            lastModifyTime: '2025-01-14 10:09:49',
-          },
-          {
-            id: '2',
-            departmentName: '人力资源处',
-            departmentType: '自有科室',
-            hasAssessmentGroup: '否',
-            memberCount: 3,
-            assessmentCount: 2,
-            uncertainLevel: 0,
-            notParticipate: 1,
-            creator: 'XXX',
-            createTime: '2025-01-14 10:09:49',
-            lastModifier: 'XXX',
-            lastModifyTime: '2025-01-14 10:09:49',
-          },
-          {
-            id: '3',
-            departmentName: '医务部',
-            departmentType: '自有科室',
-            hasAssessmentGroup: '否',
-            memberCount: 3,
-            assessmentCount: 2,
-            uncertainLevel: 0,
-            notParticipate: 1,
-            creator: 'XXX',
-            createTime: '2025-01-14 10:09:49',
-            lastModifier: 'XXX',
-            lastModifyTime: '2025-01-14 10:09:49',
-          },
-          {
-            id: '4',
-            departmentName: 'XX科室',
-            departmentType: '自有科室',
-            hasAssessmentGroup: '否',
-            memberCount: 3,
-            assessmentCount: 2,
-            uncertainLevel: 0,
-            notParticipate: 1,
-            creator: 'XXX',
-            createTime: '2025-01-14 10:09:49',
-            lastModifier: 'XXX',
-            lastModifyTime: '2025-01-14 10:09:49',
-          },
-          {
-            id: '5',
-            departmentName: '护士长小组',
-            departmentType: '考评专用科室',
-            hasAssessmentGroup: '否',
-            memberCount: 100,
-            assessmentCount: 100,
-            uncertainLevel: 0,
-            notParticipate: 0,
-            creator: 'XXX',
-            createTime: '2025-01-14 10:09:49',
-            lastModifier: 'XXX',
-            lastModifyTime: '2025-01-14 10:09:49',
-          },
-          {
-            id: '6',
-            departmentName: '科主任小组',
-            departmentType: '考评专用科室',
-            hasAssessmentGroup: '否',
-            memberCount: 30,
-            assessmentCount: 25,
-            uncertainLevel: 5,
-            notParticipate: 0,
-            creator: 'XXX',
-            createTime: '2025-01-14 10:09:49',
-            lastModifier: 'XXX',
-            lastModifyTime: '2025-01-14 10:09:49',
-          },
-        ],
-        total: 6,
-      },
-    });
+  // API 调用函数
+  const fetchData = async (params) => {
+    try {
+      const res = await getAssessmentDeptpoolPageList(params);
+      return res;
+    } catch (error) {
+      console.error('加载考评科室数据失败:', error);
+      throw error;
+    }
   };
 
   // 注册表格
-  const [registerTable, { reload }] = useTable({
-    api: mockApi,
+  const [registerTable, { reload, getForm }] = useTable({
+    api: fetchData,
     columns,
     formConfig: {
       labelWidth: 140,
@@ -294,7 +210,7 @@
     showIndexColumn: false,
     bordered: true,
     showTableSetting: true,
-    immediate: true,
+    immediate: false, // 改为 false，等年份加载完再查询
     actionColumn: {
       width: 100,
       title: '操作',
@@ -305,12 +221,27 @@
 
   // 获取操作列配置
   function getTableActions(record: any): ActionItem[] {
-    return [
+    const actions: ActionItem[] = [
       {
         label: '编辑',
         onClick: () => handleEdit(record),
       },
     ];
+
+    // 仅考评专用科室（deptType === 1）允许删除
+    if (record.deptType === 1) {
+      actions.push({
+        label: '删除',
+        color: 'error',
+        popConfirm: {
+          title: '确定要删除该考评科室吗？',
+          placement: 'left',
+          confirm: () => handleDelete(record),
+        },
+      });
+    }
+
+    return actions;
   }
 
   // 新增考评专用科室
@@ -325,28 +256,57 @@
     openRatioModal(true, {});
   }
 
-  // 考评人数点击
-  function handleAssessmentCount(record: any) {
-    console.log('考评人数点击:', record);
-    // TODO: 实现考评人数查看功能
+  // 考评人数点击 -> 打开表单并定位到“科室成员”Tab
+  async function handleAssessmentCount(record: any) {
+    try {
+      const res = await getAssessmentDeptpoolDetail(record.assessmentYear, record.id);
+      openFormPopup(true, { record: res.data, activeTab: 'members' });
+    } catch (error) {
+      console.error('加载考评科室详情失败:', error);
+    }
   }
 
-  // 不定等级点击
-  function handleUncertainLevel(record: any) {
-    console.log('不定等级点击:', record);
-    // TODO: 实现不定等级查看功能
+  // 不定等级点击 -> 打开表单并定位到“不定等次”Tab
+  async function handleUncertainLevel(record: any) {
+    try {
+      const res = await getAssessmentDeptpoolDetail(record.assessmentYear, record.id);
+      openFormPopup(true, { record: res.data, activeTab: 'uncertainLevel' });
+    } catch (error) {
+      console.error('加载考评科室详情失败:', error);
+    }
   }
 
-  // 不参与评价点击
-  function handleNotParticipate(record: any) {
-    console.log('不参与评价点击:', record);
-    // TODO: 实现不参与评价查看功能
+  // 不参与评价点击 -> 打开表单并定位到“不参加评价”Tab
+  async function handleNotParticipate(record: any) {
+    try {
+      const res = await getAssessmentDeptpoolDetail(record.assessmentYear, record.id);
+      openFormPopup(true, { record: res.data, activeTab: 'notParticipate' });
+    } catch (error) {
+      console.error('加载考评科室详情失败:', error);
+    }
   }
 
   // 编辑
-  function handleEdit(record: any) {
-    console.log('编辑:', record);
-    openFormPopup(true, { record });
+  async function handleEdit(record: any) {
+    try {
+      // 调用详情接口获取完整数据
+      const res = await getAssessmentDeptpoolDetail(record.assessmentYear, record.id);
+      openFormPopup(true, { record: res.data });
+    } catch (error) {
+      console.error('获取考评科室详情失败:', error);
+    }
+  }
+
+  // 删除（仅考评专用科室）
+  async function handleDelete(record: any) {
+    try {
+      await deleteAssessmentDeptpool(record.id);
+      message.success('删除成功');
+      reload();
+    } catch (error) {
+      console.error('删除考评科室失败:', error);
+      message.error('删除失败');
+    }
   }
 
   // 加载年份选项
@@ -363,17 +323,36 @@
         fullName: String(item.assessmentYear),
         id: item.assessmentYear,
       }));
-      // 如果有数据，设置默认值
+      // 如果有数据，设置默认值并触发查询
       if (yearFilterOptions.value.length > 0) {
-        searchSchemas[0].defaultValue = yearFilterOptions.value[0].id;
+        const defaultYear = yearFilterOptions.value[0].id;
+        searchSchemas[0].defaultValue = defaultYear;
+        // 使用 nextTick 确保表单初始化后再设置值
+        await nextTick();
+        try {
+          const form = getForm();
+          if (form) {
+            await form.setFieldsValue({ assessmentYear: defaultYear });
+            reload();
+          }
+        } catch (error) {
+          console.error('设置表单默认值失败:', error);
+          // 如果设置失败，直接触发查询
+          reload();
+        }
       }
     } catch (error) {
       console.error('加载年份选项失败:', error);
     }
   }
 
-  onMounted(() => {
-    loadYearOptions();
+  onMounted(async () => {
+    // 等待表格初始化完成
+    await nextTick();
+    // 稍微延迟一下，确保表单完全准备好
+    setTimeout(() => {
+      loadYearOptions();
+    }, 100);
   });
 </script>
 

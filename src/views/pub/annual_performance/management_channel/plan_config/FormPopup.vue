@@ -32,11 +32,12 @@
   const [registerPopup, { closePopup }] = usePopupInner((data) => {
     // 接收传入的数据
     const record = data?.record || null;
+    const activeTab = data?.activeTab || 'members';
     isEdit.value = !!record;
     console.log('表单弹窗数据:', data, record);
 
-    // 初始化表单
-    formRef.value?.init(record);
+    // 初始化表单，并切换到指定 Tab
+    formRef.value?.init(record, activeTab);
   });
 
   // 确定按钮

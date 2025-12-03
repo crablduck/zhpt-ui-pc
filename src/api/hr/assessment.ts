@@ -6,6 +6,12 @@ export enum Api {
   Create = '/api/hr/assessment/config',
   Update = '/api/hr/assessment/config',
   Delete = '/api/hr/assessment/config',
+  // 考评科室相关
+  DeptpoolGetPageList = '/api/hr/assessment/deptpool/getPageList',
+  DeptpoolGetDetail = '/api/hr/assessment/deptpool/getDetail',
+  DeptpoolCreate = '/api/hr/assessment/deptpool/create',
+  DeptpoolUpdate = '/api/hr/assessment/deptpool/update',
+  DeptpoolDelete = '/api/hr/assessment/deptpool/delete',
 }
 
 export interface AssessmentConfigQuery {
@@ -113,5 +119,102 @@ export function updateAssessmentConfig(id: string, params: AssessmentConfigForm)
 export function deleteAssessmentConfig(id: string) {
   return defHttp.delete({
     url: `${Api.Delete}/${id}`,
+  });
+}
+
+// ==================== 考评科室相关 ====================
+
+export interface AssessmentDeptpoolQuery {
+  keyword?: string;
+  pageSize?: number;
+  sort?: string;
+  sidx?: string;
+  currentPage?: number;
+  deptPoolId?: string;
+  assessmentYear?: number;
+  deptName?: string;
+  deptId?: string;
+  deptType?: number;
+  hasCheckGroup?: number;
+  participantName?: string;
+}
+
+export interface AssessmentDeptpoolListItem {
+  id: string;
+  assessmentYear: number;
+  deptName: string;
+  deptId: string;
+  deptType: number;
+  deptTypeName: string;
+  hasCheckGroup: number;
+  hasCheckGroupName: string;
+  deptMemberCount: number;
+  checkGroupMemberCount: number;
+  participantCount: number;
+  nonParticipantCount: number;
+  undeterminedGradeCount: number;
+  notParticipatingCount: number;
+  createTime: string;
+  createUser: string;
+  createUserName: string;
+  modifyTime: string;
+  modifyUser: string;
+  modifyUserName: string;
+}
+
+export interface DeptpoolPageListResult {
+  list: AssessmentDeptpoolListItem[];
+  pagination: {
+    currentPage: number;
+    pageSize: number;
+    total: number;
+  };
+}
+
+/**
+ * 获取考评科室分页列表
+ */
+export function getAssessmentDeptpoolPageList(params: AssessmentDeptpoolQuery) {
+  return defHttp.post<{ data: DeptpoolPageListResult }>({
+    url: Api.DeptpoolGetPageList,
+    data: params,
+  });
+}
+
+/**
+ * 获取考评科室详情
+ */
+export function getAssessmentDeptpoolDetail(assessmentYear: number, id: string) {
+  return defHttp.get({
+    url: `${Api.DeptpoolGetDetail}/${assessmentYear}/${id}`,
+  });
+}
+
+/**
+ * 创建考评科室
+ */
+export function createAssessmentDeptpool(params: any) {
+  return defHttp.post({
+    url: Api.DeptpoolCreate,
+    data: params,
+  });
+}
+
+/**
+ * 更新考评科室
+ */
+export function updateAssessmentDeptpool(id: string, params: any) {
+  return defHttp.put({
+    url: `${Api.DeptpoolUpdate}/${id}`,
+    data: params,
+  });
+}
+
+/**
+ * 删除考评科室
+ */
+export function deleteAssessmentDeptpool(id: string) {
+  return defHttp.delete({
+    url: `${Api.DeptpoolDelete}/${id}`,
   });
 }
