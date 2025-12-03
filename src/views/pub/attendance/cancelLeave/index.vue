@@ -133,6 +133,13 @@
     return taskStatusMap[String(value)] || value || '-';
   }
 
+  // 仅当流程状态为草稿（flowStatus/applyStatus/status 等于 0）时允许删除
+  function canDeleteByFlowStatus(record: any): boolean {
+    const status = record?.flowStatus ?? record?.applyStatus ?? record?.status ?? record?.docStatus;
+    if (status === undefined || status === null) return false;
+    return String(status) === '0';
+  }
+
   // 动态计算表格列配置
   const columns = computed((): BasicColumn[] => {
     // 根据当前tab返回不同的列配置
@@ -472,6 +479,7 @@
           {
             label: '删除',
             color: 'error',
+            disabled: !canDeleteByFlowStatus(record),
             popConfirm: {
               title: '是否确认删除该销假申请？',
               confirm: () => handleDelete(record),
