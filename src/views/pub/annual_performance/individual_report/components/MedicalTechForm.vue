@@ -305,15 +305,56 @@
   // 初始化数据
   function initData(data: any) {
     if (data) {
-      Object.assign(dataForm, {
-        ...data,
-        birthDate: data.birthDate ? dayjs(data.birthDate) : null,
-      });
-      if (data.paperList) {
-        paperList.value = data.paperList;
-      }
-      if (data.awardList) {
-        awardList.value = data.awardList;
+      // 主表返回字段到表单字段的映射
+      dataForm.id = data.id || dataForm.id;
+      dataForm.year = data.assessmentYear || data.year || dataForm.year;
+      dataForm.name = data.realName || data.name || dataForm.name;
+      dataForm.department = data.deptName || data.department || dataForm.department;
+      dataForm.birthDate = data.birthDate ? dayjs(data.birthDate) : null;
+      dataForm.position = data.position || data.appointDutyName || dataForm.position;
+      dataForm.title = data.title || data.appointTitles || dataForm.title;
+      dataForm.achievements = data.workPerformance || data.achievements || dataForm.achievements;
+
+      // 处理主表的 paperList（HrYearAssessmentExtraVo），拆分为前端的论文列表和获奖列表
+      if (Array.isArray(data.paperList) && data.paperList.length) {
+        const papers: any[] = [];
+        const awards: any[] = [];
+        data.paperList.forEach((item: any) => {
+          if (!item) return;
+          const extraType = item.extraType;
+          if (extraType === '1' || extraType === 1) {
+            // 论文信息
+            papers.push({
+              id: item.id,
+              title: item.title || '',
+              publication: item.publishInfo || '',
+              author: item.authorOrder || '',
+            });
+          } else if (extraType === '2' || extraType === 2) {
+            // 获奖情况
+            awards.push({
+              id: item.id,
+              date: item.awardDate || '',
+              name: item.title || '',
+              organization: item.approvingAuthority || '',
+              level: item.awardLevel || '',
+              author: item.authorOrder || '',
+            });
+          }
+        });
+        if (papers.length) {
+          paperList.value = papers;
+        }
+        if (awards.length) {
+          awardList.value = awards;
+        }
+      } else {
+        if (data.paperList) {
+          paperList.value = data.paperList;
+        }
+        if (data.awardList) {
+          awardList.value = data.awardList;
+        }
       }
       handleAchievementsChange();
     }

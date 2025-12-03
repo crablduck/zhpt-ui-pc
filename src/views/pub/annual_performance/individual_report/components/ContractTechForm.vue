@@ -284,15 +284,52 @@
   // 初始化数据
   function initData(data: any) {
     if (data) {
-      Object.assign(dataForm, {
-        ...data,
-        birthDate: data.birthDate ? dayjs(data.birthDate) : null,
-      });
-      if (data.paperList) {
-        paperList.value = data.paperList;
-      }
-      if (data.awardList) {
-        awardList.value = data.awardList;
+      dataForm.id = data.id || dataForm.id;
+      dataForm.year = data.assessmentYear || data.year || dataForm.year;
+      dataForm.name = data.realName || data.name || dataForm.name;
+      dataForm.department = data.deptName || data.department || dataForm.department;
+      dataForm.birthDate = data.birthDate ? dayjs(data.birthDate) : null;
+      dataForm.position = data.position || data.appointDutyName || dataForm.position;
+      dataForm.title = data.title || data.appointTitles || dataForm.title;
+      dataForm.achievements = data.workPerformance || data.achievements || dataForm.achievements;
+
+      if (Array.isArray(data.paperList) && data.paperList.length) {
+        const papers: any[] = [];
+        const awards: any[] = [];
+        data.paperList.forEach((item: any) => {
+          if (!item) return;
+          const extraType = item.extraType;
+          if (extraType === '1' || extraType === 1) {
+            papers.push({
+              id: item.id,
+              title: item.title || '',
+              publication: item.publishInfo || '',
+              author: item.authorOrder || '',
+            });
+          } else if (extraType === '2' || extraType === 2) {
+            awards.push({
+              id: item.id,
+              date: item.awardDate || '',
+              name: item.title || '',
+              organization: item.approvingAuthority || '',
+              level: item.awardLevel || '',
+              author: item.authorOrder || '',
+            });
+          }
+        });
+        if (papers.length) {
+          paperList.value = papers;
+        }
+        if (awards.length) {
+          awardList.value = awards;
+        }
+      } else {
+        if (data.paperList) {
+          paperList.value = data.paperList;
+        }
+        if (data.awardList) {
+          awardList.value = data.awardList;
+        }
       }
       handleAchievementsChange();
     }

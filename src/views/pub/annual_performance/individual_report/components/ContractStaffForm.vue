@@ -188,10 +188,27 @@
   // 初始化数据
   function initData(data: any) {
     if (data) {
-      Object.assign(dataForm, {
-        ...data,
-        birthDate: data.birthDate ? dayjs(data.birthDate) : null,
-      });
+      dataForm.id = data.id || dataForm.id;
+      dataForm.year = data.assessmentYear || data.year || dataForm.year;
+      dataForm.unit = data.deptName || data.unit || dataForm.unit;
+      dataForm.name = data.realName || data.name || dataForm.name;
+
+      if (Object.prototype.hasOwnProperty.call(data, 'gender')) {
+        if (data.gender === '1' || data.gender === 1) {
+          dataForm.gender = '男';
+        } else if (data.gender === '2' || data.gender === 2) {
+          dataForm.gender = '女';
+        } else if (typeof data.gender === 'string') {
+          dataForm.gender = data.gender;
+        }
+      }
+
+      dataForm.birthDate = data.birthDate ? dayjs(data.birthDate) : null;
+      dataForm.education = data.education || data.lastDegree || dataForm.education;
+      dataForm.politicalStatus = data.politicalStatus || data.political || dataForm.politicalStatus;
+      dataForm.position = data.position || data.appointDutyName || dataForm.position;
+      dataForm.title = data.title || data.appointTitles || dataForm.title;
+      dataForm.summary = data.workSummary || data.summary || dataForm.summary;
       handleSummaryChange();
     }
   }

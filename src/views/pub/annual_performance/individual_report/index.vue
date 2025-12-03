@@ -113,8 +113,6 @@
       const query: any = {
         currentPage: params.page,
         pageSize: params.pageSize,
-        sort: params.sortInfo?.order === 'ascend' ? 'ASC' : 'DESC',
-        sidx: params.sortInfo?.field || 'reportTime',
         // 个人上报列表按当前登录用户过滤
         userId: userInfo.userId || '',
         assessmentYear: new Date().getFullYear(),

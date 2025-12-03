@@ -1,12 +1,5 @@
 <template>
-  <BasicModal
-    v-bind="$attrs"
-    @register="registerModal"
-    :title="modalTitle"
-    width="1200px"
-    :showOkBtn="!isDetail"
-    :showCancelBtn="!isDetail"
-    @ok="handleSubmit">
+  <BasicModal v-bind="$attrs" @register="registerModal" :title="modalTitle" width="1200px" :showOkBtn="!isDetail" :showCancelBtn="!isDetail" @ok="handleSubmit">
     <template #footer v-if="!isDetail">
       <a-space>
         <a-button @click="handleCancel">
@@ -26,13 +19,7 @@
 
     <div class="report-form-modal-content">
       <!-- 动态加载对应的表单组件 -->
-      <component
-        :is="currentFormComponent"
-        ref="formRef"
-        :record="currentRecord"
-        :level="formLevel"
-        :disabled="isDetail"
-        @update:data="handleDataUpdate" />
+      <component :is="currentFormComponent" ref="formRef" :record="currentRecord" :level="formLevel" :disabled="isDetail" @update:data="handleDataUpdate" />
     </div>
   </BasicModal>
 </template>
@@ -49,7 +36,7 @@
   import InstitutionStaffForm from './InstitutionStaffForm.vue';
   import ContractTechForm from './ContractTechForm.vue';
   import ContractStaffForm from './ContractStaffForm.vue';
-  
+
   const userStore = useUserStore();
 
   const emit = defineEmits(['success', 'register']);
@@ -67,7 +54,7 @@
     'medical-intermediate': MedicalTechForm,
     'medical-senior': MedicalTechForm,
     // 事业单位工作人员
-    'institution': InstitutionStaffForm,
+    institution: InstitutionStaffForm,
     // 合同制专技人员
     'contract-tech': ContractTechForm,
     // 合同制工作人员
@@ -79,7 +66,7 @@
     'medical-junior': '卫技人员年度业务考核登记表（初级）',
     'medical-intermediate': '卫技人员年度业务考核登记表（中级）',
     'medical-senior': '卫技人员年度业务考核登记表（高级）',
-    'institution': '事业单位工作人员年度考核登记表',
+    institution: '事业单位工作人员年度考核登记表',
     'contract-tech': '合同制专技人员年度业务考核表',
     'contract-staff': '合同制工作人员年度考核登记表',
   };
@@ -95,9 +82,9 @@
     return `${prefix} - ${titleMap[formType.value] || '年度考核上报'}`;
   });
 
-  const [registerModal, { setModalProps, closeModal }] = useModalInner(async (data) => {
+  const [registerModal, { setModalProps, closeModal }] = useModalInner(async data => {
     setModalProps({ confirmLoading: false });
-    
+
     // 重置数据
     currentRecord.value = {};
     isDetail.value = data?.isDetail || false;
@@ -112,7 +99,8 @@
       // 如果不是列表页预先加载的详情，则在这里再调一次详情接口
       if (!fromDetail && userId) {
         try {
-          const res = await getAssessmentMainDetailByUser(userId);
+          let year = new Date().getFullYear();
+          const res = await getAssessmentMainDetailByUser(year, userId);
           if (res?.data) {
             detail = res.data;
           }
@@ -135,7 +123,7 @@
       // 新增时，默认使用卫技人员初级表单（可根据实际需求调整）
       formType.value = data?.formType || 'medical-junior';
       formLevel.value = 'junior';
-      
+
       // 新增时，自动填充当前登录用户的基本信息
       const userInfo = userStore.getUserInfo;
       currentRecord.value = {
@@ -184,10 +172,7 @@
       (numericUserType && medicalTypeCodes.includes(numericUserType));
 
     const isAdminWorkerEngineerOther =
-      (personnelCategory &&
-        (personnelCategory.includes('行政') ||
-          personnelCategory.includes('工勤') ||
-          personnelCategory.includes('其他专技'))) ||
+      (personnelCategory && (personnelCategory.includes('行政') || personnelCategory.includes('工勤') || personnelCategory.includes('其他专技'))) ||
       (numericUserType && adminWorkerEngineerOtherCodes.includes(numericUserType));
 
     // 卫技人员：根据技术职级 titlesLevel 或职称名称精确区分初/中/高级
@@ -281,21 +266,15 @@
     // 基本人员信息
     payload.userId = payload.userId || userInfo.userId || '';
     payload.realName = payload.realName || userInfo.userName || formData.name || '';
-    payload.deptName =
-      payload.deptName ||
-      userInfo.organizeName ||
-      userInfo.departmentName ||
-      formData.department ||
-      formData.unit ||
-      '';
+    payload.deptName = payload.deptName || userInfo.organizeName || userInfo.departmentName || formData.department || formData.unit || '';
     payload.deptId = payload.deptId || userInfo.departmentId || '';
 
     // 考核年度
-    if (formData.year) {
-      payload.assessmentYear = formData.year;
-    } else if (!payload.assessmentYear) {
-      payload.assessmentYear = new Date().getFullYear();
-    }
+    // if (formData.year) {
+    //   payload.assessmentYear = formData.year;
+    // } else if (!payload.assessmentYear) {
+    payload.assessmentYear = new Date().getFullYear();
+    // }
 
     // 出生年月
     if (Object.prototype.hasOwnProperty.call(formData, 'birthDate')) {
@@ -365,7 +344,8 @@
     // 保存 / 提交区分：通过 reportStatus、reportTime 体现
     if (action === 'submit') {
       payload.reportStatus = 1; // 已上报
-      payload.reportTime = dayjs().format('YYYY-MM-DD HH:mm:ss');
+      // 后端要求为时间戳，这里使用毫秒时间戳
+      payload.reportTime = dayjs().valueOf();
     } else {
       // 保存为草稿或维持原状态
       if (payload.reportStatus === undefined || payload.reportStatus === null) {

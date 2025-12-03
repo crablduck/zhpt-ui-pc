@@ -290,9 +290,9 @@ export function getAssessmentMainPageList(params: AssessmentMainQuery) {
 /**
  * 根据 userId 获取年度考核上报详情（包含 paperList 等）
  */
-export function getAssessmentMainDetailByUser(userId: string) {
+export function getAssessmentMainDetailByUser(assessmentYear: number, userId: string) {
   return defHttp.get({
-    url: `${Api.AssessmentMainDetail}/${userId}`,
+    url: `${Api.AssessmentMainDetail}/${assessmentYear}/${userId}`,
   });
 }
 
