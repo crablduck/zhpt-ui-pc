@@ -6,6 +6,9 @@ export enum Api {
   Create = '/api/hr/assessment/config',
   Update = '/api/hr/assessment/config',
   Delete = '/api/hr/assessment/config',
+  // 配额配置相关
+  ConfigItemGetListWithLastYear = '/api/hr/assessment/config-item/getListWithLastYear',
+  ConfigItemBatchSave = '/api/hr/assessment/config-item/batchSave',
   // 考评科室相关
   DeptpoolGetPageList = '/api/hr/assessment/deptpool/getPageList',
   DeptpoolGetDetail = '/api/hr/assessment/deptpool/getDetail',
@@ -119,6 +122,26 @@ export function updateAssessmentConfig(id: string, params: AssessmentConfigForm)
 export function deleteAssessmentConfig(id: string) {
   return defHttp.delete({
     url: `${Api.Delete}/${id}`,
+  });
+}
+
+/**
+ * 获取配额配置列表（包含前一年数据）
+ */
+export function getAssessmentConfigItemListWithLastYear(params: any) {
+  return defHttp.post({
+    url: Api.ConfigItemGetListWithLastYear,
+    data: params,
+  });
+}
+
+/**
+ * 批量保存配额配置（创建/更新）
+ */
+export function saveAssessmentConfigItems(params: any) {
+  return defHttp.post({
+    url: Api.ConfigItemBatchSave,
+    data: params,
   });
 }
 
