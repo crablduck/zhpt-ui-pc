@@ -315,13 +315,13 @@
     switch (activeTab.value) {
       case 'pending':
         // 待办列表使用 flowBefore API (category: 1)
-        return getFlowBeforeList({ ...params, category: 1, templateId: LEAVE_TEMPLATE_ID });
+        return getFlowBeforeList({ ...params, category: 1, templateId: '748803913590771973' });
       case 'completed':
         // 已办列表使用 flowBefore API (category: 2)
-        return getFlowBeforeList({ ...params, category: 2, templateId: LEAVE_TEMPLATE_ID });
+        return getFlowBeforeList({ ...params, category: 2, templateId: '748803913590771973' });
       case 'myDrafts':
         // 我的发起使用 flowLaunch API
-        return getFlowLaunchList({ ...params, templateId: LEAVE_TEMPLATE_ID });
+        return getFlowLaunchList({ ...params, templateId: '748803913590771973' });
       default:
         // 请假管理使用自定义API
         return getLeaveApplyList(params);

@@ -25,6 +25,13 @@ export function checkHasReport(groupId: string, month: string) {
   });
 }
 
+// 删除考勤上报记录
+export function deleteAttendance(id: string) {
+  return defHttp.delete({
+    url: `/api/hr/attendance/${id}`,
+  });
+}
+
 export interface GroupListParams {
   groupName?: string;
   pageSize?: number;

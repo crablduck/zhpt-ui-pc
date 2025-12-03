@@ -73,11 +73,19 @@
   import { useUserStore } from '/@/store/modules/user';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useDefineSetting } from '/@/hooks/setting/useDefineSetting';
-  import { getReceiptListApi, deleteReceiptApi, archiveReceiptApi, revokeReceiptApi, getReceiptInfoApi } from '../../../../api/pub/document/receipt';
+  import { archiveReceiptApi, revokeReceiptApi, getReceiptInfoApi } from '../../../../api/pub/document/receipt';
   import { getDictionaryDataSelector } from '../../../../api/systemData/dictionary';
   import { getFlowBeforeList } from '/@/api/workFlow/flowBefore';
   import { getFlowLaunchList, delFlowLaunch } from '/@/api/workFlow/flowLaunch';
-  import { getAttendanceMonthlyList, getAttendanceList, getMemberList, getTimeConfig, getGroupDetail, checkHasReport } from '/@/api/hr/attendance';
+  import {
+    getAttendanceMonthlyList,
+    getAttendanceList,
+    getMemberList,
+    getTimeConfig,
+    getGroupDetail,
+    checkHasReport,
+    deleteAttendance,
+  } from '/@/api/hr/attendance';
   import { upload } from '/@/api/common';
   import { defHttp } from '/@/utils/http/axios';
   import FormStandalone from './FormStandalone.vue';
@@ -1319,7 +1327,7 @@
 
   async function handleDelete(record) {
     try {
-      await deleteReceiptApi(record.id);
+      await deleteAttendance(record.id);
       createMessage.success('删除成功');
       reload();
     } catch (error) {
