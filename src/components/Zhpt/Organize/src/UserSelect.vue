@@ -1,11 +1,26 @@
 <template>
-  <div :class="[$attrs.class, 'select-tag-list']" v-if="buttonType === 'button'">
-    <a-button preIcon="icon-zhpt icon-zhpt-btn-add" @click="openSelectModal">{{ modalTitle }}</a-button>
-    <div class="tags">
-      <a-tag class="!mt-10px" :closable="!disabled" v-for="(item, i) in options" :key="item.id" @close="onTagClose(i)">{{ item.fullName }}</a-tag>
+  <div :class="[$attrs.class, 'w-full flex items-start gap-10px']">
+    <div class="flex-1 min-w-0">
+      <div class="select-tag-list" v-if="buttonType === 'button'">
+        <a-button preIcon="icon-zhpt icon-zhpt-btn-add" @click="openSelectModal">{{ modalTitle }}</a-button>
+        <div class="tags">
+          <a-tag class="!mt-10px" :closable="!disabled" v-for="(item, i) in options" :key="item.id" @close="onTagClose(i)">{{ item.realName || item.fullName }}</a-tag>
+        </div>
+      </div>
+      <a-select v-bind="getSelectBindValue" v-model:value="innerValue" :options="options" @change="onChange" @click="openSelectModal" v-else />
     </div>
+    <template v-if="showFields && showFields.length">
+      <template v-for="fieldItem in showFields" :key="fieldItem.field">
+        <div class="flex-1 flex items-center">
+          <span class="mr-10px whitespace-nowrap flex-shrink-0" style="line-height: 32px;">{{ fieldItem.label }}</span>
+          <a-input 
+            :value="selectedData.length ? (selectedData[0]?.[fieldItem.field] || '') : ''" 
+            readonly 
+            placeholder="暂无" />
+        </div>
+      </template>
+    </template>
   </div>
-  <a-select v-bind="getSelectBindValue" v-model:value="innerValue" :options="options" @change="onChange" @click="openSelectModal" v-else />
   <a-modal
     v-model:visible="visible"
     :title="modalTitle"
@@ -112,7 +127,7 @@
   import { getImUserSelector, getUserInfoList, getSubordinates, getOrganization, getSelectedUserList } from '/@/api/permission/user';
   import { Form, Modal as AModal } from 'ant-design-vue';
   import { DeleteOutlined } from '@ant-design/icons-vue';
-  import { computed, ref, unref, watch, reactive, nextTick } from 'vue';
+  import { computed, ref, unref, watch, reactive, nextTick, onMounted } from 'vue';
   import { BasicTree, TreeActionType } from '/@/components/Tree';
   import { ScrollContainer, ScrollActionType } from '/@/components/Container';
   import { userSelectProps } from './props';
@@ -160,7 +175,7 @@
 
   const getSelectBindValue = computed(() => ({
     ...pick(props, ['placeholder', 'disabled', 'size', 'allowClear']),
-    fieldNames: { label: 'fullName', value: 'id' },
+    fieldNames: { label: 'realName', value: 'id' },
     open: false,
     mode: props.multiple ? 'multiple' : '',
     showSearch: false,
@@ -169,9 +184,17 @@
     style: Reflect.has(unref(attrs), 'style') ? unref(attrs).style : {},
   }));
 
+  // 添加一个标志，表示正在进行用户选择操作
+  const isUserSelecting = ref(false);
+  
   watch(
     () => props.value,
     () => {
+      // 如果正在进行用户选择，不要调用 setValue（保护完整的用户数据）
+      if (isUserSelecting.value) {
+        isUserSelecting.value = false;
+        return;
+      }
       setValue();
     },
     { immediate: true },
@@ -203,14 +226,16 @@
       const selectedList: any[] = res.data.list.map(o => ({
         ...o,
         // 只显示用户名，不显示账号
-        fullName: o.fullName ? o.fullName.split('/')[0] : o.fullName
+        fullName: o.fullName ? o.fullName.split('/')[0] : o.fullName,
+        // 确保 realName 存在且正确
+        realName: o.realName || (o.fullName ? o.fullName.split('/')[0] : o.fullName)
       }));
       if (hasSysItem) selectedList.push(...sysUserList.value);
       const innerIds = selectedList.map(o => o.id);
       innerValue.value = props.multiple ? innerIds : innerIds[0];
       options.value = cloneDeep(selectedList);
       selectedData.value = cloneDeep(selectedList);
-      const labels = selectedData.value.map(o => o.fullName).join();
+      const labels = selectedData.value.map(o => o.realName || o.fullName).join();
       emit('labelChange', labels);
     });
   }
@@ -317,8 +342,19 @@
   }
   function handleSubmit() {
     const ids = unref(selectedData).map(o => o.id);
-    options.value = unref(selectedData);
+    // 处理用户显示名称，去掉手机号部分
+    const processedOptions = unref(selectedData).map(o => ({
+      ...o,
+      fullName: o.fullName ? o.fullName.split('/')[0] : o.fullName,
+      realName: o.realName || (o.fullName ? o.fullName.split('/')[0] : o.fullName)
+    }));
+    options.value = processedOptions;
+    selectedData.value = processedOptions; // 同时更新 selectedData
     innerValue.value = props.multiple ? ids : ids[0];
+    
+    // 设置标志，告诉 watch 这是用户选择操作，不要调用 setValue
+    isUserSelecting.value = true;
+    
     if (props.multiple) {
       emit('update:value', ids);
       emit('change', ids, unref(options));
@@ -327,6 +363,9 @@
       emit('change', ids[0] || '', unref(options)[0]);
     }
     formItemContext.onFieldChange();
+    // 发出标签变化事件，使用处理后的名称
+    const labels = processedOptions.map(o => o.realName || o.fullName).join();
+    emit('labelChange', labels);
     handleCancel();
   }
   function onLoadData(node) {

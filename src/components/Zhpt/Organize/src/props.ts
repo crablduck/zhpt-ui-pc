@@ -38,6 +38,7 @@ export const groupSelectProps = {
 export const userSelectProps = {
   ...baseProps,
   ableRelationIds: { type: Array as PropType<string[]>, default: () => [] },
+  showFields: { type: Array as PropType<Array<{ field: string; label: string }>>, default: () => [] },
   modalTitle: { type: String, default: '选择用户' },
 };
 export const usersSelectProps = {

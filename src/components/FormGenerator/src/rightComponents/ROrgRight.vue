@@ -43,6 +43,27 @@
   <a-form-item label="能否多选">
     <a-switch v-model:checked="activeData.multiple" @change="onChange" />
   </a-form-item>
+  <template v-if="zhptKey === 'userSelect'">
+    <a-form-item label="显示字段">
+      <div class="field-config-list">
+        <div v-for="item in availableFields" :key="item.field" class="field-config-item">
+          <a-checkbox 
+            :checked="isFieldSelected(item.field)" 
+            @change="(e) => toggleField(e.target.checked, item)"
+            class="field-checkbox">
+            {{ item.defaultLabel }}
+          </a-checkbox>
+          <a-input 
+            v-if="isFieldSelected(item.field)"
+            :value="getFieldLabel(item.field)"
+            @change="(e) => updateFieldLabel(item.field, e.target.value)"
+            placeholder="自定义标签"
+            class="field-label-input"
+            size="small" />
+        </div>
+      </div>
+    </a-form-item>
+  </template>
 </template>
 <script lang="ts" setup>
   import { computed, unref } from 'vue';
@@ -63,6 +84,56 @@
   ];
 
   const zhptKey = computed(() => unref(props.activeData).__config__?.zhptKey);
+
+  // 可用字段列表
+  const availableFields = [
+    { field: 'realName', defaultLabel: '姓名' },
+    { field: 'staffnumber', defaultLabel: '工号' },
+    { field: 'certificatesNumber', defaultLabel: '身份证号' },
+    { field: 'hrMainDeptName', defaultLabel: '部门' },
+    { field: 'age', defaultLabel: '年龄' },
+  ];
+
+  // 初始化 showFields 为数组（如果不存在）
+  if (!props.activeData.showFields) {
+    props.activeData.showFields = [];
+  }
+
+  // 检查字段是否被选中
+  function isFieldSelected(field: string) {
+    return props.activeData.showFields.some((item: any) => item.field === field);
+  }
+
+  // 获取字段的自定义标签
+  function getFieldLabel(field: string) {
+    const item = props.activeData.showFields.find((item: any) => item.field === field);
+    return item?.label || '';
+  }
+
+  // 切换字段选中状态
+  function toggleField(checked: boolean, fieldItem: any, index: number) {
+    if (checked) {
+      // 添加字段
+      props.activeData.showFields.push({
+        field: fieldItem.field,
+        label: fieldItem.defaultLabel,
+      });
+    } else {
+      // 移除字段
+      const idx = props.activeData.showFields.findIndex((item: any) => item.field === fieldItem.field);
+      if (idx > -1) {
+        props.activeData.showFields.splice(idx, 1);
+      }
+    }
+  }
+
+  // 更新字段标签
+  function updateFieldLabel(field: string, label: string) {
+    const item = props.activeData.showFields.find((item: any) => item.field === field);
+    if (item) {
+      item.label = label;
+    }
+  }
   const formFieldsOptions = computed(() => {
     if (props.activeData.selectType === 'all' || props.activeData.selectType === 'custom') return [];
     let list: any[] = [];
@@ -113,6 +184,21 @@
     margin-top: 10px;
     :deep(.ant-radio-wrapper) {
       display: block;
+    }
+  }
+  
+  .field-config-list {
+    .field-config-item {
+      margin-bottom: 12px;
+      
+      .field-checkbox {
+        margin-bottom: 6px;
+      }
+      
+      .field-label-input {
+        width: 100%;
+        margin-left: 24px;
+      }
     }
   }
 </style>
