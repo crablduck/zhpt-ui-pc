@@ -16,7 +16,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref } from 'vue';
+  import { ref, nextTick } from 'vue';
   import { BasicModal, useModal } from '/@/components/Modal';
   import { BasicTable, useTable, BasicColumn } from '/@/components/Table';
   import { getChangeList } from '/@/api/permission/change';
@@ -75,16 +75,9 @@
         ...params,
         organizeId: organizeId.value,
       });
-      // 处理返回数据格式
-      if (res.data) {
-        if (res.data.list && Array.isArray(res.data.list)) {
-          return res.data;
-        }
-        if (Array.isArray(res.data)) {
-          return { list: res.data, pagination: null };
-        }
-      }
-      return { list: [], pagination: null };
+      console.log('[ChangeInfoModal][api] getChangeList 响应:', res);
+      // 直接将接口返回结果交给 useTable，由内部根据 fetchSetting 自动解析 res.data.list / res.data.pagination
+      return res;
     },
     columns,
     useSearchForm: false,
@@ -92,10 +85,11 @@
     immediate: false, // 不立即加载，等待手动触发
   });
 
-  function open(id: string) {
+  async function open(id: string) {
     organizeId.value = id;
     openModal(true);
-    // 打开弹窗后加载数据
+    // 等待弹窗和表格渲染完成后再加载数据，避免首次打开时 table 实例尚未创建
+    await nextTick();
     reload();
   }
 

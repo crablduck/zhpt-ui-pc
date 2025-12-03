@@ -193,6 +193,13 @@
     return taskStatusMap[value] || value || '-';
   }
 
+  // 判断当前记录是否允许删除：仅当 flowStatus 等于 0（字符串或数字）时允许
+  function canDeleteByFlowStatus(record: any): boolean {
+    const status = record?.flowStatus ?? record?.applyStatus ?? record?.status ?? record?.docStatus;
+    if (status === undefined || status === null) return false;
+    return String(status) === '0';
+  }
+
   // 字典数据
   const dictOptions = ref<{
     urgentOptions: any[];
@@ -625,11 +632,13 @@
         actions.push(
           {
             label: '编辑',
+            disabled: !canDeleteByFlowStatus(record),
             onClick: () => handleEdit(record),
           },
           {
             label: '删除',
             color: 'error',
+            disabled: !canDeleteByFlowStatus(record),
             popConfirm: {
               title: '是否确认删除',
               confirm: () => handleDelete(record),
