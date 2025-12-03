@@ -469,6 +469,14 @@
             label: '编辑',
             onClick: () => handleEdit(record),
           },
+          {
+            label: '删除',
+            color: 'error',
+            popConfirm: {
+              title: '是否确认删除该销假申请？',
+              confirm: () => handleDelete(record),
+            },
+          },
         );
         break;
     }
@@ -499,6 +507,20 @@
       opType: '-1', // -1 表示编辑
     };
     openFlowParser(true, data);
+  }
+
+  // 删除销假申请（销假管理 tab）
+  async function handleDelete(record) {
+    try {
+      await defHttp.delete({
+        url: `/api/workflow/Form/leaveCancel/${record.id}`,
+      });
+      createMessage.success('删除成功');
+      reload();
+    } catch (error) {
+      console.error('删除销假申请失败:', error);
+      createMessage.error('删除失败');
+    }
   }
 
   function handleView(record) {
