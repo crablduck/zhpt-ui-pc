@@ -4,9 +4,9 @@
       <a-row :gutter="16">
         <!-- 第一行 -->
         <a-col :span="8">
-          <a-form-item label="年度" name="year">
+          <a-form-item label="年度" name="assessmentYear">
             <a-select 
-              v-model:value="dataForm.year" 
+              v-model:value="dataForm.assessmentYear" 
               placeholder="请选择年度"
               :options="yearOptions"
               :field-names="{ label: 'fullName', value: 'id' }">
@@ -15,15 +15,15 @@
         </a-col>
 
         <a-col :span="8">
-          <a-form-item label="考评科室名称" name="departmentName">
-            <a-input v-model:value="dataForm.departmentName" placeholder="请输入考评科室名称" />
+          <a-form-item label="考评科室名称" name="deptName">
+            <a-input v-model:value="dataForm.deptName" placeholder="请输入考评科室名称" />
           </a-form-item>
         </a-col>
 
         <a-col :span="8">
-          <a-form-item label="设立考评小组" name="hasAssessmentGroup">
+          <a-form-item label="设立考评小组" name="hasCheckGroup">
             <a-select 
-              v-model:value="dataForm.hasAssessmentGroup" 
+              v-model:value="dataForm.hasCheckGroup" 
               placeholder="请选择"
               :options="yesNoOptions"
               :field-names="{ label: 'fullName', value: 'id' }">
@@ -33,39 +33,39 @@
 
         <!-- 第二行 -->
         <a-col :span="8">
-          <a-form-item label="科室成员" name="memberCount">
-            <a-input-number v-model:value="dataForm.memberCount" :min="0" placeholder="科室成员数" style="width: 100%" disabled />
+          <a-form-item label="科室成员" name="deptMemberCount">
+            <a-input-number v-model:value="dataForm.deptMemberCount" :min="0" placeholder="科室成员数" style="width: 100%" disabled />
           </a-form-item>
         </a-col>
 
         <a-col :span="8">
-          <a-form-item label="考评组成员" name="assessmentGroupCount">
-            <a-input-number v-model:value="dataForm.assessmentGroupCount" :min="0" placeholder="考评组成员数" style="width: 100%" disabled />
+          <a-form-item label="考评组成员" name="checkGroupMemberCount">
+            <a-input-number v-model:value="dataForm.checkGroupMemberCount" :min="0" placeholder="考评组成员数" style="width: 100%" disabled />
           </a-form-item>
         </a-col>
 
         <a-col :span="8">
-          <a-form-item label="参评人数" name="assessmentCount">
-            <a-input-number v-model:value="dataForm.assessmentCount" :min="0" placeholder="参评人数" style="width: 100%" disabled />
+          <a-form-item label="参评人数" name="participantCount">
+            <a-input-number v-model:value="dataForm.participantCount" :min="0" placeholder="参评人数" style="width: 100%" disabled />
           </a-form-item>
         </a-col>
 
         <!-- 第三行 -->
         <a-col :span="8">
-          <a-form-item label="不参评人数" name="notAssessCount">
-            <a-input-number v-model:value="dataForm.notAssessCount" :min="0" placeholder="不参评人数" style="width: 100%" disabled />
+          <a-form-item label="不参评人数" name="nonParticipantCount">
+            <a-input-number v-model:value="dataForm.nonParticipantCount" :min="0" placeholder="不参评人数" style="width: 100%" disabled />
           </a-form-item>
         </a-col>
 
         <a-col :span="8">
-          <a-form-item label="不定等次" name="uncertainLevel">
-            <a-input-number v-model:value="dataForm.uncertainLevel" :min="0" placeholder="不定等次" style="width: 100%" disabled />
+          <a-form-item label="不定等次" name="undeterminedGradeCount">
+            <a-input-number v-model:value="dataForm.undeterminedGradeCount" :min="0" placeholder="不定等次" style="width: 100%" disabled />
           </a-form-item>
         </a-col>
 
         <a-col :span="8">
-          <a-form-item label="不参加评价" name="notParticipate">
-            <a-input-number v-model:value="dataForm.notParticipate" :min="0" placeholder="不参加评价" style="width: 100%" disabled />
+          <a-form-item label="不参加评价" name="notParticipatingCount">
+            <a-input-number v-model:value="dataForm.notParticipatingCount" :min="0" placeholder="不参加评价" style="width: 100%" disabled />
           </a-form-item>
         </a-col>
       </a-row>
@@ -76,9 +76,13 @@
       <a-tab-pane key="members" tab="科室成员">
         <div class="table-toolbar">
           <a-space>
-            <a-button type="primary" @click="handleAddMember">
-              新增人员
-            </a-button>
+            <zhpt-user-select
+              v-model:value="selectedUserIds"
+              :multiple="true"
+              :selectType="'all'"
+              buttonType="button"
+              modalTitle="新增人员"
+              @change="handleUserSelectChange" />
             <a-button type="primary" @click="handleIntelligentAnalysis">
               考评人员智能分析
             </a-button>
@@ -175,7 +179,8 @@
   import { message } from 'ant-design-vue';
   import { useModal } from '/@/components/Modal';
   import IntelligentAnalysisModal from './components/IntelligentAnalysisModal.vue';
-  import { getAssessmentConfigPageList } from '/@/api/hr/assessment';
+  import { getAssessmentConfigPageList, createAssessmentDeptpool, updateAssessmentDeptpool } from '/@/api/hr/assessment';
+  import ZhptUserSelect from '/@/components/Zhpt/Organize/src/UserSelect.vue';
 
   defineOptions({ name: 'PlanConfigForm' });
 
@@ -192,8 +197,8 @@
 
   // 是否选项
   const yesNoOptions = ref([
-    { fullName: '是', id: '是' },
-    { fullName: '否', id: '否' },
+    { fullName: '是', id: '1' },
+    { fullName: '否', id: '0' },
   ]);
 
   // 不考评类型选项
@@ -206,22 +211,24 @@
   // 表单数据
   const dataForm = reactive({
     id: '',
-    year: 2025,
-    departmentName: '',
-    hasAssessmentGroup: '否',
-    memberCount: 0,
-    assessmentGroupCount: 0,
-    assessmentCount: 0,
-    notAssessCount: 0,
-    uncertainLevel: 0,
-    notParticipate: 0,
+    assessmentYear: 2025,
+    deptName: '',
+    deptId: '', // 科室ID（从详情接口获取）
+    deptType: 1, // 科室类型：0-自有科室，1-考评专用科室（新增默认 1）
+    hasCheckGroup: '0',
+    deptMemberCount: 0,
+    checkGroupMemberCount: 0,
+    participantCount: 0,
+    nonParticipantCount: 0,
+    undeterminedGradeCount: 0,
+    notParticipatingCount: 0,
   });
 
   // 表单验证规则
   const dataRule = {
-    year: [{ required: true, message: '请选择年度', trigger: 'change' }],
-    departmentName: [{ required: true, message: '请输入考评科室名称', trigger: 'blur' }],
-    hasAssessmentGroup: [{ required: true, message: '请选择是否设立考评小组', trigger: 'change' }],
+    assessmentYear: [{ required: true, message: '请选择年度', trigger: 'change' }],
+    deptName: [{ required: true, message: '请输入考评科室名称', trigger: 'blur' }],
+    hasCheckGroup: [{ required: true, message: '请选择是否设立考评小组', trigger: 'change' }],
   };
 
   // 科室成员列表
@@ -319,21 +326,57 @@
   watch(
     memberList,
     () => {
-      dataForm.memberCount = memberList.value.length;
-      dataForm.assessmentGroupCount = assessmentGroupList.value.length;
-      dataForm.assessmentCount = memberList.value.filter((item) => item.isAssessment === '是').length;
-      dataForm.notAssessCount = memberList.value.filter((item) => item.isAssessment === '否').length;
-      dataForm.uncertainLevel = uncertainLevelList.value.length;
-      dataForm.notParticipate = notParticipateList.value.length;
+      dataForm.deptMemberCount = memberList.value.length;
+      dataForm.checkGroupMemberCount = assessmentGroupList.value.length;
+      dataForm.participantCount = memberList.value.filter((item) => item.isAssessment === '是').length;
+      dataForm.nonParticipantCount = memberList.value.filter((item) => item.isAssessment === '否').length;
+      dataForm.undeterminedGradeCount = uncertainLevelList.value.length;
+      dataForm.notParticipatingCount = notParticipateList.value.length;
     },
     { deep: true, immediate: true }
   );
 
-  // 新增人员
-  function handleAddMember() {
-    console.log('新增人员');
-    // TODO: 打开人员选择对话框
-    message.info('新增人员功能待实现');
+  // 选人组件相关
+  const selectedUserIds = ref<string[]>([]);
+
+  // 选人组件 change 事件（用户确认选择后触发）
+  function handleUserSelectChange(userIds: string[], selectedUsers: any[]) {
+    if (!userIds || userIds.length === 0) {
+      return;
+    }
+
+    // 过滤已存在的成员
+    const existingIds = memberList.value.map(m => m.id);
+    const newUsers = selectedUsers.filter(user => !existingIds.includes(user.id));
+
+    if (newUsers.length === 0) {
+      message.warning('选择的人员已存在');
+      selectedUserIds.value = [];
+      return;
+    }
+
+    // 添加新成员到列表
+    const newMembers = newUsers.map(user => {
+      const rawName = user.realName || user.fullName || '';
+      const displayName = rawName ? rawName.split('/')[0] : '';
+      return {
+        id: user.id,
+        employeeNo: user.staffNumber || user.staffnumber || '',
+        name: displayName,
+        gender: user.gender === '1' ? '男' : '女',
+        mobile: user.mobilePhone || '',
+        isAssessment: '是',
+        notAssessType: '无',
+        notAssessReason: '',
+        inAssessmentGroup: false,
+      };
+    });
+
+    memberList.value.push(...newMembers);
+    message.success(`成功添加 ${newMembers.length} 个成员`);
+    
+    // 清空选中状态
+    selectedUserIds.value = [];
   }
 
   // 考评人员智能分析
@@ -356,6 +399,10 @@
       return;
     }
     memberList.value[index].inAssessmentGroup = true;
+    // 一旦有成员加入考评组，自动将“设立考评小组”标记为是
+    if (dataForm.hasCheckGroup !== '1') {
+      dataForm.hasCheckGroup = '1';
+    }
     message.success('已加入考评组');
   }
 
@@ -382,40 +429,174 @@
   }
 
   // 初始化表单
-  function init(data?: any) {
+  function init(data?: any, defaultTab: string = 'members') {
     if (data?.id) {
-      // 编辑模式
-      Object.assign(dataForm, data);
-      // TODO: 加载成员列表数据
+      // 编辑模式 - 从详情接口获取的数据
+      Object.assign(dataForm, {
+        id: data.id,
+        assessmentYear: data.assessmentYear,
+        deptName: data.deptName,
+        deptId: data.deptId || '', // 科室ID
+        deptType: data.deptType ?? 1,
+        hasCheckGroup: String(data.hasCheckGroup),
+        deptMemberCount: data.deptMemberCount || 0,
+        checkGroupMemberCount: data.checkGroupMemberCount || 0,
+        participantCount: data.participantCount || 0,
+        nonParticipantCount: data.nonParticipantCount || 0,
+        undeterminedGradeCount: data.undeterminedGradeCount || 0,
+        notParticipatingCount: data.notParticipatingCount || 0,
+      });
+      
+      // 加载科室成员列表（从详情接口返回的 deptUserMember）
+      if (data.deptUserMember && Array.isArray(data.deptUserMember)) {
+        memberList.value = data.deptUserMember.map(member => ({
+          id: member.id,
+          // 工号直接使用后端的 staffNumber
+          employeeNo: member.staffNumber || '',
+          // 姓名字段去掉 realName 中斜杠后的账号，只保留姓名部分
+          name: member.realName ? member.realName.split('/')[0] : '',
+          gender: member.gender === '1' ? '男' : '女',
+          mobile: member.mobilePhone,
+          isAssessment: member.isJoin === 1 ? '是' : '否',
+          notAssessType: member.notJoinType === 0 ? '无' : (
+            member.notJoinType === 1 ? '不定等次' : '不参加评价'
+          ),
+          notAssessReason: member.notJoinReason || '',
+          inAssessmentGroup: false, // 默认不在考评组
+        }));
+      }
+      
+      // 如果有考评小组成员，标记在考评组中
+      if (data.checkGroupMember?.checkUserList && Array.isArray(data.checkGroupMember.checkUserList)) {
+        const checkGroupUserIds = data.checkGroupMember.checkUserList.map(u => u.userId);
+        memberList.value.forEach(member => {
+          if (checkGroupUserIds.includes(member.id)) {
+            member.inAssessmentGroup = true;
+          }
+        });
+      }
     } else {
       // 新增模式
       Object.assign(dataForm, {
         id: '',
-        year: 2025,
-        departmentName: '',
-        hasAssessmentGroup: '否',
-        memberCount: 0,
-        assessmentGroupCount: 0,
-        assessmentCount: 0,
-        notAssessCount: 0,
-        uncertainLevel: 0,
-        notParticipate: 0,
+        assessmentYear: 2025,
+        deptName: '',
+        deptId: '',
+        deptType: 1,
+        hasCheckGroup: '0',
+        deptMemberCount: 0,
+        checkGroupMemberCount: 0,
+        participantCount: 0,
+        nonParticipantCount: 0,
+        undeterminedGradeCount: 0,
+        notParticipatingCount: 0,
       });
       memberList.value = [];
     }
+    // 设置默认激活的 Tab
+    activeTab.value = defaultTab || 'members';
   }
 
   // 提交表单
   async function handleSubmit() {
     try {
       await formRef.value.validate();
-      console.log('提交表单:', dataForm, memberList.value);
-      // TODO: 调用接口保存数据
+
+      // 组装科室成员列表（deptUserMember）
+      const deptUserMember = memberList.value.map((member, index) => {
+        // 不考评类型映射：无-0，不定等次-1，不参加评价-2
+        let notJoinType = 0;
+        if (member.notAssessType === '不定等次') notJoinType = 1;
+        if (member.notAssessType === '不参加评价') notJoinType = 2;
+
+        return {
+          id: member.id || undefined,
+          deptPoolId: dataForm.id || undefined,
+          assessmentYear: dataForm.assessmentYear,
+          userId: member.id, // 新增时为用户ID，编辑时后端可根据已有ID处理
+          staffNumber: member.employeeNo,
+          realName: member.name,
+          gender: member.gender === '男' ? '1' : '2',
+          mobilePhone: member.mobile,
+          deptId: dataForm.deptId || undefined,
+          deptName: dataForm.deptName,
+          isJoin: member.isAssessment === '是' ? 1 : 0,
+          assessmentType: 0,
+          notJoinType,
+          notJoinReason: member.notAssessReason,
+          sortSeq: index + 1,
+        };
+      });
+
+      // 组装考评小组成员（checkGroupMember）
+      let checkGroupMember: any = undefined;
+      if (dataForm.hasCheckGroup === '1' && assessmentGroupList.value.length > 0) {
+        const checkUserList = assessmentGroupList.value.map((member, index) => ({
+          groupId: undefined,
+          deptPoolId: dataForm.id || undefined,
+          assessmentYear: dataForm.assessmentYear,
+          userId: member.id,
+          staffNumber: member.employeeNo,
+          realName: member.name,
+          gender: member.gender === '男' ? '1' : '2',
+          mobilePhone: member.mobile,
+          deptId: dataForm.deptId || undefined,
+          deptName: dataForm.deptName,
+          isJoin: 1,
+          assessmentType: 0,
+          notJoinType: 0,
+          notJoinReason: '',
+          sortSeq: index + 1,
+        }));
+
+        checkGroupMember = {
+          groupId: undefined,
+          groupName: `${dataForm.deptName}考评小组`,
+          deptId: dataForm.deptId || undefined,
+          assessmentYear: dataForm.assessmentYear,
+          groupDesc: '',
+          memberCount: checkUserList.length,
+          status: 1,
+          checkUserList,
+        };
+      }
+
+      // hasCheckGroup 字段从 1/0 转换为数字 1/0
+      const hasCheckGroupValue = dataForm.hasCheckGroup === '1' ? 1 : 0;
+
+      // 组装提交数据，符合 HrYearAssessmentDeptpoolCrForm
+      const payload: any = {
+        id: dataForm.id || undefined,
+        assessmentYear: dataForm.assessmentYear,
+        deptName: dataForm.deptName,
+        deptId: dataForm.deptId || undefined,
+        deptType: dataForm.deptType ?? 1,
+        hasCheckGroup: hasCheckGroupValue,
+        deptMemberCount: dataForm.deptMemberCount,
+        checkGroupMemberCount: dataForm.checkGroupMemberCount,
+        participantCount: dataForm.participantCount,
+        nonParticipantCount: dataForm.nonParticipantCount,
+        undeterminedGradeCount: dataForm.undeterminedGradeCount,
+        notParticipatingCount: dataForm.notParticipatingCount,
+        // 经理、人号码等暂不在当前表单里，先不传
+        checkGroupMember,
+        deptUserMember,
+        forceAdjust: 0,
+      };
+
+      // 调用新增或更新接口
+      if (dataForm.id) {
+        await updateAssessmentDeptpool(dataForm.id, payload);
+      } else {
+        await createAssessmentDeptpool(payload);
+      }
+
       message.success('保存成功');
       emit('success');
       return true;
     } catch (error) {
-      console.error('表单验证失败:', error);
+      console.error('提交表单失败:', error);
+      message.error('保存失败');
       return false;
     }
   }
@@ -436,7 +617,7 @@
       }));
       // 如果有数据且表单是新增模式，设置默认值
       if (yearOptions.value.length > 0 && !dataForm.id) {
-        dataForm.year = yearOptions.value[0].id;
+        dataForm.assessmentYear = yearOptions.value[0].id;
       }
     } catch (error) {
       console.error('加载年份选项失败:', error);
@@ -468,6 +649,11 @@
 
     :deep(.ant-table) {
       font-size: 13px;
+    }
+
+    // 隐藏 zhpt-user-select 按钮下方的已选标签，只保留按钮
+    :deep(.select-tag-list .tags) {
+      display: none;
     }
   }
 </style>

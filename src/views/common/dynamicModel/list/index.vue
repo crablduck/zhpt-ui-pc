@@ -453,6 +453,15 @@
                 <template v-if="column.zhptKey === 'relationForm'">
                   <p class="link-text" @click="toDetail(column.modelId, record[`${column.prop}_id`])">{{ record[column.prop] }}</p>
                 </template>
+                <template v-if="column.zhptKey === 'userSelect'">
+                  <span v-text="getUserDisplayName(record[column.prop + '_name'] || record[column.prop])"></span>
+                </template>
+                <template v-if="column.zhptKey === 'createUser'">
+                  <span v-text="getUserDisplayName(record[column.prop + '_name'] || record[column.prop])"></span>
+                </template>
+                <template v-if="column.zhptKey === 'modifyUser'">
+                  <span v-text="getUserDisplayName(record[column.prop + '_name'] || record[column.prop])"></span>
+                </template>
                 <template v-if="column.zhptKey === 'inputNumber'">
                   <zhpt-input-number v-model:value="record[column.prop]" :precision="column.precision" :thousands="column.thousands" disabled detailed />
                 </template>
@@ -1133,11 +1142,11 @@
         };
         return createModel(props.modelId, saveData);
       });
-      
+
       await Promise.all(promises);
       createMessage.success(`成功添加 ${dataList.length} 条数据`);
       reload();
-      
+
       // 在所有数据保存成功后，调用 afterSubmit 回调
       if (afterSubmit) {
         afterSubmit();
@@ -1900,6 +1909,14 @@
       }
     };
     loop(state.columns);
+  }
+
+  // 处理用户显示名称，从"姓名/用户名"格式中提取姓名部分
+  function getUserDisplayName(fullName) {
+    if (!fullName) return '';
+    if (typeof fullName !== 'string') return fullName;
+    // 如果包含 '/' 分隔符，取第一部分（姓名）
+    return fullName.includes('/') ? fullName.split('/')[0] : fullName;
   }
 
   onMounted(() => {

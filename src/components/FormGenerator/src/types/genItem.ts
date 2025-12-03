@@ -323,6 +323,7 @@ export interface OrgGenItem extends BasicGenItem {
   disabled: boolean;
 }
 export interface UserSelectGenItem extends OrgGenItem {
+  showFields: Array<{ field: string; label: string }>;
   ableRelationIds: string[];
   relationField: string;
 }
