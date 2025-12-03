@@ -14,6 +14,15 @@ export enum Api {
   UpdateTimeConfig = '/api/hr/attendance/config/time',
   GetUserPlanByGroupId = '/api/hr/attendance/user/plan/byGroupId',
   ListUserPlan = '/api/hr/attendance/user/plan/listUserPlan',
+  CheckHasReport = '/api/hr/attendance/checkHasReport',
+}
+
+// 检查指定考勤组在某个月份是否已上报
+export function checkHasReport(groupId: string, month: string) {
+  return defHttp.get<boolean>({
+    url: `${Api.CheckHasReport}/${groupId}`,
+    params: { month },
+  });
 }
 
 export interface GroupListParams {

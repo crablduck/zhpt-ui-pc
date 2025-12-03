@@ -14,7 +14,7 @@
             <!-- Tab栏导航 -->
             <div class="tab-navigation">
               <a-tabs v-model:activeKey="activeTab" @change="handleTabChange" class="receipt-tabs" size="small">
-                <a-tab-pane v-if="showManagementTab" key="published" tab="请假管理" />
+                <a-tab-pane v-if="showManagementTab" key="published" tab="月考勤管理" />
                 <a-tab-pane key="pending" tab="待办列表" />
                 <a-tab-pane key="completed" tab="已办列表" />
                 <a-tab-pane key="myDrafts" tab="我的发起" />
@@ -77,7 +77,7 @@
   import { getDictionaryDataSelector } from '../../../../api/systemData/dictionary';
   import { getFlowBeforeList } from '/@/api/workFlow/flowBefore';
   import { getFlowLaunchList, delFlowLaunch } from '/@/api/workFlow/flowLaunch';
-  import { getAttendanceMonthlyList, getAttendanceList, getMemberList, getTimeConfig } from '/@/api/hr/attendance';
+  import { getAttendanceMonthlyList, getAttendanceList, getMemberList, getTimeConfig, getGroupDetail, checkHasReport } from '/@/api/hr/attendance';
   import { upload } from '/@/api/common';
   import { defHttp } from '/@/utils/http/axios';
   import FormStandalone from './FormStandalone.vue';
@@ -917,74 +917,126 @@
       setInitModalProps({ confirmLoading: true });
 
       try {
-        // 补报模式不检查考勤期限配置
-        if (!isSupplement.value && timeConfigRef.value) {
-          const timeConfig = timeConfigRef.value;
+        // 只有“考勤上报”模式才进行各种校验；补报模式跳过
+        if (!isSupplement.value) {
+          // 不检查考勤期限配置的补报模式已在外层通过 isSupplement 控制
+          if (timeConfigRef.value) {
+            const timeConfig = timeConfigRef.value;
 
-          // 检查 enable 字段
-          if (timeConfig.enable === 0) {
-            createMessage.error('当前考勤未开启');
+            // 检查 enable 字段
+            if (timeConfig.enable === 0) {
+              createMessage.error('当前考勤未开启');
+              setInitModalProps({ confirmLoading: false });
+              return;
+            }
+
+            // 如果 enable 为 1，继续判断日期范围
+            if (timeConfig.enable === 1) {
+              const today = new Date();
+              const currentYear = today.getFullYear();
+              const currentMonth = today.getMonth() + 1; // 月份从 1 开始
+              const currentDay = today.getDate();
+
+              // 计算开始日期
+              let startYear = currentYear;
+              let startMonth = currentMonth;
+              if (timeConfig.startTimeType === 2) {
+                // 下月
+                startMonth = currentMonth + 1;
+                if (startMonth > 12) {
+                  startMonth = 1;
+                  startYear = currentYear + 1;
+                }
+              }
+              const startDate = new Date(startYear, startMonth - 1, timeConfig.startTimeDay);
+              startDate.setHours(0, 0, 0, 0);
+
+              // 计算结束日期
+              let endYear = currentYear;
+              let endMonth = currentMonth;
+              if (timeConfig.endTimeType === 2) {
+                // 下月
+                endMonth = currentMonth + 1;
+                if (endMonth > 12) {
+                  endMonth = 1;
+                  endYear = currentYear + 1;
+                }
+              }
+              const endDate = new Date(endYear, endMonth - 1, timeConfig.endTimeDay);
+              endDate.setHours(0, 0, 0, 0);
+
+              // 判断今天是否在范围内（包含边界）
+              const todayDate = new Date(currentYear, currentMonth - 1, currentDay);
+              todayDate.setHours(0, 0, 0, 0);
+
+              // 比较时间戳（当前未启用具体限制逻辑）
+              // const todayTimestamp = todayDate.getTime();
+              // const startTimestamp = startDate.getTime();
+              // const endTimestamp = endDate.getTime();
+            }
+          }
+
+          // 先检查该考勤组当月是否已上报
+          try {
+            const resp = await checkHasReport(finalGroupId, attendanceDate);
+            // 接口返回结构示例：{ code: 200, msg: 'Success', data: true/false }
+            const hasReported = !!(resp && (resp as any).data);
+            console.log('[AttendanceReceipt][checkHasReport]', {
+              groupId: finalGroupId,
+              month: attendanceDate,
+              response: resp,
+              hasReported,
+            });
+
+            if (hasReported) {
+              createMessage.error('该考勤组本月已上报，无需重复上报');
+              setInitModalProps({ confirmLoading: false });
+              return;
+            }
+          } catch (error) {
+            console.error('检查考勤上报状态失败:', error);
+            createMessage.error('检查考勤上报状态失败，请重试');
             setInitModalProps({ confirmLoading: false });
             return;
           }
 
-          // 如果 enable 为 1，继续判断日期范围
-          if (timeConfig.enable === 1) {
-            const today = new Date();
-            const currentYear = today.getFullYear();
-            const currentMonth = today.getMonth() + 1; // 月份从 1 开始
-            const currentDay = today.getDate();
+          // 再检查当前用户是否有权限进入该考勤组
+          try {
+            const groupDetailRes = await getGroupDetail(finalGroupId);
+            const groupDetail = groupDetailRes.data;
 
-            // 计算开始日期
-            let startYear = currentYear;
-            let startMonth = currentMonth;
-            if (timeConfig.startTimeType === 2) {
-              // 下月
-              startMonth = currentMonth + 1;
-              if (startMonth > 12) {
-                startMonth = 1;
-                startYear = currentYear + 1;
-              }
-            }
-            const startDate = new Date(startYear, startMonth - 1, timeConfig.startTimeDay);
-            startDate.setHours(0, 0, 0, 0);
+            // 获取当前登录用户信息
+            const currentUser = userStore.getUserInfo;
+            const currentUserId = currentUser?.userId;
 
-            // 计算结束日期
-            let endYear = currentYear;
-            let endMonth = currentMonth;
-            if (timeConfig.endTimeType === 2) {
-              // 下月
-              endMonth = currentMonth + 1;
-              if (endMonth > 12) {
-                endMonth = 1;
-                endYear = currentYear + 1;
-              }
-            }
-            const endDate = new Date(endYear, endMonth - 1, timeConfig.endTimeDay);
-            endDate.setHours(0, 0, 0, 0);
-
-            // 判断今天是否在范围内（包含边界）
-            const todayDate = new Date(currentYear, currentMonth - 1, currentDay);
-            todayDate.setHours(0, 0, 0, 0);
-
-            // 比较时间戳
-            const todayTimestamp = todayDate.getTime();
-            const startTimestamp = startDate.getTime();
-            const endTimestamp = endDate.getTime();
-
-            if (todayTimestamp < startTimestamp || todayTimestamp > endTimestamp) {
-              createMessage.error('未到考勤上报日期');
+            if (!currentUserId) {
+              createMessage.error('无法获取当前用户信息');
               setInitModalProps({ confirmLoading: false });
               return;
             }
-          }
-        }
 
-        // 补报模式不自动加载成员列表，需要用户手动添加
-        if (!isSupplement.value) {
-          // 调用接口获取成员列表
-          const res = await getMemberList(finalGroupId);
-          console.log('获取成员列表返回:', res);
+            // 获取考勤员列表（使用 userId 字段）
+            const reportList = groupDetail?.reportList || [];
+            const reportUserIds = reportList.map((item: any) => item.userId).filter((id: string) => !!id);
+
+            // 检查当前用户ID是否在考勤员列表中
+            const hasPermission = reportUserIds.some((id: string) => String(id) === String(currentUserId));
+
+            if (!hasPermission) {
+              createMessage.error('您不是该考勤组的考勤员，无权进行考勤上报');
+              setInitModalProps({ confirmLoading: false });
+              return;
+            }
+          } catch (error) {
+            console.error('获取考勤组详情失败:', error);
+            createMessage.error('获取考勤组信息失败，请重试');
+            setInitModalProps({ confirmLoading: false });
+            return;
+          }
+
+          // 补报模式不自动加载成员列表，需要用户手动添加
+          // 上报模式这里预加载一次成员列表，便于后续表单使用
+          await getMemberList(finalGroupId);
         }
 
         // 存储到 localStorage

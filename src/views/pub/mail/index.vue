@@ -463,25 +463,16 @@
   const replyInfoData = computed<any>(() => (selectedMail.value as any)?.replyInfo || null);
   const forwardInfoData = computed<any>(() => (selectedMail.value as any)?.forwardInfo || null);
 
-  // 获取要显示的邮件数据（转发邮件显示 forwardInfo，否则显示原始数据）
+  // 获取要显示的邮件数据（转发邮件只显示转发者添加的内容，原始邮件在下方单独展示）
   const displayMailData = computed(() => {
     const mail = selectedMail.value || {};
 
+    // 如果是转发邮件，只显示转发者添加的内容，不包含原始邮件内容
+    // 因为原始邮件会在下方的 forward-mail-section 中完整展示
     if (isForwardedMail.value && (mail as any).forwardInfo) {
-      const forwardInfo = (mail as any).forwardInfo || {};
-      const contentParts: string[] = [];
-
-      if (mail.content) {
-        contentParts.push(mail.content);
-      }
-
-      if (forwardInfo.content) {
-        contentParts.push(forwardInfo.content);
-      }
-
       return {
         ...mail,
-        content: contentParts.join('<br/><br/>'),
+        content: mail.content || '', // 只显示转发者添加的内容
         attachments: mail.attachments,
       };
     }

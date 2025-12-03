@@ -73,13 +73,11 @@
 
         <!-- 右侧应出勤情况 -->
         <div class="right-panel">
-          <div class="right-card">
+          <div class="right-card right-card-1">
             <div class="right-card-header">应出勤情况</div>
             <div class="right-info">
               <div>姓名：{{ formatUserNameDisplay(selectedUser?.userName) }}</div>
-              <div>科室：{{ currentGroupName || '-' }}</div>
             </div>
-            <div class="calendar-title" v-if="attendanceMonthLabel">考勤月份：{{ attendanceMonthLabel }}</div>
             <div class="calendar-header">
               <div v-for="w in weekDays" :key="w" class="calendar-header-cell">
                 {{ w }}
@@ -97,7 +95,11 @@
                 ]"
                 @click="cell.day && !isDayInLeaveRange(cell.day) && toggleDay(cell.day)">
                 <div class="calendar-day-number">{{ cell.day || '' }}</div>
-                <div v-if="cell.day && isDaySelected(cell.day)" class="calendar-day-group">
+                <!-- 如果日期在请假范围内，显示请假类型；否则如果日期被选中，显示 groupName -->
+                <div v-if="cell.day && isDayInLeaveRange(cell.day)" class="calendar-day-group">
+                  {{ getDayLeaveType(cell.day) }}
+                </div>
+                <div v-else-if="cell.day && isDaySelected(cell.day)" class="calendar-day-group">
                   {{ getDayGroupName(cell.day) }}
                 </div>
               </div>
@@ -1126,6 +1128,109 @@
     };
   }
 
+  // 同步用户 planDate 的 status 字段
+  // status = 1: 选中状态（在 planDate 中且不在请假范围内）
+  // status = 0: 未选中状态（不在 planDate 中，或在请假范围内）
+  function syncPlanDateStatus(user: any) {
+    if (!user || !state.dataForm.attendanceDate) return;
+
+    const attendanceDate = state.dataForm.attendanceDate;
+    const [yearStr, monthStr] = attendanceDate.split('-');
+    const year = Number(yearStr);
+    const month = Number(monthStr);
+    if (!year || !month) return;
+
+    const daysInMonth = new Date(year, month, 0).getDate();
+    const userId = user.userId || user.id;
+    if (!userId) return;
+
+    // 获取该用户的请假记录（排除 status 为 1 的记录）
+    const userLeaves = (state.dataForm.leaveList || []).filter((leave: any) => {
+      const leaveUserId = leave.userId || leave.kqUserId || leave.id;
+      const status = leave.status;
+      if (status === 1 || status === '1') return false;
+      return String(leaveUserId) === String(userId);
+    });
+
+    // 获取请假日期集合
+    const leaveDaysSet = new Set<number>();
+    userLeaves.forEach((leave: any) => {
+      if (!leave.startDate || !leave.endDate) return;
+      const startDate = new Date(leave.startDate);
+      const endDate = new Date(leave.endDate);
+
+      if (startDate.getFullYear() === year && startDate.getMonth() + 1 === month) {
+        const startDay = startDate.getDate();
+        const endDay = endDate.getFullYear() === year && endDate.getMonth() + 1 === month ? endDate.getDate() : daysInMonth;
+        for (let day = startDay; day <= endDay; day++) {
+          leaveDaysSet.add(day);
+        }
+      } else if (endDate.getFullYear() === year && endDate.getMonth() + 1 === month) {
+        const endDay = endDate.getDate();
+        for (let day = 1; day <= endDay; day++) {
+          leaveDaysSet.add(day);
+        }
+      } else if (startDate.getFullYear() < year || (startDate.getFullYear() === year && startDate.getMonth() + 1 < month)) {
+        if (endDate.getFullYear() > year || (endDate.getFullYear() === year && endDate.getMonth() + 1 > month)) {
+          for (let day = 1; day <= daysInMonth; day++) {
+            leaveDaysSet.add(day);
+          }
+        }
+      }
+    });
+
+    // 获取 planDate 中选中的日期集合（转换为天数）
+    const selectedDaysSet = new Set<number>();
+    if (Array.isArray(user.planDate)) {
+      user.planDate.forEach((p: any) => {
+        if (!p || !p.planDate) return;
+        let day: number | null = null;
+        if (typeof p.planDate === 'number' || (typeof p.planDate === 'string' && /^\d+$/.test(p.planDate))) {
+          day = timestampToDay(typeof p.planDate === 'number' ? p.planDate : Number(p.planDate), attendanceDate);
+        } else {
+          const dayFromStr = Number(p.planDate);
+          if (!Number.isNaN(dayFromStr) && dayFromStr >= 1 && dayFromStr <= 31) {
+            day = dayFromStr;
+          }
+        }
+        if (day !== null) {
+          selectedDaysSet.add(day);
+        }
+      });
+    }
+
+    // 更新 planDate 中每项的 status
+    if (Array.isArray(user.planDate)) {
+      user.planDate.forEach((p: any) => {
+        if (!p || !p.planDate) return;
+        let day: number | null = null;
+        if (typeof p.planDate === 'number' || (typeof p.planDate === 'string' && /^\d+$/.test(p.planDate))) {
+          day = timestampToDay(typeof p.planDate === 'number' ? p.planDate : Number(p.planDate), attendanceDate);
+        } else {
+          const dayFromStr = Number(p.planDate);
+          if (!Number.isNaN(dayFromStr) && dayFromStr >= 1 && dayFromStr <= 31) {
+            day = dayFromStr;
+          }
+        }
+        if (day !== null) {
+          // 如果日期在请假范围内，status = 0；否则根据是否选中设置 status
+          if (leaveDaysSet.has(day)) {
+            p.status = 0;
+          } else {
+            p.status = selectedDaysSet.has(day) ? 1 : 0;
+          }
+        }
+      });
+    }
+  }
+
+  // 同步所有用户的 planDate status
+  function syncAllUsersPlanDateStatus() {
+    (state.dataForm.userList || []).forEach((user: any) => {
+      syncPlanDateStatus(user);
+    });
+  }
+
   function initMonthDays() {
     const dateStr = state.dataForm.attendanceDate;
     if (!dateStr) return;
@@ -1159,11 +1264,20 @@
     // 为每个成员初始化 planDate（默认全选）
     (state.dataForm.userList || []).forEach((user: any) => {
       if (!Array.isArray(user.planDate) || user.planDate.length === 0) {
-        user.planDate = monthDays.value.map(day => ({
-          id: user.userId || user.id || '',
-          userId: user.userId,
-          planDate: String(day),
-        }));
+        user.planDate = monthDays.value.map(day => {
+          const dayTimestamp = dayToTimestamp(day, dateStr);
+          return {
+            id: user.userId || user.id || '',
+            userId: user.userId,
+            groupId: state.dataForm.groupId || null,
+            groupName: currentGroupName.value || null,
+            planDate: dayTimestamp || String(day),
+            status: 1, // 默认全选，status = 1
+          };
+        });
+      } else {
+        // 如果已有 planDate，同步 status
+        syncPlanDateStatus(user);
       }
     });
   }
@@ -1288,6 +1402,63 @@
     return planItem?.groupName || currentGroupName.value || '';
   }
 
+  // 获取指定日期对应的请假类型（当日期在请假范围内时）
+  function getDayLeaveType(day: number): string {
+    const user = selectedUser.value;
+    if (!user) return '';
+    const attendanceDate = state.dataForm.attendanceDate;
+    if (!attendanceDate) return '';
+
+    const userId = user.userId || user.id;
+    const userLeaves = (state.dataForm.leaveList || []).filter((leave: any) => {
+      const leaveUserId = leave.userId || leave.kqUserId || leave.id;
+      const status = leave.status;
+      // status 为 1 的记录不计入应出勤/日历禁用
+      if (status === 1 || status === '1') return false;
+      return String(leaveUserId) === String(userId);
+    });
+
+    if (userLeaves.length === 0) return '';
+
+    const [yearStr, monthStr] = attendanceDate.split('-');
+    const year = Number(yearStr);
+    const month = Number(monthStr);
+
+    // 查找包含该日期的请假记录
+    const matchedLeave = userLeaves.find((leave: any) => {
+      if (!leave.startDate || !leave.endDate) return false;
+
+      const startDate = new Date(leave.startDate);
+      const endDate = new Date(leave.endDate);
+
+      // 检查日期是否在当前月份
+      if (startDate.getFullYear() === year && startDate.getMonth() + 1 === month) {
+        const startDay = startDate.getDate();
+        const endDay = endDate.getFullYear() === year && endDate.getMonth() + 1 === month ? endDate.getDate() : new Date(year, month, 0).getDate();
+
+        return day >= startDay && day <= endDay;
+      } else if (endDate.getFullYear() === year && endDate.getMonth() + 1 === month) {
+        // 如果请假跨月，只处理当前月的部分
+        const endDay = endDate.getDate();
+        return day <= endDay;
+      } else if (startDate.getFullYear() < year || (startDate.getFullYear() === year && startDate.getMonth() + 1 < month)) {
+        if (endDate.getFullYear() > year || (endDate.getFullYear() === year && endDate.getMonth() + 1 > month)) {
+          // 请假完全覆盖当前月份
+          return true;
+        }
+      }
+
+      return false;
+    });
+
+    if (matchedLeave && matchedLeave.holidayType) {
+      // 使用字典转换请假类型
+      return getDictLabel(matchedLeave.holidayType, holidayTypeOptions.value);
+    }
+
+    return '';
+  }
+
   function toggleDay(day: number) {
     const user = selectedUser.value;
     if (!user) return;
@@ -1326,17 +1497,21 @@
     });
 
     if (idx >= 0) {
+      // 移除选中项，status = 0
       user.planDate.splice(idx, 1);
     } else {
+      // 添加选中项，status = 1
       user.planDate.push({
         id: user.userId || user.id || '',
         userId: user.userId,
         groupId: state.dataForm.groupId || null,
         groupName: currentGroupName.value || null,
         planDate: timestamp,
-        status: null,
+        status: 1, // 选中状态
       });
     }
+    // 同步该用户的 planDate status
+    syncPlanDateStatus(user);
     // 触发响应式更新，使表格中的出勤天数重新计算
     // 通过修改 userList 来触发更新
     state.dataForm.userList = [...state.dataForm.userList];
@@ -1400,6 +1575,9 @@
         user.planDate.splice(idx, 1);
       }
     });
+
+    // 同步该用户的 planDate status
+    syncPlanDateStatus(user);
   }
 
   // 恢复请假日期范围内的日期到 planDate
@@ -1463,10 +1641,13 @@
           groupId: state.dataForm.groupId || null,
           groupName: currentGroupName.value || null,
           planDate: timestamp,
-          status: null,
+          status: 1, // 恢复时默认选中，但后续会通过 syncPlanDateStatus 同步
         });
       }
     });
+
+    // 同步该用户的 planDate status
+    syncPlanDateStatus(user);
   }
 
   // 格式化时间戳为 yyyy-MM-dd HH:mm:ss
@@ -1510,10 +1691,15 @@
       }
 
       // 如果找到了 planDate 数据，更新；否则保留原有 planDate
-      return {
+      const updatedUser = {
         ...user,
         planDate: planDate.length > 0 ? planDate : user.planDate || [],
       };
+
+      // 同步该用户的 planDate status
+      syncPlanDateStatus(updatedUser);
+
+      return updatedUser;
     });
   }
 
@@ -1605,6 +1791,8 @@
               ),
             );
           }
+          // 同步所有用户的 planDate status（考虑请假情况）
+          syncAllUsersPlanDateStatus();
           // 触发响应式更新，使表格中的相关字段重新计算
           state.dataForm.userList = [...state.dataForm.userList];
         } catch (error) {
@@ -1671,13 +1859,20 @@
       .filter(user => !existingUserIds.has(String(user.id)))
       .map(user => {
         const userId = user.id;
+        const attendanceDate = state.dataForm.attendanceDate;
         const planDate =
-          monthDays.value.length > 0
-            ? monthDays.value.map(day => ({
-                id: userId,
-                userId: userId,
-                planDate: String(day),
-              }))
+          monthDays.value.length > 0 && attendanceDate
+            ? monthDays.value.map(day => {
+                const dayTimestamp = dayToTimestamp(day, attendanceDate);
+                return {
+                  id: userId,
+                  userId: userId,
+                  groupId: state.dataForm.groupId || null,
+                  groupName: currentGroupName.value || null,
+                  planDate: dayTimestamp || String(day),
+                  status: 1, // 默认全选，status = 1
+                };
+              })
             : [];
 
         return {
@@ -1754,6 +1949,11 @@
           const filteredPrev = prevLeaveList.filter((item: any) => !newUserIdSet.has(String(item.userId)));
 
           state.dataForm.leaveList = [...filteredPrev, ...newLeaveList];
+
+          // 同步新增人员的 planDate status（考虑请假情况）
+          newMembers.forEach((member: any) => {
+            syncPlanDateStatus(member);
+          });
         }
       }
     } catch (error) {
@@ -1977,6 +2177,9 @@
         } catch (error) {
           console.error('加载用户计划日期失败:', error);
         }
+      } else {
+        // 如果没有加载 planDate，但已有 planDate 数据，需要同步 status
+        syncAllUsersPlanDateStatus();
       }
 
       // 默认选中第一行
@@ -2038,6 +2241,8 @@
                 ),
               );
             }
+            // 同步所有用户的 planDate status（考虑请假情况）
+            syncAllUsersPlanDateStatus();
           }
         } catch (error) {
           console.error('加载请假信息失败:', error);
@@ -2349,13 +2554,14 @@
       display: grid;
       grid-template-columns: repeat(7, 1fr);
       gap: 4px;
+      height: 28vh;
     }
 
     .calendar-header {
       display: grid;
       grid-template-columns: repeat(7, 1fr);
       margin-bottom: 4px;
-      font-size: 12px;
+      font-size: 16px;
       text-align: center;
       color: #555;
     }
@@ -2365,14 +2571,15 @@
     }
 
     .calendar-day {
-      min-height: 26px;
+      width: 70px;
+      height: 40px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       border: 1px solid #d9d9d9;
       border-radius: 2px;
-      font-size: 12px;
+      font-size: 16px;
       cursor: pointer;
       user-select: none;
       background: #fafafa;
@@ -2384,7 +2591,7 @@
     }
 
     .calendar-day-group {
-      font-size: 10px;
+      font-size: 14px;
       line-height: 1;
       margin-top: 2px;
       color: #fff;
@@ -2418,6 +2625,11 @@
     .calendar-day.disabled:hover {
       background: #f0f0f0;
       color: #999;
+    }
+
+    .calendar-day.disabled .calendar-day-group {
+      color: #262626;
+      font-weight: 500;
     }
 
     .flow-com-docTitle {
@@ -2457,5 +2669,9 @@
       cursor: pointer;
       user-select: none;
     }
+  }
+
+  .right-card-1 {
+    height: 40vh;
   }
 </style>
