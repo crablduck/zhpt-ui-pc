@@ -412,6 +412,7 @@
       const queryParams: any = {
         currentPage: state.currentPage,
         pageSize: state.pageSize,
+        inferformQuery: {}
       };
 
       // 如果配置了主子表关联，添加关联条件
@@ -425,9 +426,9 @@
        // 如果配置了主子表关联，添加关联条件
       if (props.relationConfig?.parentField && props.relationConfig?.childField) {
         const parentValue = props.formData[props.relationConfig.parentField];
-        const queryJsonObj = {};
-        queryJsonObj[props.relationConfig.childField] = parentValue ? parentValue : '';
-        queryParams.queryJson = JSON.stringify(queryJsonObj);
+        const inferformQuery = {};
+        inferformQuery[props.relationConfig.childField] = parentValue ? parentValue : '';
+        queryParams.inferformQuery = JSON.stringify(inferformQuery);
       }
       const res = await getModelList({ modelId: props.modelId, ...queryParams });
       if (res.data) {
