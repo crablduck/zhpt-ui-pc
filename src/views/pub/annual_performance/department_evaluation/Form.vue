@@ -1,4 +1,3 @@
- 
 <template>
   <div class="assessment-form">
     <!-- 标题 -->
@@ -8,139 +7,129 @@
 
     <Spin :spinning="loading" tip="办理表生成中..." size="large">
       <div class="spin-content">
-
-    <!-- 基本信息和统计 -->
-    <div class="info-section">
-      <div class="left-info">
-        <div class="info-item">
-          <span class="label">科室:</span>
-          <span class="value">{{ departmentInfo.department }}</span>
-        </div>
-        <div class="info-item">
-          <span class="label">考评人:</span>
-          <span class="value">{{ departmentInfo.evaluator }}</span>
-        </div>
-      </div>
-      <div class="right-info">
-        <div class="stats-row">
-          <span class="stats-label">编内体系标配:</span>
-          <span>参评人员: {{ stats.internal.totalPersons }}人,</span>
-          <span>计划优秀人员: {{ stats.internal.plannedExcellent }}人,</span>
-          <span>已评优秀人员: {{ stats.internal.evaluatedExcellent }}人</span>
-        </div>
-        <div class="stats-row">
-          <span class="stats-label">编外体系标配:</span>
-          <span>参评人员: {{ stats.external.totalPersons }}人,</span>
-          <span>计划优秀人员: {{ stats.external.plannedExcellent }}人,</span>
-          <span>已评优秀人员: {{ stats.external.evaluatedExcellent }}人</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- 考核类型标签页 -->
-    <a-tabs v-model:activeKey="activeTabKey" @change="handleTabChange">
-      <a-tab-pane v-for="tab in tabList" :key="tab.key" :tab="tab.title">
-        <!-- 筛选区域 -->
-        <div class="filter-section">
-          <a-form layout="inline" :model="searchForm">
-            <a-form-item label="工号">
-              <a-input v-model:value="searchForm.employeeNo" placeholder="请输入工号" style="width: 180px" />
-            </a-form-item>
-            <a-form-item label="姓名">
-              <a-input v-model:value="searchForm.name" placeholder="请输入姓名" style="width: 180px" />
-            </a-form-item>
-            <a-form-item label="考评结果">
-              <a-select 
-                v-model:value="searchForm.assessmentResult" 
-                placeholder="全部" 
-                style="width: 180px" 
-                :options="assessmentResultOptions"
-                :field-names="{ label: 'fullName', value: 'id' }" />
-            </a-form-item>
-            <a-form-item>
-              <a-space>
-                <a-button type="primary" @click="handleSearch">查询</a-button>
-                <a-button @click="handleReset">重置</a-button>
-              </a-space>
-            </a-form-item>
-          </a-form>
+        <!-- 基本信息和统计 -->
+        <div class="info-section">
+          <div class="left-info">
+            <div class="info-item">
+              <span class="label">科室:</span>
+              <span class="value">{{ departmentInfo.department }}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">考评人:</span>
+              <span class="value">{{ departmentInfo.evaluator }}</span>
+            </div>
+          </div>
+          <div class="right-info">
+            <div class="stats-row">
+              <span class="stats-label">编内体系标配:</span>
+              <span>参评人员: {{ stats.internal.totalPersons }}人,</span>
+              <span>计划优秀人员: {{ stats.internal.plannedExcellent }}人,</span>
+              <span>已评优秀人员: {{ stats.internal.evaluatedExcellent }}人</span>
+            </div>
+            <div class="stats-row">
+              <span class="stats-label">编外体系标配:</span>
+              <span>参评人员: {{ stats.external.totalPersons }}人,</span>
+              <span>计划优秀人员: {{ stats.external.plannedExcellent }}人,</span>
+              <span>已评优秀人员: {{ stats.external.evaluatedExcellent }}人</span>
+            </div>
+          </div>
         </div>
 
-        <!-- 数据表格 -->
-        <div class="table-section">
-          <a-table
-            :columns="tableColumns"
-            :data-source="tableData"
-            :scroll="{ x: 'max-content' }"
-            :pagination="false"
-            bordered
-            size="middle">
-            <!-- 工号列 -->
-            <template #bodyCell="{ column, record }">
-              <template v-if="column.key === 'employeeNo'">
-                {{ record.employeeNo }}
-              </template>
-              <!-- 姓名列 - 可点击 -->
-              <template v-else-if="column.key === 'name'">
-                <a @click="handleNameClick(record)">{{ record.name }}</a>
-              </template>
-              <!-- 模板指标列输入框（横跨所有子列） -->
-              <template
-                v-else-if="column.dataIndex && String(column.dataIndex).startsWith('quota_')"
-              >
-                <a-input-number
-                  v-model:value="record[column.dataIndex]"
-                  style="width: 100%"
-                  size="small"
-                  :min="0"
-                  :max="100"
-                  @change="calculateBusinessScore(record)"
-                />
-              </template>
-              <!-- 评分列输入框（旧静态示例） -->
-              <template v-else-if="['theory1', 'learn1', 'solve1', 'work1'].includes(column.key)">
-                <a-input-number
-                  v-model:value="record[column.key]"
-                  style="width: 100%"
-                  size="small"
-                  :min="0"
-                  :max="20"
-                  @change="calculateBusinessScore(record)" />
-              </template>
-              <!-- 业务考核100分 -->
-              <template v-else-if="column.key === 'businessScore'">
-                {{ record.businessScore }}
-              </template>
-              <!-- 加分 -->
-              <template v-else-if="column.key === 'bonusScore'">
-                <a-input v-model:value="record.bonusScore" style="width: 100%" size="small" />
-              </template>
-              <!-- 职业道德考核 -->
-              <template v-else-if="column.key === 'moralScore'">
-                <a-input v-model:value="record.moralScore" style="width: 100%" size="small" />
-              </template>
-              <!-- 等级 -->
-              <template v-else-if="column.key === 'businessGrade'">
-                <a-select
-                  v-model:value="record.businessGrade"
-                  style="width: 100%"
-                  :options="gradeOptions"
-                  :field-names="{ label: 'fullName', value: 'id' }"
-                  size="small" />
-              </template>
-              <!-- 备注 -->
-              <template v-else-if="column.key === 'remark'">
-                <a-input v-model:value="record.remark" style="width: 100%" size="small" />
-              </template>
-              <!-- 操作列 -->
-              <template v-else-if="column.key === 'action'">
-                <a-button type="link" size="small" @click="handleRollback(record)">回退</a-button>
-              </template>
-            </template>
-          </a-table>
-        </div>
-      </a-tab-pane>
-    </a-tabs>
+        <!-- 考核类型标签页 -->
+        <a-tabs v-model:activeKey="activeTabKey" @change="handleTabChange">
+          <a-tab-pane v-for="tab in tabList" :key="tab.key" :tab="tab.title">
+            <!-- 筛选区域 -->
+            <div class="filter-section">
+              <a-form layout="inline" :model="searchForm">
+                <a-form-item label="工号">
+                  <a-input v-model:value="searchForm.employeeNo" placeholder="请输入工号" style="width: 180px" />
+                </a-form-item>
+                <a-form-item label="姓名">
+                  <a-input v-model:value="searchForm.name" placeholder="请输入姓名" style="width: 180px" />
+                </a-form-item>
+                <a-form-item label="考评结果">
+                  <a-select
+                    v-model:value="searchForm.assessmentResult"
+                    placeholder="全部"
+                    style="width: 180px"
+                    :options="assessmentResultOptions"
+                    :field-names="{ label: 'fullName', value: 'id' }" />
+                </a-form-item>
+                <a-form-item>
+                  <a-space>
+                    <a-button type="primary" @click="handleSearch">查询</a-button>
+                    <a-button @click="handleReset">重置</a-button>
+                  </a-space>
+                </a-form-item>
+              </a-form>
+            </div>
+
+            <!-- 数据表格 -->
+            <div class="table-section">
+              <a-table :columns="tableColumns" :data-source="tableData" :scroll="{ x: 'max-content' }" :pagination="false" bordered size="middle">
+                <!-- 工号列 -->
+                <template #bodyCell="{ column, record }">
+                  <template v-if="column.key === 'employeeNo'">
+                    {{ record.employeeNo }}
+                  </template>
+                  <!-- 姓名列 - 可点击 -->
+                  <template v-else-if="column.key === 'name'">
+                    <a @click="handleNameClick(record)">{{ record.name }}</a>
+                  </template>
+                  <!-- 模板指标列输入框（横跨所有子列） -->
+                  <template v-else-if="column.dataIndex && String(column.dataIndex).startsWith('quota_')">
+                    <a-input-number
+                      v-model:value="record[column.dataIndex]"
+                      style="width: 100%"
+                      size="small"
+                      :min="0"
+                      :max="100"
+                      @change="calculateBusinessScore(record)" />
+                  </template>
+                  <!-- 评分列输入框（旧静态示例） -->
+                  <template v-else-if="['theory1', 'learn1', 'solve1', 'work1'].includes(column.key)">
+                    <a-input-number
+                      v-model:value="record[column.key]"
+                      style="width: 100%"
+                      size="small"
+                      :min="0"
+                      :max="20"
+                      @change="calculateBusinessScore(record)" />
+                  </template>
+                  <!-- 业务考核100分 -->
+                  <template v-else-if="column.key === 'businessScore'">
+                    {{ record.businessScore }}
+                  </template>
+                  <!-- 加分 -->
+                  <template v-else-if="column.key === 'bonusScore'">
+                    <a-input v-model:value="record.bonusScore" style="width: 100%" size="small" />
+                  </template>
+                  <!-- 职业道德考核 -->
+                  <template v-else-if="column.key === 'moralScore'">
+                    <a-input v-model:value="record.moralScore" style="width: 100%" size="small" />
+                  </template>
+                  <!-- 等级 -->
+                  <template v-else-if="column.key === 'businessGrade'">
+                    <a-select
+                      v-model:value="record.businessGrade"
+                      style="width: 100%"
+                      :options="gradeOptions"
+                      :field-names="{ label: 'fullName', value: 'id' }"
+                      size="small" />
+                  </template>
+                  <!-- 备注 -->
+                  <template v-else-if="column.key === 'remark'">
+                    <a-input v-model:value="record.remark" style="width: 100%" size="small" />
+                  </template>
+                  <!-- 操作列 -->
+                  <template v-else-if="column.key === 'action'">
+                    <a-button type="link" size="small" @click="handleRollback(record)">回退</a-button>
+                  </template>
+                </template>
+              </a-table>
+            </div>
+          </a-tab-pane>
+        </a-tabs>
       </div>
     </Spin>
 
@@ -153,17 +142,13 @@
 </template>
 
 <script lang="ts" setup>
+  import { Spin } from 'ant-design-vue';
   import { reactive, ref, onMounted, computed } from 'vue';
   import { useModal } from '/@/components/Modal';
   import EmployeeDetailModal from './components/EmployeeDetailModal.vue';
   import RollbackModal from './components/RollbackModal.vue';
   import { useUserStore } from '/@/store/modules/user';
-  import {
-    getTemplateList,
-    getQuotasDetailTreeByTemplate,
-    type TemplateListItem,
-    type QuotasDetailItem,
-  } from '/@/api/hr/quotasTemplate';
+  import { getTemplateList, getQuotasDetailTreeByTemplate, type TemplateListItem, type QuotasDetailItem } from '/@/api/hr/quotasTemplate';
 
   defineOptions({ name: 'DepartmentEvaluationForm' });
 
@@ -246,7 +231,6 @@
       },
     ];
 
-
     // 业务考核相关列
     const assessmentColumns = [
       {
@@ -304,7 +288,7 @@
       const res = await getTemplateList();
       const list: TemplateListItem[] = res.data || [];
       console.log('模板列表加载完成:', list.length, '个模板');
-      tabList.value = list.map((item) => ({
+      tabList.value = list.map(item => ({
         key: item.id,
         title: item.templateName,
       }));
@@ -363,11 +347,11 @@
     const nodeMap = new Map<string, QuotasDetailItem & { children?: QuotasDetailItem[] }>();
     const roots: (QuotasDetailItem & { children?: QuotasDetailItem[] })[] = [];
 
-    list.forEach((item) => {
+    list.forEach(item => {
       nodeMap.set(item.id, { ...item, children: [] });
     });
 
-    list.forEach((item) => {
+    list.forEach(item => {
       const node = nodeMap.get(item.id)!;
       const parentId = item.parentId;
       if (!parentId || parentId === templateId) {
@@ -385,7 +369,7 @@
 
     const sortNodes = (nodes: (QuotasDetailItem & { children?: QuotasDetailItem[] })[]) => {
       nodes.sort((a, b) => (a.sortSeq || 0) - (b.sortSeq || 0));
-      nodes.forEach((n) => {
+      nodes.forEach(n => {
         if (n.children && n.children.length) sortNodes(n.children as any);
       });
     };
@@ -396,7 +380,7 @@
 
   // 将指标树转换为表格多级表头配置
   function buildSkillColumnsFromTree(tree: QuotasDetailItem[]): any[] {
-    return tree.map((level1Node) => {
+    return tree.map(level1Node => {
       const children = level1Node.children || [];
       const childCount = children.length;
 
@@ -547,7 +531,7 @@
     let total = 0;
 
     // 动态模板指标列：所有 quota_ 开头的字段
-    Object.keys(record).forEach((key) => {
+    Object.keys(record).forEach(key => {
       if (key.startsWith('quota_')) {
         const val = Number(record[key]);
         if (!Number.isNaN(val)) total += val;
