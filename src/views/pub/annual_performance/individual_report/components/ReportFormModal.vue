@@ -124,16 +124,17 @@
       formType.value = data?.formType || 'medical-junior';
       formLevel.value = 'junior';
 
-      // 新增时，自动填充当前登录用户的基本信息
+      // 新增时，优先使用 index.vue 传入的用户详情数据（包含完整信息）
+      // 如果没有，才使用 userStore 的基本信息作为兜底
       const userInfo = userStore.getUserInfo;
-      console.log(userInfo,'userInfouserInfouserInfo');
+      console.log('userStore.getUserInfo:', userInfo);
+      
       currentRecord.value = {
         name: userInfo.userName || '',
         department: userInfo.organizeName || userInfo.departmentName || '',
         year: new Date().getFullYear(),
-        // 可以根据实际情况添加更多字段
         position: userInfo.positionName || '',
-        // title: userInfo.title || '',
+        // 注意：这里只是兜底逻辑，实际应该从 index.vue 传入 currentUserDetail
       };
 
       await nextTick();
@@ -277,9 +278,42 @@
     payload.assessmentYear = new Date().getFullYear();
     // }
 
-    // 出生年月
+    // 出生年月（需要转换为时间戳）
     if (Object.prototype.hasOwnProperty.call(formData, 'birthDate')) {
-      payload.birthDate = formData.birthDate || '';
+      if (formData.birthDate && typeof formData.birthDate === 'object' && formData.birthDate.valueOf) {
+        // 如果是 dayjs 对象，转换为时间戳（毫秒）
+        payload.birthDate = formData.birthDate.valueOf();
+      } else {
+        // 如果已经是时间戳或字符串，直接使用
+        payload.birthDate = formData.birthDate || '';
+      }
+    }
+
+    // 人员性质（userPro）
+    if (formData.userPro !== undefined && formData.userPro !== null && formData.userPro !== '') {
+      payload.userPro = formData.userPro;
+    } else if (currentRecord.value && currentRecord.value.userPro !== undefined && currentRecord.value.userPro !== null && currentRecord.value.userPro !== '') {
+      payload.userPro = currentRecord.value.userPro;
+    }
+
+    // 人员类别（userType）
+    if (formData.userType !== undefined && formData.userType !== null && formData.userType !== '') {
+      payload.userType = formData.userType;
+    } else if (currentRecord.value && currentRecord.value.userType !== undefined && currentRecord.value.userType !== null && currentRecord.value.userType !== '') {
+      payload.userType = currentRecord.value.userType;
+    }
+
+    // 技术职称：后端字段 appointTitles（聘任职称），前端表单中一般使用 title/technicalTitle 显示
+    if (formData.title && typeof formData.title === 'string') {
+      payload.appointTitles = formData.title;
+    } else if (currentRecord.value) {
+      if (currentRecord.value.appointTitles) {
+        payload.appointTitles = currentRecord.value.appointTitles;
+      } else if (currentRecord.value.technicalTitle) {
+        payload.appointTitles = currentRecord.value.technicalTitle;
+      } else if (currentRecord.value.title) {
+        payload.appointTitles = currentRecord.value.title;
+      }
     }
 
     // 根据不同表单类型映射工作总结/工作成绩字段

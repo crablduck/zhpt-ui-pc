@@ -38,8 +38,13 @@
           size="middle"
           @change="handleTableChange">
           <template #bodyCell="{ column, record }">
-            <!-- 操作列 -->
-            <template v-if="column.key === 'action'">
+            <template v-if="column.key === 'personnelType'">
+              {{ renderPersonnelType(record.personnelType) }}
+            </template>
+            <template v-else-if="column.key === 'personnelCategory'">
+              {{ renderPersonnelCategory(record.personnelCategory) }}
+            </template>
+            <template v-else-if="column.key === 'action'">
               <a-button
                 v-if="record.reportStatus === '未上报'"
                 type="link"
@@ -57,9 +62,10 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, reactive } from 'vue';
+  import { ref, reactive, onMounted } from 'vue';
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { message } from 'ant-design-vue';
+  import { getDictionaryDataSelector } from '/@/api/systemData/dictionary';
 
   defineOptions({ name: 'ParticipantListModal' });
 
@@ -84,6 +90,24 @@
     { fullName: '未上报', id: '未上报' },
     { fullName: '已上报', id: '已上报' },
   ]);
+
+  const userProOptions = ref<any[]>([]);
+  const userTypeOptions = ref<any[]>([]);
+
+  function findDictLabel(list: any[], code: any) {
+    if (code === null || code === undefined || code === '') return '';
+    const str = String(code);
+    const item = list.find((d: any) => String(d.enCode) === str || String(d.id) === str || String(d.value) === str);
+    return item?.fullName || str;
+  }
+
+  function renderPersonnelType(value: any) {
+    return findDictLabel(userProOptions.value, value);
+  }
+
+  function renderPersonnelCategory(value: any) {
+    return findDictLabel(userTypeOptions.value, value);
+  }
 
   // 表格列定义
   const columns = [
@@ -309,6 +333,27 @@
       loading.value = false;
     }, 300);
   }
+
+  async function loadDictionaries() {
+    try {
+      const [userProRes, userTypeRes] = await Promise.all([
+        getDictionaryDataSelector('PersonnelType').catch(() => ({ data: [] })),
+        getDictionaryDataSelector('PersonnelCategory').catch(() => ({ data: [] })),
+      ]);
+
+      const proList = (userProRes as any)?.data?.list || (userProRes as any)?.data || [];
+      const typeList = (userTypeRes as any)?.data?.list || (userTypeRes as any)?.data || [];
+
+      userProOptions.value = proList;
+      userTypeOptions.value = typeList;
+    } catch (error) {
+      console.error('加载人员字典失败:', error);
+    }
+  }
+
+  onMounted(() => {
+    loadDictionaries();
+  });
 
   // 催报
   function handleUrge(record: any) {

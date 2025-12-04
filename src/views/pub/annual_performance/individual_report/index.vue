@@ -3,9 +3,7 @@
     <div class="zhpt-content-wrapper-content">
       <BasicTable @register="registerTable">
         <template #tableTitle>
-          <a-button type="primary" @click="handleReport">
-            年度考核上报
-          </a-button>
+          <a-button type="primary" @click="handleReport"> 年度考核上报 </a-button>
         </template>
         <template #bodyCell="{ column, record }">
           <!-- 操作列 -->
@@ -26,15 +24,25 @@
   import { BasicTable, useTable, TableAction, BasicColumn, ActionItem } from '/@/components/Table';
   import { useModal } from '/@/components/Modal';
   import { useUserStore } from '/@/store/modules/user';
-  import { getAssessmentMainPageList, getAssessmentMainDetailByUser,getAssessmentMainSimpleByUser } from '/@/api/hr/assessment';
+  import { getAssessmentMainPageList, getAssessmentMainDetailByUser, getAssessmentMainSimpleByUser } from '/@/api/hr/assessment';
+  import { getDictionaryDataSelector } from '/@/api/systemData/dictionary';
   import ReportFormModal from './components/ReportFormModal.vue';
 
   defineOptions({ name: 'IndividualReportIndex' });
 
   const userStore = useUserStore();
 
-  // 当前登录用户的年度考评详情（用于“年度考核上报”时判断使用哪个表单）
   const currentUserDetail = ref<any | null>(null);
+
+  const userProOptions = ref<any[]>([]);
+  const userTypeOptions = ref<any[]>([]);
+
+  function findDictLabel(list: any[], code: any) {
+    if (code === null || code === undefined || code === '') return '';
+    const str = String(code);
+    const item = list.find((d: any) => String(d.enCode) === str || String(d.id) === str || String(d.value) === str);
+    return item?.fullName || str;
+  }
 
   // 注册表单弹窗
   const [registerFormModal, { openModal: openFormModal }] = useModal();
@@ -64,12 +72,14 @@
       dataIndex: 'userPro',
       width: 100,
       align: 'center',
+      customRender: ({ text }) => findDictLabel(userProOptions.value, text),
     },
     {
       title: '人员类别',
       dataIndex: 'userType',
       width: 100,
       align: 'center',
+      customRender: ({ text }) => findDictLabel(userTypeOptions.value, text),
     },
     {
       title: '技术职称',
@@ -137,18 +147,37 @@
     const userInfo = userStore.getUserInfo || {};
     const userId = userInfo.userId;
     if (!userId) return;
+
     try {
-      const res = await getAssessmentMainSimpleByUser(userId);
-      if (res?.data) {
-        currentUserDetail.value = res.data;
+      const simpleRes = await getAssessmentMainSimpleByUser(userId);
+      if (simpleRes?.data) {
+        currentUserDetail.value = simpleRes.data;
       }
+    } catch (simpleError) {
+      console.error('获取个人简单信息也失败:', simpleError);
+    }
+  }
+
+  async function loadDictionaries() {
+    try {
+      const [userProRes, userTypeRes] = await Promise.all([
+        getDictionaryDataSelector('PersonnelType').catch(() => ({ data: [] })),
+        getDictionaryDataSelector('PersonnelCategory').catch(() => ({ data: [] })),
+      ]);
+
+      const proList = (userProRes as any)?.data?.list || (userProRes as any)?.data || [];
+      const typeList = (userTypeRes as any)?.data?.list || (userTypeRes as any)?.data || [];
+
+      userProOptions.value = proList;
+      userTypeOptions.value = typeList;
     } catch (error) {
-      console.error('获取个人年度考评详情失败:', error);
+      console.error('加载人员字典失败:', error);
     }
   }
 
   onMounted(() => {
     loadCurrentUserDetail();
+    loadDictionaries();
   });
 
   // 获取操作列配置
@@ -176,7 +205,13 @@
 
     // 如果已经有详情，则作为 record 传入，方便在弹窗内根据后端数据判断表单类型
     if (currentUserDetail.value) {
-      openFormModal(true, { record: currentUserDetail.value, fromDetail: true });
+      // 注意：年度考核上报是新一年的上报，需要将年度改为当前年份
+      const reportData = {
+        ...currentUserDetail.value,
+        assessmentYear: new Date().getFullYear(), // 使用当前年份
+        id: undefined, // 清除 id，表示这是新增，不是编辑
+      };
+      openFormModal(true, { record: reportData, fromDetail: true });
     } else {
       // 否则走原来的新增逻辑，让弹窗内部按当前用户信息初始化
       openFormModal(true, {});

@@ -130,6 +130,28 @@
             </div>
           </a-tab-pane>
         </a-tabs>
+
+        <!-- 底部操作按钮区域 -->
+        <div class="form-footer">
+          <a-space>
+            <!-- 根据流程状态显示不同的按钮 -->
+            <template v-if="currentFlowStatus === 3">
+              <!-- 人事科审核中，显示归档按钮 -->
+              <a-button type="primary" @click="handleArchive" :loading="submitting">
+                归档
+              </a-button>
+            </template>
+            <template v-else>
+              <!-- 其他状态，显示保存和提交按钮 -->
+              <a-button @click="handleSave" :loading="submitting">
+                保存
+              </a-button>
+              <a-button type="primary" @click="handleSubmit" :loading="submitting">
+                提交
+              </a-button>
+            </template>
+          </a-space>
+        </div>
       </div>
     </Spin>
 
@@ -147,10 +169,21 @@
   import { useModal } from '/@/components/Modal';
   import EmployeeDetailModal from './components/EmployeeDetailModal.vue';
   import RollbackModal from './components/RollbackModal.vue';
+  import { useUserStore } from '/@/store/modules/user';
+  import { 
+    getAssessmentAuditDeptDetail, 
+    saveAssessmentScores,
+    submitAssessmentAudit,
+    type AssessmentAuditDetailVO,
+    type SaveScoresForm,
+    type AuditSubmitForm,
+  } from '/@/api/hr/assessment';
   import { getTemplateList, getQuotasDetailTreeByTemplate, type TemplateListItem, type QuotasDetailItem } from '/@/api/hr/quotasTemplate';
-  import { getAssessmentAuditDeptDetail, type AssessmentAuditDetailVO, type AssessmentMemberVO } from '/@/api/hr/assessment';
+  import { getDictionaryDataSelector } from '/@/api/systemData/dictionary';
 
   defineOptions({ name: 'DepartmentEvaluationForm' });
+
+  const userStore = useUserStore();
 
   // 当前审核的科室信息（从弹窗传入）
   const currentDeptPoolId = ref<string>('');
@@ -183,6 +216,12 @@
 
   // Loading 状态
   const loading = ref(false);
+  
+  // 提交中状态
+  const submitting = ref(false);
+  
+  // 当前流程状态（0-待上报，1-考评组审核中，2-科主任审核中，3-人事科审核中，4-已归档，5-已退回）
+  const currentFlowStatus = ref<number>(0);
 
   // 搜索表单
   const searchForm = reactive({
@@ -208,6 +247,12 @@
     { fullName: '基本合格', id: '基本合格' },
     { fullName: '不合格', id: '不合格' },
   ]);
+  
+  // 人员性质字典选项
+  const userProOptions = ref<any[]>([]);
+  
+  // 人员类别字典选项
+  const userTypeOptions = ref<any[]>([]);
 
   // 模板指标列（通过模板接口生成）
   const skillColumns = ref<any[]>([]);
@@ -289,7 +334,6 @@
   // 加载模板列表，生成 Tab
   async function loadTemplateTabs() {
     console.log('开始加载模板列表...');
-    loading.value = true;
     const startTime = Date.now();
     try {
       const res = await getTemplateList();
@@ -302,7 +346,10 @@
       if (tabList.value.length > 0 && !activeTabKey.value) {
         const firstKey = tabList.value[0].key;
         activeTabKey.value = firstKey;
+        // 加载第一个 Tab 的指标列
         await loadTemplateColumns(firstKey);
+        // 加载第一个 Tab 的人员数据
+        await loadTemplatePersonnelData(firstKey);
       }
     } catch (error) {
       console.error('加载模板列表失败:', error);
@@ -314,8 +361,7 @@
       if (elapsed < minDelay) {
         await new Promise(resolve => setTimeout(resolve, minDelay - elapsed));
       }
-      console.log('loading 结束，总耗时:', Date.now() - startTime, 'ms');
-      loading.value = false;
+      console.log('模板列表加载总耗时:', Date.now() - startTime, 'ms');
     }
   }
 
@@ -326,7 +372,7 @@
       return;
     }
 
-    // 如果已缓存，直接使用
+    // 如枟已缓存，直接使用
     if (skillColumnsCache.has(templateId)) {
       console.log('使用缓存的模板指标列:', templateId);
       skillColumns.value = skillColumnsCache.get(templateId)!;
@@ -334,7 +380,6 @@
     }
 
     console.log('开始加载模板指标树:', templateId);
-    loading.value = true;
     const startTime = Date.now();
     try {
       const res = await getQuotasDetailTreeByTemplate(templateId);
@@ -351,18 +396,10 @@
     } catch (error) {
       console.error('加载模板指标树失败:', error);
       skillColumns.value = [];
-    } finally {
-      const elapsed = Date.now() - startTime;
-      const minDelay = 300;
-      if (elapsed < minDelay) {
-        await new Promise(resolve => setTimeout(resolve, minDelay - elapsed));
-      }
-      console.log('loading 结束，总耗时:', Date.now() - startTime, 'ms');
-      loading.value = false;
     }
   }
 
-  // 加载模板下的人员数据（从 membersByType 中根据 assessmentType 过滤）
+  // 加载模板下的人员数据（从 detailUserListMap 中根据 Tab 索引获取）
   async function loadTemplatePersonnelData(templateId: string) {
     if (!templateId) {
       allTableData.value = [];
@@ -379,17 +416,28 @@
 
     console.log('开始加载模板人员数据:', templateId);
     
-    // 从已加载的科室详情中获取对应模板的人员数据
-    const membersByType = auditDetailData.value?.membersByType || {};
-    const membersForTemplate: AssessmentMemberVO[] = membersByType[templateId] || [];
+    // 找到当前模板在 tabList 中的索引
+    const tabIndex = tabList.value.findIndex(tab => tab.key === templateId);
+    if (tabIndex === -1) {
+      console.warn('未找到模板对应的 Tab 索引:', templateId);
+      allTableData.value = [];
+      loadTableData();
+      return;
+    }
+    
+    // 从 detailUserListMap 中获取对应索引的人员数据
+    const detailUserListMap = auditDetailData.value?.detailUserListMap || {};
+    const membersForTab = detailUserListMap[String(tabIndex)] || [];
+    
+    console.log(`Tab 索引 ${tabIndex} 对应的人员数据:`, membersForTab.length, '人');
     
     // 将后端字段映射为前端字段
-    const mappedData = membersForTemplate.map(member => {
+    const mappedData = membersForTab.map((member: any) => {
       const row: any = {
         assessmentId: member.assessmentId,
         userId: member.userId,
-        employeeNo: member.staffNumber, // 文档字段：staffNumber
-        name: member.realName, // 文档字段：realName
+        employeeNo: member.staffNumber || '', // 文档字段：staffNumber
+        name: member.realName || '', // 文档字段：realName
         businessScore: member.businessScore || 0, // 文档字段：businessScore
         bonusScore: member.addScore || '', // 文档字段：addScore
         moralScore: member.professionalScore || '', // 文档字段：professionalScore
@@ -398,8 +446,8 @@
       };
       
       // 映射 quotascoreList 到 quota_ 前缀的字段
-      if (member.quotascoreList && member.quotascoreList.length > 0) {
-        member.quotascoreList.forEach(item => {
+      if (member.quotascoreList && Array.isArray(member.quotascoreList)) {
+        member.quotascoreList.forEach((item: any) => {
           row[`quota_${item.quotasId}`] = item.score || 0;
         });
       }
@@ -595,6 +643,116 @@
     loadTableData();
   }
 
+  // 保存
+  async function handleSave() {
+    try {
+      submitting.value = true;
+      
+      // 构造保存请求数据
+      const scoreList = allTableData.value.map(record => ({
+        assessmentId: record.assessmentId || record.id,
+        businessScore: record.businessScore || 0,
+        addScore: record.bonusScore ? Number(record.bonusScore) : 0,
+        professionalScore: record.moralScore ? Number(record.moralScore) : 0,
+        scoreLevel: record.businessGrade || '',
+        note: record.remark || '',
+        // TODO: 根据实际情况添加 quotascoreList
+        quotascoreList: [],
+      }));
+      
+      const params: SaveScoresForm = {
+        deptPoolId: currentDeptPoolId.value,
+        assessmentYear: currentAssessmentYear.value,
+        scoreList,
+      };
+      
+      await saveAssessmentScores(params);
+      window.$message?.success('保存成功');
+    } catch (error) {
+      console.error('保存失败:', error);
+      window.$message?.error('保存失败');
+    } finally {
+      submitting.value = false;
+    }
+  }
+
+  // 提交
+  async function handleSubmit() {
+    try {
+      submitting.value = true;
+      
+      const userInfo = userStore.getUserInfo || {};
+      
+      // 根据当前 flowStatus 决定下一个节点
+      let targetFlowStatus = currentFlowStatus.value + 1;
+      let auditRole = '';
+      
+      // 根据当前状态决定审核角色和目标状态
+      if (currentFlowStatus.value === 0) {
+        // 待上报 → 考评组审核中
+        targetFlowStatus = 1;
+        auditRole = '考评组';
+      } else if (currentFlowStatus.value === 1) {
+        // 考评组审核中 → 科主任审核中
+        targetFlowStatus = 2;
+        auditRole = '考评组';
+      } else if (currentFlowStatus.value === 2) {
+        // 科主任审核中 → 人事科审核中
+        targetFlowStatus = 3;
+        auditRole = '科主任';
+      }
+      
+      const params: AuditSubmitForm = {
+        deptPoolId: currentDeptPoolId.value,
+        assessmentYear: currentAssessmentYear.value,
+        auditRole,
+        auditUser: userInfo.userId || '',
+        auditComment: '',
+        targetFlowStatus,
+      };
+      
+      await submitAssessmentAudit(params);
+      window.$message?.success('提交成功');
+      
+      // 刷新数据
+      await loadAuditDetail();
+    } catch (error) {
+      console.error('提交失败:', error);
+      window.$message?.error('提交失败');
+    } finally {
+      submitting.value = false;
+    }
+  }
+
+  // 归档（人事科审核通过后）
+  async function handleArchive() {
+    try {
+      submitting.value = true;
+      
+      const userInfo = userStore.getUserInfo || {};
+      
+      const params: AuditSubmitForm = {
+        deptPoolId: currentDeptPoolId.value,
+        assessmentYear: currentAssessmentYear.value,
+        auditRole: '人事科',
+        auditUser: userInfo.userId || '',
+        auditComment: '',
+        targetFlowStatus: 4, // 已归档
+      };
+      
+      await submitAssessmentAudit(params);
+      window.$message?.success('归档成功');
+      
+      // 刷新数据
+      await loadAuditDetail();
+    } catch (error) {
+      console.error('归档失败:', error);
+      window.$message?.error('归档失败');
+    } finally {
+      submitting.value = false;
+    }
+  }
+
   // 存储科室审核详情数据
   const auditDetailData = ref<AssessmentAuditDetailVO | null>(null);
 
@@ -610,62 +768,84 @@
     currentDeptPoolId.value = record.id;
     currentAssessmentYear.value = record.year || new Date().getFullYear();
     
-    // 加载科室审核详情
-    await loadAuditDetail();
-    
-    // 加载模板列表
-    await loadTemplateTabs();
+    loading.value = true;
+    try {
+      // 1. 先加载科室审核详情（包含 detailUserListMap）
+      await loadAuditDetail();
+      console.log('auditDetailData 加载完成:', auditDetailData.value);
+      
+      // 2. 再加载模板列表和人员数据
+      await loadTemplateTabs();
+    } finally {
+      loading.value = false;
+    }
   }
 
   // 加载科室审核详情
   async function loadAuditDetail() {
     if (!currentDeptPoolId.value) return;
     
-    loading.value = true;
-    try {
-      const res = await getAssessmentAuditDeptDetail(
-        currentDeptPoolId.value,
-        currentAssessmentYear.value
-      );
-      
-      auditDetailData.value = res.data;
-      
-      // 更新基本信息
-      departmentInfo.value = {
-        department: res.data.deptName || '',
-        evaluator: res.data.reviewerName || '',
-      };
-      
-      // 更新统计信息（从 internalExcellentIndicators 和 externalExcellentIndicators 中获取）
-      const internal = res.data.internalExcellentIndicators || {};
-      const external = res.data.externalExcellentIndicators || {};
-      
-      stats.value = {
-        internal: {
-          totalPersons: internal.totalPersons || 0,
-          plannedExcellent: internal.plannedExcellent || 0,
-          evaluatedExcellent: internal.evaluatedExcellent || 0,
-        },
-        external: {
-          totalPersons: external.totalPersons || 0,
-          plannedExcellent: external.plannedExcellent || 0,
-          evaluatedExcellent: external.evaluatedExcellent || 0,
-        },
-      };
-      
-      console.log('科室审核详情加载完成:', res.data);
-    } catch (error) {
-      console.error('加载科室审核详情失败:', error);
-    } finally {
-      loading.value = false;
-    }
+    const res = await getAssessmentAuditDeptDetail(
+      currentDeptPoolId.value,
+      currentAssessmentYear.value
+    );
+    
+    auditDetailData.value = res.data;
+    
+    // 更新流程状态
+    currentFlowStatus.value = res.data.flowStatus || 0;
+    console.log('当前流程状态:', currentFlowStatus.value);
+    
+    // 更新基本信息（从当前登录用户信息获取）
+    const userInfo = userStore.getUserInfo || {};
+    departmentInfo.value = {
+      department: userInfo.organizeName || userInfo.departmentName || '',
+      evaluator: userInfo.userName || '',
+    };
+    
+    // 更新统计信息（从详情接口的字段获取）
+    stats.value = {
+      internal: {
+        totalPersons: res.data.joinNunber || 0, // 编内参评人数
+        plannedExcellent: res.data.excellentNumber || 0, // 编内计划优秀人数
+        evaluatedExcellent: res.data.realExcellentNumber || 0, // 编内已评优秀人数
+      },
+      external: {
+        totalPersons: res.data.outJoinNunber || 0, // 编外参评人数
+        plannedExcellent: res.data.outExcellentNumber || 0, // 编外计划优秀人数
+        evaluatedExcellent: res.data.outRealExcellentNumber || 0, // 编外已评优秀人数
+      },
+    };
+    
+    console.log('科室审核详情加载完成:', res.data);
+    console.log('detailUserListMap:', res.data.detailUserListMap);
   }
 
   // 暴露 init 方法给父组件调用
   defineExpose({ init });
 
+  // 加载字典数据
+  async function loadDictionaries() {
+    try {
+      // 人员性质: PersonnelType，人员类别: PersonnelCategory
+      const [userProRes, userTypeRes] = await Promise.all([
+        getDictionaryDataSelector('PersonnelType').catch(() => ({ data: [] })),
+        getDictionaryDataSelector('PersonnelCategory').catch(() => ({ data: [] })),
+      ]);
+      
+      userProOptions.value = userProRes.data || [];
+      userTypeOptions.value = userTypeRes.data || [];
+      
+      console.log('人员性质字典(PersonnelType):', userProOptions.value);
+      console.log('人员类别字典(PersonnelCategory):', userTypeOptions.value);
+    } catch (error) {
+      console.error('加载字典数据失败:', error);
+    }
+  }
+
   onMounted(() => {
-    // 注意：不再在 onMounted 中自动加载，等待父组件调用 init
+    // 加载字典数据
+    loadDictionaries();
   });
 </script>
 
@@ -809,6 +989,14 @@
 
     :deep(.ant-spin-container::after) {
       z-index: 998 !important;
+    }
+
+    // 底部按钮区域样式
+    .form-footer {
+      margin-top: 24px;
+      padding: 16px 0;
+      text-align: center;
+      border-top: 1px solid #f0f0f0;
     }
   }
 </style>

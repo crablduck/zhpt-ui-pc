@@ -288,9 +288,9 @@ export interface AssessmentMainPageResult {
  * 获取年度考核主表分页列表
  */
 export function getAssessmentMainPageList(params: AssessmentMainQuery) {
-  return defHttp.post<{ data: AssessmentMainPageResult }>({
+  return defHttp.get<{ data: AssessmentMainPageResult }>({
     url: Api.AssessmentMainPage,
-    data: params,
+    params: params,
   });
 }
 
@@ -443,16 +443,28 @@ export interface AssessmentMemberVO {
 
 // 科室审核详情
 export interface AssessmentAuditDetailVO {
-  deptPoolId: string;
+  id: string;
+  deptPoolId?: string;
   deptName: string;
-  reviewerName: string;
-  reviewerId: string;
+  reviewerName?: string;
+  reviewerId?: string;
   assessmentYear: number;
-  flowStatus: number;
-  flowStatusName: string;
-  internalExcellentIndicators: Record<string, number>;
-  externalExcellentIndicators: Record<string, number>;
-  membersByType: Record<string, AssessmentMemberVO[]>;
+  flowStatus?: number;
+  flowStatusName?: string;
+  // 编内统计
+  joinNunber: number | null;
+  excellentNumber: number | null;
+  realExcellentNumber: number | null;
+  // 编外统计
+  outJoinNunber: number | null;
+  outExcellentNumber: number | null;
+  outRealExcellentNumber: number | null;
+  // 人员数据（按 Tab 索引分组）
+  detailUserListMap: Record<string, any[]>;
+  // 旧字段（兼容）
+  internalExcellentIndicators?: Record<string, number>;
+  externalExcellentIndicators?: Record<string, number>;
+  membersByType?: Record<string, AssessmentMemberVO[]>;
   auditHistory?: any[];
 }
 
@@ -473,6 +485,16 @@ export interface SaveScoresForm {
     note?: string;
     quotascoreList?: QuotascoreItem[];
   }[];
+}
+
+// 提交审核表单
+export interface AuditSubmitForm {
+  deptPoolId: string;
+  assessmentYear: number;
+  auditRole: string;
+  auditUser: string;
+  auditComment: string;
+  targetFlowStatus: number;
 }
 
 // 回退审核表单
@@ -528,7 +550,7 @@ export function saveAssessmentScores(params: SaveScoresForm) {
 /**
  * 提交审核
  */
-export function submitAssessmentAudit(params: any) {
+export function submitAssessmentAudit(params: AuditSubmitForm) {
   return defHttp.post({
     url: Api.AuditSubmit,
     data: params,

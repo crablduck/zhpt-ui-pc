@@ -32,7 +32,7 @@
           </a-col>
           <a-col :span="8">
             <a-form-item label="出生年月">
-              <a-date-picker v-model:value="dataForm.birthDate" placeholder="请选择" style="width: 100%" :allowClear="false" :disabled="disabled" />
+              <div class="readonly-text">{{ dataForm.birthDate ? dataForm.birthDate.format('YYYY-MM-DD') : '' }}</div>
             </a-form-item>
           </a-col>
           <a-col :span="8">
@@ -59,12 +59,12 @@
           </a-col>
           <a-col :span="8">
             <a-form-item label="职务">
-              <a-input v-model:value="dataForm.position" placeholder="请输入" :disabled="disabled" />
+              <div class="readonly-text">{{ dataForm.position }}</div>
             </a-form-item>
           </a-col>
           <a-col :span="8">
             <a-form-item label="职称">
-              <a-input v-model:value="dataForm.title" placeholder="请输入" :disabled="disabled" />
+              <div class="readonly-text">{{ dataForm.title }}</div>
             </a-form-item>
           </a-col>
         </a-row>
@@ -167,7 +167,8 @@
   function getFormData() {
     return {
       ...dataForm,
-      birthDate: dataForm.birthDate ? dataForm.birthDate.format('YYYY-MM') : '',
+      // birthDate 需要转换为时间戳（毫秒）
+      birthDate: dataForm.birthDate ? dataForm.birthDate.valueOf() : '',
       formType: 'institution',
     };
   }
