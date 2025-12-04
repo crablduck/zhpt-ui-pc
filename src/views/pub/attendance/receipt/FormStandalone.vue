@@ -227,12 +227,7 @@
 
           <a-col :span="8">
             <a-form-item label="存档目录" name="docArchiveDirectory">
-              <a-input
-                v-model:value="dataForm.docArchiveDirectory"
-                placeholder="请选择存档目录"
-                readonly
-                @click="handleSelectArchiveDirectory"
-                disabled>
+              <a-input v-model:value="dataForm.docArchiveDirectory" placeholder="请选择存档目录" readonly @click="handleSelectArchiveDirectory" disabled>
                 <template #suffix>
                   <span class="select-icon" v-if="mode !== 'view'">...</span>
                 </template>
@@ -605,7 +600,7 @@
    */
   function generateArchiveNo() {
     const { archiveYear, docKeepperiod, docCatagory } = dataForm;
-    
+
     // 如果任一必需字段为空，则不生成
     if (!archiveYear || !docKeepperiod || !docCatagory) {
       dataForm.fondsId = '';
