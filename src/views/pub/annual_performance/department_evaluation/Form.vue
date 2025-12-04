@@ -1,4 +1,3 @@
- 
 <template>
   <div class="assessment-form">
     <!-- 标题 -->
@@ -6,125 +5,133 @@
       <h1>2025年度考核办理表</h1>
     </div>
 
-    <!-- 基本信息和统计 -->
-    <div class="info-section">
-      <div class="left-info">
-        <div class="info-item">
-          <span class="label">科室:</span>
-          <span class="value">{{ departmentInfo.department }}</span>
-        </div>
-        <div class="info-item">
-          <span class="label">考评人:</span>
-          <span class="value">{{ departmentInfo.evaluator }}</span>
-        </div>
-      </div>
-      <div class="right-info">
-        <div class="stats-row">
-          <span class="stats-label">编内体系标配:</span>
-          <span>参评人员: {{ stats.internal.totalPersons }}人,</span>
-          <span>计划优秀人员: {{ stats.internal.plannedExcellent }}人,</span>
-          <span>已评优秀人员: {{ stats.internal.evaluatedExcellent }}人</span>
-        </div>
-        <div class="stats-row">
-          <span class="stats-label">编外体系标配:</span>
-          <span>参评人员: {{ stats.external.totalPersons }}人,</span>
-          <span>计划优秀人员: {{ stats.external.plannedExcellent }}人,</span>
-          <span>已评优秀人员: {{ stats.external.evaluatedExcellent }}人</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- 考核类型标签页 -->
-    <a-tabs v-model:activeKey="activeTabKey" @change="handleTabChange">
-      <a-tab-pane v-for="tab in tabList" :key="tab.key" :tab="tab.title">
-        <!-- 筛选区域 -->
-        <div class="filter-section">
-          <a-form layout="inline" :model="searchForm">
-            <a-form-item label="工号">
-              <a-input v-model:value="searchForm.employeeNo" placeholder="请输入工号" style="width: 180px" />
-            </a-form-item>
-            <a-form-item label="姓名">
-              <a-input v-model:value="searchForm.name" placeholder="请输入姓名" style="width: 180px" />
-            </a-form-item>
-            <a-form-item label="考核年度">
-              <a-select 
-                v-model:value="searchForm.assessmentYear" 
-                placeholder="全部" 
-                style="width: 180px" 
-                :options="yearOptions"
-                :field-names="{ label: 'fullName', value: 'id' }" />
-            </a-form-item>
-            <a-form-item>
-              <a-space>
-                <a-button type="primary" @click="handleSearch">查询</a-button>
-                <a-button @click="handleReset">重置</a-button>
-              </a-space>
-            </a-form-item>
-          </a-form>
+    <Spin :spinning="loading" tip="办理表生成中..." size="large">
+      <div class="spin-content">
+        <!-- 基本信息和统计 -->
+        <div class="info-section">
+          <div class="left-info">
+            <div class="info-item">
+              <span class="label">科室:</span>
+              <span class="value">{{ departmentInfo.department }}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">考评人:</span>
+              <span class="value">{{ departmentInfo.evaluator }}</span>
+            </div>
+          </div>
+          <div class="right-info">
+            <div class="stats-row">
+              <span class="stats-label">编内体系标配:</span>
+              <span>参评人员: {{ stats.internal.totalPersons }}人,</span>
+              <span>计划优秀人员: {{ stats.internal.plannedExcellent }}人,</span>
+              <span>已评优秀人员: {{ stats.internal.evaluatedExcellent }}人</span>
+            </div>
+            <div class="stats-row">
+              <span class="stats-label">编外体系标配:</span>
+              <span>参评人员: {{ stats.external.totalPersons }}人,</span>
+              <span>计划优秀人员: {{ stats.external.plannedExcellent }}人,</span>
+              <span>已评优秀人员: {{ stats.external.evaluatedExcellent }}人</span>
+            </div>
+          </div>
         </div>
 
-        <!-- 数据表格 -->
-        <div class="table-section">
-          <a-table
-            :columns="tableColumns"
-            :data-source="tableData"
-            :scroll="{ x: 'max-content' }"
-            :pagination="false"
-            bordered
-            size="middle">
-            <!-- 工号列 -->
-            <template #bodyCell="{ column, record }">
-              <template v-if="column.key === 'employeeNo'">
-                {{ record.employeeNo }}
-              </template>
-              <!-- 姓名列 - 可点击 -->
-              <template v-else-if="column.key === 'name'">
-                <a @click="handleNameClick(record)">{{ record.name }}</a>
-              </template>
-              <!-- 评分列输入框 -->
-              <template v-else-if="['theory1', 'learn1', 'solve1', 'work1'].includes(column.key)">
-                 <a-input-number
-                   v-model:value="record[column.key]"
-                   style="width: 100%"
-                   size="small"
-                   :min="0"
-                   :max="20"
-                   @change="calculateBusinessScore(record)" />
-              </template>
-              <!-- 业务考核100分 -->
-              <template v-else-if="column.key === 'businessScore'">
-                {{ record.businessScore }}
-              </template>
-              <!-- 加分 -->
-              <template v-else-if="column.key === 'bonusScore'">
-                <a-input v-model:value="record.bonusScore" style="width: 100%" size="small" />
-              </template>
-              <!-- 职业道德考核 -->
-              <template v-else-if="column.key === 'moralScore'">
-                <a-input v-model:value="record.moralScore" style="width: 100%" size="small" />
-              </template>
-              <!-- 等级 -->
-              <template v-else-if="column.key === 'businessGrade'">
-                <a-select
-                  v-model:value="record.businessGrade"
-                  style="width: 100%"
-                  :options="gradeOptions"
-                  :field-names="{ label: 'fullName', value: 'id' }"
-                  size="small" />
-              </template>
-              <!-- 备注 -->
-              <template v-else-if="column.key === 'remark'">
-                <a-input v-model:value="record.remark" style="width: 100%" size="small" />
-              </template>
-              <!-- 操作列 -->
-              <template v-else-if="column.key === 'action'">
-                <a-button type="link" size="small" @click="handleRollback(record)">回退</a-button>
-              </template>
-            </template>
-          </a-table>
-        </div>
-      </a-tab-pane>
-    </a-tabs>
+        <!-- 考核类型标签页 -->
+        <a-tabs v-model:activeKey="activeTabKey" @change="handleTabChange">
+          <a-tab-pane v-for="tab in tabList" :key="tab.key" :tab="tab.title">
+            <!-- 筛选区域 -->
+            <div class="filter-section">
+              <a-form layout="inline" :model="searchForm">
+                <a-form-item label="工号">
+                  <a-input v-model:value="searchForm.employeeNo" placeholder="请输入工号" style="width: 180px" />
+                </a-form-item>
+                <a-form-item label="姓名">
+                  <a-input v-model:value="searchForm.name" placeholder="请输入姓名" style="width: 180px" />
+                </a-form-item>
+                <a-form-item label="考评结果">
+                  <a-select
+                    v-model:value="searchForm.assessmentResult"
+                    placeholder="全部"
+                    style="width: 180px"
+                    :options="assessmentResultOptions"
+                    :field-names="{ label: 'fullName', value: 'id' }" />
+                </a-form-item>
+                <a-form-item>
+                  <a-space>
+                    <a-button type="primary" @click="handleSearch">查询</a-button>
+                    <a-button @click="handleReset">重置</a-button>
+                  </a-space>
+                </a-form-item>
+              </a-form>
+            </div>
+
+            <!-- 数据表格 -->
+            <div class="table-section">
+              <a-table :columns="tableColumns" :data-source="tableData" :scroll="{ x: 'max-content' }" :pagination="false" bordered size="middle">
+                <!-- 工号列 -->
+                <template #bodyCell="{ column, record }">
+                  <template v-if="column.key === 'employeeNo'">
+                    {{ record.employeeNo }}
+                  </template>
+                  <!-- 姓名列 - 可点击 -->
+                  <template v-else-if="column.key === 'name'">
+                    <a @click="handleNameClick(record)">{{ record.name }}</a>
+                  </template>
+                  <!-- 模板指标列输入框（横跨所有子列） -->
+                  <template v-else-if="column.dataIndex && String(column.dataIndex).startsWith('quota_')">
+                    <a-input-number
+                      v-model:value="record[column.dataIndex]"
+                      style="width: 100%"
+                      size="small"
+                      :min="0"
+                      :max="100"
+                      @change="calculateBusinessScore(record)" />
+                  </template>
+                  <!-- 评分列输入框（旧静态示例） -->
+                  <template v-else-if="['theory1', 'learn1', 'solve1', 'work1'].includes(column.key)">
+                    <a-input-number
+                      v-model:value="record[column.key]"
+                      style="width: 100%"
+                      size="small"
+                      :min="0"
+                      :max="20"
+                      @change="calculateBusinessScore(record)" />
+                  </template>
+                  <!-- 业务考核100分 -->
+                  <template v-else-if="column.key === 'businessScore'">
+                    {{ record.businessScore }}
+                  </template>
+                  <!-- 加分 -->
+                  <template v-else-if="column.key === 'bonusScore'">
+                    <a-input v-model:value="record.bonusScore" style="width: 100%" size="small" />
+                  </template>
+                  <!-- 职业道德考核 -->
+                  <template v-else-if="column.key === 'moralScore'">
+                    <a-input v-model:value="record.moralScore" style="width: 100%" size="small" />
+                  </template>
+                  <!-- 等级 -->
+                  <template v-else-if="column.key === 'businessGrade'">
+                    <a-select
+                      v-model:value="record.businessGrade"
+                      style="width: 100%"
+                      :options="gradeOptions"
+                      :field-names="{ label: 'fullName', value: 'id' }"
+                      size="small" />
+                  </template>
+                  <!-- 备注 -->
+                  <template v-else-if="column.key === 'remark'">
+                    <a-input v-model:value="record.remark" style="width: 100%" size="small" />
+                  </template>
+                  <!-- 操作列 -->
+                  <template v-else-if="column.key === 'action'">
+                    <a-button type="link" size="small" @click="handleRollback(record)">回退</a-button>
+                  </template>
+                </template>
+              </a-table>
+            </div>
+          </a-tab-pane>
+        </a-tabs>
+      </div>
+    </Spin>
 
     <!-- 回退原因弹窗 -->
     <RollbackModal @register="registerRollbackModal" @success="handleRollbackSuccess" />
@@ -135,17 +142,23 @@
 </template>
 
 <script lang="ts" setup>
+  import { Spin } from 'ant-design-vue';
   import { reactive, ref, onMounted, computed } from 'vue';
   import { useModal } from '/@/components/Modal';
   import EmployeeDetailModal from './components/EmployeeDetailModal.vue';
   import RollbackModal from './components/RollbackModal.vue';
+  import { useUserStore } from '/@/store/modules/user';
+  import { getTemplateList, getQuotasDetailTreeByTemplate, type TemplateListItem, type QuotasDetailItem } from '/@/api/hr/quotasTemplate';
 
   defineOptions({ name: 'DepartmentEvaluationForm' });
 
+  const userStore = useUserStore();
+  const userInfo = userStore.getUserInfo || {};
+
   // 基本信息
   const departmentInfo = ref({
-    department: 'XXXX',
-    evaluator: 'XXX',
+    department: userInfo.organizeName || userInfo.departmentName || '',
+    evaluator: userInfo.userName || '',
   });
 
   // 统计信息
@@ -162,40 +175,43 @@
     },
   });
 
-  // Tab标签数据 - Mock
-  const tabList = ref([
-    { key: 'junior', title: '初级卫生技术人员考核' },
-    { key: 'intermediate', title: '中级卫生技术人员考核' },
-    { key: 'senior', title: '高级卫生技术人员考核' },
-    { key: 'administrative', title: '行政工勤工程人员考核' },
-    { key: 'contract', title: '编外专业技术人员考核' },
-  ]);
+  // Tab 标签数据（来自考核模板）
+  const tabList = ref<{ key: string; title: string }[]>([]);
 
-  const activeTabKey = ref('junior');
+  const activeTabKey = ref<string>('');
+
+  // Loading 状态
+  const loading = ref(false);
 
   // 搜索表单
   const searchForm = reactive({
     employeeNo: '',
     name: '',
-    assessmentYear: undefined,
+    assessmentResult: '',
   });
 
-  // 年度选项
-  const yearOptions = ref([
-    { fullName: '全部', id: undefined },
-    { fullName: '2025', id: 2025 },
-    { fullName: '2024', id: 2024 },
-    { fullName: '2023', id: 2023 },
-  ]);
-
-  // 等级选项
-  const gradeOptions = ref([
-    { fullName: '合格', id: '合格' },
+  // 考评结果筛选项
+  const assessmentResultOptions = ref([
+    { fullName: '全部', id: '' },
     { fullName: '优秀', id: '优秀' },
-    { fullName: '良好', id: '良好' },
+    { fullName: '合格', id: '合格' },
+    { fullName: '基本合格', id: '基本合格' },
+    { fullName: '不合格', id: '不合格' },
+    { fullName: '未评价', id: '未评价' },
   ]);
 
-  // 表格列配置 - Mock (根据接口返回动态生成)
+  // 等级选项（考核结果中的等级）
+  const gradeOptions = ref([
+    { fullName: '优秀', id: '优秀' },
+    { fullName: '合格', id: '合格' },
+    { fullName: '基本合格', id: '基本合格' },
+    { fullName: '不合格', id: '不合格' },
+  ]);
+
+  // 模板指标列（通过模板接口生成）
+  const skillColumns = ref<any[]>([]);
+
+  // 表格列配置（基础列 + 模板指标列 + 考核结果列）
   const tableColumns = computed(() => {
     // 基础列
     const baseColumns = [
@@ -212,46 +228,6 @@
         dataIndex: 'name',
         width: 100,
         fixed: 'left',
-      },
-    ];
-
-    // 专业技术识和能力评分列 - Mock数据
-    const skillColumns = [
-      {
-        title: '专业理论知识',
-        children: [
-          { title: '熟悉', children: [{ title: '20', dataIndex: 'theory1', key: 'theory1', width: 60, customCell: () => ({ colSpan: 4 }) }] },
-          { title: '较系统掌握', children: [{ title: '17', dataIndex: 'theory2', key: 'theory2', width: 60, customCell: () => ({ colSpan: 0 }) }] },
-          { title: '基本掌握', children: [{ title: '13', dataIndex: 'theory3', key: 'theory3', width: 60, customCell: () => ({ colSpan: 0 }) }] },
-          { title: '差', children: [{ title: '10', dataIndex: 'theory4', key: 'theory4', width: 60, customCell: () => ({ colSpan: 0 }) }] },
-        ],
-      },
-      {
-        title: '学习、应用新技术能力',
-        children: [
-          { title: '优', children: [{ title: '20', dataIndex: 'learn1', key: 'learn1', width: 60, customCell: () => ({ colSpan: 4 }) }] },
-          { title: '良', children: [{ title: '17', dataIndex: 'learn2', key: 'learn2', width: 60, customCell: () => ({ colSpan: 0 }) }] },
-          { title: '中', children: [{ title: '13', dataIndex: 'learn3', key: 'learn3', width: 60, customCell: () => ({ colSpan: 0 }) }] },
-          { title: '差', children: [{ title: '10', dataIndex: 'learn4', key: 'learn4', width: 60, customCell: () => ({ colSpan: 0 }) }] },
-        ],
-      },
-      {
-        title: '解决业务技术问题能力',
-        children: [
-          { title: '优', children: [{ title: '20', dataIndex: 'solve1', key: 'solve1', width: 60, customCell: () => ({ colSpan: 4 }) }] },
-          { title: '良', children: [{ title: '17', dataIndex: 'solve2', key: 'solve2', width: 60, customCell: () => ({ colSpan: 0 }) }] },
-          { title: '中', children: [{ title: '13', dataIndex: 'solve3', key: 'solve3', width: 60, customCell: () => ({ colSpan: 0 }) }] },
-          { title: '差', children: [{ title: '10', dataIndex: 'solve4', key: 'solve4', width: 60, customCell: () => ({ colSpan: 0 }) }] },
-        ],
-      },
-      {
-        title: '工作成绩',
-        children: [
-          { title: '突出', children: [{ title: '20', dataIndex: 'work1', key: 'work1', width: 60, customCell: () => ({ colSpan: 4 }) }] },
-          { title: '较突出', children: [{ title: '17', dataIndex: 'work2', key: 'work2', width: 60, customCell: () => ({ colSpan: 0 }) }] },
-          { title: '一般', children: [{ title: '13', dataIndex: 'work3', key: 'work3', width: 60, customCell: () => ({ colSpan: 0 }) }] },
-          { title: '差', children: [{ title: '10', dataIndex: 'work4', key: 'work4', width: 60, customCell: () => ({ colSpan: 0 }) }] },
-        ],
       },
     ];
 
@@ -300,11 +276,140 @@
       },
     ];
 
-    return [...baseColumns, ...skillColumns, ...assessmentColumns];
+    return [...baseColumns, ...skillColumns.value, ...assessmentColumns];
   });
 
+  // 加载模板列表，生成 Tab
+  async function loadTemplateTabs() {
+    console.log('开始加载模板列表...');
+    loading.value = true;
+    const startTime = Date.now();
+    try {
+      const res = await getTemplateList();
+      const list: TemplateListItem[] = res.data || [];
+      console.log('模板列表加载完成:', list.length, '个模板');
+      tabList.value = list.map(item => ({
+        key: item.id,
+        title: item.templateName,
+      }));
+      if (tabList.value.length > 0 && !activeTabKey.value) {
+        const firstKey = tabList.value[0].key;
+        activeTabKey.value = firstKey;
+        await loadTemplateColumns(firstKey);
+      }
+    } catch (error) {
+      console.error('加载模板列表失败:', error);
+      tabList.value = [];
+      skillColumns.value = [];
+    } finally {
+      const elapsed = Date.now() - startTime;
+      const minDelay = 300;
+      if (elapsed < minDelay) {
+        await new Promise(resolve => setTimeout(resolve, minDelay - elapsed));
+      }
+      console.log('loading 结束，总耗时:', Date.now() - startTime, 'ms');
+      loading.value = false;
+    }
+  }
+
+  // 根据模板加载指标树并构建表格列
+  async function loadTemplateColumns(templateId: string) {
+    if (!templateId) {
+      skillColumns.value = [];
+      return;
+    }
+    console.log('开始加载模板指标树:', templateId);
+    loading.value = true;
+    const startTime = Date.now();
+    try {
+      const res = await getQuotasDetailTreeByTemplate(templateId);
+      const flatList: QuotasDetailItem[] = res.data || [];
+      console.log('指标树加载完成:', flatList.length, '个指标');
+      const tree = buildQuotaTree(flatList, templateId);
+      skillColumns.value = buildSkillColumnsFromTree(tree);
+      console.log('表头列构建完成:', skillColumns.value.length, '个一级指标');
+    } catch (error) {
+      console.error('加载模板指标树失败:', error);
+      skillColumns.value = [];
+    } finally {
+      const elapsed = Date.now() - startTime;
+      const minDelay = 300;
+      if (elapsed < minDelay) {
+        await new Promise(resolve => setTimeout(resolve, minDelay - elapsed));
+      }
+      console.log('loading 结束，总耗时:', Date.now() - startTime, 'ms');
+      loading.value = false;
+    }
+  }
+
+  // 将后端返回的扁平指标列表按 parentId 构造成树
+  function buildQuotaTree(list: QuotasDetailItem[], templateId: string): QuotasDetailItem[] {
+    const nodeMap = new Map<string, QuotasDetailItem & { children?: QuotasDetailItem[] }>();
+    const roots: (QuotasDetailItem & { children?: QuotasDetailItem[] })[] = [];
+
+    list.forEach(item => {
+      nodeMap.set(item.id, { ...item, children: [] });
+    });
+
+    list.forEach(item => {
+      const node = nodeMap.get(item.id)!;
+      const parentId = item.parentId;
+      if (!parentId || parentId === templateId) {
+        roots.push(node);
+      } else {
+        const parent = nodeMap.get(parentId);
+        if (parent) {
+          if (!parent.children) parent.children = [];
+          parent.children.push(node);
+        } else {
+          roots.push(node);
+        }
+      }
+    });
+
+    const sortNodes = (nodes: (QuotasDetailItem & { children?: QuotasDetailItem[] })[]) => {
+      nodes.sort((a, b) => (a.sortSeq || 0) - (b.sortSeq || 0));
+      nodes.forEach(n => {
+        if (n.children && n.children.length) sortNodes(n.children as any);
+      });
+    };
+
+    sortNodes(roots);
+    return roots;
+  }
+
+  // 将指标树转换为表格多级表头配置
+  function buildSkillColumnsFromTree(tree: QuotasDetailItem[]): any[] {
+    return tree.map(level1Node => {
+      const children = level1Node.children || [];
+      const childCount = children.length;
+
+      const col: any = {
+        title: level1Node.title,
+        key: level1Node.id,
+        children: children.map((level2Node, index) => ({
+          title: level2Node.title,
+          key: level2Node.id,
+          children: [
+            {
+              title: level2Node.score != null ? String(level2Node.score) : '',
+              dataIndex: `quota_${level1Node.id}`,
+              key: `${level1Node.id}_${level2Node.id}`,
+              width: 80,
+              customCell: () => ({
+                colSpan: index === 0 ? childCount : 0,
+              }),
+            },
+          ],
+        })),
+      };
+
+      return col;
+    });
+  }
+
   // 表格数据 - Mock
-  const tableData = ref([
+  const allTableData = ref([
     {
       id: 1,
       employeeNo: 'x0103',
@@ -330,7 +435,7 @@
       businessScore: 77,
       bonusScore: '',
       moralScore: '',
-      businessGrade: '合格',
+      businessGrade: '优秀',
       remark: '',
     },
     {
@@ -344,10 +449,12 @@
       businessScore: 95,
       bonusScore: '',
       moralScore: '',
-      businessGrade: '优秀',
+      businessGrade: '基本合格',
       remark: '',
     },
   ]);
+
+  const tableData = ref<any[]>([]);
 
   // 回退弹窗 - 使用 useModal
   const [registerRollbackModal, { openModal: openRollbackModal }] = useModal();
@@ -358,6 +465,8 @@
   // Tab切换
   function handleTabChange(key: string) {
     console.log('Tab切换:', key);
+    activeTabKey.value = key;
+    loadTemplateColumns(key);
     // 切换tab后重新加载数据
     loadTableData();
   }
@@ -372,14 +481,40 @@
   function handleReset() {
     searchForm.employeeNo = '';
     searchForm.name = '';
-    searchForm.assessmentYear = undefined;
+    searchForm.assessmentResult = '';
     loadTableData();
   }
 
   // 加载表格数据
   function loadTableData() {
-    // TODO: 调用接口加载数据
+    // 当前设计：前端根据筛选条件在本地数据中过滤
     console.log('加载表格数据...');
+    applyFilter();
+  }
+
+  // 前端筛选逻辑
+  function applyFilter() {
+    let list = [...allTableData.value];
+
+    if (searchForm.employeeNo) {
+      const keyword = String(searchForm.employeeNo).trim();
+      list = list.filter(item => item.employeeNo && String(item.employeeNo).includes(keyword));
+    }
+
+    if (searchForm.name) {
+      const keyword = String(searchForm.name).trim();
+      list = list.filter(item => item.name && String(item.name).includes(keyword));
+    }
+
+    if (searchForm.assessmentResult) {
+      if (searchForm.assessmentResult === '未评价') {
+        list = list.filter(item => !item.businessGrade);
+      } else {
+        list = list.filter(item => item.businessGrade === searchForm.assessmentResult);
+      }
+    }
+
+    tableData.value = list;
   }
 
   // 姓名点击
@@ -391,13 +526,26 @@
     });
   }
 
-  // 计算业务考核分数
+  // 计算业务考核分数（业务考核100分 = 前面所有指标得分之和）
   function calculateBusinessScore(record: any) {
+    let total = 0;
+
+    // 动态模板指标列：所有 quota_ 开头的字段
+    Object.keys(record).forEach(key => {
+      if (key.startsWith('quota_')) {
+        const val = Number(record[key]);
+        if (!Number.isNaN(val)) total += val;
+      }
+    });
+
+    // 兼容旧静态示例字段
     const theory = Number(record.theory1) || 0;
     const learn = Number(record.learn1) || 0;
     const solve = Number(record.solve1) || 0;
     const work = Number(record.work1) || 0;
-    record.businessScore = theory + learn + solve + work;
+    total += theory + learn + solve + work;
+
+    record.businessScore = total;
   }
 
   // 回退操作
@@ -413,7 +561,8 @@
   }
 
   onMounted(() => {
-    // 初始化加载数据
+    // 初始化加载模板和数据
+    loadTemplateTabs();
     loadTableData();
   });
 </script>
@@ -527,6 +676,37 @@
         font-size: 14px;
         padding: 8px 16px;
       }
+    }
+
+    // Spin 容器样式
+    .spin-content {
+      min-height: 400px;
+    }
+
+    :deep(.ant-spin-container) {
+      min-height: 400px;
+    }
+
+    :deep(.ant-spin-nested-loading) {
+      position: relative;
+      z-index: 1;
+    }
+
+    :deep(.ant-spin-blur) {
+      opacity: 0.3;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    :deep(.ant-spin) {
+      position: absolute;
+      z-index: 99999 !important;
+      display: block;
+      max-height: 400px;
+    }
+
+    :deep(.ant-spin-container::after) {
+      z-index: 998 !important;
     }
   }
 </style>

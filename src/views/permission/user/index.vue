@@ -82,6 +82,8 @@
   const columns: BasicColumn[] = [
     { title: '账号', dataIndex: 'account', width: 100 },
     { title: '姓名', dataIndex: 'realName', width: 100 },
+    { title: '工号', dataIndex: 'staffnumber', width: 100 },
+    { title: '主科室', dataIndex: 'hrMainDept', width: 100 },
     { title: '性别', dataIndex: 'gender', width: 90, align: 'center' },
     { title: '手机', dataIndex: 'mobilePhone', width: 120 },
     { title: '所属组织', dataIndex: 'organize' },
