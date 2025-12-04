@@ -121,16 +121,10 @@
     }
   }
 
-  // 获取流程状态文本
+  // 获取流程状态文本（从字典 flowStatusList 取值，保持与考勤收文页面一致）
   function getFlowStatusText(value: number | string) {
-    const statusMap: Record<string, string> = {
-      '0': '草稿',
-      '1': '提交',
-      '2': '审核',
-      '3': '不通过',
-      '4': '通过',
-    };
-    return statusMap[String(value)] || '-';
+    const status = flowStatusList.find(item => String(item.id) === String(value));
+    return status ? status.fullName : '-';
   }
 
   // 获取请假申请状态文本
