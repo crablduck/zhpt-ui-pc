@@ -126,6 +126,7 @@
 
       // 新增时，自动填充当前登录用户的基本信息
       const userInfo = userStore.getUserInfo;
+      console.log(userInfo,'userInfouserInfouserInfo');
       currentRecord.value = {
         name: userInfo.userName || '',
         department: userInfo.organizeName || userInfo.departmentName || '',

@@ -22,6 +22,13 @@ export enum Api {
   AssessmentMainSave = '/api/hr/assessment/main/save',
   AssessmentMainDelete = '/api/hr/assessment/main/delete',
   AssessmentMainWithdraw = '/api/hr/assessment/main/withdraw',
+  // 科室审核相关
+  AuditGetPageList = '/api/hr/assessment/audit/getPageList',
+  AuditGetListByAssessment = '/api/hr/assessment/audit/getListByAssessment',
+  AuditDeptDetail = '/api/hr/assessment/audit/dept-detail',
+  AuditSaveScores = '/api/hr/assessment/audit/save-scores',
+  AuditSubmit = '/api/hr/assessment/audit/submit',
+  AuditReturn = '/api/hr/assessment/audit/return',
 }
 
 export interface AssessmentConfigQuery {
@@ -88,9 +95,9 @@ export interface PageListResult {
  * 获取年度考核配置分页列表
  */
 export function getAssessmentConfigPageList(params: AssessmentConfigQuery) {
-  return defHttp.post<{ data: PageListResult }>({
+  return defHttp.get<{ data: PageListResult }>({
     url: Api.GetPageList,
-    data: params,
+    params: params,
   });
 }
 
@@ -205,9 +212,9 @@ export interface DeptpoolPageListResult {
  * 获取考评科室分页列表
  */
 export function getAssessmentDeptpoolPageList(params: AssessmentDeptpoolQuery) {
-  return defHttp.post<{ data: DeptpoolPageListResult }>({
+  return defHttp.get<{ data: DeptpoolPageListResult }>({
     url: Api.DeptpoolGetPageList,
-    data: params,
+    params: params,
   });
 }
 
@@ -330,5 +337,210 @@ export function deleteAssessmentMain(id: string) {
 export function withdrawAssessmentMain(id: string) {
   return defHttp.post({
     url: `${Api.AssessmentMainWithdraw}/${id}`,
+  });
+}
+
+// ==================== 科室审核相关 ====================
+
+// 审批记录查询参数
+export interface AssessmentAuditQuery {
+  keyword?: string;
+  pageSize?: number;
+  sort?: string;
+  sidx?: string;
+  currentPage?: number;
+  auditRole?: string;
+  auditUser?: string;
+  auditStatus?: number;
+  assessmentYear?: number;
+  flowStatus?: number;
+  deptPoolId?: string;
+  assessmentId?: string;
+}
+
+// 审批记录列表项
+export interface AssessmentAuditListItem {
+  assessmentId: string;
+  auditRole: string;
+  auditUser: string;
+  auditAction: string;
+  auditComment: string;
+  deptPoolId: string;
+  deptPoolName: string;
+  assessmentYear: number;
+  auditStatus: number;
+  deptUserNumber: number;
+  userNumber: number;
+  notJoinUserCount: number;
+  notEqualUserCount: number;
+  planExcellentUserCount: number;
+  excellentUserCount: number;
+  unqualifiedUserCount: number;
+  reportUserCount: number;
+  notReportUserCount: number;
+  evaluateUserCount: number;
+  notEvaluateUserCount: number;
+}
+
+// 审批记录分页结果
+export interface AssessmentAuditPageResult {
+  list: AssessmentAuditListItem[];
+  pagination: {
+    currentPage: number;
+    pageSize: number;
+    total: number;
+  };
+}
+
+// 审批时间轴记录
+export interface AssessmentAuditVO {
+  id: string;
+  assessmentId: string;
+  auditRole: string;
+  auditUser: string;
+  auditAction: string;
+  auditComment: string;
+  auditStatus: number;
+  sortSeq: number;
+  auditTime: string;
+  createTime: string;
+  createUser: string;
+}
+
+// 指标得分
+export interface QuotascoreItem {
+  id?: string;
+  assessmentId?: string;
+  quotasId: string;
+  quotasName?: string;
+  score: number;
+  remark?: string;
+}
+
+// 人员评分数据
+export interface AssessmentMemberVO {
+  assessmentId: string;
+  userId: string;
+  staffNumber: string;
+  realName: string;
+  assessmentType: number;
+  assessmentTypeName: string;
+  theoreticalKnowledgeScore?: number;
+  newTechAbilityScore?: number;
+  problemSolvingScore?: number;
+  workPerformanceScore?: number;
+  businessScore: number;
+  addScore?: number;
+  professionalScore?: number;
+  scoreLevel: string;
+  scoreLevelName?: string;
+  note?: string;
+  workSummary?: string;
+  isScored?: boolean;
+  flowStatus?: number;
+  quotascoreList?: QuotascoreItem[];
+}
+
+// 科室审核详情
+export interface AssessmentAuditDetailVO {
+  deptPoolId: string;
+  deptName: string;
+  reviewerName: string;
+  reviewerId: string;
+  assessmentYear: number;
+  flowStatus: number;
+  flowStatusName: string;
+  internalExcellentIndicators: Record<string, number>;
+  externalExcellentIndicators: Record<string, number>;
+  membersByType: Record<string, AssessmentMemberVO[]>;
+  auditHistory?: any[];
+}
+
+// 批量保存评分表单
+export interface SaveScoresForm {
+  deptPoolId: string;
+  assessmentYear: number;
+  scoreList: {
+    assessmentId: string;
+    theoreticalKnowledgeScore?: number;
+    newTechAbilityScore?: number;
+    problemSolvingScore?: number;
+    workPerformanceScore?: number;
+    businessScore: number;
+    addScore?: number;
+    professionalScore?: number;
+    scoreLevel: string;
+    note?: string;
+    quotascoreList?: QuotascoreItem[];
+  }[];
+}
+
+// 回退审核表单
+export interface AuditReturnForm {
+  deptPoolId: string;
+  assessmentYear: number;
+  auditRole: string;
+  auditUser: string;
+  auditComment: string;
+  returnType: string;
+  assessmentId?: string;
+  targetFlowStatus: number;
+}
+
+/**
+ * 获取审批记录分页列表
+ */
+export function getAssessmentAuditPageList(params: AssessmentAuditQuery) {
+  return defHttp.get<{ data: AssessmentAuditPageResult }>({
+    url: Api.AuditGetPageList,
+    params,
+  });
+}
+
+/**
+ * 根据考核ID获取审批时间轴
+ */
+export function getAssessmentAuditListByAssessment(assessmentId: string) {
+  return defHttp.get<{ data: AssessmentAuditVO[] }>({
+    url: `${Api.AuditGetListByAssessment}/${assessmentId}`,
+  });
+}
+
+/**
+ * 获取科室审核详情（按考核类型分组）
+ */
+export function getAssessmentAuditDeptDetail(deptPoolId: string, assessmentYear: number) {
+  return defHttp.get<{ data: AssessmentAuditDetailVO }>({
+    url: `${Api.AuditDeptDetail}/${deptPoolId}/${assessmentYear}`,
+  });
+}
+
+/**
+ * 批量保存评分
+ */
+export function saveAssessmentScores(params: SaveScoresForm) {
+  return defHttp.post({
+    url: Api.AuditSaveScores,
+    data: params,
+  });
+}
+
+/**
+ * 提交审核
+ */
+export function submitAssessmentAudit(params: any) {
+  return defHttp.post({
+    url: Api.AuditSubmit,
+    data: params,
+  });
+}
+
+/**
+ * 回退审核
+ */
+export function returnAssessmentAudit(params: AuditReturnForm) {
+  return defHttp.post({
+    url: Api.AuditReturn,
+    data: params,
   });
 }

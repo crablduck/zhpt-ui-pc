@@ -29,12 +29,14 @@
 <script lang="ts" setup>
   import { ref } from 'vue';
   import { BasicModal, useModalInner } from '/@/components/Modal';
+  import { getAssessmentAuditDeptDetail, type AssessmentAuditVO } from '/@/api/hr/assessment';
 
   defineOptions({ name: 'ReviewOpinionModal' });
 
   const emit = defineEmits(['register']);
 
   const opinionList = ref<any[]>([]);
+  const loading = ref(false);
 
   const [registerModal, { closeModal }] = useModalInner((data) => {
     // 接收传入的数据
@@ -46,51 +48,45 @@
   });
 
   // 加载审核意见数据
-  function loadOpinionData(record: any) {
-    // TODO: 调用实际接口获取数据
-    // 这里使用模拟数据
-    opinionList.value = [
-      {
-        stepName: '科室考评组办理',
-        statusText: '发送科主任申核',
-        status: 'completed',
-        opinion: '已完成所有人员评分，请科主任申核',
-        reviewer: 'XXX',
-        reviewTime: '2025-11-18 15:46:00'
-      },
-      {
-        stepName: '科主任申核',
-        statusText: '发送给人事科申核',
-        status: 'completed',
-        opinion: '请人事科申核',
-        reviewer: 'XXX',
-        reviewTime: '2025-11-18 15:46:00'
-      },
-      {
-        stepName: '人事科申核',
-        statusText: '退回',
-        status: 'rejected',
-        opinion: '请科主任再次核对XX人员年度评分，再次提交',
-        reviewer: 'XXX',
-        reviewTime: '2025-11-18 15:46:00'
-      },
-      {
-        stepName: '科主任申核',
-        statusText: '发送给人事科申核',
-        status: 'completed',
-        opinion: '已经对XX人员重新评分，请人事科再次申核',
-        reviewer: 'XXX',
-        reviewTime: '2025-11-18 15:46:00'
-      },
-      {
-        stepName: '人事科申核',
-        statusText: '归档',
-        status: 'archived',
-        opinion: '同意XX科室年度考评结果，已归档处理',
-        reviewer: 'XXX',
-        reviewTime: '2025-11-18 15:46:00'
-      }
-    ];
+  async function loadOpinionData(record: any) {
+    if (!record || !record.id) {
+      console.error('缺少 deptPoolId');
+      return;
+    }
+
+    loading.value = true;
+    try {
+      const res = await getAssessmentAuditDeptDetail(
+        record.id,
+        record.year || new Date().getFullYear()
+      );
+
+      // 将 auditHistory 映射为前端显示格式
+      opinionList.value = (res.data.auditHistory || []).map((item: AssessmentAuditVO) => ({
+        stepName: item.auditRole || '未知角色', // 文档字段：auditRole
+        statusText: item.auditAction || '', // 文档字段：auditAction
+        status: getStatusType(item.auditStatus), // 根据 auditStatus 映射
+        opinion: item.auditComment || '', // 文档字段：auditComment
+        reviewer: item.auditUser || '', // 文档字段：auditUser
+        reviewTime: item.auditTime || item.createTime || '', // 文档字段：auditTime
+      }));
+
+      console.log('审核意见加载完成:', opinionList.value.length, '条');
+    } catch (error) {
+      console.error('加载审核意见失败:', error);
+      opinionList.value = [];
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  // 根据 auditStatus 映射状态类型
+  function getStatusType(auditStatus: number): string {
+    if (auditStatus === 0) return 'default'; // 待审批
+    if (auditStatus === 1) return 'completed'; // 已通过
+    if (auditStatus === 2) return 'rejected'; // 已退回
+    if (auditStatus === 4) return 'archived'; // 已归档
+    return 'default';
   }
 
   // 获取状态样式类

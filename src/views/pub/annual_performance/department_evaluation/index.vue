@@ -34,6 +34,7 @@
   import ParticipantListModal from './components/ParticipantListModal.vue';
   import ReviewOpinionModal from './components/ReviewOpinionModal.vue';
   import FormPopup from './FormPopup.vue';
+  import { getAssessmentAuditPageList, type AssessmentAuditListItem } from '/@/api/hr/assessment';
 
   defineOptions({ name: 'DepartmentEvaluationIndex' });
 
@@ -47,13 +48,13 @@
   // 搜索表单配置
   const searchSchemas: FormSchema[] = [
     {
-      field: 'year',
+      field: 'assessmentYear',
       label: '年份',
       component: 'Input',
       colProps: { span: 6 },
     },
     {
-      field: 'department',
+      field: 'keyword',
       label: '科室',
       component: 'Input',
       colProps: { span: 6 },
@@ -134,65 +135,46 @@
     },
   ];
 
-  // Mock API 函数
-  const mockApi = (params) => {
-    // TODO: 替换为实际接口
-    console.log('加载数据', params);
-    // 模拟接口返回，需要返回完整的响应格式
-    return Promise.resolve({
-      code: 200,
-      msg: 'success',
-      data: {
-        list: [
-          {
-            id: '1',
-            year: 2025,
-            department: 'XXX',
-            currentNode: '考评小组审核',
-            participantCount: 50,
-            reportedCount: 50,
-            unreportedCount: 0,
-            evaluatedCount: 35,
-            unevaluatedCount: 15,
-            plannedExcellentCount: 10,
-            evaluatedExcellentCount: 10,
-          },
-          {
-            id: '2',
-            year: 2025,
-            department: 'XXX',
-            currentNode: '科主任审核',
-            participantCount: 100,
-            reportedCount: 100,
-            unreportedCount: 0,
-            evaluatedCount: 100,
-            unevaluatedCount: 0,
-            plannedExcellentCount: 15,
-            evaluatedExcellentCount: 12,
-          },
-          {
-            id: '3',
-            year: 2025,
-            department: 'XXX',
-            currentNode: '人事科审核',
-            participantCount: 20,
-            reportedCount: 10,
-            unreportedCount: 10,
-            evaluatedCount: 0,
-            unevaluatedCount: 10,
-            plannedExcellentCount: 5,
-            evaluatedExcellentCount: 0,
-          },
-        ],
-        total: 3,
-      },
-    });
+  // 处理审批状态映射
+  const getAuditStatusText = (auditStatus: number | null | undefined): string => {
+    if (auditStatus === 0) return '待审批';
+    if (auditStatus === 1) return '已通过';
+    if (auditStatus === 2) return '已退回';
+    return '待处理';
   };
 
   // 注册表格
   const [registerTable, { reload }] = useTable({
-    api: mockApi,
+    api: (params) => {
+      return getAssessmentAuditPageList({
+        keyword: params.keyword,
+        assessmentYear: params.assessmentYear ? Number(params.assessmentYear) : undefined,
+        pageSize: params.pageSize,
+        currentPage: params.page,
+        sort: params.sortInfo?.order === 'ascend' ? 'ASC' : 'DESC',
+        sidx: params.sortInfo?.field,
+      });
+    },
+    afterFetch: (dataList) => {
+      // 将后端字段映射为前端字段
+      return dataList.map((item: AssessmentAuditListItem) => ({
+        id: item.deptPoolId, // 文档字段：deptPoolId
+        year: item.assessmentYear || 0, // 文档字段：assessmentYear
+        department: item.deptPoolName || '', // 文档字段：deptPoolName
+        currentNode: getAuditStatusText(item.auditStatus), // 根据 auditStatus 判断
+        participantCount: item.userNumber || 0, // 文档字段：userNumber
+        reportedCount: item.reportUserCount || 0, // 文档字段：reportUserCount
+        unreportedCount: item.notReportUserCount || 0, // 文档字段：notReportUserCount
+        evaluatedCount: item.evaluateUserCount || 0, // 文档字段：evaluateUserCount
+        unevaluatedCount: item.notEvaluateUserCount || 0, // 文档字段：notEvaluateUserCount
+        plannedExcellentCount: item.planExcellentUserCount || 0, // 文档字段：planExcellentUserCount
+        evaluatedExcellentCount: item.excellentUserCount || 0, // 文档字段：excellentUserCount
+        // 保留原始数据供后续使用
+        _raw: item,
+      }));
+    },
     columns,
+    rowKey: 'id',
     formConfig: {
       labelWidth: 80,
       schemas: searchSchemas,

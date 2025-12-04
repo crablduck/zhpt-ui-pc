@@ -119,9 +119,9 @@ export interface PageListResult<T> {
  * 获取考核模板分页列表
  */
 export function getTemplatePageList(params: TemplateQuery) {
-  return defHttp.post<{ data: PageListResult<TemplateListItem> }>({
+  return defHttp.get<{ data: PageListResult<TemplateListItem> }>({
     url: TemplateApi.GetPageList,
-    data: params,
+    params: params,
   });
 }
 
@@ -186,9 +186,9 @@ export function batchDeleteTemplate(ids: string[]) {
  * 获取某模板指标分页列表
  */
 export function getQuotasDetailPageList(params: QuotasDetailQuery) {
-  return defHttp.post<{ data: PageListResult<QuotasDetailItem> }>({
+  return defHttp.get<{ data: PageListResult<QuotasDetailItem> }>({
     url: QuotasDetailApi.GetPageList,
-    data: params,
+    params: params,
   });
 }
 

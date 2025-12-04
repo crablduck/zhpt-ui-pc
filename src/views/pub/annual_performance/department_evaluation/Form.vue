@@ -147,31 +147,32 @@
   import { useModal } from '/@/components/Modal';
   import EmployeeDetailModal from './components/EmployeeDetailModal.vue';
   import RollbackModal from './components/RollbackModal.vue';
-  import { useUserStore } from '/@/store/modules/user';
   import { getTemplateList, getQuotasDetailTreeByTemplate, type TemplateListItem, type QuotasDetailItem } from '/@/api/hr/quotasTemplate';
+  import { getAssessmentAuditDeptDetail, type AssessmentAuditDetailVO, type AssessmentMemberVO } from '/@/api/hr/assessment';
 
   defineOptions({ name: 'DepartmentEvaluationForm' });
 
-  const userStore = useUserStore();
-  const userInfo = userStore.getUserInfo || {};
+  // 当前审核的科室信息（从弹窗传入）
+  const currentDeptPoolId = ref<string>('');
+  const currentAssessmentYear = ref<number>(new Date().getFullYear());
 
   // 基本信息
   const departmentInfo = ref({
-    department: userInfo.organizeName || userInfo.departmentName || '',
-    evaluator: userInfo.userName || '',
+    department: '',
+    evaluator: '',
   });
 
   // 统计信息
   const stats = ref({
     internal: {
-      totalPersons: 51,
-      plannedExcellent: 10,
-      evaluatedExcellent: 8,
+      totalPersons: 0,
+      plannedExcellent: 0,
+      evaluatedExcellent: 0,
     },
     external: {
-      totalPersons: 10,
-      plannedExcellent: 4,
-      evaluatedExcellent: 4,
+      totalPersons: 0,
+      plannedExcellent: 0,
+      evaluatedExcellent: 0,
     },
   });
 
@@ -210,6 +211,12 @@
 
   // 模板指标列（通过模板接口生成）
   const skillColumns = ref<any[]>([]);
+
+  // 缓存每个模板的指标列，避免重复加载
+  const skillColumnsCache = new Map<string, any[]>();
+
+  // 缓存每个模板的人员数据
+  const templateDataCache = new Map<string, any[]>();
 
   // 表格列配置（基础列 + 模板指标列 + 考核结果列）
   const tableColumns = computed(() => {
@@ -312,12 +319,20 @@
     }
   }
 
-  // 根据模板加载指标树并构建表格列
+  // 根据模板加载指标树并构建表格列（带缓存）
   async function loadTemplateColumns(templateId: string) {
     if (!templateId) {
       skillColumns.value = [];
       return;
     }
+
+    // 如果已缓存，直接使用
+    if (skillColumnsCache.has(templateId)) {
+      console.log('使用缓存的模板指标列:', templateId);
+      skillColumns.value = skillColumnsCache.get(templateId)!;
+      return;
+    }
+
     console.log('开始加载模板指标树:', templateId);
     loading.value = true;
     const startTime = Date.now();
@@ -326,7 +341,12 @@
       const flatList: QuotasDetailItem[] = res.data || [];
       console.log('指标树加载完成:', flatList.length, '个指标');
       const tree = buildQuotaTree(flatList, templateId);
-      skillColumns.value = buildSkillColumnsFromTree(tree);
+      const columns = buildSkillColumnsFromTree(tree);
+      
+      // 缓存指标列
+      skillColumnsCache.set(templateId, columns);
+      skillColumns.value = columns;
+      
       console.log('表头列构建完成:', skillColumns.value.length, '个一级指标');
     } catch (error) {
       console.error('加载模板指标树失败:', error);
@@ -340,6 +360,61 @@
       console.log('loading 结束，总耗时:', Date.now() - startTime, 'ms');
       loading.value = false;
     }
+  }
+
+  // 加载模板下的人员数据（从 membersByType 中根据 assessmentType 过滤）
+  async function loadTemplatePersonnelData(templateId: string) {
+    if (!templateId) {
+      allTableData.value = [];
+      return;
+    }
+
+    // 如果已缓存，直接使用
+    if (templateDataCache.has(templateId)) {
+      console.log('使用缓存的人员数据:', templateId);
+      allTableData.value = templateDataCache.get(templateId)!;
+      loadTableData(); // 应用筛选
+      return;
+    }
+
+    console.log('开始加载模板人员数据:', templateId);
+    
+    // 从已加载的科室详情中获取对应模板的人员数据
+    const membersByType = auditDetailData.value?.membersByType || {};
+    const membersForTemplate: AssessmentMemberVO[] = membersByType[templateId] || [];
+    
+    // 将后端字段映射为前端字段
+    const mappedData = membersForTemplate.map(member => {
+      const row: any = {
+        assessmentId: member.assessmentId,
+        userId: member.userId,
+        employeeNo: member.staffNumber, // 文档字段：staffNumber
+        name: member.realName, // 文档字段：realName
+        businessScore: member.businessScore || 0, // 文档字段：businessScore
+        bonusScore: member.addScore || '', // 文档字段：addScore
+        moralScore: member.professionalScore || '', // 文档字段：professionalScore
+        businessGrade: member.scoreLevel || '', // 文档字段：scoreLevel
+        remark: member.note || '', // 文档字段：note
+      };
+      
+      // 映射 quotascoreList 到 quota_ 前缀的字段
+      if (member.quotascoreList && member.quotascoreList.length > 0) {
+        member.quotascoreList.forEach(item => {
+          row[`quota_${item.quotasId}`] = item.score || 0;
+        });
+      }
+      
+      return row;
+    });
+    
+    // 缓存人员数据
+    templateDataCache.set(templateId, mappedData);
+    allTableData.value = mappedData;
+    
+    console.log('人员数据加载完成:', mappedData.length, '人');
+    
+    // 应用筛选
+    loadTableData();
   }
 
   // 将后端返回的扁平指标列表按 parentId 构造成树
@@ -408,51 +483,8 @@
     });
   }
 
-  // 表格数据 - Mock
-  const allTableData = ref([
-    {
-      id: 1,
-      employeeNo: 'x0103',
-      name: '胡建中',
-      theory1: '',
-      learn1: '',
-      solve1: '',
-      work1: '',
-      businessScore: 87,
-      bonusScore: '',
-      moralScore: '',
-      businessGrade: '合格',
-      remark: '',
-    },
-    {
-      id: 2,
-      employeeNo: 'x0011',
-      name: '姚蝶',
-      theory1: '',
-      learn1: '',
-      solve1: '',
-      work1: '',
-      businessScore: 77,
-      bonusScore: '',
-      moralScore: '',
-      businessGrade: '优秀',
-      remark: '',
-    },
-    {
-      id: 3,
-      employeeNo: 'x0004',
-      name: '蔡利娜',
-      theory1: '',
-      learn1: '',
-      solve1: '',
-      work1: '',
-      businessScore: 95,
-      bonusScore: '',
-      moralScore: '',
-      businessGrade: '基本合格',
-      remark: '',
-    },
-  ]);
+  // 表格数据（当前 Tab 的完整数据）
+  const allTableData = ref<any[]>([]);
 
   const tableData = ref<any[]>([]);
 
@@ -463,12 +495,15 @@
   const [registerEmployeeDetailModal, { openModal: openEmployeeDetailModal }] = useModal();
 
   // Tab切换
-  function handleTabChange(key: string) {
+  async function handleTabChange(key: string) {
     console.log('Tab切换:', key);
     activeTabKey.value = key;
-    loadTemplateColumns(key);
-    // 切换tab后重新加载数据
-    loadTableData();
+    
+    // 加载模板指标列（如果已缓存则直接使用）
+    await loadTemplateColumns(key);
+    
+    // 加载该模板下的人员数据
+    await loadTemplatePersonnelData(key);
   }
 
   // 查询
@@ -560,10 +595,77 @@
     loadTableData();
   }
 
+  // 存储科室审核详情数据
+  const auditDetailData = ref<AssessmentAuditDetailVO | null>(null);
+
+  // 初始化：从弹窗传入的数据加载科室详情
+  async function init(record: any) {
+    console.log('初始化科室考评表单:', record);
+    
+    if (!record || !record.id) {
+      console.error('缺少 deptPoolId');
+      return;
+    }
+    
+    currentDeptPoolId.value = record.id;
+    currentAssessmentYear.value = record.year || new Date().getFullYear();
+    
+    // 加载科室审核详情
+    await loadAuditDetail();
+    
+    // 加载模板列表
+    await loadTemplateTabs();
+  }
+
+  // 加载科室审核详情
+  async function loadAuditDetail() {
+    if (!currentDeptPoolId.value) return;
+    
+    loading.value = true;
+    try {
+      const res = await getAssessmentAuditDeptDetail(
+        currentDeptPoolId.value,
+        currentAssessmentYear.value
+      );
+      
+      auditDetailData.value = res.data;
+      
+      // 更新基本信息
+      departmentInfo.value = {
+        department: res.data.deptName || '',
+        evaluator: res.data.reviewerName || '',
+      };
+      
+      // 更新统计信息（从 internalExcellentIndicators 和 externalExcellentIndicators 中获取）
+      const internal = res.data.internalExcellentIndicators || {};
+      const external = res.data.externalExcellentIndicators || {};
+      
+      stats.value = {
+        internal: {
+          totalPersons: internal.totalPersons || 0,
+          plannedExcellent: internal.plannedExcellent || 0,
+          evaluatedExcellent: internal.evaluatedExcellent || 0,
+        },
+        external: {
+          totalPersons: external.totalPersons || 0,
+          plannedExcellent: external.plannedExcellent || 0,
+          evaluatedExcellent: external.evaluatedExcellent || 0,
+        },
+      };
+      
+      console.log('科室审核详情加载完成:', res.data);
+    } catch (error) {
+      console.error('加载科室审核详情失败:', error);
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  // 暴露 init 方法给父组件调用
+  defineExpose({ init });
+
   onMounted(() => {
-    // 初始化加载模板和数据
-    loadTemplateTabs();
-    loadTableData();
+    // 注意：不再在 onMounted 中自动加载，等待父组件调用 init
   });
 </script>
 

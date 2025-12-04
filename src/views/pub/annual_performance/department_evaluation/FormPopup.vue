@@ -27,8 +27,10 @@
     const record = data?.record || null;
     console.log('办理弹窗数据:', data, record);
 
-    // TODO: 根据record初始化Form组件
-    // formRef.value?.init(record);
+    // 根据record初始化Form组件
+    if (formRef.value && record) {
+      formRef.value.init(record);
+    }
   });
 
   defineExpose({ formRef });
