@@ -123,7 +123,10 @@
               bordered>
               <template #bodyCell="{ column, record }">
                 <template v-if="column.key === 'userName'">
-                  {{ formatUserNameDisplay(record.userName) }}
+                  <span>
+                    {{ formatUserNameDisplay(record.userName) }}
+                    <span v-if="record.status == 1 || record.status == '1'">（审批中）</span>
+                  </span>
                 </template>
                 <template v-else-if="column.key === 'holidayType'">
                   {{ getDictLabel(record.holidayType, holidayTypeOptions) }}
@@ -144,8 +147,15 @@
                   {{ record.realTotal ?? '-' }}
                 </template>
                 <template v-else-if="column.key === 'action'">
-                  <a-button type="link" size="small" @click="handleEditLeave(record)">编辑</a-button>
-                  <a-button type="link" danger size="small" @click="handleDeleteLeave(record)">删除</a-button>
+                  <!-- 待审核记录：仅提供“添加请假”按钮，用于转为正常记录 -->
+                  <template v-if="record.status == 1 || record.status == '1'">
+                    <a-button type="link" size="small" @click="handleAddLeaveFromPending(record)">添加请假</a-button>
+                  </template>
+                  <!-- 正常记录：编辑 + 删除 -->
+                  <template v-else>
+                    <a-button type="link" size="small" @click="handleEditLeave(record)">编辑</a-button>
+                    <a-button type="link" danger size="small" @click="handleDeleteLeave(record)">删除</a-button>
+                  </template>
                 </template>
               </template>
             </a-table>
@@ -1035,6 +1045,25 @@
       createMessage.success('请假信息删除成功');
     } else {
       createMessage.warning('未找到要删除的记录');
+    }
+  }
+
+  // 将“待审核”请假记录转为正常请假记录
+  function handleAddLeaveFromPending(record: any) {
+    if (!state.dataForm.leaveList) return;
+
+    // 这里的“待审核”通过 status === 1 表示，只需将其状态改为正常（0 或 undefined）
+    const idx = state.dataForm.leaveList.findIndex((item: any) => item === record || String(item.id) === String(record.id));
+    if (idx >= 0) {
+      const target = state.dataForm.leaveList[idx];
+      // 去除待审核标记
+      target.status = 0;
+      // 触发响应式更新
+      state.dataForm.leaveList = [...state.dataForm.leaveList];
+      state.dataForm.userList = [...state.dataForm.userList];
+      createMessage.success('已将该记录添加为正常请假信息');
+    } else {
+      createMessage.warning('未找到对应的待审核记录');
     }
   }
 
