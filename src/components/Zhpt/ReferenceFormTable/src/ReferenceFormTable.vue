@@ -425,7 +425,14 @@
       // }
        // 如果配置了主子表关联，添加关联条件
       if (props.relationConfig?.parentField && props.relationConfig?.childField) {
-        const parentValue = props.formData[props.relationConfig.parentField];
+        // 如果 parentField 是 F_ID，则取 formData.id
+        let parentValue;
+        if (props.relationConfig.parentField === 'F_ID') {
+          parentValue = props.formData.id || props.formData.F_ID || '';
+        } else {
+          parentValue = props.formData[props.relationConfig.parentField];
+        }
+        
         const inferformQuery = {};
         inferformQuery[props.relationConfig.childField] = parentValue ? parentValue : '';
         queryParams.inferformQuery = JSON.stringify(inferformQuery);
