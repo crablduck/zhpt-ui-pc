@@ -93,9 +93,14 @@
                   collapsable
                   :node-draggable="false"
                   :clone-node-drag="false"
-                  @node-click="handleNodeClick" />
+                  @node-click="handleNodeClickNode"
+                  @on-node-click="handleNodeClickOnNode" />
                 <div v-else class="tree-loading">
                   <div>正在加载树状图数据...</div>
+                  <div style="margin-top: 10px; font-size: 12px; color: #999">
+                    [调试信息] treeData: {{ treeData === null ? 'null' : treeData === undefined ? 'undefined' : '有值' }}
+                  </div>
+                  <a-button type="link" size="small" style="margin-top: 10px" @click="handleRetryLoadTreeData"> 重新加载数据 </a-button>
                 </div>
               </div>
             </div>
@@ -176,8 +181,10 @@
       dataIndex: 'action',
     },
     afterFetch: data => {
+      // 缓存表格数据供树状图使用，避免重复请求
       setTableIndex(data);
-      // 如果当前是树状视图，更新树状图数据
+      tableDataCache.value = Array.isArray(data) ? data : [];
+      // 若当前已经在树状图模式，使用最新缓存刷新一次树状图
       if (viewMode.value === 'tree') {
         nextTick(() => {
           updateTreeData();
@@ -197,13 +204,16 @@
   // 树状图数据
   const treeData = ref<any>(null);
 
+  // 表格数据缓存（进入页面时首先加载表格，这里缓存一次，树状图直接复用）
+  const tableDataCache = ref<any[]>([]);
+
   // 树状图配置
   const treeProps = {
     label: 'fullName', // vue3-tree-org 使用 fullName 作为显示字段
     children: 'children',
   };
 
-  // 设置视图模式
+  // 设置视图模式（树状图直接使用已缓存的表格数据）
   async function setViewMode(mode: 'table' | 'tree') {
     viewMode.value = mode;
     if (mode === 'tree') {
@@ -212,56 +222,82 @@
     }
   }
 
-  // 更新树状图数据
+  // 手动重试加载树状图数据
+  async function handleRetryLoadTreeData() {
+    treeData.value = null; // 先清空，显示加载状态
+    try {
+      // 手动重试场景下才重新请求接口，并自动刷新缓存和树状图
+      await reload();
+      await nextTick();
+      updateTreeData();
+    } catch (error) {
+      console.error('[TreeView Debug] 重试加载失败:', error);
+      createMessage.error('重新加载数据失败，请稍后重试');
+    }
+  }
+
+  // 更新树状图数据（只依赖缓存/当前表格数据，不额外请求接口）
   function updateTreeData() {
-    const data = getDataSource();
+    try {
+      // 优先使用缓存的表格数据，如果缓存为空再退回到 getDataSource
+      const sourceData = tableDataCache.value && tableDataCache.value.length ? tableDataCache.value : getDataSource();
+      if (sourceData && sourceData.length > 0) {
+        const converted = convertToTreeData(sourceData);
+        treeData.value = converted;
+        // 预先构建映射，提高后续查询性能
+        buildChildrenCountMap(converted);
 
-    if (data && data.length > 0) {
-      const converted = convertToTreeData(data);
-      treeData.value = converted;
+        // 等待 DOM 更新后检查容器高度并更新
+        nextTick(() => {
+          if (treeViewWrapperRef.value) {
+            const wrapperHeight = treeViewWrapperRef.value.offsetHeight;
+            // 设置树状图容器高度（减去 padding）
+            treeViewHeight.value = Math.max(wrapperHeight - 40, 400);
+          } else {
+            // 容器尚未渲染，跳过高度计算
+          }
 
-      // 预先构建映射，提高后续查询性能
-      buildChildrenCountMap(converted);
-
-      // 等待 DOM 更新后检查容器高度并更新
-      nextTick(() => {
-        if (treeViewWrapperRef.value) {
-          const wrapperHeight = treeViewWrapperRef.value.offsetHeight;
-          // 设置树状图容器高度（减去 padding）
-          treeViewHeight.value = Math.max(wrapperHeight - 40, 400);
-        }
-
-        // 使用 requestAnimationFrame 优化渲染性能
-        requestAnimationFrame(() => {
+          // 使用 requestAnimationFrame 优化渲染性能
           requestAnimationFrame(() => {
-            const zoomContainer = document.querySelector('.zoom-container');
-            if (zoomContainer) {
-              const zoomHeight = (zoomContainer as HTMLElement).offsetHeight;
+            requestAnimationFrame(() => {
+              const zoomContainer = document.querySelector('.zoom-container');
+              if (zoomContainer) {
+                const zoomHeight = (zoomContainer as HTMLElement).offsetHeight;
 
-              // 如果高度仍然为0，尝试强制设置
-              if (zoomHeight === 0 && treeViewWrapperRef.value) {
-                const orgWrapper = document.querySelector('.tree-org-wrapper');
-                if (orgWrapper) {
-                  (orgWrapper as HTMLElement).style.height = treeViewHeight.value + 'px';
+                // 如果高度仍然为0，尝试强制设置
+                if (zoomHeight === 0 && treeViewWrapperRef.value) {
+                  const orgWrapper = document.querySelector('.tree-org-wrapper');
+                  if (orgWrapper) {
+                    (orgWrapper as HTMLElement).style.height = treeViewHeight.value + 'px';
+                  }
                 }
-              }
 
-              // 自定义节点样式
-              customizeTreeNodes();
-              // 设置 DOM 变化监听，当节点展开/收缩时重新应用样式
-              setupTreeObserver();
-            }
+                // 自定义节点样式
+                customizeTreeNodes();
+                // 设置 DOM 变化监听，当节点展开/收缩时重新应用样式
+                setupTreeObserver();
+              }
+            });
           });
         });
-      });
-    } else {
+      } else {
+        treeData.value = null;
+      }
+    } catch (error) {
       treeData.value = null;
     }
   }
 
   // 转换表格数据为树状图格式
   function convertToTreeData(data: any[]): any {
+    console.log('[TreeView Debug] convertToTreeData 开始, 输入数据:', {
+      isArray: Array.isArray(data),
+      length: data?.length,
+      firstItem: data?.[0],
+    });
+
     if (!data || data.length === 0) {
+      console.warn('[TreeView Debug] convertToTreeData: 数据为空，返回 null');
       return null;
     }
 
@@ -278,12 +314,16 @@
         calculatedLevel = Math.max(0, idTree.length - 1);
       }
 
+      // 保存原始名称（不含人数）
+      const originalFullName = node.fullName || node.name || '未命名';
+
       let result: any = {
         id: node.id || String(Math.random()),
-        fullName: node.fullName || node.name || '未命名',
+        fullName: originalFullName,
         people: nodePeople,
         level: calculatedLevel, // 使用计算出的层级
         originalId: node.id, // 保存原始 ID，用于匹配
+        originalFullName: originalFullName, // 保存原始名称，用于查看成员等功能
       };
 
       // 递归处理子节点
@@ -296,25 +336,30 @@
       }
 
       // 设置 fullName，包含名称和人数（格式：名称 (人数人)）
-      result.fullName = `${result.fullName} (${result.people}人)`;
+      result.fullName = `${originalFullName} (${result.people}人)`;
 
       return result;
     };
 
     // 如果有多根节点，创建一个虚拟根节点
     if (data.length > 1) {
+      console.log('[TreeView Debug] convertToTreeData: 多根节点，创建虚拟根节点');
       const children = data.map(node => convertNode(node, 1)); // 子节点从第1级开始
       const rootPeople = children.reduce((sum, child) => sum + (child.people || 0), 0);
-
-      return {
+      const result = {
         id: 'root',
         fullName: `组织架构 (${rootPeople}人)`,
         people: rootPeople,
         level: 0, // 根节点为第0级
         children: children,
       };
+      console.log('[TreeView Debug] convertToTreeData: 虚拟根节点创建完成:', result);
+      return result;
     } else {
-      return convertNode(data[0], 0); // 根节点从第0级开始
+      console.log('[TreeView Debug] convertToTreeData: 单根节点，直接转换');
+      const result = convertNode(data[0], 0); // 根节点从第0级开始
+      console.log('[TreeView Debug] convertToTreeData: 单根节点转换完成:', result);
+      return result;
     }
   }
 
@@ -335,9 +380,57 @@
     zoomLevel.value = 1;
   }
 
-  // 处理节点点击事件
-  function handleNodeClick(_node: any) {
-    // 可以在这里添加节点点击后的处理逻辑
+  // 处理节点点击事件（兼容不同事件名，专门用于调试）
+  // vue3-tree-org 在某些版本中 @on-node-click 的第一个参数是 PointerEvent，真正的节点数据在后续参数中
+  function handleNodeClickNode(node: any, ...rest: any[]) {
+    console.log('[TreeMember Debug] @node-click 事件触发:', { firstArg: node, extraArgs: rest });
+    // 优先认为第一个参数就是节点数据
+    const candidate = node && typeof node === 'object' && ('id' in node || 'originalId' in node || 'fullName' in node) ? node : rest[0];
+    handleTreeNodeClickCore(candidate);
+  }
+
+  function handleNodeClickOnNode(first: any, ...rest: any[]) {
+    console.log('[TreeMember Debug] @on-node-click 事件触发:', { firstArg: first, extraArgs: rest });
+    // 根据你提供的日志：
+    // - first 是 PointerEvent（click 事件）
+    // - rest[0] 是我们在 convertToTreeData 构造的节点（包含 id / originalId / originalFullName）
+    // - rest[1] 是内部的 node 包装对象
+    const nodeFromExtra = rest[0] && typeof rest[0] === 'object' ? rest[0] : rest[1];
+    handleTreeNodeClickCore(nodeFromExtra);
+  }
+
+  // 公共处理逻辑：根据节点信息打开成员弹窗
+  function handleTreeNodeClickCore(node: any) {
+    if (!node) {
+      console.warn('[TreeMember Debug] 节点数据为空，无法处理点击');
+      return;
+    }
+
+    // 如果是虚拟根节点（id 为 'root'），不执行操作
+    if (node.id === 'root') {
+      console.log('[TreeMember Debug] 点击的是虚拟根节点，跳过查看成员');
+      return;
+    }
+
+    // 获取原始 ID 和名称
+    const nodeId = node.originalId || node.id;
+    const nodeFullName = node.originalFullName || (typeof node.fullName === 'string' ? node.fullName.replace(/\s*\(\d+人\)$/, '') : '');
+
+    console.log('[TreeMember Debug] 解析后的节点信息:', {
+      nodeId,
+      nodeFullName,
+      originalId: node.originalId,
+      originalFullName: node.originalFullName,
+    });
+
+    // 如果有有效的 ID，打开查看成员弹窗
+    if (nodeId && nodeId !== 'root') {
+      console.log('[TreeMember Debug] 调用 viewMember 打开成员弹窗:', { nodeId, nodeFullName });
+      viewMember(nodeId, nodeFullName || '未命名');
+    } else {
+      console.warn('[TreeMember Debug] 节点 ID 无效，无法打开成员弹窗');
+      createMessage.warning('无法获取节点信息');
+    }
   }
 
   // 获取节点层级颜色
@@ -373,7 +466,7 @@
     }
 
     // 批量处理节点，减少重排
-    const updates: Array<{ node: HTMLElement; name: string; levelColor: string; people: string }> = [];
+    const updates: Array<{ node: HTMLElement; name: string; levelColor: string; people: string; level?: number }> = [];
 
     nodeElements.forEach(nodeEl => {
       const node = nodeEl as HTMLElement;
@@ -880,6 +973,7 @@
     });
   }
   function viewMember(id, fullName) {
+    console.log('[TreeMember Debug] viewMember 被调用:', { id, fullName });
     openMemberModal(true, { id, fullName });
   }
   function handleImport() {
