@@ -6,7 +6,7 @@
       <h1>2025年度考核办理表</h1>
     </div>
 
-    <a-spin :spinning="loading" tip="办理表生成中..." size="large">
+    <Spin :spinning="loading" tip="办理表生成中..." size="large">
       <div class="spin-content">
 
     <!-- 基本信息和统计 -->
@@ -142,7 +142,7 @@
       </a-tab-pane>
     </a-tabs>
       </div>
-    </a-spin>
+    </Spin>
 
     <!-- 回退原因弹窗 -->
     <RollbackModal @register="registerRollbackModal" @success="handleRollbackSuccess" />

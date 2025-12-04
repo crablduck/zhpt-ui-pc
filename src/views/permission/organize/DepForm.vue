@@ -32,8 +32,9 @@
       },
       {
         field: 'fullName',
-        label: '部门名称',
+        label: '科室名称',
         component: 'Input',
+        dynamicDisabled: true,
         componentProps: { placeholder: '请输入', maxlength: 50 },
         rules: [
           { required: true, trigger: 'blur', message: '必填' },
@@ -48,7 +49,7 @@
       },
       {
         field: 'enCode',
-        label: '部门编码',
+        label: '科室编码',
         component: 'Input',
         componentProps: { placeholder: '请输入', maxlength: 50 },
         rules: [
@@ -64,13 +65,13 @@
       },
       {
         field: 'managerId',
-        label: '部门主管',
+        label: '科室主管',
         component: 'UserSelect',
         componentProps: { placeholder: '请选择' },
       },
       {
         field: 'deptPro',
-        label: '部门属性',
+        label: '科室属性',
         component: 'Select',
         componentProps: { placeholder: '请选择', showSearch: true },
       },
