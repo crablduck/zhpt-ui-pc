@@ -906,11 +906,12 @@
         if (!func) return Promise.resolve();
         return func(unref(getParameter));
       }
-      function afterSubmit() {
+      function afterSubmit(zhptData?: any) {
         if (!state.formConfCopy || !state.formConfCopy.funcs || !state.formConfCopy.funcs.afterSubmit) return;
         const func: any = getScriptFunc(state.formConfCopy.funcs.afterSubmit);
         if (!func) return;
-        func(unref(getParameter));
+        // 将接口响应数据作为 zhptData 参数传递给脚本
+        func({ ...unref(getParameter), zhptData });
       }
       async function handleReset() {
         generatorStore.setRelationData({});

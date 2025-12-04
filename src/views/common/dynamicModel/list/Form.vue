@@ -290,7 +290,8 @@
     formMethod(state.config.modelId, state.dataForm)
       .then(res => {
         createMessage.success(res.msg);
-        if (callback && typeof callback === 'function') callback();
+        // 将接口响应数据传递给 afterSubmit 回调
+        if (callback && typeof callback === 'function') callback(res);
         state.submitType === 1 ? setFormProps({ continueLoading: false }) : setFormProps({ confirmLoading: false });
         if (state.submitType == 1) {
           initData();

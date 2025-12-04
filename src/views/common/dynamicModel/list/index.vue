@@ -1143,13 +1143,13 @@
         return createModel(props.modelId, saveData);
       });
 
-      await Promise.all(promises);
+      const results = await Promise.all(promises);
       createMessage.success(`成功添加 ${dataList.length} 条数据`);
       reload();
 
-      // 在所有数据保存成功后，调用 afterSubmit 回调
+      // 在所有数据保存成功后，调用 afterSubmit 回调，并传递响应结果
       if (afterSubmit) {
-        afterSubmit();
+        afterSubmit(results);
       }
     } catch (error) {
       createMessage.error('批量添加失败');

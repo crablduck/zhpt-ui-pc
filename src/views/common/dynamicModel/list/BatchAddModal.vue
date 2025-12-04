@@ -899,7 +899,7 @@
   }
 
   // 执行 afterSubmit 脚本
-  function executeAfterSubmit() {
+  function executeAfterSubmit(zhptData?: any) {
     if (!formConf.value?.funcs?.afterSubmit) return;
 
     const afterSubmitFunc: any = getScriptFunc(formConf.value.funcs.afterSubmit);
@@ -926,6 +926,7 @@
             console.warn('批量添加模式不支持动性设置禁用');
           },
           onlineUtils,
+          zhptData, // 添加接口响应数据
         };
         afterSubmitFunc(params);
       });
