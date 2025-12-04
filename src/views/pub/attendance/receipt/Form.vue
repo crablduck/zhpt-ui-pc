@@ -124,7 +124,7 @@
               <template #bodyCell="{ column, record }">
                 <template v-if="column.key === 'userName'">
                   <span>
-                    {{ formatUserNameDisplay(record.userName) }}
+                    {{ formatUserNameDisplay(record.userName && String(record.userName).trim() ? record.userName : selectedUser?.userName || '') }}
                     <span v-if="record.status == 1 || record.status == '1'">（审批中）</span>
                   </span>
                 </template>

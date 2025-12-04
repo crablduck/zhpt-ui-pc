@@ -93,7 +93,6 @@
                   collapsable
                   :node-draggable="false"
                   :clone-node-drag="false"
-                  @node-click="handleNodeClickNode"
                   @on-node-click="handleNodeClickOnNode" />
                 <div v-else class="tree-loading">
                   <div>正在加载树状图数据...</div>
