@@ -88,7 +88,7 @@
   // 可用字段列表
   const availableFields = [
     { field: 'realName', defaultLabel: '姓名' },
-    { field: 'staffnumber', defaultLabel: '工号' },
+    { field: 'staffNumber', defaultLabel: '工号' },
     { field: 'certificatesNumber', defaultLabel: '身份证号' },
     { field: 'hrMainDeptName', defaultLabel: '部门' },
     { field: 'age', defaultLabel: '年龄' },

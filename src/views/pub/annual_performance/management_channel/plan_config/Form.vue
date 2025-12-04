@@ -394,7 +394,7 @@
       const displayName = rawName ? rawName.split('/')[0] : '';
       return {
         id: user.id,
-        employeeNo: user.staffNumber || user.staffnumber || '',
+        employeeNo: user.staffNumber || user.staffNumber || '',
         name: displayName,
         gender: user.gender === '1' ? '男' : '女',
         mobile: user.mobilePhone || '',
