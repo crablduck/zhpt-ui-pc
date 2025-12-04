@@ -108,7 +108,7 @@
       field: 'ranks',
       label: '职级',
       component: 'Select',
-      componentProps: { placeholder: '请选择', showSearch: true },
+      componentProps: { placeholder: '请选择', showSearch: true, fieldNames: { value: 'enCode' } },
       show: false
     },
     {
@@ -166,7 +166,7 @@
       field: 'nation',
       label: '民族',
       component: 'Select',
-      componentProps: { placeholder: '请选择', showSearch: true },
+      componentProps: { placeholder: '请选择', showSearch: true, fieldNames: { value: 'enCode' } },
     },
     {
       field: 'nativePlace',
@@ -178,7 +178,7 @@
       field: 'certificatesType',
       label: '证件类型',
       component: 'Select',
-      componentProps: { placeholder: '请选择', showSearch: true },
+      componentProps: { placeholder: '请选择', showSearch: true, fieldNames: { value: 'enCode' } },
     },
     {
       field: 'entryDate',
@@ -196,7 +196,7 @@
       field: 'education',
       label: '文化程度',
       component: 'Select',
-      componentProps: { placeholder: '请选择', showSearch: true },
+      componentProps: { placeholder: '请选择', showSearch: true, fieldNames: { value: 'enCode' } },
     },
     {
       field: 'birthday',
@@ -244,19 +244,19 @@
       field: 'userPosition',
       label: '职务',
       component: 'Select',
-      componentProps: { placeholder: '请选择', showSearch: true },
+      componentProps: { placeholder: '请选择', showSearch: true, fieldNames: { value: 'enCode' } },
     },
     {
       field: 'userTitle',
       label: '职称',
       component: 'Select',
-      componentProps: { placeholder: '请选择', showSearch: true },
+      componentProps: { placeholder: '请选择', showSearch: true, fieldNames: { value: 'enCode' } },
     },
     {
       field: 'dutyType',
       label: '岗位类别',
       component: 'Select',
-      componentProps: { placeholder: '请选择', showSearch: true },
+      componentProps: { placeholder: '请选择', showSearch: true, fieldNames: { value: 'enCode' } },
     },
     {
       field: 'postalAddress',
