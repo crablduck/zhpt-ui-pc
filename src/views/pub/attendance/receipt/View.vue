@@ -17,20 +17,20 @@
     { field: 'senderUnit', label: '来文单位' },
     { field: 'senderUnitContact', label: '来文单位联系人' },
     { field: 'docUnit', label: '文字号' },
-    { 
-      field: 'urgency', 
+    {
+      field: 'urgency',
       label: '紧急程度',
-      render: (val) => val || '-'
+      render: val => val || '-',
     },
-    { 
-      field: 'securityLevel', 
+    {
+      field: 'securityLevel',
       label: '秘级',
-      render: (val) => val || '-'
+      render: val => val || '-',
     },
-    { 
-      field: 'docType', 
+    {
+      field: 'docType',
       label: '公文类型',
-      render: (val) => val || '-'
+      render: val => val || '-',
     },
     { field: 'receiveDate', label: '收文时间' },
     { field: 'registrar', label: '登记人' },
@@ -38,53 +38,53 @@
     { field: 'registTime', label: '登记时间' },
     { field: 'handleDeadline', label: '办理期限' },
     { field: 'accomplishTiming', label: '完成时限' },
-    { 
-      field: 'docIdentifier', 
+    {
+      field: 'docIdentifier',
       label: '文件标识',
-      render: (val) => val || '-'
+      render: val => val || '-',
     },
     { field: 'mainDepartment', label: '主办科室' },
     { field: 'assistDepartment', label: '协办科室' },
     { field: 'dutyDept', label: '责任科室' },
-    { 
-      field: 'docCategory', 
+    {
+      field: 'docCategory',
       label: '公文分类',
-      render: (val) => val || '-'
+      render: val => val || '-',
     },
     { field: 'docCopies', label: '打印份数' },
     { field: 'pageCount', label: '总页数' },
-    { 
-      field: 'flowStatus', 
+    {
+      field: 'flowStatus',
       label: '流程状态',
-      render: (val) => {
+      render: val => {
         const flowStatusMap = {
           0: '草稿',
           1: '提交',
           2: '审核',
           3: '不通过',
-          4: '通过'
+          4: '通过',
         };
         return flowStatusMap[val] || '-';
-      }
+      },
     },
     { field: 'taskStatus', label: '文档状态' },
-    { 
-      field: 'isArchived', 
+    {
+      field: 'isArchived',
       label: '存档状态',
-      render: (val) => {
+      render: val => {
         if (val === 1) return '要存档';
         if (val === 2) return '不存档';
         return '-';
-      }
+      },
     },
-    { 
-      field: 'bjStatus', 
+    {
+      field: 'bjStatus',
       label: '办结状态',
-      render: (val) => {
+      render: val => {
         if (val === 1) return '完结';
         if (val === 2) return '未完结';
         return '-';
-      }
+      },
     },
     { field: 'retentionPeriod', label: '保管期限' },
     { field: 'category', label: '所属分类' },
@@ -103,9 +103,8 @@
     column: 2,
   });
 
-  const [registerPopup] = usePopupInner(async (data) => {
+  const [registerPopup] = usePopupInner(async data => {
     const res = await getReceiptInfoApi(data.record.id);
     setDescProps({ data: res.data });
   });
 </script>
-

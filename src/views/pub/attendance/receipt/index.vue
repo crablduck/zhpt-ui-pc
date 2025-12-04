@@ -207,23 +207,26 @@
     typeOptions: any[];
     docStatusOptions: any[];
     fromUnitOptions: any[];
+    attendanceFlowStatusOptions: any[];
   }>({
     urgentOptions: [],
     securityOptions: [],
     typeOptions: [],
     docStatusOptions: [],
     fromUnitOptions: [],
+    attendanceFlowStatusOptions: [],
   });
 
   // 加载字典数据
   async function loadDictData() {
     try {
-      const [urgentRes, securityRes, typeRes, docStatusRes, fromUnitRes] = await Promise.all([
+      const [urgentRes, securityRes, typeRes, docStatusRes, fromUnitRes, attendanceFlowStatusRes] = await Promise.all([
         getDictionaryDataSelector('OADocUrgent'),
         getDictionaryDataSelector('OaDocSecurity'),
         getDictionaryDataSelector('OaDocType'),
         getDictionaryDataSelector('OaDocStatus'),
         getDictionaryDataSelector('OaDocFromUnit'),
+        getDictionaryDataSelector('attendanceFlowStatus'),
       ]);
 
       dictOptions.value = {
@@ -232,6 +235,7 @@
         typeOptions: typeRes?.data?.list?.map((item: any) => ({ enCode: item.enCode, fullName: item.fullName })) || [],
         docStatusOptions: docStatusRes?.data?.list?.map((item: any) => ({ enCode: item.enCode, fullName: item.fullName })) || [],
         fromUnitOptions: fromUnitRes?.data?.list?.map((item: any) => ({ enCode: item.enCode, fullName: item.fullName })) || [],
+        attendanceFlowStatusOptions: attendanceFlowStatusRes?.data?.list?.map((item: any) => ({ enCode: item.enCode, fullName: item.fullName })) || [],
       };
 
       console.log('字典数据加载成功:', dictOptions.value);
@@ -387,15 +391,10 @@
             dataIndex: 'flowStatus',
             width: 120,
             customRender: ({ text }) => {
-              const map = {
-                0: '草稿',
-                1: '提交',
-                2: '审核',
-                3: '不通过',
-                4: '通过',
-              } as Record<number, string>;
-              const key = Number(text);
-              return map[key] || '-';
+              if (!text && text !== 0) return '-';
+              const statusValue = String(text);
+              const option = dictOptions.value.attendanceFlowStatusOptions.find((opt: any) => opt.enCode === statusValue);
+              return option ? option.fullName : '-';
             },
           },
           {

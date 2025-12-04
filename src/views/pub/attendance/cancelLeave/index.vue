@@ -69,10 +69,10 @@
 
   const [registerFlowParser, { openPopup: openFlowParser }] = usePopup();
 
-  // 销假申请流程ID（固定值）
-  const LEAVE_FLOW_ID = '765588354304617157';
-  // 请假申请流程模板ID（如果需要）
-  const LEAVE_TEMPLATE_ID = '';
+  // 销假申请流程模板ID
+  const LEAVE_TEMPLATE_ID = '765112133225588101';
+  // 销假申请流程ID（从API动态获取）
+  const LEAVE_FLOW_ID = ref('');
 
   const selectedRowKeys = ref<string[]>([]);
   const selectedRows = ref<any[]>([]);
@@ -97,6 +97,24 @@
       console.log('字典数据加载成功:', holidayTypeOptions.value);
     } catch (error) {
       console.error('加载字典数据失败:', error);
+    }
+  }
+
+  // 加载销假申请流程ID
+  async function loadLeaveFlowId() {
+    try {
+      const res = await defHttp.get({
+        url: `/api/workflow/Engine/flowTemplate/FlowJsonList/${LEAVE_TEMPLATE_ID}`,
+      });
+
+      if (res && res.data && res.data.length > 0) {
+        LEAVE_FLOW_ID.value = res.data[0].id;
+        console.log('销假申请流程ID加载成功:', LEAVE_FLOW_ID.value);
+      } else {
+        console.warn('未获取到销假申请流程ID');
+      }
+    } catch (error) {
+      console.error('加载销假申请流程ID失败:', error);
     }
   }
 
@@ -329,13 +347,13 @@
     switch (activeTab.value) {
       case 'pending':
         // 待办列表使用 flowBefore API (category: 1)
-        return getFlowBeforeList({ ...params, category: 1, templateId: '765112133225588101' });
+        return getFlowBeforeList({ ...params, category: 1, templateId: LEAVE_TEMPLATE_ID });
       case 'completed':
         // 已办列表使用 flowBefore API (category: 2)
-        return getFlowBeforeList({ ...params, category: 2, templateId: '765112133225588101' });
+        return getFlowBeforeList({ ...params, category: 2, templateId: LEAVE_TEMPLATE_ID });
       case 'myDrafts':
         // 我的发起使用 flowLaunch API
-        return getFlowLaunchList({ ...params, templateId: '765112133225588101' });
+        return getFlowLaunchList({ ...params, templateId: LEAVE_TEMPLATE_ID });
       default:
         // 销假管理使用自定义API
         return getLeaveCancelList(params);
@@ -501,7 +519,7 @@
   function handleManualRegistration() {
     // 使用 FlowParser 打开销假申请表单
     const data = {
-      flowId: LEAVE_FLOW_ID,
+      flowId: LEAVE_FLOW_ID.value,
       opType: '-1', // -1 表示新建
     };
     openFlowParser(true, data);
@@ -511,7 +529,7 @@
     // 编辑销假申请
     const data = {
       id: record.id,
-      flowId: record.flowId || LEAVE_FLOW_ID,
+      flowId: record.flowId || LEAVE_FLOW_ID.value,
       opType: '-1', // -1 表示编辑
     };
     openFlowParser(true, data);
@@ -535,7 +553,7 @@
     // 查看详情（使用流程表单）
     const data = {
       id: record.id,
-      flowId: record.flowId || LEAVE_FLOW_ID,
+      flowId: record.flowId || LEAVE_FLOW_ID.value,
       opType: '0', // 0 表示查看详情
     };
     openFlowParser(true, data);
@@ -545,7 +563,7 @@
     // 查看流程信息（详情模式）
     const data = {
       id: record.id,
-      flowId: record.flowId || LEAVE_FLOW_ID,
+      flowId: record.flowId || LEAVE_FLOW_ID.value,
       opType: '0', // 0 表示查看详情
     };
     openFlowParser(true, data);
@@ -626,9 +644,10 @@
     reload({ searchInfo: searchParams });
   }
 
-  // 组件挂载时加载字典数据
+  // 组件挂载时加载字典数据和流程ID
   onMounted(() => {
     loadDictData();
+    loadLeaveFlowId();
   });
 </script>
 
