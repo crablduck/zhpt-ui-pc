@@ -992,7 +992,7 @@
             }
           }
 
-          // 先检查该考勤组当月是否已上报
+          // 先检查该考勤组当月是否已上报（仅上报模式检查，补报模式不检查）
           try {
             const resp = await checkHasReport(finalGroupId, attendanceDate);
             // 接口返回结构示例：{ code: 200, msg: 'Success', data: true/false }
@@ -1016,43 +1016,44 @@
             return;
           }
 
-          // 再检查当前用户是否有权限进入该考勤组
-          try {
-            const groupDetailRes = await getGroupDetail(finalGroupId);
-            const groupDetail = groupDetailRes.data;
+          // 补报模式不自动加载成员列表，需要用户手动添加
+          // 上报模式这里预加载一次成员列表，便于后续表单使用
+          await getMemberList(finalGroupId);
+        }
 
-            // 获取当前登录用户信息
-            const currentUser = userStore.getUserInfo;
-            const currentUserId = currentUser?.userId;
+        // 检查当前用户是否有权限进入该考勤组（上报和补报模式都需要检查）
+        try {
+          const groupDetailRes = await getGroupDetail(finalGroupId);
+          const groupDetail = groupDetailRes.data;
 
-            if (!currentUserId) {
-              createMessage.error('无法获取当前用户信息');
-              setInitModalProps({ confirmLoading: false });
-              return;
-            }
+          // 获取当前登录用户信息
+          const currentUser = userStore.getUserInfo;
+          const currentUserId = currentUser?.userId;
 
-            // 获取考勤员列表（使用 userId 字段）
-            const reportList = groupDetail?.reportList || [];
-            const reportUserIds = reportList.map((item: any) => item.userId).filter((id: string) => !!id);
-
-            // 检查当前用户ID是否在考勤员列表中
-            const hasPermission = reportUserIds.some((id: string) => String(id) === String(currentUserId));
-
-            if (!hasPermission) {
-              createMessage.error('您不是该考勤组的考勤员，无权进行考勤上报');
-              setInitModalProps({ confirmLoading: false });
-              return;
-            }
-          } catch (error) {
-            console.error('获取考勤组详情失败:', error);
-            createMessage.error('获取考勤组信息失败，请重试');
+          if (!currentUserId) {
+            createMessage.error('无法获取当前用户信息');
             setInitModalProps({ confirmLoading: false });
             return;
           }
 
-          // 补报模式不自动加载成员列表，需要用户手动添加
-          // 上报模式这里预加载一次成员列表，便于后续表单使用
-          await getMemberList(finalGroupId);
+          // 获取考勤员列表（使用 userId 字段）
+          const reportList = groupDetail?.reportList || [];
+          const reportUserIds = reportList.map((item: any) => item.userId).filter((id: string) => !!id);
+
+          // 检查当前用户ID是否在考勤员列表中
+          const hasPermission = reportUserIds.some((id: string) => String(id) === String(currentUserId));
+
+          if (!hasPermission) {
+            const errorMsg = isSupplement.value ? '您不是该考勤组的考勤员，无权进行考勤补报' : '您不是该考勤组的考勤员，无权进行考勤上报';
+            createMessage.error(errorMsg);
+            setInitModalProps({ confirmLoading: false });
+            return;
+          }
+        } catch (error) {
+          console.error('获取考勤组详情失败:', error);
+          createMessage.error('获取考勤组信息失败，请重试');
+          setInitModalProps({ confirmLoading: false });
+          return;
         }
 
         // 存储到 localStorage
