@@ -118,16 +118,10 @@
     }
   }
 
-  // 获取流程状态文本
+  // 获取流程状态文本（从字典 flowStatusList 取值，保持与考勤收文页面一致）
   function getFlowStatusText(value: number | string) {
-    const statusMap: Record<string, string> = {
-      '0': '草稿',
-      '1': '提交',
-      '2': '审核',
-      '3': '不通过',
-      '4': '通过',
-    };
-    return statusMap[String(value)] || '-';
+    const status = flowStatusList.find(item => String(item.id) === String(value));
+    return status ? status.fullName : '-';
   }
 
   // 获取销假申请状态文本
@@ -253,20 +247,23 @@
             dataIndex: 'leaveDateRange',
             width: 220,
             customRender: ({ record }) => {
-              if (!record.leaveStartTime && !record.leaveEndTime) {
+              // 使用实际销假起止时间 realLeaveStartTime / realLeaveEndTime（时间戳）
+              const { realLeaveStartTime, realLeaveEndTime } = record;
+              if (!realLeaveStartTime && !realLeaveEndTime) {
                 return '-';
               }
-              const formatDate = (date: any) => {
-                if (!date) return '';
-                const d = new Date(date);
-                if (isNaN(d.getTime())) return date;
+              const formatDate = (value: any) => {
+                if (value === null || value === undefined || value === '') return '';
+                const ts = Number(value);
+                const d = new Date(ts);
+                if (Number.isNaN(d.getTime())) return value;
                 const year = d.getFullYear();
                 const month = String(d.getMonth() + 1).padStart(2, '0');
                 const day = String(d.getDate()).padStart(2, '0');
                 return `${year}-${month}-${day}`;
               };
-              const startTime = formatDate(record.leaveStartTime) || '-';
-              const endTime = formatDate(record.leaveEndTime) || '-';
+              const startTime = formatDate(realLeaveStartTime) || '-';
+              const endTime = formatDate(realLeaveEndTime) || '-';
               return `${startTime} 至 ${endTime}`;
             },
           },

@@ -13,7 +13,8 @@
 
             <!-- Tab栏导航 -->
             <div class="tab-navigation">
-              <a-tabs v-model:activeKey="activeTab" @change="handleTabChange" class="receipt-tabs" size="small">
+              <a-tabs v-model:activeKey="activeTab" @change="handleTabChange" class="receipt-tabs" size="small"
+                >{{ attendanceFlowStatusOptions }}112233
                 <a-tab-pane v-if="showManagementTab" key="published" tab="月考勤管理" />
                 <a-tab-pane key="pending" tab="待办列表" />
                 <a-tab-pane key="completed" tab="已办列表" />
