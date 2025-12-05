@@ -30,6 +30,7 @@
   import { ref } from 'vue';
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { getAssessmentAuditOne, type AssessmentAuditVO } from '/@/api/hr/assessment';
+  import dayjs from 'dayjs';
 
   defineOptions({ name: 'ReviewOpinionModal' });
 
@@ -62,14 +63,17 @@
       );
 
       // 直接使用返回的审核记录数组
-      opinionList.value = (res.data || []).map((item: AssessmentAuditVO) => ({
-        stepName: item.auditRole || '未知角色', // 文档字段：auditRole
-        statusText: item.auditAction || '', // 文档字段：auditAction
-        status: getStatusType(item.auditStatus), // 根据 auditStatus 映射
-        opinion: item.auditComment || '', // 文档字段：auditComment
-        reviewer: item.auditUserName || '', // auditUserName
-        reviewTime: item.auditTime || item.createTime || '', // 文档字段：auditTime
-      }));
+      opinionList.value = (res.data || []).map((item: AssessmentAuditVO) => {
+        const time = item.auditTime || item.createTime || '';
+        return {
+          stepName: item.auditRole || '未知角色', // 文档字段：auditRole
+          statusText: item.auditAction || '', // 文档字段：auditAction
+          status: getStatusType(item.auditStatus), // 根据 auditStatus 映射
+          opinion: item.auditComment || '', // 文档字段：auditComment
+          reviewer: item.auditUserName || '', // auditUserName
+          reviewTime: time ? dayjs(time).format('YYYY-MM-DD') : '', // 格式化时间戳
+        };
+      });
 
       console.log('审核意见加载完成:', opinionList.value.length, '条');
     } catch (error) {

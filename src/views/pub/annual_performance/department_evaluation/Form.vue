@@ -1027,9 +1027,12 @@
     
     auditDetailData.value = res.data;
     
-    // 更新流程状态
-    currentFlowStatus.value = res.data.flowStatus || 0;
-    console.log('当前流程状态:', currentFlowStatus.value);
+    // 更新流程状态：从 detailUserListMap 中获取第一个人员列表的第一个人的 flowStatus
+    const detailUserListMap = res.data.detailUserListMap || {};
+    const firstList = Object.values(detailUserListMap).find((list: any) => Array.isArray(list) && list.length > 0);
+    const firstPerson = firstList && firstList.length > 0 ? firstList[0] : null;
+    currentFlowStatus.value = firstPerson?.flowStatus || res.data.flowStatus || 0;
+    console.log('当前流程状态:', currentFlowStatus.value, '（从第一个人员获取）');
     
     // 更新基本信息（从当前登录用户信息获取）
     const userInfo = userStore.getUserInfo || {};
