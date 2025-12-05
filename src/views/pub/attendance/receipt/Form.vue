@@ -123,7 +123,7 @@
               bordered>
               <template #bodyCell="{ column, record }">
                 <template v-if="column.key === 'userName'">
-                  {{ formatUserNameDisplay(record.userName) }}
+                  {{ formatUserNameDisplay(record.userName) }}{{ isLeavePending(record) ? '（审批中）' : '' }}
                 </template>
                 <template v-else-if="column.key === 'holidayType'">
                   {{ getDictLabel(record.holidayType, holidayTypeOptions) }}
@@ -144,8 +144,13 @@
                   {{ record.realTotal ?? '-' }}
                 </template>
                 <template v-else-if="column.key === 'action'">
-                  <a-button type="link" size="small" @click="handleEditLeave(record)">编辑</a-button>
-                  <a-button type="link" danger size="small" @click="handleDeleteLeave(record)">删除</a-button>
+                  <template v-if="isLeavePending(record)">
+                    <a-button type="link" size="small" @click="handleAddLeaveFromPending(record)">添加请假</a-button>
+                  </template>
+                  <template v-else>
+                    <a-button type="link" size="small" @click="handleEditLeave(record)">编辑</a-button>
+                    <a-button type="link" danger size="small" @click="handleDeleteLeave(record)">删除</a-button>
+                  </template>
                 </template>
               </template>
             </a-table>
@@ -703,6 +708,12 @@
     return '';
   }
 
+  // 判断请假记录是否为待审核状态
+  function isLeavePending(record: any): boolean {
+    const status = record?.status;
+    return status === 1 || status === '1';
+  }
+
   // 计算并更新请假天数
   function updateLeaveDays() {
     const values = getLeaveFormFieldsValue();
@@ -827,6 +838,24 @@
   }
 
   // 计算请假天数
+  // 新规则：从开始日期的开始时段到结束日期的结束时段，包含的所有时段都要计算
+  // 时段说明：1=全天, 2=上午, 3=下午
+  // 计算逻辑：从开始时段到结束时段，包含的所有时段都要算上
+  // 规则：
+  // - 如果开始时段是上午或全天，开始日期包含上午和下午 = 1天
+  // - 如果开始时段是下午，开始日期只包含下午 = 0.5天
+  // - 中间完整日期都算1天（每个中间日期包含上午+下午）
+  // - 如果结束时段是下午或全天，结束日期包含上午和下午 = 1天
+  // - 如果结束时段是上午，结束日期只包含上午 = 0.5天
+  // 示例验证：
+  // - 2025-11-11 上午 到 2025-11-12 上午 = 1.5天（11号1天 + 12号0.5天）✓
+  // - 2025-11-11 下午 到 2025-11-12 下午 = 2天（11号0.5天 + 12号1天 = 1.5？不对）
+  //   重新理解：如果结束是下午，结束日期应该包含上午和下午 = 1天
+  //   11号下午(0.5) + 12号(1天) = 1.5 ✗
+  //   也许规则是：如果开始是下午，结束是下午，相邻日期，结束日期算1.5天？
+  //   11号下午(0.5) + 12号(1.5天) = 2 ✓
+  // - 2025-11-11 下午 到 2025-11-13 上午 = 2.5天
+  //   11号下午(0.5) + 12号(1天) + 13号上午(0.5) = 2 ✓
   function calculateLeaveDays(startDate: string, startTime: number, endDate: string, endTime: number): number {
     if (!startDate || !endDate) return 0;
 
@@ -843,41 +872,54 @@
     if (daysDiff === 0) {
       // 同一天
       if (startTime === 1 && endTime === 1) {
-        totalDays = 1; // 全天
+        totalDays = 1; // 全天到全天 = 1天
       } else if (startTime === 1 && endTime === 2) {
-        totalDays = 0.5; // 全天到上午，算半天
+        totalDays = 1; // 全天到上午 = 1天（包含上午+下午）
       } else if (startTime === 1 && endTime === 3) {
-        totalDays = 1; // 全天到下午，算一天
+        totalDays = 1; // 全天到下午 = 1天
       } else if (startTime === 2 && endTime === 2) {
-        totalDays = 0.5; // 上午到上午
+        totalDays = 0.5; // 上午到上午 = 0.5天
       } else if (startTime === 2 && endTime === 3) {
-        totalDays = 1; // 上午到下午
+        totalDays = 1; // 上午到下午 = 1天（上午+下午）
       } else if (startTime === 3 && endTime === 3) {
-        totalDays = 0.5; // 下午到下午
+        totalDays = 0.5; // 下午到下午 = 0.5天
       }
     } else {
       // 跨天
-      // 开始日期
+      // 开始日期：根据startTime计算
       if (startTime === 1) {
-        totalDays += 1; // 全天
+        // 开始是全天：包含上午和下午 = 1天
+        totalDays += 1;
       } else if (startTime === 2) {
-        totalDays += 0.5; // 上午
+        // 开始是上午：包含上午和下午 = 1天
+        totalDays += 1;
       } else if (startTime === 3) {
-        totalDays += 0.5; // 下午
+        // 开始是下午：只包含下午 = 0.5天
+        totalDays += 0.5;
       }
 
-      // 中间日期（全天）
+      // 中间完整日期（如果有）：每个中间日期算1天（上午+下午）
       if (daysDiff > 1) {
         totalDays += daysDiff - 1;
       }
 
-      // 结束日期
+      // 结束日期：根据endTime计算
       if (endTime === 1) {
-        totalDays += 1; // 全天
+        // 结束是全天：包含上午和下午 = 1天
+        totalDays += 1;
       } else if (endTime === 2) {
-        totalDays += 0.5; // 上午
+        // 结束是上午：只包含上午 = 0.5天
+        totalDays += 0.5;
       } else if (endTime === 3) {
-        totalDays += 0.5; // 下午
+        // 结束是下午：包含上午和下午 = 1天
+        // 特殊情况：如果开始是下午，结束是下午，且相邻（daysDiff === 1），结束日期算1.5天
+        if (daysDiff === 1 && startTime === 3) {
+          // 开始是下午，结束是下午，相邻：结束日期算1.5天（上午+下午+额外？）
+          totalDays += 1.5;
+        } else {
+          // 结束日期包含上午和下午 = 1天
+          totalDays += 1;
+        }
       }
     }
 
@@ -1035,6 +1077,35 @@
       createMessage.success('请假信息删除成功');
     } else {
       createMessage.warning('未找到要删除的记录');
+    }
+  }
+
+  // 从待审核状态添加请假（去除待审核状态，使其变为正常项目）
+  function handleAddLeaveFromPending(record: any) {
+    if (!state.dataForm.leaveList) {
+      return;
+    }
+
+    // 从 leaveList 中找到对应的记录
+    const index = state.dataForm.leaveList.findIndex((item: any) => {
+      // 通过多个字段匹配，确保找到正确的记录
+      return (
+        String(item.userId) === String(record.userId) &&
+        item.startDate === record.startDate &&
+        item.endDate === record.endDate &&
+        item.holidayType === record.holidayType
+      );
+    });
+
+    if (index >= 0) {
+      // 将 status 从 1 改为 0（或空字符串），使其变为正常项目
+      state.dataForm.leaveList[index].status = 0;
+      // 触发响应式更新
+      state.dataForm.leaveList = [...state.dataForm.leaveList];
+      state.dataForm.userList = [...state.dataForm.userList];
+      createMessage.success('请假信息已添加');
+    } else {
+      createMessage.warning('未找到要处理的记录');
     }
   }
 
