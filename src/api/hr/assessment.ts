@@ -25,8 +25,9 @@ export enum Api {
   // 科室审核相关
   AuditGetPageList = '/api/hr/assessment/audit/getPageList',
   AuditGetListByAssessment = '/api/hr/assessment/audit/getListByAssessment',
+  AuditGetOne = '/api/hr/assessment/audit/one',
   AuditDeptDetail = '/api/hr/assessment/audit/dept-detail',
-  AuditSaveScores = '/api/hr/assessment/audit/save-scores',
+  AuditCreate = '/api/hr/assessment/audit/create',
   AuditSubmit = '/api/hr/assessment/audit/submit',
   AuditReturn = '/api/hr/assessment/audit/return',
 }
@@ -468,33 +469,36 @@ export interface AssessmentAuditDetailVO {
   auditHistory?: any[];
 }
 
-// 批量保存评分表单
-export interface SaveScoresForm {
-  deptPoolId: string;
+// 创建审批记录表单（保存）
+export interface AuditCreateForm {
+  Id?: string;
+  deptName: string;
   assessmentYear: number;
-  scoreList: {
-    assessmentId: string;
-    theoreticalKnowledgeScore?: number;
-    newTechAbilityScore?: number;
-    problemSolvingScore?: number;
-    workPerformanceScore?: number;
-    businessScore: number;
-    addScore?: number;
-    professionalScore?: number;
-    scoreLevel: string;
-    note?: string;
-    quotascoreList?: QuotascoreItem[];
-  }[];
+  joinNunber: number | null;
+  excellentNumber: number | null;
+  realExcellentNumber: number | null;
+  outJoinNunber: number | null;
+  outExcellentNumber: number | null;
+  outRealExcellentNumber: number | null;
+  detailUserListMap: Record<string, any[]>;
 }
 
 // 提交审核表单
 export interface AuditSubmitForm {
-  deptPoolId: string;
+  Id?: string;
+  deptName: string;
   assessmentYear: number;
+  joinNunber: number | null;
+  excellentNumber: number | null;
+  realExcellentNumber: number | null;
+  outJoinNunber: number | null;
+  outExcellentNumber: number | null;
+  outRealExcellentNumber: number | null;
+  detailUserListMap: Record<string, any[]>;
+  deptPoolId: string;
   auditRole: string;
   auditUser: string;
   auditComment: string;
-  targetFlowStatus: number;
 }
 
 // 回退审核表单
@@ -529,6 +533,15 @@ export function getAssessmentAuditListByAssessment(assessmentId: string) {
 }
 
 /**
+ * 查询某科室审核信息（查看审批意见）
+ */
+export function getAssessmentAuditOne(deptPoolId: string, assessmentYear: number) {
+  return defHttp.get<{ data: AssessmentAuditVO[] }>({
+    url: `${Api.AuditGetOne}/${deptPoolId}/${assessmentYear}`,
+  });
+}
+
+/**
  * 获取科室审核详情（按考核类型分组）
  */
 export function getAssessmentAuditDeptDetail(deptPoolId: string, assessmentYear: number) {
@@ -538,11 +551,11 @@ export function getAssessmentAuditDeptDetail(deptPoolId: string, assessmentYear:
 }
 
 /**
- * 批量保存评分
+ * 创建审批记录
  */
-export function saveAssessmentScores(params: SaveScoresForm) {
+export function createAssessmentAudit(params: AuditCreateForm) {
   return defHttp.post({
-    url: Api.AuditSaveScores,
+    url: Api.AuditCreate,
     data: params,
   });
 }

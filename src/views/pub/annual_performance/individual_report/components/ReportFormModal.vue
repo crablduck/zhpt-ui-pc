@@ -379,6 +379,7 @@
     // 保存 / 提交区分：通过 reportStatus、reportTime 体现
     if (action === 'submit') {
       payload.reportStatus = 1; // 已上报
+      payload.flowStatus = 0;
       // 后端要求为时间戳，这里使用毫秒时间戳
       payload.reportTime = dayjs().valueOf();
     } else {

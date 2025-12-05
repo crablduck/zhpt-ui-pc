@@ -13,6 +13,7 @@
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { message } from 'ant-design-vue';
   import type { FormInstance } from 'ant-design-vue';
+  import { returnAssessmentAudit, type AuditReturnForm } from '/@/api/hr/assessment';
 
   defineOptions({ name: 'RollbackModal' });
 
@@ -24,13 +25,15 @@
   });
 
   let currentRecord: any = null;
+  let contextData: any = null;
 
   const [registerModal, { closeModal }] = useModalInner((data) => {
     // 重置表单
     formData.reason = '';
     formRef.value?.clearValidate();
-    // 保存当前记录
+    // 保存当前记录和上下文数据
     currentRecord = data.record;
+    contextData = data;
   });
 
   async function handleSubmit() {
@@ -47,8 +50,19 @@
         reason: formData.reason,
       });
 
-      // TODO: 调用回退接口
-      // await rollbackApi({ id: currentRecord.id, reason: formData.reason });
+      // 调用回退接口
+      const params: AuditReturnForm = {
+        deptPoolId: contextData.deptPoolId,
+        assessmentYear: contextData.assessmentYear,
+        auditRole: contextData.userInfo?.roleName || '考评组', // 根据实际情况设置
+        auditUser: contextData.userInfo?.userId || '',
+        auditComment: formData.reason,
+        returnType: 'single', // 单个人员回退
+        assessmentId: currentRecord.assessmentId,
+        targetFlowStatus: 0, // 2-退回到科主任审核,0-退回到个人上报
+      };
+
+      await returnAssessmentAudit(params);
 
       message.success('回退操作已提交');
       closeModal();
