@@ -55,6 +55,24 @@
           <template v-else-if="getConfig.zhptKey === 'relationForm'">
             <p class="link-text" @click="toDetail(item)">{{ item.name }}</p>
           </template>
+          <template v-else-if="getConfig.zhptKey === 'referenceFormTable'">
+            <zhpt-reference-form-table
+              v-model:value="getConfig.defaultValue"
+              :config="item"
+              :modelId="item.modelId"
+              :formData="formData"
+              :pageSize="item.pageSize"
+              :showPagination="item.showPagination"
+              :showAction="false"
+              :enableAdd="false"
+              :enableImport="false"
+              :enableExport="false"
+              :enableView="item.enableView"
+              :enableEdit="false"
+              :enableDelete="false"
+              :relationConfig="item.relationConfig"
+              disabled />
+          </template>
           <template v-else-if="getConfig.zhptKey === 'popupSelect'">
             <p>{{ item.name }}</p>
           </template>
@@ -467,6 +485,7 @@
   import { useGlobSetting } from '/@/hooks/setting';
   import { CaretRightOutlined } from '@ant-design/icons-vue';
   import { buildUUID } from '/@/utils/uuid';
+  import { ZhptReferenceFormTable } from '/@/components/Zhpt/ReferenceFormTable';
 
   const detailComponentKeys = ['input', 'inputNumber'];
 

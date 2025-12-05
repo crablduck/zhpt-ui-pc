@@ -432,21 +432,24 @@
                   </p>
                 </template>
                 <template v-else-if="column.zhptKey === 'referenceFormTable'">
-                  <zhpt-reference-form-table
-                    v-model:value="record[column.prop]"
-                    :config="column"
-                    :modelId="column.modelId"
-                    :pageSize="column.pageSize"
-                    :showPagination="column.showPagination"
-                    :showAction="column.showAction"
-                    :enableAdd="column.enableAdd"
-                    :enableImport="column.enableImport"
-                    :enableExport="column.enableExport"
-                    :enableView="column.enableView"
-                    :enableEdit="column.enableEdit"
-                    :enableDelete="column.enableDelete"
-                    :relationConfig="column.relationConfig"
-                    disabled />
+                  <template v-if="record[column.prop]">
+                    <zhpt-reference-form-table
+                      v-model:value="record[column.prop]"
+                      :config="column"
+                      :modelId="column.modelId"
+                      :pageSize="column.pageSize"
+                      :showPagination="column.showPagination"
+                      :showAction="column.showAction"
+                      :enableAdd="false"
+                      :enableImport="false"
+                      :enableExport="false"
+                      :enableView="column.enableView"
+                      :enableEdit="false"
+                      :enableDelete="false"
+                      :relationConfig="column.relationConfig"
+                      disabled />
+                  </template>
+                  <span v-else style="color: #999;">暂无数据</span>
                 </template>
                 <template v-else>
                   {{ record[column.prop + '_name'] || record[column.prop] }}
