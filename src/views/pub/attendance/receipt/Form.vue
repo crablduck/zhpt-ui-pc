@@ -602,31 +602,16 @@
     const daysInMonth = new Date(year, month, 0).getDate();
     const totalDays = daysInMonth;
 
-    // 获取 planDate 中选中的日期集合（转换为天数，如 "1", "2", "3"）
-    const planDateSet = new Set<string>();
-    if (Array.isArray(record.planDate)) {
-      record.planDate.forEach((p: any) => {
-        if (p && p.planDate) {
-          // 如果 planDate 是时间戳，转换为天数
-          if (typeof p.planDate === 'number' || (typeof p.planDate === 'string' && /^\d+$/.test(p.planDate))) {
-            const day = timestampToDay(p.planDate, attendanceDate);
-            if (day !== null) {
-              planDateSet.add(String(day));
-            }
-          } else {
-            // 如果 planDate 是字符串格式的天数
-            planDateSet.add(String(p.planDate));
-          }
-        }
-      });
+    // 获取 planDate 中选中的日期数量（应出勤天数）
+    let planDateCount = 0;
+    if (Array.isArray(record.planDate) && record.planDate.length > 0) {
+      planDateCount = record.planDate.length;
     } else {
       // 如果 planDate 为空，默认全选
-      for (let day = 1; day <= daysInMonth; day++) {
-        planDateSet.add(String(day));
-      }
+      planDateCount = daysInMonth;
     }
 
-    // 获取请假日期范围覆盖的所有日期集合
+    // 获取该用户的请假记录（排除 status 为 1 的记录）
     const userId = record.userId || record.id;
     const userLeaves = (state.dataForm.leaveList || []).filter((leave: any) => {
       const leaveUserId = leave.userId || leave.kqUserId || leave.id;
@@ -636,51 +621,33 @@
       return String(leaveUserId) === String(userId);
     });
 
-    const leaveDateSet = new Set<string>();
+    // 计算总的请假天数（使用 realTotal 字段，支持小数）
+    let totalLeaveDays = 0;
     userLeaves.forEach((leave: any) => {
+      // 检查请假是否在当前月份
       if (!leave.startDate || !leave.endDate) return;
 
       const startDate = new Date(leave.startDate);
       const endDate = new Date(leave.endDate);
 
-      // 只处理当前月份的日期
-      if (startDate.getFullYear() === year && startDate.getMonth() + 1 === month) {
-        const startDay = startDate.getDate();
-        const endDay = Math.min(endDate.getDate(), daysInMonth);
+      // 判断请假是否与当前月份有交集
+      const leaveStartMonth = startDate.getFullYear() * 12 + startDate.getMonth() + 1;
+      const leaveEndMonth = endDate.getFullYear() * 12 + endDate.getMonth() + 1;
+      const currentMonth = year * 12 + month;
 
-        for (let day = startDay; day <= endDay; day++) {
-          leaveDateSet.add(String(day));
-        }
-      } else if (endDate.getFullYear() === year && endDate.getMonth() + 1 === month) {
-        // 如果请假跨月，只处理当前月的部分
-        const endDay = endDate.getDate();
-        for (let day = 1; day <= endDay; day++) {
-          leaveDateSet.add(String(day));
-        }
-      } else if (startDate.getFullYear() < year || (startDate.getFullYear() === year && startDate.getMonth() + 1 < month)) {
-        if (endDate.getFullYear() > year || (endDate.getFullYear() === year && endDate.getMonth() + 1 > month)) {
-          // 请假完全覆盖当前月份
-          for (let day = 1; day <= daysInMonth; day++) {
-            leaveDateSet.add(String(day));
-          }
-        }
+      if (leaveStartMonth <= currentMonth && leaveEndMonth >= currentMonth) {
+        // 请假与当前月份有交集，使用 realTotal 字段
+        const leaveDays = parseFloat(leave.realTotal) || 0;
+        totalLeaveDays += leaveDays;
       }
     });
 
-    // 从 planDate 中排除请假覆盖的日期，得到实际出勤日期
-    const actualDateSet = new Set<string>();
-    planDateSet.forEach((day: string) => {
-      if (!leaveDateSet.has(day)) {
-        actualDateSet.add(day);
-      }
-    });
-
-    // 实际出勤天数 = 排除请假日期后的 planDate 数量
-    const actualDays = actualDateSet.size;
+    // 实际出勤天数 = planDate数量 - 请假天数（支持小数）
+    const actualDays = Math.max(0, planDateCount - totalLeaveDays);
 
     // 写回到 userList 对应成员上，供外部使用
     const realAttend = Number(actualDays.toFixed(1));
-    const shouldAttend = Number(totalDays.toFixed(1));
+    const shouldAttend = Number(planDateCount.toFixed(1));
     record.realAttend = realAttend;
     record.shouldAttend = shouldAttend;
 
