@@ -7,7 +7,7 @@
     destroyOnClose
     :showCancelBtn="false"
     :showBackIcon="true">
-    <Form ref="formRef" />
+    <Form ref="formRef" @success="handleSuccess" />
   </BasicPopup>
 </template>
 
@@ -32,6 +32,13 @@
       formRef.value.init(record);
     }
   });
+
+  // 处理提交成功
+  function handleSuccess() {
+    console.log('提交成功，关闭弹窗并刷新列表');
+    closePopup();
+    emit('success');
+  }
 
   defineExpose({ formRef });
 </script>

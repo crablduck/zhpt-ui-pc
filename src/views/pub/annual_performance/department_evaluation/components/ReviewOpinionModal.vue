@@ -29,7 +29,7 @@
 <script lang="ts" setup>
   import { ref } from 'vue';
   import { BasicModal, useModalInner } from '/@/components/Modal';
-  import { getAssessmentAuditDeptDetail, type AssessmentAuditVO } from '/@/api/hr/assessment';
+  import { getAssessmentAuditOne, type AssessmentAuditVO } from '/@/api/hr/assessment';
 
   defineOptions({ name: 'ReviewOpinionModal' });
 
@@ -56,18 +56,18 @@
 
     loading.value = true;
     try {
-      const res = await getAssessmentAuditDeptDetail(
+      const res = await getAssessmentAuditOne(
         record.id,
         record.year || new Date().getFullYear()
       );
 
-      // 将 auditHistory 映射为前端显示格式
-      opinionList.value = (res.data.auditHistory || []).map((item: AssessmentAuditVO) => ({
+      // 直接使用返回的审核记录数组
+      opinionList.value = (res.data || []).map((item: AssessmentAuditVO) => ({
         stepName: item.auditRole || '未知角色', // 文档字段：auditRole
         statusText: item.auditAction || '', // 文档字段：auditAction
         status: getStatusType(item.auditStatus), // 根据 auditStatus 映射
         opinion: item.auditComment || '', // 文档字段：auditComment
-        reviewer: item.auditUser || '', // 文档字段：auditUser
+        reviewer: item.auditUserName || '', // auditUserName
         reviewTime: item.auditTime || item.createTime || '', // 文档字段：auditTime
       }));
 

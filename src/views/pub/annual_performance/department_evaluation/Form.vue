@@ -164,7 +164,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { Spin } from 'ant-design-vue';
+  import { Spin, message } from 'ant-design-vue';
   import { reactive, ref, onMounted, computed } from 'vue';
   import { useModal } from '/@/components/Modal';
   import EmployeeDetailModal from './components/EmployeeDetailModal.vue';
@@ -172,16 +172,18 @@
   import { useUserStore } from '/@/store/modules/user';
   import { 
     getAssessmentAuditDeptDetail, 
-    saveAssessmentScores,
+    createAssessmentAudit,
     submitAssessmentAudit,
     type AssessmentAuditDetailVO,
-    type SaveScoresForm,
+    type AuditCreateForm,
     type AuditSubmitForm,
   } from '/@/api/hr/assessment';
   import { getTemplateList, getQuotasDetailTreeByTemplate, type TemplateListItem, type QuotasDetailItem } from '/@/api/hr/quotasTemplate';
   import { getDictionaryDataSelector } from '/@/api/systemData/dictionary';
 
   defineOptions({ name: 'DepartmentEvaluationForm' });
+
+  const emit = defineEmits(['success']);
 
   const userStore = useUserStore();
 
@@ -195,24 +197,67 @@
     evaluator: '',
   });
 
-  // 统计信息
-  const stats = ref({
-    internal: {
-      totalPersons: 0,
-      plannedExcellent: 0,
-      evaluatedExcellent: 0,
-    },
-    external: {
-      totalPersons: 0,
-      plannedExcellent: 0,
-      evaluatedExcellent: 0,
-    },
+  // 统计信息（计算属性，实时更新）
+  const stats = computed(() => {
+    let internalTotal = 0;
+    let internalExcellent = 0;
+    let externalTotal = 0;
+    let externalExcellent = 0;
+    
+    // 遍历所有 tab 的数据，优先使用当前 tab 的 allTableData，其他 tab 使用缓存
+    tabList.value.forEach((tab, index) => {
+      let dataToCount: any[] = [];
+      
+      // 如果是当前 tab，使用 allTableData（实时数据）
+      if (tab.key === activeTabKey.value) {
+        dataToCount = allTableData.value;
+      } else {
+        // 其他 tab 使用缓存数据
+        const cachedData = templateDataCache.get(tab.key);
+        if (cachedData && Array.isArray(cachedData)) {
+          dataToCount = cachedData;
+        }
+      }
+      
+      dataToCount.forEach(member => {
+        // TODO: 需要根据 userPro 字段判断是编内还是编外
+        // 这里假设所有人员都是编内
+        const isInternal = true; // member.userPro === '1' || member.userPro === 1;
+        
+        if (isInternal) {
+          internalTotal++;
+          // gradeOptions: '0'-优秀, '1'-合格, '2'-基本合格, '3'-不合格
+          if (member.businessGrade === '0' || member.businessGrade === '优秀') {
+            internalExcellent++;
+          }
+        } else {
+          externalTotal++;
+          if (member.businessGrade === '0' || member.businessGrade === '优秀') {
+            externalExcellent++;
+          }
+        }
+      });
+    });
+    
+    return {
+      internal: {
+        totalPersons: internalTotal,
+        plannedExcellent: auditDetailData.value?.excellentNumber || 0,
+        evaluatedExcellent: internalExcellent,
+      },
+      external: {
+        totalPersons: externalTotal,
+        plannedExcellent: auditDetailData.value?.outExcellentNumber || 0,
+        evaluatedExcellent: externalExcellent,
+      },
+    };
   });
 
   // Tab 标签数据（来自考核模板）
   const tabList = ref<{ key: string; title: string }[]>([]);
 
   const activeTabKey = ref<string>('');
+  const previousTabKey = ref<string>(''); // 跟踪上一个 tab
 
   // Loading 状态
   const loading = ref(false);
@@ -233,19 +278,19 @@
   // 考评结果筛选项
   const assessmentResultOptions = ref([
     { fullName: '全部', id: '' },
-    { fullName: '优秀', id: '优秀' },
-    { fullName: '合格', id: '合格' },
-    { fullName: '基本合格', id: '基本合格' },
-    { fullName: '不合格', id: '不合格' },
+    { fullName: '优秀', id: '0' },
+    { fullName: '合格', id: '1' },
+    { fullName: '基本合格', id: '2' },
+    { fullName: '不合格', id: '3' },
     { fullName: '未评价', id: '未评价' },
   ]);
 
   // 等级选项（考核结果中的等级）
   const gradeOptions = ref([
-    { fullName: '优秀', id: '优秀' },
-    { fullName: '合格', id: '合格' },
-    { fullName: '基本合格', id: '基本合格' },
-    { fullName: '不合格', id: '不合格' },
+    { fullName: '优秀', id: '0' },
+    { fullName: '合格', id: '1' },
+    { fullName: '基本合格', id: '2' },
+    { fullName: '不合格', id: '3' },
   ]);
   
   // 人员性质字典选项
@@ -339,6 +384,13 @@
       const res = await getTemplateList();
       const list: TemplateListItem[] = res.data || [];
       console.log('模板列表加载完成:', list.length, '个模板');
+      console.log('模板详情:', list.map((item, index) => ({
+        index,
+        id: item.id,
+        name: item.templateName,
+        type: item.templateType,
+        createTime: item.createTime,
+      })));
       tabList.value = list.map(item => ({
         key: item.id,
         title: item.templateName,
@@ -346,6 +398,7 @@
       if (tabList.value.length > 0 && !activeTabKey.value) {
         const firstKey = tabList.value[0].key;
         activeTabKey.value = firstKey;
+        previousTabKey.value = firstKey; // 初始化 previousTabKey
         // 加载第一个 Tab 的指标列
         await loadTemplateColumns(firstKey);
         // 加载第一个 Tab 的人员数据
@@ -406,7 +459,7 @@
       return;
     }
 
-    // 如果已缓存，直接使用
+    // 如果已缓存，使用缓存数据（包含用户的修改）
     if (templateDataCache.has(templateId)) {
       console.log('使用缓存的人员数据:', templateId);
       allTableData.value = templateDataCache.get(templateId)!;
@@ -414,7 +467,7 @@
       return;
     }
 
-    console.log('开始加载模板人员数据:', templateId);
+    console.log('首次加载模板人员数据:', templateId);
     
     // 找到当前模板在 tabList 中的索引
     const tabIndex = tabList.value.findIndex(tab => tab.key === templateId);
@@ -427,6 +480,10 @@
     
     // 从 detailUserListMap 中获取对应索引的人员数据
     const detailUserListMap = auditDetailData.value?.detailUserListMap || {};
+    console.log('detailUserListMap 的 keys:', Object.keys(detailUserListMap));
+    console.log('tabList:', tabList.value.map((t, i) => ({ index: i, key: t.key, title: t.title })));
+    console.log('当前 templateId:', templateId, ', tabIndex:', tabIndex);
+    
     const membersForTab = detailUserListMap[String(tabIndex)] || [];
     
     console.log(`Tab 索引 ${tabIndex} 对应的人员数据:`, membersForTab.length, '人');
@@ -545,7 +602,20 @@
   // Tab切换
   async function handleTabChange(key: string) {
     console.log('Tab切换:', key);
-    activeTabKey.value = key;
+    console.log('当前 activeTabKey:', activeTabKey.value);
+    console.log('上一个 previousTabKey:', previousTabKey.value);
+    
+    // 使用 previousTabKey 来同步数据（因为 activeTabKey 已经被 v-model 更新了）
+    const oldTabKey = previousTabKey.value || activeTabKey.value;
+    
+    // 切换前，先将上一个 tab 的数据同步回缓存
+    if (oldTabKey && oldTabKey !== key && allTableData.value.length > 0) {
+      templateDataCache.set(oldTabKey, [...allTableData.value]);
+      console.log(`同步 tab ${oldTabKey} 的数据到缓存`);
+    }
+    
+    // 更新 previousTabKey 为当前的 key
+    previousTabKey.value = key;
     
     // 加载模板指标列（如果已缓存则直接使用）
     await loadTemplateColumns(key);
@@ -593,7 +663,16 @@
       if (searchForm.assessmentResult === '未评价') {
         list = list.filter(item => !item.businessGrade);
       } else {
-        list = list.filter(item => item.businessGrade === searchForm.assessmentResult);
+        // 建立等级映射关系：'0'-'优秀', '1'-'合格', '2'-'基本合格', '3'-'不合格'
+        const gradeMap: Record<string, string[]> = {
+          '0': ['0', '优秀'],
+          '1': ['1', '合格'],
+          '2': ['2', '基本合格'],
+          '3': ['3', '不合格'],
+        };
+        
+        const matchValues = gradeMap[searchForm.assessmentResult] || [searchForm.assessmentResult];
+        list = list.filter(item => matchValues.includes(item.businessGrade));
       }
     }
 
@@ -634,7 +713,13 @@
   // 回退操作
   function handleRollback(record: any) {
     console.log('回退操作:', record);
-    openRollbackModal(true, { record });
+    const userInfo = userStore.getUserInfo || {};
+    openRollbackModal(true, { 
+      record,
+      deptPoolId: currentDeptPoolId.value,
+      assessmentYear: currentAssessmentYear.value,
+      userInfo,
+    });
   }
 
   // 回退成功回调
@@ -643,34 +728,117 @@
     loadTableData();
   }
 
-  // 保存
+  // 计算统计数据
+  function calculateStats(detailUserListMap: Record<string, any[]>) {
+    let internalTotal = 0;
+    let internalExcellent = 0;
+    let externalTotal = 0;
+    let externalExcellent = 0;
+    
+    // 遍历所有 tab 的数据
+    Object.values(detailUserListMap).forEach(members => {
+      if (Array.isArray(members)) {
+        members.forEach(member => {
+          // TODO: 需要根据实际字段判断是编内还是编外
+          // 这里假设所有人员都是编内，实际需要根据 userPro 字段判断
+          const isInternal = true; // member.userPro === '1' || member.userPro === 1;
+          
+          if (isInternal) {
+            internalTotal++;
+            // scoreLevel: '0'-优秀, '1'-合格, '2'-基本合格, '3'-不合格
+            if (member.scoreLevel === '0' || member.scoreLevel === '优秀') {
+              internalExcellent++;
+            }
+          } else {
+            externalTotal++;
+            if (member.scoreLevel === '0' || member.scoreLevel === '优秀') {
+              externalExcellent++;
+            }
+          }
+        });
+      }
+    });
+    
+    return {
+      joinNunber: internalTotal,
+      excellentNumber: auditDetailData.value?.excellentNumber || 0, // 计划优秀人数保持原值
+      realExcellentNumber: internalExcellent,
+      outJoinNunber: externalTotal,
+      outExcellentNumber: auditDetailData.value?.outExcellentNumber || 0, // 计划优秀人数保持原值
+      outRealExcellentNumber: externalExcellent,
+    };
+  }
+
+  // 保存（创建审批记录）
   async function handleSave() {
     try {
       submitting.value = true;
       
-      // 构造保存请求数据
-      const scoreList = allTableData.value.map(record => ({
-        assessmentId: record.assessmentId || record.id,
-        businessScore: record.businessScore || 0,
-        addScore: record.bonusScore ? Number(record.bonusScore) : 0,
-        professionalScore: record.moralScore ? Number(record.moralScore) : 0,
-        scoreLevel: record.businessGrade || '',
-        note: record.remark || '',
-        // TODO: 根据实际情况添加 quotascoreList
-        quotascoreList: [],
-      }));
+      if (!auditDetailData.value) {
+        message.error('数据未加载，请刷新后重试');
+        return;
+      }
       
-      const params: SaveScoresForm = {
-        deptPoolId: currentDeptPoolId.value,
+      // 更新所有 tab 的人员评分数据
+      const updatedDetailUserListMap = { ...auditDetailData.value.detailUserListMap };
+      
+      // 遍历所有 tab，从 templateDataCache 中获取每个 tab 的数据
+      tabList.value.forEach((tab, index) => {
+        const cachedData = templateDataCache.get(tab.key);
+        if (cachedData && cachedData.length > 0) {
+          // 将缓存的评分数据更新到 detailUserListMap
+          updatedDetailUserListMap[String(index)] = cachedData.map(record => {
+            // 提取 quota_ 前缀的字段，转换为 quotascoreList
+            const quotascoreList: any[] = [];
+            Object.keys(record).forEach(key => {
+              if (key.startsWith('quota_')) {
+                const quotasId = key.replace('quota_', '');
+                quotascoreList.push({
+                  quotasId,
+                  score: record[key] || 0,
+                  remark: '',
+                });
+              }
+            });
+            
+            return {
+              assessmentId: record.assessmentId,
+              userId: record.userId,
+              staffNumber: record.employeeNo,
+              realName: record.name,
+              businessScore: record.businessScore || null,
+              addScore: record.bonusScore ? Number(record.bonusScore) : null,
+              professionalScore: record.moralScore ? Number(record.moralScore) : null,
+              scoreLevel: record.businessGrade || null,
+              note: record.remark || null,
+              quotascoreList,
+            };
+          });
+        }
+      });
+      
+      // 计算统计数据
+      const statsData = calculateStats(updatedDetailUserListMap);
+      
+      // 构造保存请求数据
+      const params: AuditCreateForm = {
+        Id: auditDetailData.value.id || currentDeptPoolId.value,
+        deptName: auditDetailData.value.deptName || '',
         assessmentYear: currentAssessmentYear.value,
-        scoreList,
+        joinNunber: statsData.joinNunber,
+        excellentNumber: statsData.excellentNumber,
+        realExcellentNumber: statsData.realExcellentNumber,
+        outJoinNunber: statsData.outJoinNunber,
+        outExcellentNumber: statsData.outExcellentNumber,
+        outRealExcellentNumber: statsData.outRealExcellentNumber,
+        detailUserListMap: updatedDetailUserListMap,
       };
       
-      await saveAssessmentScores(params);
-      window.$message?.success('保存成功');
+      await createAssessmentAudit(params);
+      message.success('保存成功');
     } catch (error) {
       console.error('保存失败:', error);
-      window.$message?.error('保存失败');
+      message.error('保存失败');
     } finally {
       submitting.value = false;
     }
@@ -681,44 +849,95 @@
     try {
       submitting.value = true;
       
+      if (!auditDetailData.value) {
+        message.error('数据未加载，请刷新后重试');
+        return;
+      }
+      
       const userInfo = userStore.getUserInfo || {};
       
       // 根据当前 flowStatus 决定下一个节点
-      let targetFlowStatus = currentFlowStatus.value + 1;
       let auditRole = '';
       
-      // 根据当前状态决定审核角色和目标状态
+      // 根据当前状态决定审核角色
       if (currentFlowStatus.value === 0) {
-        // 待上报 → 考评组审核中
-        targetFlowStatus = 1;
         auditRole = '考评组';
       } else if (currentFlowStatus.value === 1) {
-        // 考评组审核中 → 科主任审核中
-        targetFlowStatus = 2;
         auditRole = '考评组';
       } else if (currentFlowStatus.value === 2) {
-        // 科主任审核中 → 人事科审核中
-        targetFlowStatus = 3;
         auditRole = '科主任';
       }
       
+      // 更新所有 tab 的人员评分数据
+      const updatedDetailUserListMap = { ...auditDetailData.value.detailUserListMap };
+      
+      // 遍历所有 tab，从 templateDataCache 中获取每个 tab 的数据
+      tabList.value.forEach((tab, index) => {
+        const cachedData = templateDataCache.get(tab.key);
+        if (cachedData && cachedData.length > 0) {
+          // 将缓存的评分数据更新到 detailUserListMap
+          updatedDetailUserListMap[String(index)] = cachedData.map(record => {
+            // 提取 quota_ 前缀的字段，转换为 quotascoreList
+            const quotascoreList: any[] = [];
+            Object.keys(record).forEach(key => {
+              if (key.startsWith('quota_')) {
+                const quotasId = key.replace('quota_', '');
+                quotascoreList.push({
+                  quotasId,
+                  score: record[key] || 0,
+                  remark: '',
+                });
+              }
+            });
+            
+            return {
+              assessmentId: record.assessmentId,
+              userId: record.userId,
+              staffNumber: record.employeeNo,
+              realName: record.name,
+              businessScore: record.businessScore || null,
+              addScore: record.bonusScore ? Number(record.bonusScore) : null,
+              professionalScore: record.moralScore ? Number(record.moralScore) : null,
+              scoreLevel: record.businessGrade || null,
+              note: record.remark || null,
+              quotascoreList,
+            };
+          });
+        }
+      });
+      
+      // 计算统计数据
+      const statsData = calculateStats(updatedDetailUserListMap);
+      
+      // 构造提交请求数据
       const params: AuditSubmitForm = {
-        deptPoolId: currentDeptPoolId.value,
+        Id: auditDetailData.value.id || currentDeptPoolId.value,
+        deptName: auditDetailData.value.deptName || '',
         assessmentYear: currentAssessmentYear.value,
+        joinNunber: statsData.joinNunber,
+        excellentNumber: statsData.excellentNumber,
+        realExcellentNumber: statsData.realExcellentNumber,
+        outJoinNunber: statsData.outJoinNunber,
+        outExcellentNumber: statsData.outExcellentNumber,
+        outRealExcellentNumber: statsData.outRealExcellentNumber,
+        detailUserListMap: updatedDetailUserListMap,
+        deptPoolId: currentDeptPoolId.value,
         auditRole,
         auditUser: userInfo.userId || '',
         auditComment: '',
-        targetFlowStatus,
       };
       
       await submitAssessmentAudit(params);
-      window.$message?.success('提交成功');
+      message.success('提交成功');
       
       // 刷新数据
       await loadAuditDetail();
+      
+      // 触发 success 事件，通知父组件刷新列表
+      emit('success');
     } catch (error) {
       console.error('提交失败:', error);
-      window.$message?.error('提交失败');
+      message.error('提交失败');
     } finally {
       submitting.value = false;
     }
@@ -729,25 +948,41 @@
     try {
       submitting.value = true;
       
+      if (!auditDetailData.value) {
+        message.error('数据未加载，请刷新后重试');
+        return;
+      }
+      
       const userInfo = userStore.getUserInfo || {};
       
       const params: AuditSubmitForm = {
-        deptPoolId: currentDeptPoolId.value,
+        Id: auditDetailData.value.id || currentDeptPoolId.value,
+        deptName: auditDetailData.value.deptName || '',
         assessmentYear: currentAssessmentYear.value,
+        joinNunber: auditDetailData.value.joinNunber,
+        excellentNumber: auditDetailData.value.excellentNumber,
+        realExcellentNumber: auditDetailData.value.realExcellentNumber,
+        outJoinNunber: auditDetailData.value.outJoinNunber,
+        outExcellentNumber: auditDetailData.value.outExcellentNumber,
+        outRealExcellentNumber: auditDetailData.value.outRealExcellentNumber,
+        detailUserListMap: auditDetailData.value.detailUserListMap || {},
+        deptPoolId: currentDeptPoolId.value,
         auditRole: '人事科',
         auditUser: userInfo.userId || '',
         auditComment: '',
-        targetFlowStatus: 4, // 已归档
       };
       
       await submitAssessmentAudit(params);
-      window.$message?.success('归档成功');
+      message.success('归档成功');
       
       // 刷新数据
       await loadAuditDetail();
+      
+      // 触发 success 事件，通知父组件刷新列表
+      emit('success');
     } catch (error) {
       console.error('归档失败:', error);
-      window.$message?.error('归档失败');
+      message.error('归档失败');
     } finally {
       submitting.value = false;
     }
@@ -803,19 +1038,8 @@
       evaluator: userInfo.userName || '',
     };
     
-    // 更新统计信息（从详情接口的字段获取）
-    stats.value = {
-      internal: {
-        totalPersons: res.data.joinNunber || 0, // 编内参评人数
-        plannedExcellent: res.data.excellentNumber || 0, // 编内计划优秀人数
-        evaluatedExcellent: res.data.realExcellentNumber || 0, // 编内已评优秀人数
-      },
-      external: {
-        totalPersons: res.data.outJoinNunber || 0, // 编外参评人数
-        plannedExcellent: res.data.outExcellentNumber || 0, // 编外计划优秀人数
-        evaluatedExcellent: res.data.outRealExcellentNumber || 0, // 编外已评优秀人数
-      },
-    };
+    // 统计信息现在是 computed，不需要手动设置
+    // stats 会自动根据 templateDataCache 中的数据计算
     
     console.log('科室审核详情加载完成:', res.data);
     console.log('detailUserListMap:', res.data.detailUserListMap);

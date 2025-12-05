@@ -1,6 +1,7 @@
 <template>
   <BasicModal v-bind="$attrs" @register="registerModal" title="人员详情" :footer="null" width="90%">
-    <div class="employee-detail">
+    <Spin :spinning="loading">
+      <div class="employee-detail">
       <!-- 标题 -->
       <div class="detail-title">福州大学附属省立医院合同制专技人员年度业务考核表</div>
 
@@ -31,92 +32,167 @@
           <td class="label-cell vertical-label">本年度主要工作成绩</td>
           <td colspan="7" class="content-cell">
             <div class="work-content">
-              <p>
-                过去一年迅速游走，在此期间，我坚定的在院领导、护士长及科主任的正确指导下，秉持以患者为中心的临床服务理念，弘扬救死扶伤的革命人道主义精神。我专注于本职岗位，善于从工作中汲取经验教训，扎实的进行医疗护理工作，圆满的完成
-                本年度的工作任务
-              </p>
-              <p class="indent">一、职业道德与服务质量</p>
-              <p> 我始终坚守职业道德，以病人为中心，尊重病人的人格和权利，为病人保守医疗秘密，不泄露其隐私，在工作中，我努力做到公平公正 </p>
-              <p>正</p>
-              <p class="indent">· 对待每一位病人一视同仁，提供优质的服务，并时刻保持耐心和细心。</p>
-              <p class="indent">二、专业能力与学习进步</p>
-              <p> 在业务能力上，我不断追求进步，严谨求实，钻研医术，通过参加医院组织培训到等专研业务技术，我努力提高自己的专业水平，同时 </p>
-              <p>我也注重学习本专业的新知识、新成果，不断提升自己的医疗技能和服务质量。</p>
-              <p class="indent">三、团队协作与奉献精神</p>
-              <p> 我深知团队协作的重要性，团结与同事之间保持互学互鉴、团队协作的良好关系，在工作中，我积极参与团队活动，共同为医院的成长 </p>
-              <p>和发展贡献力量，同时，我也时刻怀"记"跨兴我兴，除袁我耻"的信念，为科室的发展出谋划策。</p>
-              <p style="margin-top: 16px">
-                新的一年马上要开始了，我会继续用我的爱心、耐心和责任心解除病人的病痛，用无私的奉献精神支撑起无力的生命，重新扬起生活的风
-              </p>
-              <p>帆，让痛苦的脸上重新绽放笑颜，让一个个家庭都重现欢声笑语!</p>
+              <p v-if="detailData?.workPerformance" style="white-space: pre-wrap;">{{ detailData.workPerformance }}</p>
+              <p v-else style="color: #999;">暂无工作成绩</p>
             </div>
           </td>
         </tr>
         <!-- 本年度发表的主要论文、著作情况 -->
         <tr>
-          <td rowspan="6" class="label-cell vertical-label">本年度发表的主要论文、著作情况</td>
+          <td :rowspan="paperRows" class="label-cell vertical-label">本年度发表的主要论文、著作情况</td>
           <td colspan="4" class="sub-header">题目</td>
           <td colspan="2" class="sub-header">何时何刊物发表或出版</td>
           <td class="sub-header">第几作者</td>
         </tr>
-        <tr v-for="i in 5" :key="`paper-${i}`">
+        <tr v-if="paperList.length === 0">
+          <td colspan="7" class="empty-cell" style="text-align: center; color: #999;">暂无论文</td>
+        </tr>
+        <tr v-for="(paper, index) in paperList" :key="`paper-${index}`">
+          <td colspan="4">{{ paper.title || '-' }}</td>
+          <td colspan="2">{{ formatPublishInfo(paper) }}</td>
+          <td>{{ paper.authorOrder || '-' }}</td>
+        </tr>
+        <tr v-for="i in emptyPaperRows" :key="`empty-paper-${i}`">
           <td colspan="4" class="empty-cell"></td>
           <td colspan="2" class="empty-cell"></td>
           <td class="empty-cell"></td>
         </tr>
         <!-- 本年度奖项情况 -->
         <tr>
-          <td rowspan="6" class="label-cell vertical-label">本年度奖项情况（含科技奖、综合奖及主要建议）</td>
+          <td :rowspan="awardRows" class="label-cell vertical-label">本年度奖项情况（含科技奖、综合奖及主要建议）</td>
           <td colspan="4" class="sub-header">项目名称</td>
           <td colspan="2" class="sub-header">获奖等级、批准机关</td>
           <td class="sub-header">第几作者</td>
         </tr>
-        <tr v-for="i in 5" :key="`award-${i}`">
+        <tr v-if="awardList.length === 0">
+          <td colspan="7" class="empty-cell" style="text-align: center; color: #999;">暂无奖项</td>
+        </tr>
+        <tr v-for="(award, index) in awardList" :key="`award-${index}`">
+          <td colspan="4">{{ award.title || '-' }}</td>
+          <td colspan="2">{{ [award.awardLevel, award.approvingAuthority].filter(Boolean).join('、') || '-' }}</td>
+          <td>{{ award.authorOrder || '-' }}</td>
+        </tr>
+        <tr v-for="i in emptyAwardRows" :key="`empty-award-${i}`">
           <td colspan="4" class="empty-cell"></td>
           <td colspan="2" class="empty-cell"></td>
           <td class="empty-cell"></td>
         </tr>
       </table>
-    </div>
+      </div>
+    </Spin>
   </BasicModal>
 </template>
 
 <script lang="ts" setup>
   import { ref, computed } from 'vue';
   import { BasicModal, useModalInner } from '/@/components/Modal';
+  import { Spin, message } from 'ant-design-vue';
+  import { getAssessmentMainDetailByUser } from '/@/api/hr/assessment';
+  import dayjs from 'dayjs';
 
   defineOptions({ name: 'EmployeeDetailModal' });
 
   const emit = defineEmits(['register']);
 
-  const assessmentYear = ref<string | number>(2024);
+  const assessmentYear = ref<string | number>(2025);
   const currentRecord = ref<any>(null);
+  const detailData = ref<any>(null);
+  const loading = ref(false);
 
-  const [registerModal] = useModalInner(data => {
+  const [registerModal] = useModalInner(async (data) => {
     // 接收传入的数据
     currentRecord.value = data?.record || null;
-    assessmentYear.value = data?.assessmentYear || 2024;
+    assessmentYear.value = new Date().getFullYear();
+    //data?.assessmentYear || 
+    // 加载详情数据
+    if (currentRecord.value?.userId) {
+      await loadDetailData();
+    }
   });
+
+  // 加载详情数据
+  async function loadDetailData() {
+    try {
+      loading.value = true;
+      const res = await getAssessmentMainDetailByUser(
+        Number(assessmentYear.value),
+        currentRecord.value.userId
+      );
+      detailData.value = res.data;
+      console.log('人员详情数据:', detailData.value);
+    } catch (error) {
+      console.error('加载人员详情失败:', error);
+      message.error('加载人员详情失败');
+    } finally {
+      loading.value = false;
+    }
+  }
 
   // 员工数据
   const employeeData = computed(() => {
-    if (!currentRecord.value) {
+    if (!detailData.value) {
       return {
-        name: '李苏',
-        department: '急诊观察室',
-        birthDate: '1990-05',
-        position: '主管护师',
+        name: currentRecord.value?.name || '-',
+        department: currentRecord.value?.department || '-',
+        birthDate: '-',
+        position: '-',
       };
     }
 
-    // TODO: 根据实际接口返回的数据结构调整
+    // 根据接口返回的数据结构调整
     return {
-      name: currentRecord.value.name || '-',
-      department: currentRecord.value.department || '-',
-      birthDate: currentRecord.value.birthDate || '-',
-      position: currentRecord.value.position || '-',
+      name: detailData.value.realName || '-',
+      department: detailData.value.deptName || '-',
+      birthDate: detailData.value.birthDate ? dayjs(detailData.value.birthDate).format('YYYY-MM') : '-',
+      position: detailData.value.appointTitles || detailData.value.title || '-',
     };
   });
+
+  // 论文列表（extraType === '1' 表示论文）
+  const paperList = computed(() => {
+    const list = detailData.value?.paperList || [];
+    return list.filter((item: any) => item.extraType === '1' || item.extraType === 'paper' || item.extraType === '论文');
+  });
+
+  // 奖项列表（extraType === '2' 表示奖项）
+  const awardList = computed(() => {
+    const list = detailData.value?.paperList || [];
+    return list.filter((item: any) => item.extraType === '2' || item.extraType === 'award' || item.extraType === '奖项');
+  });
+
+  // 论文行数（标题行 + 数据行）
+  const paperRows = computed(() => {
+    const count = paperList.value.length;
+    return count === 0 ? 2 : Math.max(count + 1, 6); // 最少显示 6 行
+  });
+
+  // 空论文行数
+  const emptyPaperRows = computed(() => {
+    const count = paperList.value.length;
+    if (count === 0) return 0;
+    return Math.max(5 - count, 0); // 总共 5 行数据，减去已有的
+  });
+
+  // 奖项行数
+  const awardRows = computed(() => {
+    const count = awardList.value.length;
+    return count === 0 ? 2 : Math.max(count + 1, 6);
+  });
+
+  // 空奖项行数
+  const emptyAwardRows = computed(() => {
+    const count = awardList.value.length;
+    if (count === 0) return 0;
+    return Math.max(5 - count, 0);
+  });
+
+  // 格式化发表信息
+  function formatPublishInfo(paper: any) {
+    const parts = [];
+    if (paper.publishYear) parts.push(paper.publishYear);
+    if (paper.publishInfo) parts.push(paper.publishInfo);
+    return parts.length > 0 ? parts.join(' ') : '-';
+  }
 </script>
 
 <style lang="less" scoped>

@@ -27,6 +27,7 @@
   import { getAssessmentMainPageList, getAssessmentMainDetailByUser, getAssessmentMainSimpleByUser } from '/@/api/hr/assessment';
   import { getDictionaryDataSelector } from '/@/api/systemData/dictionary';
   import ReportFormModal from './components/ReportFormModal.vue';
+  import dayjs from 'dayjs';
 
   defineOptions({ name: 'IndividualReportIndex' });
 
@@ -98,6 +99,10 @@
       dataIndex: 'reportTime',
       width: 160,
       align: 'center',
+      customRender: ({ text }) => {
+        if (!text) return '';
+        return dayjs(text).format('YYYY-MM-DD');
+      },
     },
     {
       title: '当前节点',
