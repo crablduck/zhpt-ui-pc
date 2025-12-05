@@ -896,23 +896,24 @@
         data: JSON.stringify(formData),
       };
 
+      let responseData: any;
       if (editMode.value === 'add') {
         // 新增
-        await createModel(props.modelId, saveData);
+        responseData = await createModel(props.modelId, saveData);
         createMessage.success('新增成功');
       } else {
         // 编辑 - 需要包含 id
         saveData.id = formData.id || formData.F_ID;
-        await updateModel(props.modelId, saveData);
+        responseData = await updateModel(props.modelId, saveData);
         createMessage.success('编辑成功');
       }
 
       closeModal();
       await loadData();
 
-      // 调用 afterSubmit 回调（如果有）
+      // 调用 afterSubmit 回调，传递接口响应数据作为 zhptData
       if (afterSubmit) {
-        afterSubmit();
+        afterSubmit(responseData);
       }
     } catch (error) {
       console.error('保存失败:', error);
