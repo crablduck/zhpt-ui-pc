@@ -218,8 +218,8 @@
       };
       openFormModal(true, { record: reportData, fromDetail: true });
     } else {
-      // 否则走原来的新增逻辑，让弹窗内部按当前用户信息初始化
-      openFormModal(true, {});
+      // 否则传入 userDetail，让弹窗使用完整的用户信息初始化
+      openFormModal(true, { userDetail: currentUserDetail.value });
     }
   }
 

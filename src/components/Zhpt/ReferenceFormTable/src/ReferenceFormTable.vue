@@ -109,7 +109,12 @@
 
           <!-- 数据列 -->
           <template v-else>
-            {{ record[column.dataIndex] }}
+            <template v-if="['userSelect', 'createUser', 'modifyUser', 'usersSelect'].includes(column.zhptKey)">
+              {{ getUserDisplayName(record[column.dataIndex]) }}
+            </template>
+            <template v-else>
+              {{ record[column.dataIndex] }}
+            </template>
           </template>
         </template>
       </a-table>
@@ -316,6 +321,7 @@
             required: config.required,
             tipLabel: config.tipLabel,
             fixed: columnConfig.fixed && columnConfig.fixed !== 'none' ? columnConfig.fixed : undefined,
+            zhptKey: config.zhptKey, // 添加 zhptKey 用于判断字段类型
           });
           fields.push(fieldItem);
         }
@@ -336,6 +342,7 @@
                 align: config.tableAlign || 'left',
                 required: config.required,
                 tipLabel: config.tipLabel,
+                zhptKey: config.zhptKey, // 添加 zhptKey 用于判断字段类型
               });
               fields.push(item);
             }
@@ -896,23 +903,24 @@
         data: JSON.stringify(formData),
       };
 
+      let responseData: any;
       if (editMode.value === 'add') {
         // 新增
-        await createModel(props.modelId, saveData);
+        responseData = await createModel(props.modelId, saveData);
         createMessage.success('新增成功');
       } else {
         // 编辑 - 需要包含 id
         saveData.id = formData.id || formData.F_ID;
-        await updateModel(props.modelId, saveData);
+        responseData = await updateModel(props.modelId, saveData);
         createMessage.success('编辑成功');
       }
 
       closeModal();
       await loadData();
 
-      // 调用 afterSubmit 回调（如果有）
+      // 调用 afterSubmit 回调，传递接口响应数据作为 zhptData
       if (afterSubmit) {
-        afterSubmit();
+        afterSubmit(responseData);
       }
     } catch (error) {
       console.error('保存失败:', error);
@@ -958,6 +966,14 @@
       }
     },
   );
+
+  // 处理用户显示名称，从“姓名/用户名”格式中提取姓名部分
+  function getUserDisplayName(fullName: any) {
+    if (!fullName) return '';
+    if (typeof fullName !== 'string') return fullName;
+    // 如果包含 '/' 分隔符，取第一部分（姓名）
+    return fullName.includes('/') ? fullName.split('/')[0] : fullName;
+  }
 
   // 暴露方法供外部调用
   defineExpose({

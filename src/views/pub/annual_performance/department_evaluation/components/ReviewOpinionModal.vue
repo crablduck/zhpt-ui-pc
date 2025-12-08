@@ -71,7 +71,7 @@
           status: getStatusType(item.auditStatus), // 根据 auditStatus 映射
           opinion: item.auditComment || '', // 文档字段：auditComment
           reviewer: item.auditUserName || '', // auditUserName
-          reviewTime: time ? dayjs(time).format('YYYY-MM-DD') : '', // 格式化时间戳
+          reviewTime: time ? dayjs(time).format('YYYY-MM-DD HH:mm:ss') : '', // 格式化时间戳
         };
       });
 

@@ -431,6 +431,26 @@
                     {{ record[column.prop + '_name'] || record[column.prop] }}
                   </p>
                 </template>
+                <template v-else-if="column.zhptKey === 'referenceFormTable'">
+                  <template v-if="record[column.prop]">
+                    <zhpt-reference-form-table
+                      v-model:value="record[column.prop]"
+                      :config="column"
+                      :modelId="column.modelId"
+                      :pageSize="column.pageSize"
+                      :showPagination="column.showPagination"
+                      :showAction="column.showAction"
+                      :enableAdd="false"
+                      :enableImport="false"
+                      :enableExport="false"
+                      :enableView="column.enableView"
+                      :enableEdit="false"
+                      :enableDelete="false"
+                      :relationConfig="column.relationConfig"
+                      disabled />
+                  </template>
+                  <span v-else style="color: #999;">暂无数据</span>
+                </template>
                 <template v-else>
                   {{ record[column.prop + '_name'] || record[column.prop] }}
                 </template>
@@ -583,6 +603,7 @@
   import { useRoute } from 'vue-router';
   import { getScriptFunc, onlineUtils, getDateTimeUnit, getTimeUnit, thousandsFormat, getParamList } from '/@/utils/zhpt';
   import { FilterOutlined } from '@ant-design/icons-vue';
+  import { ZhptReferenceFormTable } from '/@/components/Zhpt/ReferenceFormTable';
   import { getSearchFormSchemas } from '/@/components/FormGenerator/src/helper/transform';
   import { dyOptionsList, systemComponentsList } from '/@/components/FormGenerator/src/helper/config';
   import { ZhptRelationForm } from '/@/components/Zhpt';
