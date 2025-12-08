@@ -152,6 +152,13 @@
     return String(status) === '0';
   }
 
+  // 仅当销假申请状态为草稿（docStatus 等于 0）时允许编辑
+  function canEditByDocStatus(record: any): boolean {
+    const docStatus = record?.docStatus;
+    if (docStatus === undefined || docStatus === null) return false;
+    return String(docStatus) === '0';
+  }
+
   // 动态计算表格列配置
   const columns = computed((): BasicColumn[] => {
     // 根据当前tab返回不同的列配置
@@ -489,6 +496,7 @@
           },
           {
             label: '编辑',
+            disabled: !canEditByDocStatus(record),
             onClick: () => handleEdit(record),
           },
           {

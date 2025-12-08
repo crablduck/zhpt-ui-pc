@@ -1302,10 +1302,11 @@
     // 为每个成员初始化 planDate（默认全选）
     (state.dataForm.userList || []).forEach((user: any) => {
       if (!Array.isArray(user.planDate) || user.planDate.length === 0) {
+        // 初始化的 planDate 项不应该有 id，因为它们还没有从接口获取过
+        // 后续如果接口返回了对应日期的数据，会有自己的 id
         user.planDate = monthDays.value.map(day => {
           const dayTimestamp = dayToTimestamp(day, dateStr);
           return {
-            id: user.userId || user.id || '',
             userId: user.userId,
             groupId: state.dataForm.groupId || null,
             groupName: currentGroupName.value || null,
@@ -1539,14 +1540,18 @@
       user.planDate.splice(idx, 1);
     } else {
       // 添加选中项，status = 1
-      user.planDate.push({
-        id: user.userId || user.id || '',
+      // 重要：新增的 planDate 项不应该有 id，只有从接口返回的才有 id
+      // 如果接口没有返回该日期，说明这是新增项，不应该设置 id，否则后端会认为是更新而不是新增
+      const newItem: any = {
         userId: user.userId,
         groupId: state.dataForm.groupId || null,
         groupName: currentGroupName.value || null,
         planDate: timestamp,
         status: 1, // 选中状态
-      });
+      };
+      // 只有当 planDate 项有独立的 id 时（从接口返回的），才保留 id
+      // 否则不设置 id，让后端识别为新增
+      user.planDate.push(newItem);
     }
     // 同步该用户的 planDate status
     syncPlanDateStatus(user);
@@ -1661,7 +1666,7 @@
       const timestamp = dayToTimestamp(day, attendanceDate);
       if (!timestamp) return;
 
-      const exists = user.planDate.some((p: any) => {
+      const existingItem = user.planDate.find((p: any) => {
         if (!p || !p.planDate) return false;
         if (typeof p.planDate === 'number') {
           return p.planDate === timestamp;
@@ -1672,15 +1677,19 @@
         return false;
       });
 
-      if (!exists) {
-        user.planDate.push({
-          id: user.userId || user.id || '',
+      if (!existingItem) {
+        // 新增的 planDate 项不应该有 id，只有从接口返回的才有 id
+        // 如果接口没有返回该日期，说明这是新增项，不应该设置 id，否则后端会认为是更新而不是新增
+        const newItem: any = {
           userId: user.userId,
           groupId: state.dataForm.groupId || null,
           groupName: currentGroupName.value || null,
           planDate: timestamp,
           status: 1, // 恢复时默认选中，但后续会通过 syncPlanDateStatus 同步
-        });
+        };
+        // 只有当 planDate 项有独立的 id 时（从接口返回的），才保留 id
+        // 否则不设置 id，让后端识别为新增
+        user.planDate.push(newItem);
       }
     });
 
@@ -1902,8 +1911,9 @@
           monthDays.value.length > 0 && attendanceDate
             ? monthDays.value.map(day => {
                 const dayTimestamp = dayToTimestamp(day, attendanceDate);
+                // 初始化的 planDate 项不应该有 id，因为它们还没有从接口获取过
+                // 后续如果接口返回了对应日期的数据，会有自己的 id
                 return {
-                  id: userId,
                   userId: userId,
                   groupId: state.dataForm.groupId || null,
                   groupName: currentGroupName.value || null,
