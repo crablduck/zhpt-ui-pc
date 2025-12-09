@@ -34,9 +34,11 @@
   import { useMessage } from '/@/hooks/web/useMessage';
   import { uploadFile } from '/@/api/extend/knowledge';
   import { submitFeedback } from '/@/api/pub/mail/index';
+  import { useUserStore } from '/@/store/modules/user';
 
   const emit = defineEmits(['success', 'register']);
   const { createMessage } = useMessage();
+  const userStore = useUserStore();
 
   const receiverName = ref('');
   const feedbackContent = ref('');
@@ -59,10 +61,13 @@
 
     // 设置数据
     if (data) {
+      console.log('data', data);
+      // 接收人显示发件人姓名（senderName）
       receiverName.value = data.receiverName || '';
       feedbackData.value = {
         relationType: 'MAIL',
         relationId: data.mailId || '',
+        // receiverId 和 receiverName 应该是发件人信息（接收反馈的人）
         receiverId: data.senderId || '',
         receiverName: data.receiverName || '',
       };
@@ -118,12 +123,21 @@
     try {
       setModalProps({ confirmLoading: true });
 
+      // 获取当前登录用户信息
+      const userInfo = userStore.getUserInfo;
+      const feedbackUserId = (userInfo as any)?.userId || (userInfo as any)?.id || '';
+      const feedbackUserName = (userInfo as any)?.userName || '';
+
       // 构建提交参数
       const params: any = {
         relationType: feedbackData.value.relationType,
         relationId: feedbackData.value.relationId,
+        // receiverId 和 receiverName 应该是发件人信息（接收反馈的人）
         receiverId: feedbackData.value.receiverId,
         receiverName: feedbackData.value.receiverName,
+        // feedbackUserId 和 feedbackUserName 是当前登录用户信息（提交反馈的人）
+        feedbackUserId: feedbackUserId,
+        feedbackUserName: feedbackUserName,
         feedbackContent: feedbackContent.value.trim(),
       };
 

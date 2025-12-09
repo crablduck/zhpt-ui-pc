@@ -37,7 +37,13 @@
               【{{ mail.senderDeptName || mail.senderDept || '' }}】{{ mail.senderName }}
             </div>
             <div class="mail-badges">
-              <img v-if="mail.isNeedReport === 1" :src="recordSvg" class="badge-icon" alt="需要反馈" title="需要反馈" />
+              <!-- 在收件箱模式下（包括已删除收件箱），只有收件人（receiverType === 1）才显示需要反馈图标，抄送人和密送人不显示 -->
+              <img
+                v-if="props.mailType === 'inbox' || props.mailType === 'deleted' ? mail.isNeedReport === 1 && mail.receiverType === 1 : mail.isNeedReport === 1"
+                :src="recordSvg"
+                class="badge-icon"
+                alt="需要反馈"
+                title="需要反馈" />
               <img v-if="mail.hasAttachment === 1" :src="nailSvg" class="badge-icon" alt="有附件" title="有附件" />
             </div>
           </div>
