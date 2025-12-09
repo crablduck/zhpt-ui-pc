@@ -332,7 +332,6 @@
     top: 0;
   }
   .circulation-list-container {
-    padding: 16px;
 
     :deep(.circulation-tabs) {
       .ant-tabs-nav {

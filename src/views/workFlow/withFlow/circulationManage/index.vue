@@ -284,6 +284,6 @@
     top: 0;
   }
   .circulation-manage-container {
-    padding: 16px;
+    height: 100%;
   }
 </style>
