@@ -21,24 +21,24 @@ interface DeployConfig {
 }
 
 // 238测试环境
-const config: DeployConfig = {
-  host: '172.16.0.238',
-  port: 22,
-  username: 'administrator',
-  password: 'FjETong008',
-  remotePath: 'E:\\server\\zhpt\\front\\dist',
-  localPath: path.resolve(process.cwd(), 'dist'),
-};
-
-// 244测试环境
 // const config: DeployConfig = {
-//   host: '172.16.2.244',
+//   host: '172.16.0.238',
 //   port: 22,
 //   username: 'administrator',
-//   password: 'ETong008',
-//   remotePath: 'D:\\server\\zhpt\\front\\dist',
+//   password: 'FjETong008',
+//   remotePath: 'E:\\server\\zhpt\\front\\dist',
 //   localPath: path.resolve(process.cwd(), 'dist'),
 // };
+
+// 244测试环境
+const config: DeployConfig = {
+  host: '172.16.2.244',
+  port: 22,
+  username: 'administrator',
+  password: 'ETong008',
+  remotePath: 'D:\\server\\zhpt\\front\\dist',
+  localPath: path.resolve(process.cwd(), 'dist'),
+};
 
 /**
  * 打印带颜色的日志
