@@ -139,8 +139,15 @@
   }
 
   // 新增
-  function handleAdd() {
-    openFormModal(true, {});
+  async function handleAdd() {
+    // 获取已存在的年份列表
+    try {
+      const res = await getAssessmentConfigPageList({ pageSize: 100, currentPage: 1 });
+      const existingYears = (res?.data?.list || []).map((item: any) => item.assessmentYear);
+      openFormModal(true, { existingYears });
+    } catch (error) {
+      openFormModal(true, { existingYears: [] });
+    }
   }
 
   // 详情
@@ -155,6 +162,11 @@
 
   // 删除
   async function handleDelete(record: any) {
+    // 检查状态是否为禁用
+    if (record.status === 1) {
+      message.warning('该年度配置处于启用状态，请先禁用后再删除');
+      return;
+    }
     try {
       await deleteAssessmentConfig(record.id);
       message.success('删除成功');

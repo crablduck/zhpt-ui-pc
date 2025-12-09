@@ -75,18 +75,26 @@
   const formRef = ref();
   const isEdit = ref(false);
   const isDetail = ref(false);
+  const existingYears = ref<number[]>([]);
 
   const modalTitle = computed(() => {
     if (isDetail.value) return '年度设置详情';
     return isEdit.value ? '编辑年度设置' : '新增年度设置';
   });
 
-  // 年度选项（当前年+未来10年）
+  // 年度选项（当前年+未来10年，排除已存在的年份）
   const currentYear = new Date().getFullYear();
-  const yearOptions = Array.from({ length: 11 }, (_, i) => ({
-    fullName: String(currentYear + i),
-    id: currentYear + i,
-  }));
+  const yearOptions = computed(() => {
+    const allYears = Array.from({ length: 11 }, (_, i) => ({
+      fullName: String(currentYear + i),
+      id: currentYear + i,
+    }));
+    // 新增模式下排除已存在的年份
+    if (!isEdit.value) {
+      return allYears.filter((item) => !existingYears.value.includes(item.id));
+    }
+    return allYears;
+  });
 
   const formData = reactive<{
     id: string;
@@ -114,6 +122,7 @@
     console.log('表单弹窗数据:', data);
     isEdit.value = !!data.record;
     isDetail.value = !!data.isDetail;
+    existingYears.value = data.existingYears || [];
 
     // 重置表单
     formRef.value?.resetFields();
@@ -156,6 +165,15 @@
 
     try {
       await formRef.value.validate();
+
+      // 新增模式下检查年度是否已存在
+      if (!isEdit.value && formData.assessmentYear) {
+        const year = Number(formData.assessmentYear);
+        if (existingYears.value.includes(year)) {
+          message.warning(`${year}年度配置已存在，无法重复新增`);
+          return;
+        }
+      }
 
       const submitData = {
         assessmentYear: String(formData.assessmentYear),
