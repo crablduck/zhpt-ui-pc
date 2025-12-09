@@ -34,6 +34,7 @@
 
 <script lang="ts" setup>
   import { ref, onMounted } from 'vue';
+  import { message } from 'ant-design-vue';
   import { BasicTable, useTable, BasicColumn } from '/@/components/Table';
   import { FormSchema } from '/@/components/Form';
   import { useModal } from '/@/components/Modal';
@@ -42,7 +43,6 @@
   import UpdateReportModal from './components/UpdateReportModal.vue';
   import UpdateAssessmentModal from './components/UpdateAssessmentModal.vue';
   import DetailModal from './components/DetailModal.vue';
-  import dayjs from 'dayjs';
 
   defineOptions({ name: 'AssessmentManagementIndex' });
 
@@ -318,10 +318,21 @@
     openUpdateReportModal(true, { records: selectedRows });
   }
 
-  // 批量修改考评信息
+  // 修改考评信息（仅支持单条，且状态为考评中或已归档）
   function handleBatchUpdateAssessment() {
     const selectedRows = getSelectRows();
     if (!selectedRows || selectedRows.length === 0) {
+      message.warning('请选择一条数据');
+      return;
+    }
+    if (selectedRows.length > 1) {
+      message.warning('仅支持修改单条数据');
+      return;
+    }
+    const record = selectedRows[0];
+    // 只能修改考评状态为考评中(2)或已归档(4)的数据
+    if (record.flowStatus !== 2 && record.flowStatus !== 4) {
+      message.warning('只能修改考评状态为"考评中"或"已归档"的数据');
       return;
     }
     openUpdateAssessmentModal(true, { records: selectedRows });
