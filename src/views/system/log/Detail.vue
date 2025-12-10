@@ -28,7 +28,7 @@
       <a-form-item label="耗时(毫秒)" v-if="activeKey != '4'">
         <p>{{ dataForm.requestDuration }}</p>
       </a-form-item>
-      <a-collapse v-model:activeKey="activeName" ghost expandIconPosition="right">
+      <IconCollapse v-model:activeKey="activeName" ghost expandIconPosition="right">
         <a-collapse-panel key="2" header="请求地址">
           <div class="zhpt-code-box" v-if="dataForm.requestUrl">{{ dataForm.requestUrl }}</div>
         </a-collapse-panel>
@@ -41,12 +41,13 @@
         <a-collapse-panel key="5" :header="activeKey != '4' ? '返回结果' : '异常描述'">
           <div class="zhpt-code-box" v-if="dataForm.jsons">{{ dataForm.jsons }}</div>
         </a-collapse-panel>
-      </a-collapse>
+      </IconCollapse>
     </a-form>
   </BasicDrawer>
 </template>
 <script lang="ts" setup>
   import { reactive, toRefs } from 'vue';
+  import { IconCollapse } from '/@/components/Collapse';
   import { getInfo } from '/@/api/system/log';
   import { BasicDrawer, useDrawerInner } from '/@/components/Drawer';
   import { formatToDateTime } from '/@/utils/dateUtil';

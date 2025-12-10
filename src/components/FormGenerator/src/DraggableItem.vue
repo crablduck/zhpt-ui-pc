@@ -2,7 +2,9 @@
   import draggable from 'vuedraggable';
   import { defineComponent } from 'vue';
   import { CopyOutlined, DeleteOutlined } from '@ant-design/icons-vue';
+  import { IconCollapse } from '/@/components/Collapse';
   import render from './helper/render';
+  import { BasicHelp } from '../../Basic';
 
   interface AttrsType {
     onActiveItem: (element) => void;
@@ -284,7 +286,7 @@
                   event.stopPropagation();
                 }}>
                 <a-row class={className}>
-                  <a-collapse ghost={true} expandIconPosition="right" accordion={element.accordion} v-model:activeKey={config.active}>
+                  <IconCollapse ghost={true} expandIconPosition="right" accordion={element.accordion} v-model:activeKey={config.active}>
                     {config.children.map(item => {
                       const group = { name: 'componentsGroup', put: (...arg) => put(...arg, item) };
                       const onEnd = (...arg) => end(...arg, activeData, item);
@@ -315,7 +317,7 @@
                         </a-collapse-panel>
                       );
                     })}
-                  </a-collapse>
+                  </IconCollapse>
                   {components.itemBtns(element, index, parent)}
                 </a-row>
               </a-col>

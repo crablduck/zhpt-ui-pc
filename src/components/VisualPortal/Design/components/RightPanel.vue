@@ -7,7 +7,7 @@
     <div class="filed-box">
       <ScrollContainer class="p-15px !pt-0px">
         <a-form :colon="false" labelAlign="left" :labelCol="{ style: { width: '86px' } }" v-if="activeKey === 1 && activeData && activeData.zhptKey">
-          <a-collapse v-model:activeKey="activeName" accordion ghost expandIconPosition="right">
+          <IconCollapse v-model:activeKey="activeName" accordion ghost expandIconPosition="right">
             <Card
               :key="1"
               :activeData="activeData"
@@ -45,7 +45,7 @@
             <ScheduleSet :key="16" :activeData="activeData" :showType="showType" v-if="activeData.zhptKey == 'schedule'" />
             <NoticeSet :key="17" :activeData="activeData" :showType="showType" v-if="activeData.zhptKey == 'notice'" />
             <CustomEcharts :key="18" :activeData="activeData" :showType="showType" v-if="activeData.zhptKey == 'customEcharts'" />
-          </a-collapse>
+          </IconCollapse>
           <a-form-item label="多端显示" class="!mt-10px">
             <zhpt-checkbox v-model:value="activeData.visibility" :options="getVisibilityOptions" />
           </a-form-item>
@@ -60,6 +60,7 @@
 <script lang="ts" setup>
   import { reactive, toRefs, onMounted, computed } from 'vue';
   import { ScrollContainer } from '/@/components/Container';
+  import { IconCollapse } from '/@/components/Collapse';
   import { getSelectorAll } from '/@/api/system/menu';
   import { chartList, needDataSetList, needJumpSetList, systemList, layoutList } from '../helper/dataMap';
   import Refresh from '../rightComponents/RRefresh.vue';
