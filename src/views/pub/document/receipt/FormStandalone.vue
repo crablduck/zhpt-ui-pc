@@ -5,10 +5,11 @@
     :title="title"
     :width="1200"
     :showCancelBtn="mode === 'view'"
-    :showOkBtn="mode === 'edit'"
+    :showOkBtn="mode === 'edit' || mode === 'create'"
     @ok="handleSubmit">
     <a-spin :spinning="loading">
       <a-form :colon="false" :labelCol="{ style: { width: '120px' } }" :model="dataForm" :rules="dataRule" ref="formRef" :disabled="mode === 'view'">
+        <!-- 非OA模式下所有字段可编辑（无流程状态限制） -->
         <a-row :gutter="16">
           <!-- 第一行：基本信息 -->
           <a-col :span="8">
@@ -175,10 +176,10 @@
             </a-form-item>
           </a-col>
 
-          <!-- 归档信息 -->
+          <!-- 归档信息（非OA模式下可编辑，OA模式下禁用） -->
           <a-col :span="8">
             <a-form-item label="是否存档" name="bakStatus">
-              <a-radio-group v-model:value="dataForm.bakStatus" disabled>
+              <a-radio-group v-model:value="dataForm.bakStatus" :disabled="!isNonOAMode || mode === 'view'">
                 <a-radio :value="1">是</a-radio>
                 <a-radio :value="2">否</a-radio>
               </a-radio-group>
@@ -188,7 +189,7 @@
           <a-col :span="8">
             <a-form-item label="保管期限" name="docKeepperiod">
               <a-select
-                disabled
+                :disabled="!isNonOAMode || mode === 'view'"
                 v-model:value="dataForm.docKeepperiod"
                 placeholder="请选择保管期限"
                 :options="keepPeriodOptions"
@@ -199,7 +200,7 @@
           <a-col :span="8">
             <a-form-item label="归档年度" name="archiveYear">
               <a-select
-                disabled
+                :disabled="!isNonOAMode || mode === 'view'"
                 v-model:value="dataForm.archiveYear"
                 placeholder="请选择归档年度"
                 :options="archiveYearOptions"
@@ -211,7 +212,7 @@
           <a-col :span="8">
             <a-form-item label="所属分类" name="docCatagory">
               <a-select
-                disabled
+                :disabled="!isNonOAMode || mode === 'view'"
                 v-model:value="dataForm.docCatagory"
                 placeholder="请选择所属分类"
                 :options="categoryOptions"
@@ -232,9 +233,9 @@
                 placeholder="请选择存档目录"
                 readonly
                 @click="handleSelectArchiveDirectory"
-                disabled>
+                :disabled="!isNonOAMode || mode === 'view'">
                 <template #suffix>
-                  <span class="select-icon" v-if="mode !== 'view'">...</span>
+                  <span class="select-icon" v-if="isNonOAMode && mode !== 'view'">...</span>
                 </template>
               </a-input>
             </a-form-item>
@@ -256,22 +257,38 @@
   import { useModal } from '/@/components/Modal';
   import { getDictionaryDataSelector } from '/@/api/systemData/dictionary';
   import { getReceiptInfoApi, updateReceiptApi } from '/@/api/pub/document/receipt';
+  import { 
+    getNonOAReceiptInfoApi, 
+    createNonOAReceiptApi, 
+    updateNonOAReceiptApi 
+  } from '/@/api/pub/document/receiptNonOA';
   import type { FormInstance } from 'ant-design-vue';
   import { FileManager } from '/@/components/FileManager';
   import { ArchiveDirectorySelectModal } from '/@/components/ArchiveDirectorySelect';
 
   defineOptions({ name: 'ReceiptFormStandalone' });
 
+  // Props定义
+  interface Props {
+    isNonOA?: boolean;  // 是否为非OA模式
+  }
+
+  const props = withDefaults(defineProps<Props>(), {
+    isNonOA: false,
+  });
+
   const emit = defineEmits(['success', 'register']);
   const { createMessage } = useMessage();
   const userStore = useUserStore();
 
   const loading = ref(false);
-  const mode = ref<'view' | 'edit'>('view');
+  const mode = ref<'view' | 'edit' | 'create'>('view');
   const recordId = ref('');
   const formRef = ref<FormInstance>();
+  const isNonOAMode = ref(false);  // 运行时非OA模式标识
 
   const title = computed(() => {
+    if (mode.value === 'create') return isNonOAMode.value ? '非OA收文登记' : '收文登记';
     return mode.value === 'view' ? '查看公文' : '编辑公文';
   });
 
@@ -418,6 +435,8 @@
 
     mode.value = data.mode || 'view';
     recordId.value = data.id || data.record?.id || '';
+    // 设置非OA模式（优先使用传入的参数，其次使用props）
+    isNonOAMode.value = data.isNonOA ?? props.isNonOA ?? false;
 
     // 加载字典数据
     await loadDictionaries();
@@ -425,6 +444,7 @@
     console.log('[ReceiptFormStandalone] init', {
       mode: mode.value,
       recordId: recordId.value,
+      isNonOA: isNonOAMode.value,
     });
 
     if (recordId.value) {
@@ -432,6 +452,7 @@
       await loadData();
     } else {
       // 新建时初始化默认值
+      resetFormData();
       const userInfo = userStore.getUserInfo;
       dataForm.docUser = userInfo?.userName || '';
     }
@@ -445,11 +466,51 @@
     { immediate: true },
   );
 
+  // 重置表单数据
+  function resetFormData() {
+    Object.assign(dataForm, {
+      id: '',
+      docNumber: '',
+      docUrgent: '',
+      docSecurity: '',
+      docFromCompany: '',
+      docNo: '',
+      docType: '',
+      docReceivetime: '',
+      docUser: '',
+      docDuetime: '',
+      docIdentifier: '办件',
+      zbDept: '',
+      xbDept: [],
+      docClass: '',
+      docCopies: undefined,
+      docTotalnum: undefined,
+      docTitle: '',
+      remark: '',
+      mainDoc: '',
+      contentFilePath: '',
+      attachment: '',
+      attachmentPath: '',
+      attachments: [],
+      bakStatus: 2,
+      docKeepperiod: '',
+      archiveYear: '',
+      docCatagory: '',
+      fondsId: '',
+      docArchiveDirectory: '',
+      docArchiveDirectoryId: '',
+      flowStatus: undefined,
+    });
+  }
+
   // 加载数据
   async function loadData() {
     try {
       loading.value = true;
-      const res: any = await getReceiptInfoApi(recordId.value);
+      // 根据是否为非OA模式选择不同的API
+      const res: any = isNonOAMode.value 
+        ? await getNonOAReceiptInfoApi(recordId.value)
+        : await getReceiptInfoApi(recordId.value);
 
       if (res && typeof res === 'object') {
         const responseData = res.data || res;
@@ -658,10 +719,20 @@
         submitData.attachmentPath = attachmentFileList.value.map(file => file.filePath).join(',');
       }
 
-      console.log('提交数据:', submitData);
+      console.log('提交数据:', submitData, '非OA模式:', isNonOAMode.value);
 
-      // 调用更新接口（第一个参数是 ID，第二个参数是数据）
-      await updateReceiptApi(recordId.value, submitData);
+      // 根据模式和是否为非OA选择不同的API
+      if (isNonOAMode.value) {
+        // 非OA模式：直接保存，不启动工作流
+        if (mode.value === 'create') {
+          await createNonOAReceiptApi(submitData);
+        } else {
+          await updateNonOAReceiptApi(recordId.value, submitData);
+        }
+      } else {
+        // OA模式：调用更新接口
+        await updateReceiptApi(recordId.value, submitData);
+      }
 
       createMessage.success('保存成功');
       closePopup();

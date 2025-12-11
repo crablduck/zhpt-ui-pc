@@ -7,24 +7,20 @@
             <!-- 操作按钮 -->
             <div class="action-buttons">
               <a-button type="primary" preIcon="icon-zhpt icon-zhpt-btn-add" @click="handleAdd()">收文登记</a-button>
-              <a-button type="primary" ghost preIcon="icon-zhpt icon-zhpt-archive" @click="handleArchive" :disabled="!canArchive">归档</a-button>
             </div>
 
             <!-- Tab栏导航 -->
             <div class="tab-navigation">
               <a-tabs v-model:activeKey="activeTab" @change="handleTabChange" class="receipt-tabs" size="small">
-                <a-tab-pane v-if="showManagementTab" key="published" tab="收文管理" />
-                <a-tab-pane key="pending" tab="待办列表" />
-                <a-tab-pane key="completed" tab="已办列表" />
                 <a-tab-pane key="myDrafts" tab="我的发起" />
+                <a-tab-pane key="pending" tab="待办列表" />
+                <a-tab-pane key="inProgress" tab="在办列表" />
+                <a-tab-pane key="completed" tab="已办列表" />
               </a-tabs>
             </div>
           </div>
         </template>
         <template #bodyCell="{ column, record }">
-          <template v-if="column.dataIndex === 'docTitle' && activeTab === 'published'">
-            <a style="color: #1890ff; cursor: pointer" @click="handleView(record)">{{ record.docTitle || '-' }}</a>
-          </template>
           <template v-if="column.key === 'action'">
             <TableAction :actions="getTableActions(record)" />
           </template>
@@ -45,16 +41,14 @@
         </template>
       </BasicTable>
     </div>
-    <FormStandalone @register="registerFormStandalone" @success="reload" />
     <FlowParser @register="registerFlowParser" @reload="reload" />
     <RegistrationMethodModal @register="registerMethodModal" @select="handleMethodSelect" />
-    <ArchiveModal doc-type="RECEIVE" @register="registerArchiveModal" @confirm="handleArchiveConfirm" />
   </div>
 </template>
 
 <script lang="ts" setup>
-  import { ref, computed, onMounted, h } from 'vue';
-  import { useRoute, useRouter } from 'vue-router';
+  import { ref, computed, onMounted } from 'vue';
+
   import { BasicTable, useTable, TableAction, BasicColumn, ActionItem } from '/@/components/Table';
   import { FormSchema } from '/@/components/Form';
   import { usePopup } from '/@/components/Popup';
@@ -62,61 +56,34 @@
   import { useUserStore } from '/@/store/modules/user';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useDefineSetting } from '/@/hooks/setting/useDefineSetting';
-  import { getReceiptListApi, deleteReceiptApi, archiveReceiptApi, revokeReceiptApi, getReceiptInfoApi } from '../../../../api/pub/document/receipt';
-  import { getDictionaryDataSelector } from '../../../../api/systemData/dictionary';
+
+
   import { getFlowBeforeList } from '/@/api/workFlow/flowBefore';
   import { getFlowLaunchList, delFlowLaunch } from '/@/api/workFlow/flowLaunch';
   import { upload } from '/@/api/common';
   import { defHttp } from '/@/utils/http/axios';
-  import FormStandalone from './FormStandalone.vue';
   import FlowParser from '/@/views/workFlow/components/FlowParser.vue';
   import RegistrationMethodModal from './RegistrationMethodModal.vue';
-  import ArchiveModal from '/@/views/workFlow/components/modal/ArchiveModal.vue';
 
-  defineOptions({ name: 'ReceiptManagement' });
+  defineOptions({ name: 'ReceiptFlow' });
 
-  const route = useRoute();
-  const router = useRouter();
+
   const userStore = useUserStore();
   const { createMessage } = useMessage();
   const { flowStatusList, getUrgentText } = useDefineSetting();
 
-  const [registerFormStandalone, { openPopup: openFormStandalone }] = usePopup();
   const [registerFlowParser, { openPopup: openFlowParser }] = usePopup();
   const [registerMethodModal, { openModal: openMethodModal }] = useModal();
-  const [registerArchiveModal, { openModal: openArchiveModal, setModalProps: setArchiveModalProps }] = useModal();
 
   // 收文登记流程模板ID
   const RECEIPT_TEMPLATE_ID = '752445426279397125';
   // 收文登记流程ID（从API动态获取）
   const RECEIPT_FLOW_ID = ref('');
 
-  const selectedRowKeys = ref<string[]>([]);
-  const selectedRows = ref<any[]>([]);
-  const hasSelected = computed(() => selectedRowKeys.value.length > 0);
-  const canArchive = computed(() => {
-    // 仅允许单选且未归档时可归档
-    if (selectedRowKeys.value.length !== 1) return false;
-    const row = selectedRows.value[0];
-    if (!row) return false;
-    // 管理列表使用 isArchive: 1=已归档, 2=未归档（或后端定义）
-    if (activeTab.value === 'published') {
-      return row.isArchive !== 1 && row.isArchive !== true;
-    }
-    // 其他tab可按需禁止归档，这里默认允许（若后续不需要，可直接 return false）
-    return true;
-  });
 
-  // 判断是否显示"收文管理"标签页
-  // 只有当 programId 为 fe2b1ff9-359f-e6e8-def1-ab13eaf70928 时才显示
-  const showManagementTab = computed(() => {
-    const programId = route.query.programId as string;
-    return programId === 'fe2b1ff9-359f-e6e8-def1-ab13eaf70928';
-  });
 
-  // 当前激活的tab
-  // 如果不显示管理标签页，默认显示待办列表
-  const activeTab = ref<string>(showManagementTab.value ? 'published' : 'pending');
+  // 当前激活的tab，默认显示待办列表
+  const activeTab = ref<string>('pending');
 
   // 获取流程状态文本
   function getFlowStatusText(value: number) {
@@ -135,45 +102,7 @@
     return taskStatusMap[value] || value || '-';
   }
 
-  // 字典数据
-  const dictOptions = ref<{
-    urgentOptions: any[];
-    securityOptions: any[];
-    typeOptions: any[];
-    docStatusOptions: any[];
-    fromUnitOptions: any[];
-  }>({
-    urgentOptions: [],
-    securityOptions: [],
-    typeOptions: [],
-    docStatusOptions: [],
-    fromUnitOptions: [],
-  });
 
-  // 加载字典数据
-  async function loadDictData() {
-    try {
-      const [urgentRes, securityRes, typeRes, docStatusRes, fromUnitRes] = await Promise.all([
-        getDictionaryDataSelector('OADocUrgent'),
-        getDictionaryDataSelector('OaDocSecurity'),
-        getDictionaryDataSelector('OaDocType'),
-        getDictionaryDataSelector('OaDocStatus'),
-        getDictionaryDataSelector('OaDocFromUnit'),
-      ]);
-
-      dictOptions.value = {
-        urgentOptions: urgentRes?.data?.list?.map((item: any) => ({ enCode: item.enCode, fullName: item.fullName })) || [],
-        securityOptions: securityRes?.data?.list?.map((item: any) => ({ enCode: item.enCode, fullName: item.fullName })) || [],
-        typeOptions: typeRes?.data?.list?.map((item: any) => ({ enCode: item.enCode, fullName: item.fullName })) || [],
-        docStatusOptions: docStatusRes?.data?.list?.map((item: any) => ({ enCode: item.enCode, fullName: item.fullName })) || [],
-        fromUnitOptions: fromUnitRes?.data?.list?.map((item: any) => ({ enCode: item.enCode, fullName: item.fullName })) || [],
-      };
-
-      console.log('字典数据加载成功:', dictOptions.value);
-    } catch (error) {
-      console.error('加载字典数据失败:', error);
-    }
-  }
 
   // 加载收文流程ID
   async function loadReceiptFlowId() {
@@ -193,9 +122,8 @@
     }
   }
 
-  // 组件挂载时加载字典数据和流程ID
+  // 组件挂载时加载流程ID
   onMounted(() => {
-    loadDictData();
     loadReceiptFlowId();
   });
 
@@ -242,6 +170,20 @@
           { title: '接收时间', dataIndex: 'creatorTime', width: 150, format: 'date|YYYY-MM-DD HH:mm:ss' },
         ];
 
+      case 'inProgress':
+        // 在办列表的列配置（参考 flowTodo，显示正在处理中的流程任务）
+        return [
+          { title: '流程标题', dataIndex: 'fullName', width: 200 },
+          { title: '所属流程', dataIndex: 'flowName', width: 150 },
+          { title: '发起时间', dataIndex: 'startTime', width: 150, format: 'date|YYYY-MM-DD HH:mm:ss' },
+          { title: '发起人员', dataIndex: 'userName', width: 120 },
+          { title: '当前节点名称', dataIndex: 'nodeName', width: 120 },
+          { title: '当前运行节点', dataIndex: 'thisStep', width: 150 },
+          { title: '紧急程度', dataIndex: 'flowUrgent', width: 100, align: 'center' },
+          { title: '流程状态', dataIndex: 'status', width: 120, align: 'center' },
+          { title: '接收时间', dataIndex: 'creatorTime', width: 150, format: 'date|YYYY-MM-DD HH:mm:ss' },
+        ];
+
       case 'completed':
         // 已办列表的列配置（参考 flowDone）
         return [
@@ -257,6 +199,7 @@
         ];
 
       case 'myDrafts':
+      default:
         // 我的发起列表的列配置（参考 flowLaunch）
         return [
           { title: '流程标题', dataIndex: 'fullName', key: 'fullName', width: 200 },
@@ -267,166 +210,12 @@
           { title: '流程状态', dataIndex: 'status', key: 'status', width: 120, align: 'center' },
           { title: '流程进度', dataIndex: 'completion', key: 'completion', width: 150 },
         ];
-
-      default:
-        // 收文管理（默认）的列配置
-        return [
-          { title: '收文编号', dataIndex: 'docNumber', width: 100 },
-          { title: '公文标题', dataIndex: 'docTitle', ellipsis: true, width: 220 },
-          {
-            title: '收文时间',
-            dataIndex: 'docReceivetime',
-            width: 160,
-            customRender: ({ text }) => {
-              if (!text) return '-';
-              // 处理时间戳格式
-              if (typeof text === 'number') {
-                return new Date(text).toLocaleString('zh-CN', {
-                  year: 'numeric',
-                  month: '2-digit',
-                  day: '2-digit',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                  second: '2-digit',
-                  hour12: false,
-                });
-              }
-              return text;
-            },
-          },
-          { title: '来文单位', dataIndex: 'docFromCompany', width: 150 },
-          { title: '文字号', dataIndex: 'docNo', width: 140 },
-          {
-            title: '紧急程度',
-            dataIndex: 'docUrgent',
-            width: 90,
-            customRender: ({ text }) => text || '-',
-          },
-          // {
-          //   title: '公文类型',
-          //   dataIndex: 'docClass',
-          //   width: 100,
-          //   customRender: ({ text }) => text || '-',
-          // },
-          {
-            title: '公文状态',
-            dataIndex: 'flowStatus',
-            width: 90,
-            customRender: ({ text }) => {
-              const flowStatusMap = {
-                0: '草稿',
-                1: '提交',
-                2: '审核',
-                3: '不通过',
-                4: '通过',
-              };
-              return flowStatusMap[text] || '-';
-            },
-          },
-          // {
-          //   title: '文档状态',
-          //   dataIndex: 'docStatus',
-          //   width: 90,
-          //   customRender: ({ text }) => text || '-',
-          // },
-          {
-            title: '是否归档',
-            dataIndex: 'isArchive',
-            width: 90,
-            customRender: ({ text, record }) => {
-              if (text === 1) {
-                return h('a', {
-                  style: { color: '#1890ff', cursor: 'pointer' },
-                  onClick: () => handleArchiveClick(record),
-                }, '已归档');
-              }
-              return '未归档';
-            },
-          },
-        ];
     }
   });
 
+  // 搜索表单配置（流程相关）
   const searchFormSchema: FormSchema[] = [
-    { field: 'docNumber', label: '收文编号', component: 'Input', colProps: { span: 6 } },
-    { field: 'docTitle', label: '公文标题', component: 'Input', colProps: { span: 6 } },
-    {
-      field: 'receiveTime',
-      label: '收文时间',
-      component: 'DatePicker',
-      colProps: { span: 6 },
-      componentProps: {
-        format: 'YYYY-MM-DD',
-        valueFormat: 'YYYY-MM-DD',
-        placeholder: ['开始日期', '结束日期'],
-      },
-    },
-    { field: 'docFromcompany', label: '来文单位', component: 'Input', colProps: { span: 6 } },
-    { field: 'docNo', label: '文字号', component: 'Input', colProps: { span: 6 } },
-    {
-      field: 'docUrgent',
-      label: '紧急程度',
-      component: 'Select',
-      colProps: { span: 6 },
-      componentProps: {
-        options: computed(() => dictOptions.value.urgentOptions),
-        fieldNames: { label: 'fullName', value: 'enCode' },
-        placeholder: '请选择紧急程度',
-      },
-    },
-    {
-      field: 'docSecurity',
-      label: '秘级',
-      component: 'Select',
-      colProps: { span: 6 },
-      componentProps: {
-        options: computed(() => dictOptions.value.securityOptions),
-        fieldNames: { label: 'fullName', value: 'enCode' },
-        placeholder: '请选择秘级',
-      },
-    },
-    // {
-    //   field: 'docClass',
-    //   label: '公文类型',
-    //   component: 'Select',
-    //   colProps: { span: 6 },
-    //   componentProps: {
-    //     options: computed(() => dictOptions.value.typeOptions),
-    //     fieldNames: { label: 'fullName', value: 'enCode' },
-    //     placeholder: '请选择公文类型',
-    //   },
-    // },
-    {
-      field: 'flowStatus',
-      label: '流程状态',
-      component: 'Select',
-      colProps: { span: 6 },
-      componentProps: {
-        options: [
-          { id: 0, fullName: '草稿' },
-          { id: 1, fullName: '提交' },
-          { id: 2, fullName: '审核' },
-          { id: 3, fullName: '不通过' },
-          { id: 4, fullName: '通过' },
-        ],
-        fieldNames: { label: 'fullName', value: 'id' },
-        placeholder: '请选择流程状态',
-      },
-    },
-    {
-      field: 'isArchived',
-      label: '是否归档',
-      component: 'Select',
-      colProps: { span: 6 },
-      componentProps: {
-        options: [
-          { id: 1, fullName: '已归档' },
-          { id: 2, fullName: '未归档' },
-        ],
-        fieldNames: { label: 'fullName', value: 'id' },
-        placeholder: '请选择归档状态',
-      },
-    },
+    { field: 'keyword', label: '关键词', component: 'Input', colProps: { span: 6 }, componentProps: { placeholder: '请输入流程标题' } },
   ];
 
   // 根据tab动态选择API
@@ -435,32 +224,26 @@
       case 'pending':
         // 待办列表使用 flowBefore API (category: 1)
         return getFlowBeforeList({ ...params, category: 1, templateId: RECEIPT_TEMPLATE_ID });
+      case 'inProgress':
+        // 在办列表使用 flowBefore API (category: 3)
+        return getFlowBeforeList({ ...params, category: 3, templateId: RECEIPT_TEMPLATE_ID });
       case 'completed':
         // 已办列表使用 flowBefore API (category: 2)
         return getFlowBeforeList({ ...params, category: 2, templateId: RECEIPT_TEMPLATE_ID });
       case 'myDrafts':
+      default:
         // 我的发起使用 flowLaunch API
         return getFlowLaunchList({ ...params, templateId: RECEIPT_TEMPLATE_ID });
-      default:
-        // 收文管理使用原有API
-        return getReceiptListApi(params);
     }
   };
 
-  const [registerTable, { reload, setSelectedRowKeys }] = useTable({
+  const [registerTable, { reload }] = useTable({
     api: getApiByTab,
     columns,
     useSearchForm: true,
     formConfig: {
       schemas: searchFormSchema,
       labelWidth: 80,
-    },
-    rowSelection: {
-      type: 'checkbox',
-      onChange: (keys: string[], rows: any[]) => {
-        selectedRowKeys.value = keys;
-        selectedRows.value = rows || [];
-      },
     },
     actionColumn: {
       width: 220,
@@ -483,17 +266,18 @@
               // 待办列表：执行审批
               handleFlowDetail(record, 1);
               break;
+            case 'inProgress':
+              // 在办列表：查看详情
+              handleFlowDetail(record, 2);
+              break;
             case 'completed':
               // 已办列表：查看详情
               handleFlowDetail(record, 2);
               break;
             case 'myDrafts':
+            default:
               // 我的发起：查看详情
               handleMyDraftDetail(record);
-              break;
-            default:
-              // 收文管理：查看
-              handleView(record);
               break;
           }
         },
@@ -501,14 +285,14 @@
       };
     },
     afterFetch: data => {
-      // 对待办、已办和我的发起列表进行字典转换
-      if (activeTab.value === 'pending' || activeTab.value === 'completed' || activeTab.value === 'myDrafts') {
+      // 对待办、在办、已办和我的发起列表进行字典转换
+      if (activeTab.value === 'pending' || activeTab.value === 'inProgress' || activeTab.value === 'completed' || activeTab.value === 'myDrafts') {
         return data.map(record => {
           // 紧急程度转换
           if (record.flowUrgent !== undefined) {
             record.flowUrgent = getUrgentText(record.flowUrgent);
           }
-          // 流程状态转换（仅对待办和已办列表）
+          // 流程状态转换（仅对待办、在办和已办列表）
           // 我的发起列表的 status 保留原始数值，用于模板中的判断逻辑
           if (activeTab.value !== 'myDrafts' && record.status !== undefined) {
             record.status = getFlowStatusText(record.status);
@@ -517,43 +301,6 @@
           if (activeTab.value === 'completed' && record.taskStatus !== undefined) {
             record.taskStatus = getTaskStatusText(record.taskStatus);
           }
-          return record;
-        });
-      }
-
-      // 对收文管理列表进行字典转换
-      if (activeTab.value === 'published') {
-        return data.map(record => {
-          // 来文单位转换
-          if (record.docFromCompany) {
-            const fromUnitOption = dictOptions.value.fromUnitOptions.find(opt => opt.enCode === record.docFromCompany);
-            record.docFromCompany = fromUnitOption?.fullName || record.docFromCompany;
-          }
-
-          // 公文类型转换（docClass 是 ID，需要转换为名称）
-          if (record.docClass) {
-            const typeOption = dictOptions.value.typeOptions.find(opt => opt.enCode === record.docClass);
-            record.docClass = typeOption?.fullName || record.docClass;
-          }
-
-          // 紧急程度转换
-          if (record.docUrgent) {
-            const urgentOption = dictOptions.value.urgentOptions.find(opt => opt.enCode === record.docUrgent);
-            record.docUrgent = urgentOption?.fullName || record.docUrgent;
-          }
-
-          // 密级转换
-          if (record.docSecurity) {
-            const securityOption = dictOptions.value.securityOptions.find(opt => opt.enCode === record.docSecurity);
-            record.docSecurity = securityOption?.fullName || record.docSecurity;
-          }
-
-          // 文档状态转换
-          if (record.docStatus !== undefined && record.docStatus !== null) {
-            const docStatusOption = dictOptions.value.docStatusOptions.find(opt => opt.enCode === record.docStatus);
-            record.docStatus = docStatusOption?.fullName || record.docStatus;
-          }
-
           return record;
         });
       }
@@ -575,6 +322,14 @@
         });
         break;
 
+      case 'inProgress':
+        // 在办列表的操作按钮（查看正在处理中的流程任务）
+        actions.push({
+          label: '详情',
+          onClick: () => handleFlowDetail(record, 2), // opType: 2 表示查看详情
+        });
+        break;
+
       case 'completed':
         // 已办列表的操作按钮（参考 flowDone）
         actions.push({
@@ -584,6 +339,7 @@
         break;
 
       case 'myDrafts':
+      default:
         // 我的发起列表的操作按钮（参考 flowLaunch）
         actions.push(
           {
@@ -606,51 +362,6 @@
             onClick: () => handleMyDraftDetail(record),
           },
         );
-        break;
-
-      default:
-        // 收文管理（默认）的操作按钮
-        actions.push(
-          {
-            label: '流程信息',
-            onClick: () => handleFlowInfo(record),
-          },
-          {
-            label: '查看',
-            onClick: () => handleView(record),
-          },
-        );
-
-        // 只有草稿状态才可以编辑和删除
-        // if (record.flowStatus === 0) {
-        actions.push(
-          {
-            label: '编辑',
-            onClick: () => handleEdit(record),
-          },
-          {
-            label: '删除',
-            color: 'error',
-            popConfirm: {
-              title: '是否确认删除',
-              confirm: () => handleDelete(record),
-            },
-          },
-        );
-        // }
-
-        // 已提交但未通过的可以撤回
-        if ((record.flowStatus === 1 || record.flowStatus === 2) && activeTab.value != 'published') {
-          actions.push({
-            label: '撤回',
-            color: 'warning',
-            popConfirm: {
-              title: '是否确认撤回',
-              confirm: () => handleRevoke(record),
-            },
-          });
-        }
-
         break;
     }
 
@@ -800,41 +511,7 @@
     // 5. 用户确认后保存
   }
 
-  function handleEdit(record) {
-    // 使用独立表单打开编辑模式（不走流程）
-    openFormStandalone(true, {
-      id: record.id,
-      mode: 'edit',
-    });
-  }
-
-  function handleView(record) {
-    // 使用独立表单打开查看模式（不走流程）
-    openFormStandalone(true, {
-      id: record.id,
-      mode: 'view',
-    });
-  }
-
-  function handleFlowInfo(record) {
-    // 查看流程信息（详情模式）
-    const data = {
-      id: record.id,
-      flowId: record.flowId,
-      opType: '0', // 0 表示查看详情
-    };
-    openFlowParser(true, data);
-
-    // const data = {
-    //   id: record.id,
-    //   flowId: record.flowId,
-    //   opType: '0', // 0 表示详情
-    //   parentId: record.parentId,
-    // };
-    // openFlowParser(true, data);
-  }
-
-  // 处理流程详情（待办/已办）
+  // 处理流程详情（待办/已办/在办）
   function handleFlowDetail(record, opType) {
     // opType: 1-待办, 2-已办
     const data = {
@@ -882,122 +559,6 @@
     openFlowParser(true, data);
   }
 
-  async function handleDelete(record) {
-    try {
-      await deleteReceiptApi(record.id);
-      createMessage.success('删除成功');
-      reload();
-    } catch (error) {
-      createMessage.error('删除失败');
-    }
-  }
-
-  function handleArchive() {
-    if (!hasSelected.value) {
-      createMessage.warning('请先选择要归档的数据');
-      return;
-    }
-
-    // 只支持单个归档
-    if (selectedRowKeys.value.length > 1) {
-      createMessage.warning('只支持单个归档，请选择一条数据');
-      return;
-    }
-
-    // 已归档不允许再次归档
-    const row = selectedRows.value[0];
-    if (row && (row.isArchive === 1 || row.isArchive === true)) {
-      createMessage.warning('该记录已归档，无需重复归档');
-      return;
-    }
-
-    // 打开归档弹窗，传递流程类型为收文
-    openArchiveModal(true, {
-      flowKey: 'receipt',
-      docId: selectedRowKeys.value[0],
-    });
-  }
-
-  // 处理归档确认
-  async function handleArchiveConfirm(archiveData: any) {
-    try {
-      setArchiveModalProps({ confirmLoading: true });
-
-      // 单个归档：调用收文归档API
-      await archiveReceiptApi({
-        docId: selectedRowKeys.value[0],
-        directoryName: archiveData.archiveDirectory || '', // 归档目录名称
-        docArchiveDirectory: archiveData.archiveDirectoryId || '',
-        docKeepperiod: archiveData.docKeepperiod || '',
-        bakStatus: archiveData.isArchive ? 1 : 2,
-        // 新增归档字段
-        archiveYear: archiveData.archiveYear || '',
-        docCatagory: archiveData.docCatagory || '',
-        fileNumber: archiveData.fileNumber || '',
-      });
-
-      createMessage.success('归档成功');
-      setSelectedRowKeys([]);
-      setArchiveModalProps({ confirmLoading: false });
-
-      // 关闭弹窗
-      setArchiveModalProps({ visible: false });
-
-      // 重新加载列表
-      reload();
-    } catch (error) {
-      createMessage.error('归档失败');
-      setArchiveModalProps({ confirmLoading: false });
-      console.error('归档失败:', error);
-    }
-  }
-
-  // 处理归档点击 - 跳转到知识库
-  async function handleArchiveClick(record: any) {
-    try {
-      // 查询详情获取归档信息
-      const response = await getReceiptInfoApi(record.id);
-      if (response.code === 200 && response.data) {
-        const detail = response.data;
-        
-        // 获取归档目录ID
-        const archiveDirectoryId = detail.docArchiveDirectory || detail.archiveDirectoryId;
-        
-        if (!archiveDirectoryId) {
-          createMessage.warning('未找到归档目录信息');
-          return;
-        }
-        
-        // 跳转到知识库页面，传递归档目录ID
-        router.push({
-          path: '/system/knowledge',
-          query: {
-            isDept: '2', // 科室资料库
-            folderId: archiveDirectoryId, // 归档目录ID
-            from: 'receipt', // 标记来源
-            docId: record.id, // 文档ID，用于定位具体文档
-          },
-        });
-      } else {
-        createMessage.error('查询归档信息失败');
-      }
-    } catch (error) {
-      console.error('查询归档信息失败:', error);
-      createMessage.error('查询归档信息失败');
-    }
-  }
-
-  // 撤回审批
-  async function handleRevoke(record) {
-    try {
-      await revokeReceiptApi(record.id);
-      createMessage.success('撤回成功');
-      reload();
-    } catch (error) {
-      createMessage.error('撤回失败');
-    }
-  }
-
   // 处理Tab切换
   function handleTabChange(key: string) {
     console.log('切换到Tab:', key);
@@ -1007,12 +568,13 @@
     let searchParams: any = {};
 
     switch (key) {
-      case 'published':
-        // 收文管理：显示所有收文
-        searchParams = { tabType: 'published' };
-        break;
       case 'pending':
         // 待办列表：使用 flowBefore API (category: 1)
+        // API 会在 getApiByTab 中自动切换
+        searchParams = {};
+        break;
+      case 'inProgress':
+        // 在办列表：使用 flowBefore API (category: 3)
         // API 会在 getApiByTab 中自动切换
         searchParams = {};
         break;
@@ -1022,6 +584,7 @@
         searchParams = {};
         break;
       case 'myDrafts':
+      default:
         // 我的发起：显示当前用户发起的收文
         const currentUser = userStore.getUserInfo;
         searchParams = { draftUser: currentUser?.userId };
