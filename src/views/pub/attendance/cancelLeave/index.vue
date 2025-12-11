@@ -159,6 +159,31 @@
     return String(docStatus) === '0';
   }
 
+  // 格式化时间戳为年月日
+  function formatTimestampToDate(timestamp: number | string | null | undefined): string {
+    if (!timestamp) return '-';
+    const ts = typeof timestamp === 'string' ? Number(timestamp) : timestamp;
+    if (isNaN(ts)) return '-';
+    const date = new Date(ts);
+    if (isNaN(date.getTime())) return '-';
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  // 映射时段类型
+  function mapTimeType(type: number | string | null | undefined): string {
+    if (type === undefined || type === null) return '';
+    const t = typeof type === 'string' ? Number(type) : type;
+    const typeMap: Record<number, string> = {
+      1: '全天',
+      2: '上午',
+      3: '下午',
+    };
+    return typeMap[t] || '';
+  }
+
   // 动态计算表格列配置
   const columns = computed((): BasicColumn[] => {
     // 根据当前tab返回不同的列配置
@@ -241,53 +266,54 @@
             },
           },
           {
-            title: '请假天数',
-            dataIndex: 'leaveDayCount',
-            width: 100,
+            title: '请假日期',
+            dataIndex: 'leaveDate',
+            width: 200,
+            customRender: ({ record }) => {
+              const startTime = formatTimestampToDate(record.realLeaveStartTime);
+              const endTime = formatTimestampToDate(record.realLeaveEndTime);
+              if (startTime === '-' && endTime === '-') return '-';
+              return `${startTime} - ${endTime}`;
+            },
+          },
+          {
+            title: '实际请假天数',
+            dataIndex: 'realDayCount',
+            width: 120,
             align: 'center',
             customRender: ({ text }) => {
               return text !== undefined && text !== null ? `${text}天` : '-';
             },
           },
           {
-            title: '起止日期',
-            dataIndex: 'leaveDateRange',
+            title: '销假日期',
+            dataIndex: 'cancelDateRange',
             width: 220,
             customRender: ({ record }) => {
-              // 使用实际销假起止时间 realLeaveStartTime / realLeaveEndTime（时间戳）
-              const { realLeaveStartTime, realLeaveEndTime } = record;
-              if (!realLeaveStartTime && !realLeaveEndTime) {
-                return '-';
-              }
-              const formatDate = (value: any) => {
-                if (value === null || value === undefined || value === '') return '';
-                const ts = Number(value);
-                const d = new Date(ts);
-                if (Number.isNaN(d.getTime())) return value;
-                const year = d.getFullYear();
-                const month = String(d.getMonth() + 1).padStart(2, '0');
-                const day = String(d.getDate()).padStart(2, '0');
-                return `${year}-${month}-${day}`;
-              };
-              const startTime = formatDate(realLeaveStartTime) || '-';
-              const endTime = formatDate(realLeaveEndTime) || '-';
-              return `${startTime} 至 ${endTime}`;
+              const startTime = formatTimestampToDate(record.cancelStartTime);
+              const startType = mapTimeType(record.cancelStartType);
+              const endTime = formatTimestampToDate(record.cancelEndTime);
+              const endType = mapTimeType(record.cancelEndType);
+
+              if (startTime === '-' && endTime === '-') return '-';
+
+              const startPart = startTime !== '-' ? `${startTime}${startType ? ' ' + startType : ''}` : '-';
+              const endPart = endTime !== '-' ? `${endTime}${endType ? ' ' + endType : ''}` : '-';
+
+              if (startPart === '-' && endPart === '-') return '-';
+              if (startPart === '-') return endPart;
+              if (endPart === '-') return startPart;
+
+              return `${startPart} - ${endPart}`;
             },
           },
           {
-            title: '是否销整',
-            dataIndex: 'fullUnit',
+            title: '销假天数',
+            dataIndex: 'cancelDayCount',
             width: 100,
             align: 'center',
             customRender: ({ text }) => {
-              // 0表示否，1表示是
-              if (text === 1 || text === '1') {
-                return '是';
-              }
-              if (text === 0 || text === '0') {
-                return '否';
-              }
-              return '-';
+              return text !== undefined && text !== null ? `${text}天` : '-';
             },
           },
           {

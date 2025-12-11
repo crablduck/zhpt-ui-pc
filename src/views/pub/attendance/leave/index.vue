@@ -45,6 +45,10 @@
       </BasicTable>
     </div>
     <FlowParser @register="registerFlowParser" @reload="reload" />
+    <!-- 销假记录弹窗 -->
+    <BasicModal @register="registerCancelLeaveModal" title="销假记录" :width="1000" :footer="false">
+      <BasicTable @register="registerCancelLeaveTable" />
+    </BasicModal>
   </div>
 </template>
 
@@ -54,6 +58,7 @@
   import { BasicTable, useTable, TableAction, BasicColumn, ActionItem } from '/@/components/Table';
   import { FormSchema } from '/@/components/Form';
   import { usePopup } from '/@/components/Popup';
+  import { BasicModal, useModal } from '/@/components/Modal';
   import { useUserStore } from '/@/store/modules/user';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useDefineSetting } from '/@/hooks/setting/useDefineSetting';
@@ -71,6 +76,10 @@
   const { flowStatusList, getUrgentText } = useDefineSetting();
 
   const [registerFlowParser, { openPopup: openFlowParser }] = usePopup();
+
+  // 销假记录弹窗
+  const [registerCancelLeaveModal, { openModal: openCancelLeaveModal, setModalProps: setCancelLeaveModalProps }] = useModal();
+  const cancelLeaveList = ref<any[]>([]);
 
   // 请假申请流程模板ID
   const LEAVE_TEMPLATE_ID = '748803913590771973';
@@ -481,6 +490,10 @@
             onClick: () => handleFlowInfo(record),
           },
           {
+            label: '销假记录',
+            onClick: () => handleCancelLeaveRecord(record),
+          },
+          {
             label: '查看',
             onClick: () => handleView(record),
           },
@@ -610,6 +623,132 @@
     };
     openFlowParser(true, data);
   }
+
+  // 格式化时间戳为年月日
+  function formatTimestampToDate(timestamp: number | string | null | undefined): string {
+    if (!timestamp) return '-';
+    const ts = typeof timestamp === 'string' ? Number(timestamp) : timestamp;
+    if (isNaN(ts)) return '-';
+    const date = new Date(ts);
+    if (isNaN(date.getTime())) return '-';
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  // 映射时段类型
+  function mapTimeType(type: number | string | null | undefined): string {
+    if (type === undefined || type === null) return '';
+    const t = typeof type === 'string' ? Number(type) : type;
+    const typeMap: Record<number, string> = {
+      1: '全天',
+      2: '上午',
+      3: '下午',
+    };
+    return typeMap[t] || '';
+  }
+
+  // 处理销假记录
+  function handleCancelLeaveRecord(record: any) {
+    // 获取销假记录列表
+    const list = record.cancelLeaveList || [];
+    cancelLeaveList.value = list;
+
+    // 设置弹窗标题
+    setCancelLeaveModalProps({
+      title: `销假记录 - ${record.applyUser || ''}`,
+    });
+
+    // 打开弹窗
+    openCancelLeaveModal();
+  }
+
+  // 销假记录表格列配置
+  const cancelLeaveColumns: BasicColumn[] = [
+    {
+      title: '请假日期',
+      dataIndex: 'leaveDateRange',
+      width: 200,
+      customRender: ({ record }) => {
+        const startTime = formatTimestampToDate(record.realLeaveStartTime);
+        const endTime = formatTimestampToDate(record.realLeaveEndTime);
+        if (startTime === '-' && endTime === '-') return '-';
+        return `${startTime} - ${endTime}`;
+      },
+    },
+    {
+      title: '请假天数',
+      dataIndex: 'leaveDayCount',
+      width: 100,
+      align: 'center',
+      customRender: ({ text }) => {
+        return text !== undefined && text !== null ? `${text}天` : '-';
+      },
+    },
+    {
+      title: '提交销假时间',
+      dataIndex: 'applyDate',
+      width: 150,
+      customRender: ({ text }) => {
+        return formatTimestampToDate(text);
+      },
+    },
+    {
+      title: '销假日期',
+      dataIndex: 'cancelDateRange',
+      width: 220,
+      customRender: ({ record }) => {
+        const startTime = formatTimestampToDate(record.cancelStartTime);
+        const startType = mapTimeType(record.cancelStartType);
+        const endTime = formatTimestampToDate(record.cancelEndTime);
+        const endType = mapTimeType(record.cancelEndType);
+
+        if (startTime === '-' && endTime === '-') return '-';
+
+        const startPart = startTime !== '-' ? `${startTime}${startType ? ' ' + startType : ''}` : '-';
+        const endPart = endTime !== '-' ? `${endTime}${endType ? ' ' + endType : ''}` : '-';
+
+        if (startPart === '-' && endPart === '-') return '-';
+        if (startPart === '-') return endPart;
+        if (endPart === '-') return startPart;
+
+        return `${startPart} - ${endPart}`;
+      },
+    },
+    {
+      title: '销假天数',
+      dataIndex: 'cancelDayCount',
+      width: 100,
+      align: 'center',
+      customRender: ({ text }) => {
+        return text !== undefined && text !== null ? `${text}天` : '-';
+      },
+    },
+    {
+      title: '实际请假天数',
+      dataIndex: 'realDayCount',
+      width: 120,
+      align: 'center',
+      customRender: ({ text }) => {
+        return text !== undefined && text !== null ? `${text}天` : '-';
+      },
+    },
+  ];
+
+  // 销假记录表格
+  const [registerCancelLeaveTable] = useTable({
+    dataSource: computed(() => cancelLeaveList.value),
+    columns: cancelLeaveColumns,
+    pagination: false,
+    canResize: false,
+    showIndexColumn: true,
+    indexColumnProps: {
+      title: '序号',
+      width: 60,
+      align: 'center',
+    },
+  });
 
   // 处理Tab切换
   function handleTabChange(key: string) {

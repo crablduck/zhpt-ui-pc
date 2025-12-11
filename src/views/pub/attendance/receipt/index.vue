@@ -711,90 +711,88 @@
     const month = Number(now.getMonth() + 1);
     const currentMonth = `${year}-${String(month).padStart(2, '0')}`;
 
-    // 默认考勤月份（根据考勤期限配置计算），仅正常上报时计算
+    // 默认考勤月份（根据考勤期限配置计算），上报和补报都计算
     let attendanceDefaultMonth = currentMonth;
-    if (!isSupplement.value) {
-      try {
-        const timeConfigRes = await getTimeConfig();
-        const timeConfig = timeConfigRes.data;
-        timeConfigRef.value = timeConfig;
+    try {
+      const timeConfigRes = await getTimeConfig();
+      const timeConfig = timeConfigRes.data;
+      timeConfigRef.value = timeConfig;
 
-        // 仅在启用时根据配置计算考勤期
-        if (timeConfig.enable === 1) {
-          const today = now;
-          const currentYear = today.getFullYear();
-          const currentMonthNum = today.getMonth() + 1;
-          const currentDay = today.getDate();
+      // 仅在启用时根据配置计算考勤期
+      if (timeConfig.enable === 1) {
+        const today = now;
+        const currentYear = today.getFullYear();
+        const currentMonthNum = today.getMonth() + 1;
+        const currentDay = today.getDate();
 
-          // 计算开始日期
-          let startYear = currentYear;
-          let startMonth = currentMonthNum;
-          if (timeConfig.startTimeType === 2) {
-            // 下月
-            startMonth = currentMonthNum + 1;
-            if (startMonth > 12) {
-              startMonth = 1;
-              startYear = currentYear + 1;
-            }
+        // 计算开始日期
+        let startYear = currentYear;
+        let startMonth = currentMonthNum;
+        if (timeConfig.startTimeType === 2) {
+          // 下月
+          startMonth = currentMonthNum + 1;
+          if (startMonth > 12) {
+            startMonth = 1;
+            startYear = currentYear + 1;
           }
-          const startDate = new Date(startYear, startMonth - 1, timeConfig.startTimeDay);
-          startDate.setHours(0, 0, 0, 0);
+        }
+        const startDate = new Date(startYear, startMonth - 1, timeConfig.startTimeDay);
+        startDate.setHours(0, 0, 0, 0);
 
-          // 计算结束日期
-          let endYear = currentYear;
-          let endMonth = currentMonthNum;
-          if (timeConfig.endTimeType === 2) {
-            // 下月
-            endMonth = currentMonthNum + 1;
-            if (endMonth > 12) {
-              endMonth = 1;
-              endYear = currentYear + 1;
-            }
+        // 计算结束日期
+        let endYear = currentYear;
+        let endMonth = currentMonthNum;
+        if (timeConfig.endTimeType === 2) {
+          // 下月
+          endMonth = currentMonthNum + 1;
+          if (endMonth > 12) {
+            endMonth = 1;
+            endYear = currentYear + 1;
           }
-          const endDate = new Date(endYear, endMonth - 1, timeConfig.endTimeDay);
-          endDate.setHours(0, 0, 0, 0);
+        }
+        const endDate = new Date(endYear, endMonth - 1, timeConfig.endTimeDay);
+        endDate.setHours(0, 0, 0, 0);
 
-          // 今日
-          const todayDate = new Date(currentYear, currentMonthNum - 1, currentDay);
-          todayDate.setHours(0, 0, 0, 0);
+        // 今日
+        const todayDate = new Date(currentYear, currentMonthNum - 1, currentDay);
+        todayDate.setHours(0, 0, 0, 0);
 
-          const todayTimestamp = todayDate.getTime();
-          const startTimestamp = startDate.getTime();
-          const endTimestamp = endDate.getTime();
+        const todayTimestamp = todayDate.getTime();
+        const startTimestamp = startDate.getTime();
+        const endTimestamp = endDate.getTime();
 
-          // 规则：
-          // - 如果今天 <= 本次考勤期开始日，则视为上一考勤月
-          // - 否则视为当前月份
-          if (todayTimestamp <= startTimestamp) {
-            let prevYear = year;
-            let prevMonth = month - 1;
-            if (prevMonth < 1) {
-              prevMonth = 12;
-              prevYear -= 1;
-            }
-            attendanceDefaultMonth = `${prevYear}-${String(prevMonth).padStart(2, '0')}`;
-          } else {
-            attendanceDefaultMonth = currentMonth;
+        // 规则：
+        // - 如果今天 <= 本次考勤期开始日，则视为上一考勤月
+        // - 否则视为当前月份
+        if (todayTimestamp <= startTimestamp) {
+          let prevYear = year;
+          let prevMonth = month - 1;
+          if (prevMonth < 1) {
+            prevMonth = 12;
+            prevYear -= 1;
           }
+          attendanceDefaultMonth = `${prevYear}-${String(prevMonth).padStart(2, '0')}`;
         } else {
           attendanceDefaultMonth = currentMonth;
         }
-      } catch (error) {
-        console.error('[openInitForm] 获取考勤期限配置失败:', error);
+      } else {
         attendanceDefaultMonth = currentMonth;
       }
+    } catch (error) {
+      console.error('[openInitForm] 获取考勤期限配置失败:', error);
+      attendanceDefaultMonth = currentMonth;
     }
 
-    // 计算可选月份范围（补报时使用）
-    // 规则：只能选择“今年且早于本月”的月份（动态按当前年份计算）
-    const monthOptions: { label: string; value: string }[] = [];
-    for (let m = 1; m < month; m++) {
-      const monthStr = String(m).padStart(2, '0');
-      const value = `${year}-${monthStr}`;
-      monthOptions.push({
-        label: `${year}年${m}月`,
-        value,
-      });
+    // 如果是补报模式，计算上一个月（考勤上报决定的月份的上一个月）
+    if (isSupplement.value) {
+      const [defaultYear, defaultMonth] = attendanceDefaultMonth.split('-').map(Number);
+      let prevYear = defaultYear;
+      let prevMonth = defaultMonth - 1;
+      if (prevMonth < 1) {
+        prevMonth = 12;
+        prevYear -= 1;
+      }
+      attendanceDefaultMonth = `${prevYear}-${String(prevMonth).padStart(2, '0')}`;
     }
 
     // 更新考勤组选项
@@ -814,42 +812,26 @@
       }
     }
 
-    // 更新考勤日期字段
+    // 更新考勤日期字段（上报和补报都使用禁用模式，显示计算出的月份）
     try {
-      if (isSupplement.value) {
-        // 补报：使用下拉选择，可选之前的月份（可选）
-        await updateSchema({
-          field: 'attendanceDate',
-          componentProps: {
-            placeholder: '请选择考勤日期',
-            showSearch: true,
-            fieldNames: { label: 'label', value: 'value' },
-            options: monthOptions,
-            disabled: false,
-          },
-          defaultValue: undefined,
-        });
-        await setFieldsValue({ attendanceDate: undefined });
-      } else {
-        // 正常上报：使用下拉框，但禁用，仅显示根据考勤配置计算出的考勤月份
-        await updateSchema({
-          field: 'attendanceDate',
-          componentProps: {
-            placeholder: '考勤日期',
-            showSearch: true,
-            fieldNames: { label: 'label', value: 'value' },
-            options: [
-              {
-                label: attendanceDefaultMonth,
-                value: attendanceDefaultMonth,
-              },
-            ],
-            disabled: true,
-          },
-          defaultValue: attendanceDefaultMonth,
-        });
-        await setFieldsValue({ attendanceDate: attendanceDefaultMonth });
-      }
+      // 统一使用下拉框，但禁用，仅显示根据考勤配置计算出的考勤月份
+      await updateSchema({
+        field: 'attendanceDate',
+        componentProps: {
+          placeholder: '考勤日期',
+          showSearch: true,
+          fieldNames: { label: 'label', value: 'value' },
+          options: [
+            {
+              label: attendanceDefaultMonth,
+              value: attendanceDefaultMonth,
+            },
+          ],
+          disabled: true,
+        },
+        defaultValue: attendanceDefaultMonth,
+      });
+      await setFieldsValue({ attendanceDate: attendanceDefaultMonth });
       const formValues = getFieldsValue ? getFieldsValue() : {};
       console.debug(
         '[openInitForm][debug] 设定考勤日期值:',

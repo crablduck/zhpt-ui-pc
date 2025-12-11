@@ -221,12 +221,7 @@
 
         <a-col :span="8">
           <a-form-item label="存档目录" name="docArchiveDirectory">
-            <a-input
-              v-model:value="dataForm.docArchiveDirectory"
-              placeholder="请选择存档目录"
-              readonly
-              @click="handleSelectArchiveDirectory"
-              disabled>
+            <a-input v-model:value="dataForm.docArchiveDirectory" placeholder="请选择存档目录" readonly @click="handleSelectArchiveDirectory" disabled>
               <template #suffix>
                 <span class="select-icon" v-if="!config.disabled">...</span>
               </template>
@@ -346,9 +341,6 @@
   function fillFormWithOcrData(ocrData: any, uploadedFile?: any) {
     if (!ocrData) return;
 
-    console.log('OCR识别数据:', ocrData);
-    console.log('上传的文件:', uploadedFile);
-
     // 缓急程度 (urgency) - 需要匹配字典值
     if (ocrData.urgency) {
       const urgentOption = urgencyOptions.value.find(opt => opt.label.includes(ocrData.urgency) || ocrData.urgency.includes(opt.label));
@@ -427,8 +419,6 @@
         },
       ];
     }
-
-    console.log('表单数据已填充:', state.dataForm);
   }
 
   // 下拉框搜索过滤函数
@@ -567,7 +557,6 @@
       const res = await getReceiptDocNumApi();
       if (res && res.code === 200) {
         state.dataForm.docNumber = res.msg;
-        console.log('获取收文编号成功:', res.msg);
       }
     } catch (error) {
       console.error('获取收文编号失败:', error);
@@ -670,7 +659,6 @@
    */
   function generateArchiveNo() {
     const { archiveYear, docKeepperiod, docCatagory } = state.dataForm;
-    console.log(archiveYear, docKeepperiod, docCatagory, ' archiveYear, docKeepperiod, docCatagory');
 
     // 如果任一必需字段为空，则不生成
     if (!archiveYear || !docKeepperiod || !docCatagory) {
@@ -710,7 +698,7 @@
       margin-bottom: 20px;
       background: linear-gradient(90deg, #1890ff 0%, #096dd9 100%);
       border-radius: 4px;
-      box-shadow: 0 2px 8px rgba(24, 144, 255, 0.2);
+      box-shadow: 0 2px 8px rgb(24 144 255 / 20%);
 
       h1 {
         margin: 0;
@@ -721,7 +709,7 @@
 
       .number {
         font-size: 14px;
-        color: rgba(255, 255, 255, 0.85);
+        color: rgb(255 255 255 / 85%);
         font-weight: 500;
       }
     }
@@ -735,7 +723,7 @@
     }
 
     .select-icon {
-      color: rgba(0, 0, 0, 0.45);
+      color: rgb(0 0 0 / 45%);
       cursor: pointer;
       user-select: none;
     }
