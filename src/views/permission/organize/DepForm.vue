@@ -19,6 +19,7 @@
   import { useBaseStore } from '/@/store/modules/base';
 
   const baseStore = useBaseStore();
+  const id = ref('');
 
   const emit = defineEmits(['register', 'reload']);
   const [registerForm, { setFieldsValue, resetFields, validate, clearValidate, updateSchema }] = useForm({
@@ -34,7 +35,7 @@
         field: 'fullName',
         label: '科室名称',
         component: 'Input',
-        dynamicDisabled: true,
+        dynamicDisabled: () => !!id.value,
         componentProps: { placeholder: '请输入', maxlength: 50 },
         rules: [
           { required: true, trigger: 'blur', message: '必填' },
@@ -117,7 +118,6 @@
     ],
   });
   const [registerModal, { closeModal, changeLoading, changeOkLoading }] = useModalInner(init);
-  const id = ref('');
   const organizeIdTree = ref([]);
   const { createMessage } = useMessage();
   const { t } = useI18n();
