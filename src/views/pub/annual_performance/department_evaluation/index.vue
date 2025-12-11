@@ -27,6 +27,7 @@
 </template>
 
 <script lang="ts" setup>
+  import { ref, onMounted } from 'vue';
   import { BasicTable, useTable, TableAction, BasicColumn, ActionItem } from '/@/components/Table';
   import { FormSchema } from '/@/components/Form';
   import { usePopup } from '/@/components/Popup';
@@ -34,7 +35,11 @@
   import ParticipantListModal from './components/ParticipantListModal.vue';
   import ReviewOpinionModal from './components/ReviewOpinionModal.vue';
   import FormPopup from './FormPopup.vue';
-  import { getAssessmentAuditPageList, type AssessmentAuditListItem } from '/@/api/hr/assessment';
+  import {
+    getAssessmentAuditPageList,
+    getAssessmentConfigPageList,
+    type AssessmentAuditListItem,
+  } from '/@/api/hr/assessment';
 
   defineOptions({ name: 'DepartmentEvaluationIndex' });
 
@@ -45,13 +50,35 @@
   const [registerParticipantModal, { openModal: openParticipantModal }] = useModal();
   const [registerReviewOpinionModal, { openModal: openReviewOpinionModal }] = useModal();
 
+  // 年份选项
+  const yearOptions = ref<{ label: string; value: number }[]>([]);
+
+  // 加载年份列表
+  async function loadYearOptions() {
+    try {
+      const res = await getAssessmentConfigPageList({ pageSize: 100, currentPage: 1 });
+      const list = res?.data?.list || [];
+      yearOptions.value = list.map((item: any) => ({
+        fullName: String(item.assessmentYear),
+        id: item.assessmentYear,
+      }));
+    } catch (error) {
+      console.error('加载年份列表失败:', error);
+    }
+  }
+
   // 搜索表单配置
   const searchSchemas: FormSchema[] = [
     {
       field: 'assessmentYear',
       label: '年份',
-      component: 'Input',
+      component: 'Select',
       colProps: { span: 6 },
+      componentProps: {
+        options: yearOptions,
+        allowClear: true,
+        placeholder: '请选择年份',
+      },
     },
     {
       field: 'keyword',
@@ -228,6 +255,9 @@
     });
   }
 
+  onMounted(() => {
+    loadYearOptions();
+  });
 </script>
 
 <style lang="less" scoped>

@@ -6,13 +6,13 @@
       v-if="config.layoutType !== 'list' && config.__config__.showTitle && config.__config__.label"
       :bordered="false" />
     <div class="zhpt-child-list" v-if="config.layoutType === 'list'">
-      <a-collapse expandIconPosition="right" :bordered="false" class="outer-collapse" v-model:activeKey="state.outerActiveKey">
+      <IconCollapse expandIconPosition="right" :bordered="false" class="outer-collapse" v-model:activeKey="state.outerActiveKey">
         <a-collapse-panel forceRender>
           <template #header>
             <span class="min-h-22px inline-block">{{ config.__config__.showTitle ? config.__config__.label : '' }}</span>
             <BasicHelp :text="config.__config__.tipLabel" v-if="config.__config__.showTitle && config.__config__.label && config.__config__.tipLabel" />
           </template>
-          <a-collapse :bordered="false" v-model:activeKey="state.innerActiveKey">
+          <IconCollapse :bordered="false" v-model:activeKey="state.innerActiveKey">
             <template #expandIcon="{ isActive }">
               <CaretRightOutlined :rotate="isActive ? 90 : 0" />
             </template>
@@ -87,7 +87,7 @@
                 </template>
               </a-row>
             </a-collapse-panel>
-          </a-collapse>
+          </IconCollapse>
           <a-space class="input-table-footer-btn" v-if="!disabled && getFooterBtnsList.length">
             <a-button
               :type="item.btnType == 'text' ? 'link' : item.btnType"
@@ -99,7 +99,7 @@
             </a-button>
           </a-space>
         </a-collapse-panel>
-      </a-collapse>
+      </IconCollapse>
     </div>
     <a-table :data-source="dataSource" v-bind="getTableBindValues" v-else>
       <template #headerCell="{ column }">
@@ -185,6 +185,7 @@
   import { dyOptionsList, systemComponentsList } from '/@/components/FormGenerator/src/helper/config';
   import { getDataInterfaceRes } from '/@/api/systemData/dataInterface';
   import { Form } from 'ant-design-vue';
+  import { IconCollapse } from '/@/components/Collapse';
   import { getScriptFunc, getDateTimeUnit, thousandsFormat } from '/@/utils/zhpt';
   import { getRealProps } from '/@/components/FormGenerator/src/helper/transform';
   import SelectModal from '/@/components/CommonModal/src/SelectModal.vue';

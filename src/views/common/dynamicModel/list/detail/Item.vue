@@ -217,7 +217,7 @@
         </a-row>
       </template>
       <template v-if="getConfig.zhptKey === 'collapse'">
-        <a-collapse :ghost="item.ghost" :expandIconPosition="item.expandIconPosition" :accordion="item.accordion" v-model:activeKey="getConfig.active">
+        <IconCollapse :ghost="item.ghost" :expandIconPosition="item.expandIconPosition" :accordion="item.accordion" v-model:activeKey="getConfig.active">
           <a-collapse-panel v-for="pane in getConfig.children" :key="pane.name" :header="pane.title">
             <a-row>
               <Item
@@ -228,17 +228,17 @@
                 @toDetail="toDetail" />
             </a-row>
           </a-collapse-panel>
-        </a-collapse>
+        </IconCollapse>
       </template>
       <template v-if="getConfig.zhptKey === 'table' && !getConfig.noShow">
         <div class="zhpt-child-list" v-if="item.layoutType === 'list'">
-          <a-collapse expandIconPosition="right" :bordered="false" class="outer-collapse" v-model:activeKey="outerActiveKey">
+          <IconCollapse expandIconPosition="right" :bordered="false" class="outer-collapse" v-model:activeKey="outerActiveKey">
             <a-collapse-panel forceRender>
               <template #header>
                 <span class="min-h-22px inline-block">{{ getConfig.showTitle ? getConfig.label : '' }}</span>
                 <BasicHelp :text="getConfig.tipLabel" v-if="getConfig.showTitle && getConfig.label && getConfig.tipLabel" />
               </template>
-              <a-collapse :bordered="false" v-model:activeKey="innerActiveKey">
+              <IconCollapse :bordered="false" v-model:activeKey="innerActiveKey">
                 <template #expandIcon="{ isActive }">
                   <CaretRightOutlined :rotate="isActive ? 90 : 0" />
                 </template>
@@ -345,9 +345,9 @@
                     </template>
                   </a-row>
                 </a-collapse-panel>
-              </a-collapse>
+              </IconCollapse>
             </a-collapse-panel>
-          </a-collapse>
+          </IconCollapse>
         </div>
         <a-form-item v-else>
           <ZhptGroupTitle :content="getConfig.label" v-if="getConfig.showTitle && getConfig.label" :helpMessage="getConfig.tipLabel" :bordered="false" />
@@ -481,6 +481,7 @@
 <script lang="ts" setup>
   import { computed, unref, reactive, toRefs, onMounted } from 'vue';
   import { omit } from 'lodash-es';
+  import { IconCollapse } from '/@/components/Collapse';
   import { thousandsFormat } from '/@/utils/zhpt';
   import { useGlobSetting } from '/@/hooks/setting';
   import { CaretRightOutlined } from '@ant-design/icons-vue';

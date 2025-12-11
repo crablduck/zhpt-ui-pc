@@ -144,8 +144,8 @@
   const pendingColumns = [
     {
       title: '工号',
-      dataIndex: 'userAccount',
-      key: 'userAccount',
+      dataIndex: 'staffNumber',
+      key: 'staffNumber',
       width: 100,
     },
     {
@@ -172,8 +172,8 @@
   const readColumns = [
     {
       title: '工号',
-      dataIndex: 'userAccount',
-      key: 'userAccount',
+      dataIndex: 'staffNumber',
+      key: 'staffNumber',
       width: 100,
     },
     {
@@ -251,7 +251,7 @@
             return {
               userId: u.userId,
               userName: actualName || u.userName || '-',
-              userAccount: u.userAccount || '',
+              staffNumber: u.staffNumber || '',
               departmentName: u.departmentName || (nameParts.length > 1 ? nameParts[0] : ''),
               circulationTime: u.circulationTime || '',
               readTime: u.readTime || '',
@@ -271,7 +271,7 @@
             return {
               userId: u.userId,
               userName: actualName || u.userName || '-',
-              userAccount: u.userAccount || '',
+              staffNumber: u.staffNumber || '',
               departmentName: u.departmentName || (nameParts.length > 1 ? nameParts[0] : ''),
               circulationTime: u.circulationTime || currentTime,
             };
@@ -318,7 +318,7 @@
     newUsers.forEach(user => {
       pendingUserList.value.push({
         userId: user.id,
-        userAccount: user.account,
+        staffNumber: user.staffNumber,
         userName: user.fullName,
         departmentName: user.organize || user.department || '',
         circulationTime: currentTime,

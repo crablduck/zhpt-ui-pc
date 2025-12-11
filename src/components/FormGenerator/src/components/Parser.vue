@@ -2,6 +2,7 @@
   import { defineComponent, computed, unref, reactive, ref, nextTick, provide, getCurrentInstance, onMounted, onUnmounted } from 'vue';
   import { cloneDeep, upperFirst } from 'lodash-es';
   import { buildUUID } from '/@/utils/uuid';
+  import { IconCollapse } from '/@/components/Collapse';
   import { getScriptFunc, onlineUtils, getDateTimeUnit, getTimeUnit, getParamList } from '/@/utils/zhpt';
   import { dyOptionsList } from '../helper/config';
   import render from '../helper/render';
@@ -119,7 +120,7 @@
           if (config.zhptKey === 'collapse') {
             return (
               <a-col span={config.span} class={props.formConf.formStyle ? '' : 'mb-20px'}>
-                <a-collapse ghost={true} expandIconPosition="right" accordion={element.accordion} v-model:activeKey={config.active} {...listeners}>
+                <IconCollapse ghost={true} expandIconPosition="right" accordion={element.accordion} v-model:activeKey={config.active} {...listeners}>
                   {config.children.map(item => {
                     const child = renderChildren(item);
                     return (
@@ -128,7 +129,7 @@
                       </a-collapse-panel>
                     );
                   })}
-                </a-collapse>
+                </IconCollapse>
               </a-col>
             );
           }

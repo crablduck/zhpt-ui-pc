@@ -5,10 +5,11 @@
     :title="title"
     :width="1200"
     :showCancelBtn="mode === 'view'"
-    :showOkBtn="mode === 'edit'"
+    :showOkBtn="mode === 'edit' || mode === 'add'"
     @ok="handleSubmit">
     <a-spin :spinning="loading">
       <a-form :colon="false" :labelCol="{ style: { width: '120px' } }" :model="dataForm" :rules="dataRule" ref="formRef" :disabled="mode === 'view'">
+        <!-- 非OA模式下所有字段可编辑（无流程状态限制） -->
         <a-row :gutter="16">
           <!-- 第一行：基本信息 -->
           <a-col :span="8">
@@ -273,6 +274,11 @@
   import { useModal } from '/@/components/Modal';
   import { getDictionaryDataSelector } from '/@/api/systemData/dictionary';
   import { getDispatchInfoApi, updateDispatchApi } from '/@/api/pub/document/dispatch';
+  import { 
+    getNonOADispatchInfoApi, 
+    createNonOADispatchApi, 
+    updateNonOADispatchApi 
+  } from '/@/api/pub/document/dispatchNonOA';
   import { getRedTempByTypeApi } from '/@/api/pub/document/redTemp';
   import type { FormInstance } from 'ant-design-vue';
   import { FoxitDocEditor } from '/@/components/FoxitDocEditor';
@@ -282,18 +288,29 @@
 
   defineOptions({ name: 'DispatchFormStandalone' });
 
+  // Props定义
+  const props = defineProps<{
+    isNonOA?: boolean;
+  }>();
+
   const emit = defineEmits(['success', 'register']);
   const { createMessage } = useMessage();
   const userStore = useUserStore();
 
   const loading = ref(false);
-  const mode = ref<'view' | 'edit'>('view');
+  const mode = ref<'view' | 'edit' | 'add'>('view');
   const recordId = ref('');
+  const isNonOAMode = ref(false); // 是否为非OA模式
   const formRef = ref<FormInstance>();
   const foxitEditorRef = ref();
   const fileManagerRef = ref();
 
   const title = computed(() => {
+    if (isNonOAMode.value) {
+      if (mode.value === 'add') return '发文登记';
+      if (mode.value === 'edit') return '编辑发文';
+      return '查看发文';
+    }
     return mode.value === 'view' ? '查看公文' : '编辑公文';
   });
 
@@ -479,12 +496,23 @@
     attachmentFileList.value = [];
     referenceFileList.value = [];
 
+    // 重置表单数据
+    Object.keys(dataForm).forEach(key => {
+      if (key === 'docPrintnum' || key === 'docTotalnum') {
+        (dataForm as any)[key] = undefined;
+      } else {
+        (dataForm as any)[key] = '';
+      }
+    });
+
     mode.value = data.mode || 'view';
     recordId.value = data.id || data.record?.id || '';
+    isNonOAMode.value = data.isNonOA || props.isNonOA || false;
 
     console.log('[DispatchFormStandalone] init', {
       mode: mode.value,
       recordId: recordId.value,
+      isNonOA: isNonOAMode.value,
     });
 
     // 加载字典数据和公文模板列表
@@ -499,6 +527,8 @@
       dataForm.docUserName = userInfo?.userName || '';
       dataForm.docDept = userInfo?.departmentId || '';
       dataForm.docDeptName = userInfo?.departmentName || '';
+      // 设置默认拟稿日期为当前时间
+      dataForm.docTime = new Date().toISOString();
     }
   });
 
@@ -514,7 +544,10 @@
   async function loadData() {
     try {
       loading.value = true;
-      const res: any = await getDispatchInfoApi(recordId.value);
+      // 根据是否为非OA模式选择不同的API
+      const res: any = isNonOAMode.value 
+        ? await getNonOADispatchInfoApi(recordId.value)
+        : await getDispatchInfoApi(recordId.value);
 
       if (res && typeof res === 'object') {
         const responseData = res.data || res;
@@ -708,10 +741,23 @@
       // attachment 和 seeMaterials 已通过 watch 自动同步为逗号分隔的ID字符串
       // 无需额外处理
 
-      // 调用更新接口（第一个参数是 ID，第二个参数是数据）
-      await updateDispatchApi(recordId.value, submitData);
+      if (isNonOAMode.value) {
+        // 非OA模式：直接保存，不启动工作流
+        if (mode.value === 'add') {
+          // 新建非OA发文
+          await createNonOADispatchApi(submitData);
+          createMessage.success('发文登记成功');
+        } else {
+          // 编辑非OA发文（所有字段可编辑，无流程状态限制）
+          await updateNonOADispatchApi(recordId.value, submitData);
+          createMessage.success('保存成功');
+        }
+      } else {
+        // OA模式：调用更新接口
+        await updateDispatchApi(recordId.value, submitData);
+        createMessage.success('保存成功');
+      }
 
-      createMessage.success('保存成功');
       closePopup();
       emit('success');
     } catch (error: any) {

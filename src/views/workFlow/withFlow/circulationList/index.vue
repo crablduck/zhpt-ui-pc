@@ -24,16 +24,49 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref } from 'vue';
+  import { ref, onMounted } from 'vue';
   import { BasicTable, useTable, TableAction } from '/@/components/Table';
   import { useModal } from '/@/components/Modal';
   import { usePopup } from '/@/components/Popup';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useUserStore } from '/@/store/modules/user';
   import { getCirculationListApi, submitFeedbackApi, markCirculationReadApi } from '../../../../api/workFlow/withFlow/circulationList';
+  import { getFlowEngineSelector } from '/@/api/workFlow/flowEngine';
   import FlowParser from '/@/views/workFlow/components/FlowParser.vue';
   import { FeedbackModal } from '/@/components/CommonModal';
   import dayjs from 'dayjs';
+
+  // 所属流程选项
+  const flowTemplateOptions = ref<{ fullName: string; id: string }[]>([]);
+
+  // 加载所属流程选项
+  async function loadFlowTemplateOptions() {
+    try {
+      const res = await getFlowEngineSelector(1);
+      if (res && res.data.list) {
+        // 树形结构，需要从children中提取实际的流程选项
+        const options: { fullName: string; id: string }[] = [];
+        res.data.list.forEach((item: any) => {
+          if (item.children && item.children.length > 0) {
+            item.children.forEach((child: any) => {
+              options.push({
+                fullName: child.fullName,
+                id: child.id,
+              });
+            });
+          }
+        });
+        flowTemplateOptions.value = options;
+        console.log(options,'optionsoptionsoptionsoptions')
+      }
+    } catch (error) {
+      console.error('加载所属流程选项失败:', error);
+    }
+  }
+
+  onMounted(() => {
+    loadFlowTemplateOptions();
+  });
 
   defineOptions({ name: 'CirculationList' });
 
@@ -106,14 +139,28 @@
           },
         },
         {
-          field: 'circulateTimeRange',
+          field: 'circulateTime',
           label: '传阅时间',
-          component: 'RangePicker',
+          component: 'DatePicker',
           colProps: { span: 6 },
           componentProps: {
-            placeholder: ['开始时间', '结束时间'],
-            showTime: true,
-            format: 'YYYY-MM-DD HH:mm:ss',
+            format: 'YYYY-MM-DD',
+            valueFormat: 'YYYY-MM-DD',
+            placeholder: '请选择传阅时间',
+          },
+        },
+        {
+          field: 'flowTemplateId',
+          label: '所属流程',
+          component: 'Select',
+          colProps: { span: 6 },
+          componentProps: {
+            placeholder: '请选择所属流程',
+            options: flowTemplateOptions,
+            showSearch: true,
+            filterOption: (input: string, option: any) => {
+              return option.label.toLowerCase().indexOf(input.toLowerCase()) >= 0;
+            },
           },
         },
         {
@@ -142,8 +189,8 @@
           componentProps: {
             placeholder: '请选择',
             options: [
-              { fullName: '是', id: 1 },
-              { fullName: '否', id: 0 },
+              { label: '是', value: 1 },
+              { label: '否', value: 0 },
             ],
           },
         },
@@ -159,7 +206,6 @@
               { label: '已反馈', value: 1 },
             ],
           },
-          ifShow: () => activeTab.value === 'read',
         },
       ],
     },
@@ -179,19 +225,18 @@
       if (params.opinions) {
         query.opinions = params.opinions.trim();
       }
+      if (params.flowTemplateId) {
+        query.flowTemplateId = params.flowTemplateId;
+      }
       if (params.needFeedback !== undefined && params.needFeedback !== '') {
         query.needFeedback = params.needFeedback;
       }
-      if (params.feedbackStatus !== undefined && params.feedbackStatus !== '' && activeTab.value === 'read') {
+      if (params.feedbackStatus !== undefined && params.feedbackStatus !== '') {
         query.feedbackStatus = params.feedbackStatus;
       }
 
-      const [start, end] = params.circulateTimeRange || [];
-      if (start) {
-        query.circulateTimeStart = typeof start.format === 'function' ? start.format('YYYY-MM-DD HH:mm:ss') : start;
-      }
-      if (end) {
-        query.circulateTimeEnd = typeof end.format === 'function' ? end.format('YYYY-MM-DD HH:mm:ss') : end;
+      if (params.circulateTime) {
+        query.circulateTime = params.circulateTime;
       }
 
       return query;
@@ -332,7 +377,6 @@
     top: 0;
   }
   .circulation-list-container {
-    padding: 16px;
 
     :deep(.circulation-tabs) {
       .ant-tabs-nav {
