@@ -46,7 +46,7 @@
                 @change="(val, data) => onSymbolChange(child, val, data)" />
             </a-col>
             <a-col :span="9" class="!flex items-center">
-              <zhpt-select v-model:value="child.fieldValueType" :options="conditionTypeOptions1" @change="onFieldValueTypeChange(child)" class="!w-85px" />
+              <zhpt-select v-model:value="child.fieldValueType" :options="getConditionTypeOptions1(child)" @change="onFieldValueTypeChange(child)" class="!w-85px" />
               <zhpt-select
                 v-model:value="child.fieldValue"
                 :options="usedFormItems"
@@ -108,6 +108,15 @@
                   <a-input v-model:value="child.fieldValue" placeholder="请输入" allowClear />
                 </template>
               </div>
+              <div class="flex-1 w-150px" v-if="child.fieldValueType === 3">
+                <zhpt-select
+                  v-model:value="child.fieldValue"
+                  :options="getFieldOptions(child)"
+                  placeholder="请选择"
+                  allowClear
+                  showSearch
+                  @change="(val, data) => onInnerOptionChange(child, val, data)" />
+              </div>
             </a-col>
             <a-col :span="1" class="text-center">
               <i class="icon-zhpt icon-zhpt-btn-clearn" @click="delItem(index, childIndex)" />
@@ -126,9 +135,10 @@
   </section>
 </template>
 <script lang="ts" setup>
-  import { ref } from 'vue';
+  import { ref, reactive } from 'vue';
   import { ScrollContainer } from '/@/components/Container';
   import { useModal } from '/@/components/Modal';
+  import { useBaseStore } from '/@/store/modules/base';
   import FormulaModal from './FormulaModal.vue';
   import { formatToDateTime } from '/@/utils/dateUtil';
   import { cloneDeep } from 'lodash-es';
@@ -153,14 +163,39 @@
   defineOptions({ name: 'conditionNode', inheritAttrs: false });
   defineExpose({ getContent });
   const [registerFormulaModal, { openModal: openFormulaModal }] = useModal();
+  const baseStore = useBaseStore();
+  // 缓存字段选项数据
+  const fieldOptionsCache = reactive<Record<string, any[]>>({});
   const conditionTypeOptions = [
     { id: 1, fullName: '字段' },
     { id: 3, fullName: '公式' },
   ];
-  const conditionTypeOptions1 = [
+  const conditionTypeOptions1Base = [
     { id: 1, fullName: '字段' },
     { id: 2, fullName: '自定义' },
   ];
+  // 动态获取条件类型选项，当字段有选项时增加"内部选项"
+  function getConditionTypeOptions1(item) {
+    const options = [...conditionTypeOptions1Base];
+    if (item.field && hasFieldOptions(item)) {
+      options.push({ id: 3, fullName: '内部选项' });
+    }
+    return options;
+  }
+  // 有选项的组件类型
+  const dyOptionsList = ['radio', 'checkbox', 'select', 'cascader', 'treeSelect'];
+  // 判断字段是否有选项（字典/静态选项）
+  function hasFieldOptions(item) {
+    if (!item.field) return false;
+    const fieldData = props.usedFormItems.find(f => f.id === item.field);
+    if (!fieldData) return false;
+    // 检查字段类型是否支持选项
+    const zhptKey = fieldData.__config__?.zhptKey;
+    if (dyOptionsList.includes(zhptKey)) return true;
+    // 也检查是否有静态选项
+    const options = fieldData.options || fieldData.__slot__?.options || [];
+    return options.length > 0;
+  }
   const symbolOptions = [
     { id: '>=', fullName: '大于等于' },
     { id: '>', fullName: '大于' },
@@ -228,7 +263,25 @@
       newItem[key] = item[key];
     }
     item = { ...newItem, ...data };
-    if (item.fieldValueType == 2) {
+    // 预加载字典选项
+    const config = data.__config__;
+    if (config?.dataType === 'dictionary' && config?.dictionaryType) {
+      baseStore.getDicDataSelector(config.dictionaryType).then(res => {
+        fieldOptionsCache[val] = (res || []).map(opt => ({
+          id: opt.id ?? opt.value,
+          fullName: opt.fullName ?? opt.label ?? opt.id,
+        }));
+      });
+    }
+    // 如果之前选择了"内部选项"但新字段没有选项，重置为"自定义"
+    if (item.fieldValueType === 3) {
+      const zhptKey = config?.zhptKey;
+      const hasOptions = dyOptionsList.includes(zhptKey) || (data.options || data.__slot__?.options || []).length > 0;
+      if (!hasOptions) {
+        item.fieldValueType = 2;
+      }
+    }
+    if (item.fieldValueType == 2 || item.fieldValueType == 3) {
       item.fieldValue = undefined;
       item.fieldLabel = '';
       item.fieldValueZhptKey = '';
@@ -252,7 +305,7 @@
     item.fieldValueZhptKey = val ? data.__config__.zhptKey : '';
   }
   function onFieldValueTypeChange(item) {
-    item.fieldValue = '';
+    item.fieldValue = undefined;
     item.fieldLabel = '';
     item.fieldValueZhptKey = '';
   }
@@ -272,6 +325,53 @@
   function onConditionObjChange(item, val, data) {
     if (!val) return (item.fieldLabel = '');
     item.fieldLabel = data.fullName || '';
+  }
+  // 获取字段的内部选项（字典/静态选项）
+  function getFieldOptions(item) {
+    if (!item.field) return [];
+    // 从 usedFormItems 中找到对应字段
+    const fieldData = props.usedFormItems.find(f => f.id === item.field);
+    if (!fieldData) return [];
+    const config = fieldData.__config__;
+
+    // 如果有缓存，直接返回
+    if (fieldOptionsCache[item.field]?.length) {
+      return fieldOptionsCache[item.field];
+    }
+    // 如果是字典类型，从 baseStore 获取
+    if (config?.dataType === 'dictionary' && config?.dictionaryType) {
+      baseStore.getDicDataSelector(config.dictionaryType).then(res => {
+        fieldOptionsCache[item.field] = (res || []).map(opt => ({
+          id: opt.id ?? opt.value,
+          fullName: opt.fullName ?? opt.label ?? opt.id,
+        }));
+      });
+      return fieldOptionsCache[item.field] || [];
+    }
+    // 静态选项：检查多个可能的位置
+    let options =
+      fieldData.options ||
+      fieldData.__slot__?.options ||
+      config?.options ||
+      item.options ||
+      [];
+    // 如果选项为空，尝试从 item 本身获取（可能在 onFieldChange 时已经合并了数据）
+    if (!options.length && item.__slot__?.options) {
+      options = item.__slot__.options;
+    }
+    const result = options.map(opt => ({
+      id: opt.id ?? opt.value ?? opt.fullName,
+      fullName: opt.fullName ?? opt.label ?? opt.id,
+    }));
+    if (result.length) {
+      fieldOptionsCache[item.field] = result;
+    }
+    return result;
+  }
+  // 内部选项变更处理
+  function onInnerOptionChange(item, val, data) {
+    if (!val) return (item.fieldLabel = '');
+    item.fieldLabel = data?.fullName || '';
   }
   function onSwerveNodeChange(val, data) {
     if (!val) return (props.formConf.swerveLabel = '');

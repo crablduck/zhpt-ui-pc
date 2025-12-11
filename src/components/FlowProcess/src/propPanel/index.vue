@@ -430,13 +430,17 @@
         list.push({
           id: isTableChild ? parent.__vModel__ + '-' + data.__vModel__ : data.__vModel__,
           fullName: isTableChild ? parent.__config__.label + '-' + data.__config__.label : data.__config__.label,
-          ...omit(data, ['__config__', 'on', 'style', 'options', 'props', 'templateJson', 'columnOptions', 'addTableConf', 'tableConf']),
+          ...omit(data, ['__config__', 'on', 'style', 'props', 'templateJson', 'columnOptions', 'addTableConf', 'tableConf']),
+          // 保留 options 用于条件分支的内部选项功能
+          options: data.options || data.__slot__?.options,
           __vModel__: isTableChild ? parent.__vModel__ + '-' + data.__vModel__ : data.__vModel__,
           __config__: {
             label: isTableChild ? parent.__config__.label + '-' + data.__config__.label : data.__config__.label,
             zhptKey: data.__config__.zhptKey,
             required: data.__config__.required,
             isSubTable: data.__config__.isSubTable,
+            dataType: data.__config__.dataType,
+            dictionaryType: data.__config__.dictionaryType,
           },
         });
       }
