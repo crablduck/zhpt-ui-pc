@@ -279,8 +279,18 @@
                 return `${year}-${month}-${day}`;
               };
               const startTime = formatDate(record.leaveStartTime) || '-';
+              const startType = mapTimeType(record.startType);
               const endTime = formatDate(record.leaveEndTime) || '-';
-              return `${startTime} 至 ${endTime}`;
+              const endType = mapTimeType(record.endType);
+
+              const startPart = startTime !== '-' ? `${startTime}${startType ? ' ' + startType : ''}` : '-';
+              const endPart = endTime !== '-' ? `${endTime}${endType ? ' ' + endType : ''}` : '-';
+
+              if (startPart === '-' && endPart === '-') return '-';
+              if (startPart === '-') return endPart;
+              if (endPart === '-') return startPart;
+
+              return `${startPart} 至 ${endPart}`;
             },
           },
           {

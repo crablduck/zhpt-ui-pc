@@ -277,9 +277,9 @@
             },
           },
           {
-            title: '实际请假天数',
-            dataIndex: 'realDayCount',
-            width: 120,
+            title: '请假天数',
+            dataIndex: 'leaveDayCount',
+            width: 100,
             align: 'center',
             customRender: ({ text }) => {
               return text !== undefined && text !== null ? `${text}天` : '-';
@@ -311,6 +311,15 @@
             title: '销假天数',
             dataIndex: 'cancelDayCount',
             width: 100,
+            align: 'center',
+            customRender: ({ text }) => {
+              return text !== undefined && text !== null ? `${text}天` : '-';
+            },
+          },
+          {
+            title: '实际请假天数',
+            dataIndex: 'realDayCount',
+            width: 120,
             align: 'center',
             customRender: ({ text }) => {
               return text !== undefined && text !== null ? `${text}天` : '-';

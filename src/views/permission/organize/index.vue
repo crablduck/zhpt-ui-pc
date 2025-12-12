@@ -98,7 +98,8 @@
                 <div v-else class="tree-loading">
                   <div>正在加载树状图数据...</div>
                   <div style="margin-top: 10px; font-size: 12px; color: #999">
-                    [调试信息] treeData: {{ treeData === null ? 'null' : treeData === undefined ? 'undefined' : '有值' }}
+                    [调试信息] treeData: {{ treeData === null ? 'null' : treeData === undefined ? 'undefined' : '有值' }}, cacheLength:
+                    {{ treeDataCache?.length || 0 }}
                   </div>
                   <a-button type="link" size="small" style="margin-top: 10px" @click="handleRetryLoadTreeData"> 重新加载数据 </a-button>
                 </div>
@@ -122,7 +123,7 @@
 </template>
 <script lang="ts" setup>
   import { ref, nextTick } from 'vue';
-  import { getOrganizeList, delOrganize } from '/@/api/permission/organize';
+  import { getOrganizeList, delOrganize, getOrganizeTreeWithUserCount } from '/@/api/permission/organize';
   import { BasicTable, useTable, TableAction, BasicColumn, ActionItem } from '/@/components/Table';
   import type { FormProps } from '/@/components/Form';
   import { useMessage } from '/@/hooks/web/useMessage';
@@ -181,15 +182,10 @@
       dataIndex: 'action',
     },
     afterFetch: data => {
-      // 缓存表格数据供树状图使用，避免重复请求
+      // 缓存表格数据
       setTableIndex(data);
       tableDataCache.value = Array.isArray(data) ? data : [];
-      // 若当前已经在树状图模式，使用最新缓存刷新一次树状图
-      if (viewMode.value === 'tree') {
-        nextTick(() => {
-          updateTreeData();
-        });
-      }
+      // 表格视图不需要刷新树形视图
     },
   });
 
@@ -206,6 +202,8 @@
 
   // 表格数据缓存（进入页面时首先加载表格，这里缓存一次，树状图直接复用）
   const tableDataCache = ref<any[]>([]);
+  // 树形视图数据缓存
+  const treeDataCache = ref<any[]>([]);
 
   // 树状图配置
   const treeProps = {
@@ -213,12 +211,12 @@
     children: 'children',
   };
 
-  // 设置视图模式（树状图直接使用已缓存的表格数据）
+  // 设置视图模式
   async function setViewMode(mode: 'table' | 'tree') {
     viewMode.value = mode;
     if (mode === 'tree') {
       await nextTick();
-      updateTreeData();
+      await loadTreeData();
     }
   }
 
@@ -226,23 +224,93 @@
   async function handleRetryLoadTreeData() {
     treeData.value = null; // 先清空，显示加载状态
     try {
-      // 手动重试场景下才重新请求接口，并自动刷新缓存和树状图
-      await reload();
-      await nextTick();
-      updateTreeData();
+      await loadTreeData();
     } catch (error) {
-      console.error('[TreeView Debug] 重试加载失败:', error);
+      console.error('[TreeView] 重试加载失败:', error);
       createMessage.error('重新加载数据失败，请稍后重试');
     }
   }
 
-  // 更新树状图数据（只依赖缓存/当前表格数据，不额外请求接口）
+  // 加载树形视图数据（使用新接口）
+  async function loadTreeData() {
+    try {
+      console.log('[TreeView] 开始加载树形数据');
+      treeData.value = null; // 先清空，显示加载状态
+      // 获取表格视图的查询参数，用于树形视图接口
+      const fetchParams = getFetchParams();
+      console.log('[TreeView] 请求参数:', fetchParams);
+
+      // 调用新接口获取树形数据（带用户数量）
+      const response = await getOrganizeTreeWithUserCount(fetchParams);
+      console.log('[TreeView] 接口返回原始数据:', response);
+
+      // 处理接口返回的数据格式：可能是数组，也可能是 { data: { list: [...] } } 格式
+      let data: any[] = [];
+      if (Array.isArray(response)) {
+        data = response;
+      } else if (response && typeof response === 'object') {
+        // 尝试从常见的响应格式中提取数据
+        // 格式1: { data: { list: [...] } }
+        if (response.data && typeof response.data === 'object') {
+          if (Array.isArray(response.data.list)) {
+            data = response.data.list;
+          } else if (Array.isArray(response.data.data)) {
+            data = response.data.data;
+          } else if (Array.isArray(response.data)) {
+            data = response.data;
+          }
+        }
+        // 格式2: { data: [...] } 或 { list: [...] } 或 { result: [...] }
+        else if (Array.isArray(response.data)) {
+          data = response.data;
+        } else if (Array.isArray(response.list)) {
+          data = response.list;
+        } else if (Array.isArray(response.result)) {
+          data = response.result;
+        }
+
+        if (data.length === 0) {
+          console.warn('[TreeView] 无法从响应中提取数组数据，响应结构:', response);
+        }
+      }
+
+      console.log('[TreeView] 提取后的数据:', {
+        isArray: Array.isArray(data),
+        length: data?.length,
+        firstItem: data?.[0],
+      });
+
+      treeDataCache.value = data;
+      // 转换并更新树形图数据
+      updateTreeData();
+    } catch (error) {
+      console.error('[TreeView] 加载树形数据失败:', error);
+      createMessage.error('加载树形数据失败，请稍后重试');
+      treeData.value = null;
+    }
+  }
+
+  // 更新树状图数据（使用树形视图缓存数据）
   function updateTreeData() {
     try {
-      // 优先使用缓存的表格数据，如果缓存为空再退回到 getDataSource
-      const sourceData = tableDataCache.value && tableDataCache.value.length ? tableDataCache.value : getDataSource();
+      console.log('[TreeView] 开始更新树形图数据');
+      // 使用树形视图缓存数据
+      const sourceData = treeDataCache.value && treeDataCache.value.length ? treeDataCache.value : [];
+      console.log('[TreeView] 源数据:', {
+        cacheLength: treeDataCache.value?.length,
+        sourceLength: sourceData?.length,
+        hasData: sourceData && sourceData.length > 0,
+      });
+
       if (sourceData && sourceData.length > 0) {
         const converted = convertToTreeData(sourceData);
+        console.log('[TreeView] 转换后的树形数据:', {
+          hasData: !!converted,
+          id: converted?.id,
+          fullName: converted?.fullName,
+          childrenCount: converted?.children?.length,
+        });
+
         treeData.value = converted;
         // 预先构建映射，提高后续查询性能
         buildChildrenCountMap(converted);
@@ -281,30 +349,32 @@
           });
         });
       } else {
+        console.warn('[TreeView] 源数据为空，无法更新树形图');
         treeData.value = null;
       }
     } catch (error) {
+      console.error('[TreeView] 更新树形图数据失败:', error);
       treeData.value = null;
     }
   }
 
   // 转换表格数据为树状图格式
   function convertToTreeData(data: any[]): any {
-    console.log('[TreeView Debug] convertToTreeData 开始, 输入数据:', {
+    console.log('[TreeView] convertToTreeData 开始, 输入数据:', {
       isArray: Array.isArray(data),
       length: data?.length,
       firstItem: data?.[0],
     });
 
     if (!data || data.length === 0) {
-      console.warn('[TreeView Debug] convertToTreeData: 数据为空，返回 null');
+      console.warn('[TreeView] convertToTreeData: 数据为空，返回 null');
       return null;
     }
 
     // 递归转换函数，计算节点及其所有子节点的人数总和
     const convertNode = (node: any, level: number = 0): any => {
-      // 生成随机人数（如果后端还没有提供）
-      const nodePeople = node.people || Math.floor(Math.random() * 100) + 1;
+      // 使用接口返回的 userCount，如果没有则使用 0
+      const nodePeople = node.userCount !== undefined ? node.userCount : node.people || 0;
 
       // 通过 organizeIdTree 计算层级（如果存在）
       let calculatedLevel = level;
@@ -329,21 +399,18 @@
       // 递归处理子节点
       if (node.children && node.children.length > 0) {
         result.children = node.children.map((child: any) => convertNode(child, calculatedLevel + 1));
-        // 计算所有子节点的人数总和
-        const childrenTotal = result.children.reduce((sum: number, child: any) => sum + (child.people || 0), 0);
-        // 节点总人数 = 自身人数 + 所有子节点人数
-        result.people = nodePeople + childrenTotal;
       }
 
+      // 使用接口返回的 userCount 作为节点总人数（接口返回的 userCount 已经包含子节点人数）
       // 设置 fullName，包含名称和人数（格式：名称 (人数人)）
-      result.fullName = `${originalFullName} (${result.people}人)`;
+      result.fullName = `${originalFullName} (${nodePeople}人)`;
 
       return result;
     };
 
     // 如果有多根节点，创建一个虚拟根节点
     if (data.length > 1) {
-      console.log('[TreeView Debug] convertToTreeData: 多根节点，创建虚拟根节点');
+      console.log('[TreeView] convertToTreeData: 多根节点，创建虚拟根节点');
       const children = data.map(node => convertNode(node, 1)); // 子节点从第1级开始
       const rootPeople = children.reduce((sum, child) => sum + (child.people || 0), 0);
       const result = {
@@ -353,12 +420,20 @@
         level: 0, // 根节点为第0级
         children: children,
       };
-      console.log('[TreeView Debug] convertToTreeData: 虚拟根节点创建完成:', result);
+      console.log('[TreeView] convertToTreeData: 虚拟根节点创建完成:', {
+        id: result.id,
+        fullName: result.fullName,
+        childrenCount: result.children?.length,
+      });
       return result;
     } else {
-      console.log('[TreeView Debug] convertToTreeData: 单根节点，直接转换');
+      console.log('[TreeView] convertToTreeData: 单根节点，直接转换');
       const result = convertNode(data[0], 0); // 根节点从第0级开始
-      console.log('[TreeView Debug] convertToTreeData: 单根节点转换完成:', result);
+      console.log('[TreeView] convertToTreeData: 单根节点转换完成:', {
+        id: result.id,
+        fullName: result.fullName,
+        childrenCount: result.children?.length,
+      });
       return result;
     }
   }
