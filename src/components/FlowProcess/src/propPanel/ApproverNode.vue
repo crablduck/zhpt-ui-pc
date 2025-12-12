@@ -1244,7 +1244,8 @@
             <template v-if="record.zhptKey === 'uploadFile' || record.zhptKey === 'uploadImg'">
               <a-checkbox v-model:checked="record.read" @change="handleCheckedChange">查看</a-checkbox>
               <a-checkbox v-model:checked="record.rename" @change="handleCheckedChange">重命名</a-checkbox>
-              <a-checkbox v-model:checked="record.write" @change="handleCheckedChange">编辑</a-checkbox>
+              <a-checkbox v-model:checked="record.write" @change="handleCheckedChange">上传删除</a-checkbox>
+              <a-checkbox v-model:checked="record.edit" @change="handleCheckedChange">编辑</a-checkbox>
               <a-checkbox v-model:checked="record.preview" @change="handleCheckedChange">预览</a-checkbox>
               <a-checkbox v-model:checked="record.previewWatermark" @change="handleCheckedChange">预览水印</a-checkbox>
               <a-checkbox v-model:checked="record.download" @change="handleCheckedChange">下载</a-checkbox>

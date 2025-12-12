@@ -355,6 +355,7 @@
         if (isFileUpload) {
           Object.assign(baseItem, {
             rename: !isSameForm ? true : getValueById(data.id, 'rename', true),
+            edit: !isSameForm ? true : getValueById(data.id, 'edit', true),
             preview: !isSameForm ? true : getValueById(data.id, 'preview', true),
             previewWatermark: !isSameForm ? false : getValueById(data.id, 'previewWatermark', false),
             download: !isSameForm ? true : getValueById(data.id, 'download', true),

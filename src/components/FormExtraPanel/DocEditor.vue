@@ -39,21 +39,23 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
+  import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue';
   import { FullscreenOutlined, ZoomInOutlined, ZoomOutOutlined } from '@ant-design/icons-vue';
   import { useMessage } from '/@/hooks/web/useMessage';
-  import { edit } from '/@/api/example/foxit';
+  import { edit, preview } from '/@/api/example/foxit';
 
   interface Props {
     filePath?: string;
     mode?: 'view' | 'edit';
     disabled?: boolean;
+    watermark?: boolean;
   }
 
   const props = withDefaults(defineProps<Props>(), {
     filePath: '',
     mode: 'edit',
     disabled: false,
+    watermark: false,
   });
 
   const emit = defineEmits<{
@@ -75,14 +77,28 @@
   // 是否为编辑模式（非禁用状态下的编辑模式）
   const isEditMode = computed(() => props.mode === 'edit' && !props.disabled);
 
-  // 监听 filePath 变化
+  // 保存当前状态，用于检测变化
+  const currentWatermark = ref<boolean>(false);
+
+  // 监听 filePath 和 watermark 变化
   watch(
-    () => props.filePath,
-    (newPath) => {
-      if (newPath && newPath !== currentFilePath.value) {
-        initEditor(newPath);
-      } else if (!newPath) {
+    [() => props.filePath, () => props.watermark],
+    async ([newPath, newWatermark]) => {
+      // 使用 nextTick 确保所有 props 都已更新
+      await nextTick();
+
+      if (!newPath) {
         closeEditor();
+        return;
+      }
+
+      // 如果路径变化或水印设置变化，重新初始化
+      const pathChanged = newPath !== currentFilePath.value;
+      const watermarkChanged = newWatermark !== currentWatermark.value;
+
+      if (pathChanged || watermarkChanged) {
+        currentWatermark.value = newWatermark;
+        initEditor(newPath);
       }
     },
     { immediate: true },
@@ -93,9 +109,11 @@
 
     loading.value = true;
     try {
-      const res = await edit({
+      // 根据水印设置选择 API：需要水印用 preview，不需要水印用 edit
+      const apiCall = props.watermark ? preview : edit;
+      const res = await apiCall({
         filePath: path,
-        mode: props.mode,
+        watermark: props.watermark,
       });
 
       if (res.code === 200 && res.data) {

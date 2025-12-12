@@ -30,7 +30,7 @@
         :key="file.fileId || index">
         <!-- 文件图标 -->
         <span class="file-manager__icon">
-          <Icon :icon="getFileIcon(file.fileExtension || '')" />
+          <Icon :icon="getFileIcon(getExtension(file))" />
         </span>
 
         <!-- 文件名 -->
@@ -46,10 +46,16 @@
           <a-tooltip title="预览" v-if="showPreview && canPreviewFile(file)">
             <EyeOutlined @click="handlePreview(file)" />
           </a-tooltip>
+          <a-tooltip title="编辑" v-if="showEdit && canEditFile(file)">
+            <FormOutlined @click="handleEdit(file, index)" />
+          </a-tooltip>
+          <a-tooltip title="重命名" v-if="showRename">
+            <EditOutlined @click="handleRename(file, index)" />
+          </a-tooltip>
           <a-tooltip title="下载" v-if="showDownload">
             <DownloadOutlined @click="handleDownload(file)" />
           </a-tooltip>
-          <a-tooltip title="删除" v-if="showDelete && !disabled">
+          <a-tooltip title="删除" v-if="showDelete">
             <DeleteOutlined @click="handleDelete(index)" />
           </a-tooltip>
         </span>
@@ -71,13 +77,15 @@
       ref="foxitEditorRef"
       @save="handleFoxitSave"
       @close="handleFoxitClose" />
+
+
   </div>
 </template>
 
 <script lang="ts" setup>
-  import { ref, computed, unref, watch } from 'vue';
-  import { Form } from 'ant-design-vue';
-  import { EyeOutlined, DownloadOutlined, DeleteOutlined } from '@ant-design/icons-vue';
+  import { ref, computed, unref, watch, h } from 'vue';
+  import { Form, Modal } from 'ant-design-vue';
+  import { EyeOutlined, DownloadOutlined, DeleteOutlined, EditOutlined, FormOutlined } from '@ant-design/icons-vue';
   import { Icon } from '/@/components/Icon';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useGlobSetting } from '/@/hooks/setting';
@@ -111,19 +119,24 @@
     showDownload: true,
     showDelete: true,
     showFileSize: true,
+    showRename: false,
+    showEdit: false,
     previewMode: 'modal',
     enableOfficePreview: true,
+    previewWatermark: false,
     disabled: false,
     simple: false,
   });
 
   // Emits
-  const emit = defineEmits(['update:value', 'update:modelValue', 'change', 'preview', 'download', 'delete']);
+  const emit = defineEmits(['update:value', 'update:modelValue', 'change', 'preview', 'download', 'delete', 'rename', 'edit', 'editSave']);
 
   // Refs
   const uploaderRef = ref();
   const foxitEditorRef = ref();
   const fileList = ref<FileItem[]>([]);
+
+
 
   // Hooks
   const { createMessage } = useMessage();
@@ -151,6 +164,14 @@
   );
 
   // Methods
+  // 从文件对象中获取扩展名
+  function getExtension(file: FileItem): string {
+    if (file.fileExtension) return file.fileExtension;
+    const fileName = file.name || file.fileName || '';
+    const lastDotIndex = fileName.lastIndexOf('.');
+    return lastDotIndex > 0 ? fileName.substring(lastDotIndex + 1) : '';
+  }
+
   function getFileIcon(extension: string): string {
     return getFileIconUtil(extension);
   }
@@ -164,9 +185,29 @@
   }
 
   function canPreviewFile(file: FileItem): boolean {
-    if (!file.fileExtension) return false;
-    const fileType = getFileType(file.fileExtension);
+    // 优先使用 fileExtension，如果没有则从文件名中提取
+    let ext = file.fileExtension;
+    if (!ext) {
+      const fileName = file.name || file.fileName || '';
+      const lastDotIndex = fileName.lastIndexOf('.');
+      ext = lastDotIndex > 0 ? fileName.substring(lastDotIndex + 1) : '';
+    }
+    if (!ext) return false;
+    const fileType = getFileType(ext);
     return canPreview(fileType);
+  }
+
+  // 判断文件是否可编辑（仅支持 Office 文档）
+  function canEditFile(file: FileItem): boolean {
+    // 优先使用 fileExtension，如果没有则从文件名中提取
+    let ext = file.fileExtension;
+    if (!ext) {
+      const fileName = file.name || file.fileName || '';
+      const lastDotIndex = fileName.lastIndexOf('.');
+      ext = lastDotIndex > 0 ? fileName.substring(lastDotIndex + 1) : '';
+    }
+    if (!ext) return false;
+    return isOfficeDocument(ext);
   }
 
   function handleUploadClick() {
@@ -212,9 +253,11 @@
         imageUrl = `${apiUrl.value}${file.url}`;
       } else if (file.filePath) {
         // filePath 格式: WebAnnexFile/349057407209541/2025/xxx.jpg
-        imageUrl = `${apiUrl.value}/api/file/Image/${file.filePath}`;
+        // 如果需要水印预览，使用带水印的接口
+        const imageApi = props.previewWatermark ? '/api/file/ImageWatermark/' : '/api/file/Image/';
+        imageUrl = `${apiUrl.value}${imageApi}${file.filePath}`;
       }
-      
+
       if (imageUrl) {
         createImgPreview({ imageList: [imageUrl] });
       } else {
@@ -231,18 +274,23 @@
       }
 
       const filePath = file.filePath || file.url || '';
-      
+
       // 如果右侧编辑器可用，优先使用右侧编辑器（一屏双审模式）
       if (isSideEditorAvailable()) {
-        openSideEditor(filePath, { mode: 'view', title: file.name || file.fileName || '文档' });
+        openSideEditor(filePath, {
+          mode: 'view',
+          title: file.name || file.fileName || '文档',
+          watermark: props.previewWatermark,
+        });
         return;
       }
-      
+
       // 否则使用弹窗模式
       foxitEditorRef.value?.open({
         mode: 'view',
         filePath: filePath,
         name: file.name || file.fileName || '文档',
+        watermark: props.previewWatermark,
       });
       return;
     }
@@ -256,23 +304,31 @@
 
       if (props.enableOfficePreview) {
         const filePath = file.filePath || file.url || '';
-        
+
         // 如果右侧编辑器可用，优先使用右侧编辑器（一屏双审模式）
         if (isSideEditorAvailable()) {
-          openSideEditor(filePath, { mode: 'view', title: file.name || file.fileName || 'PDF文档' });
+          openSideEditor(filePath, {
+            mode: 'view',
+            title: file.name || file.fileName || 'PDF文档',
+            watermark: props.previewWatermark,
+          });
           return;
         }
-        
+
         // 使用 Foxit 预览
         foxitEditorRef.value?.open({
           mode: 'view',
           filePath: filePath,
           name: file.name || file.fileName || 'PDF文档',
+          watermark: props.previewWatermark,
         });
       } else {
-        // 使用浏览器原生预览
+        // 使用浏览器原生预览（不支持水印）
         const pdfUrl = file.url ? `${apiUrl.value}${file.url}` : '';
         if (pdfUrl) {
+          if (props.previewWatermark) {
+            createMessage.warning('浏览器原生预览不支持水印，请启用Office预览');
+          }
           window.open(pdfUrl, '_blank');
         }
       }
@@ -280,6 +336,48 @@
     }
 
     createMessage.warning('该文件类型暂不支持预览');
+  }
+
+  // 当前正在编辑的文件索引
+  const editingFileIndex = ref<number>(-1);
+
+  // 编辑文件（仅支持 Office 文档）
+  async function handleEdit(file: FileItem, index: number) {
+    emit('edit', file);
+
+    if (!file.fileExtension) {
+      createMessage.warning('无法识别文件类型');
+      return;
+    }
+
+    if (!isOfficeDocument(file.fileExtension)) {
+      createMessage.warning('该文件类型暂不支持编辑');
+      return;
+    }
+
+    if (!file.url && !file.filePath) {
+      createMessage.warning('文件路径不存在，无法编辑');
+      return;
+    }
+
+    const filePath = file.filePath || file.url || '';
+    editingFileIndex.value = index;
+
+    // 如果右侧编辑器可用，优先使用右侧编辑器（一屏双审模式）
+    if (isSideEditorAvailable()) {
+      openSideEditor(filePath, {
+        mode: 'edit',
+        title: file.name || file.fileName || '文档编辑',
+      });
+      return;
+    }
+
+    // 否则使用弹窗模式
+    foxitEditorRef.value?.open({
+      mode: 'edit',
+      filePath: filePath,
+      name: file.name || file.fileName || '文档编辑',
+    });
   }
 
   async function handleDownload(file: FileItem) {
@@ -368,12 +466,75 @@
     }
   }
 
+  function handleRename(file: FileItem, index: number) {
+    const currentName = file.name || file.fileName || '未知文件';
+    // 获取文件名（不含扩展名）
+    const lastDotIndex = currentName.lastIndexOf('.');
+    const nameWithoutExt = lastDotIndex > 0 ? currentName.substring(0, lastDotIndex) : currentName;
+    const ext = lastDotIndex > 0 ? currentName.substring(lastDotIndex) : '';
+
+    // 使用响应式变量存储输入值
+    let inputValue = nameWithoutExt;
+
+    Modal.confirm({
+      title: '重命名文件',
+      icon: null,
+      centered: true,
+      content: () => {
+        return h('div', { style: 'padding: 10px 0;' }, [
+          h('div', { style: 'margin-bottom: 8px;' }, '文件名：'),
+          h('input', {
+            value: inputValue,
+            placeholder: '请输入新文件名',
+            style: 'width: 100%; padding: 8px 12px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 14px;',
+            onInput: (e: Event) => {
+              inputValue = (e.target as HTMLInputElement).value;
+            },
+          }),
+          h('div', { style: 'margin-top: 12px; color: #999; font-size: 12px;' }, `扩展名：${ext}`),
+        ]);
+      },
+      okText: '确定',
+      cancelText: '取消',
+      onOk: async () => {
+        if (!inputValue || !inputValue.trim()) {
+          createMessage.warning('请输入文件名');
+          return Promise.reject();
+        }
+
+        const finalName = inputValue.trim() + ext;
+
+        // TODO: 调用后端重命名接口
+        // await renameFileApi({ fileId: file.fileId, newName: finalName });
+
+        // 更新本地数据
+        fileList.value[index].name = finalName;
+        fileList.value[index].fileName = finalName;
+        updateValue();
+        emit('rename', { file: fileList.value[index], oldName: currentName, newName: finalName });
+        createMessage.success('重命名成功');
+      },
+    });
+  }
+
   function handleFoxitSave(data: any) {
-    console.log('Foxit 文档保存:', data);
+    // 如果有正在编辑的文件，更新其路径
+    if (editingFileIndex.value >= 0 && editingFileIndex.value < fileList.value.length) {
+      const file = fileList.value[editingFileIndex.value];
+      if (data?.filePath || data?.downUrl) {
+        const newFilePath = data.filePath || data.downUrl;
+        file.filePath = newFilePath;
+        file.url = newFilePath;
+        updateValue();
+        emit('editSave', { file, data });
+        createMessage.success('文件保存成功');
+      }
+    }
   }
 
   function handleFoxitClose() {
-    console.log('Foxit 文档编辑器关闭');
+    // 重置编辑状态
+    editingFileIndex.value = -1;
   }
 
   function updateValue() {
@@ -486,6 +647,12 @@
         text-decoration: underline;
       }
     }
+  }
+
+  // 重命名弹窗样式
+  .rename-ext {
+    color: @text-color-secondary;
+    font-size: 14px;
   }
 </style>
 

@@ -114,6 +114,7 @@
         :docFilePath="state.docFilePath"
         :docEditorMode="state.docEditorMode"
         :docEditorDisabled="state.docEditorDisabled"
+        :docEditorWatermark="state.docEditorWatermark"
         @docSave="handleDocEditorSave"
         @docFullscreen="handleDocFullscreen"
         v-if="(config.opType != '-1' && (state.isComment || state.isSummary)) || state.showDocEditor" />
@@ -140,7 +141,7 @@
   import { BasicPopup, usePopupInner } from '/@/components/Popup';
   import { useModal } from '/@/components/Modal';
   import { usePopup } from '/@/components/Popup';
-  import { DownOutlined } from '@ant-design/icons-vue';
+
   import { useI18n } from '/@/hooks/web/useI18n';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { importViewsFile } from '/@/utils';
@@ -223,6 +224,7 @@
     docFilePath: string; // 正文文件路径
     docEditorMode: 'view' | 'edit'; // 正文编辑模式
     docEditorDisabled: boolean; // 正文编辑是否禁用
+    docEditorWatermark: boolean; // 正文编辑是否显示水印
   }
 
   const emit = defineEmits(['register', 'reload']);
@@ -289,6 +291,7 @@
     docFilePath: '', // 正文文件路径
     docEditorMode: 'edit', // 正文编辑模式，默认编辑
     docEditorDisabled: false, // 正文编辑是否禁用，默认不禁用
+    docEditorWatermark: false, // 正文编辑是否显示水印
   });
   const { config, properties, loading, btnLoading, allBtnDisabled, noOperateAuth, flowTemplateInfo, flowTaskOperatorRecordList } = toRefs(state);
 
@@ -807,26 +810,22 @@
     handleResurgence();
   }
   // 打开右侧正文编辑
-  function handleOpenSideEditor(filePath: string, options?: { mode?: 'view' | 'edit'; title?: string }) {
-    console.log('[FlowParser] handleOpenSideEditor called');
-    console.log('[FlowParser] filePath:', filePath);
-    console.log('[FlowParser] options:', options);
-    console.log('[FlowParser] options?.mode:', options?.mode);
-    console.log('[FlowParser] state.config.disabled:', state.config.disabled);
-    
-    state.showDocEditor = true;
-    state.docFilePath = filePath;
+  function handleOpenSideEditor(filePath: string, options?: { mode?: 'view' | 'edit'; title?: string; watermark?: boolean }) {
+    // 先设置水印状态（确保在 filePath 之前设置）
+    state.docEditorWatermark = options?.watermark || false;
     // 设置编辑模式：优先使用传入的 mode，否则根据 config.disabled 判断
     state.docEditorMode = options?.mode || (state.config.disabled ? 'view' : 'edit');
     // 设置禁用状态：如果传入了 mode，则根据 mode 判断；否则使用 config.disabled
     state.docEditorDisabled = options?.mode ? options.mode === 'view' : state.config.disabled;
-    console.log('[FlowParser] state.docEditorMode set to:', state.docEditorMode);
-    console.log('[FlowParser] state.docEditorDisabled set to:', state.docEditorDisabled);
-    
-    // 切换到正文编辑 tab
+    state.showDocEditor = true;
+
+    // 使用 nextTick 确保上面的状态都已更新到子组件后，再设置 filePath 触发编辑器初始化
     nextTick(() => {
-      console.log('[FlowParser] formExtraPanelRef:', formExtraPanelRef.value);
-      formExtraPanelRef.value?.openDocEditor();
+      state.docFilePath = filePath;
+      // 再次 nextTick 确保 filePath 更新后再切换 tab
+      nextTick(() => {
+        formExtraPanelRef.value?.openDocEditor();
+      });
     });
   }
   // 关闭右侧正文编辑

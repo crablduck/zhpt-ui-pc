@@ -166,7 +166,7 @@
         </a-col>
 
         <!-- 附件 -->
-        <a-col :span="24">
+        <a-col :span="24" v-if="attachmentPermission.read">
           <a-form-item label="附件" name="attachment">
             <FileManager
               v-model:value="attachmentFileList"
@@ -175,17 +175,20 @@
               :maxSize="50"
               buttonText="上传附件"
               tipText="支持所有类型文件，单个文件不超过50MB，最多上传10个"
-              :showPreview="true"
-              :showDownload="true"
-              :showDelete="!config.disabled"
-              :showUploadButton="!config.disabled"
+              :showPreview="attachmentPermission.preview"
+              :showDownload="attachmentPermission.download"
+              :showDelete="attachmentPermission.write"
+              :showUploadButton="attachmentPermission.write"
+              :showEdit="attachmentPermission.edit"
               :enableOfficePreview="true"
-              :disabled="config.disabled" />
+              :disabled="!attachmentPermission.write"
+              :showRename="attachmentPermission.rename"
+              :previewWatermark="attachmentPermission.previewWatermark" />
           </a-form-item>
         </a-col>
 
         <!-- 参阅文件 -->
-        <a-col :span="24">
+        <a-col :span="24" v-if="seeMaterialsPermission.read">
           <a-form-item label="参阅文件" name="seeMaterials">
             <FileManager
               v-model:value="referenceFileList"
@@ -194,12 +197,15 @@
               :maxSize="50"
               buttonText="上传参阅文件"
               tipText="支持所有类型文件，单个文件不超过50MB，最多上传10个"
-              :showPreview="true"
-              :showDownload="true"
-              :showDelete="!config.disabled"
-              :showUploadButton="!config.disabled"
+              :showPreview="seeMaterialsPermission.preview"
+              :showDownload="seeMaterialsPermission.download"
+              :showDelete="seeMaterialsPermission.write"
+              :showUploadButton="seeMaterialsPermission.write"
+              :showEdit="seeMaterialsPermission.edit"
               :enableOfficePreview="true"
-              :disabled="config.disabled" />
+              :disabled="!seeMaterialsPermission.write"
+              :showRename="seeMaterialsPermission.rename"
+              :previewWatermark="seeMaterialsPermission.previewWatermark" />
           </a-form-item>
         </a-col>
 
@@ -290,7 +296,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { reactive, toRefs, onMounted, ref, unref, watch } from 'vue';
+  import { reactive, toRefs, onMounted, ref, unref, watch, computed } from 'vue';
   import { message, Upload as AUpload } from 'ant-design-vue';
   import { useFlowForm } from '/@/views/workFlow/workFlowForm/hooks/useFlowForm';
   import type { FormInstance } from 'ant-design-vue';
@@ -422,13 +428,22 @@
     { deep: true, immediate: true },
   );
 
-  const { init, getUserInfo, dataFormSubmit } = useFlowForm({
+  const { init, getUserInfo, dataFormSubmit, getFilePermission } = useFlowForm({
     config: props.config,
     selfState: state,
     emit,
     formRef,
     selfInit,
     selfGetInfo,
+  });
+
+  // 附件权限（字段ID为attachment）
+  const attachmentPermission = computed(() => {
+    return getFilePermission('attachment');
+  });
+  // 参阅文件权限（字段ID为seeMaterials）
+  const seeMaterialsPermission = computed(() => {
+    return getFilePermission('seeMaterials');
   });
 
   // 归档目录选择

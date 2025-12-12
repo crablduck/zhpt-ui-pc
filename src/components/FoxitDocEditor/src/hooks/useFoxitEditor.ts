@@ -96,12 +96,18 @@ export function useFoxitEditor() {
           name: config.name,
         };
 
+        // 获取水印配置（支持 boolean 或 WatermarkConfig 对象）
+        const watermarkEnabled = typeof config.watermark === 'boolean' 
+          ? config.watermark 
+          : config.watermark?.enabled ?? false;
+
         // 根据模式调用不同的 API
         if (config.mode === 'view') {
           const res = await preview({
             filePath: params.filePath,
             bizType: params.bizType,
             selectedTextRightMenu,
+            watermark: watermarkEnabled,
           });
           apiResponse = res.data;
         } else if (config.mode === 'editById') {
@@ -110,6 +116,7 @@ export function useFoxitEditor() {
             bizType: config.bizType,
             createNewFile: config.createNewFile,
             selectedTextRightMenu,
+            watermark: watermarkEnabled,
           });
           apiResponse = res.data;
         } else {
@@ -118,6 +125,7 @@ export function useFoxitEditor() {
             bizType: params.bizType,
             createNewFile: params.createNewFile,
             selectedTextRightMenu,
+            watermark: watermarkEnabled,
           });
           apiResponse = res.data;
         }

@@ -8,6 +8,7 @@ type SideEditorCallback = (filePath: string, options?: SideEditorOptions) => voi
 export interface SideEditorOptions {
   mode?: 'view' | 'edit';
   title?: string;
+  watermark?: boolean;
 }
 
 let openCallback: SideEditorCallback | null = null;

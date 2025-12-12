@@ -28,6 +28,7 @@
         :filePath="docFilePath"
         :mode="docEditorMode"
         :disabled="docEditorDisabled"
+        :watermark="docEditorWatermark"
         ref="docEditorRef"
         @save="onDocSave"
         @fullscreen="onDocFullscreen" />
@@ -65,6 +66,7 @@
     docFilePath: { type: String, default: '' },
     docEditorMode: { type: String as () => 'view' | 'edit', default: 'edit' },
     docEditorDisabled: { type: Boolean, default: false },
+    docEditorWatermark: { type: Boolean, default: false },
     // 可扩展：自定义 tabs 配置
     extraTabs: { type: Array as () => TabItem[], default: () => [] },
   });
@@ -87,7 +89,6 @@
 
   // 计算可见的 tabs
   const visibleTabs = computed(() => {
-    console.log('[FormExtraPanel] visibleTabs computed, docEditorMode:', props.docEditorMode);
     const tabs: TabItem[] = [];
     if (props.showComment) {
       tabs.push({ key: 'comment', label: '评论', show: true });
@@ -98,7 +99,6 @@
     if (props.showDocEditor) {
       // 根据编辑模式显示不同的标签（只根据 docEditorMode 判断）
       const docLabel = props.docEditorMode === 'edit' ? '文档编辑' : '文档预览';
-      console.log('[FormExtraPanel] docLabel:', docLabel);
       tabs.push({ key: 'docEditor', label: docLabel, show: true });
     }
     // 支持额外的自定义 tabs

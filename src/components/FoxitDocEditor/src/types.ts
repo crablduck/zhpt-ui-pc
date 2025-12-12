@@ -96,8 +96,8 @@ export interface FoxitEditorConfig {
   enableTrackChange?: boolean;
   /** 是否禁用自动保存 */
   disableAutoSave?: boolean;
-  /** 水印配置 */
-  watermark?: WatermarkConfig;
+  /** 水印配置（可以是布尔值或配置对象） */
+  watermark?: boolean | WatermarkConfig;
   /** 工具栏配置 */
   toolbar?: ToolbarConfig;
   /** 模态框标题 */
