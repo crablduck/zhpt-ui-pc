@@ -123,13 +123,35 @@
 
           <a-col :span="24">
             <a-form-item label="主送" name="docSendto">
-              <a-input v-model:value="dataForm.docSendto" placeholder="请输入主送单位" />
+              <div class="input-with-select">
+                <a-input v-model:value="dataForm.docSendto" placeholder="请输入主送单位" class="flex-1" />
+                <zhpt-users-select
+                  v-model:value="sendtoSelectedIds"
+                  :multiple="true"
+                  selectType="all"
+                  buttonType="button"
+                  modalTitle="选择主送"
+                  :disabled="mode === 'view'"
+                  class="select-btn-only"
+                  @change="handleSendtoChange" />
+              </div>
             </a-form-item>
           </a-col>
 
           <a-col :span="24">
             <a-form-item label="抄送" name="docCopyto">
-              <a-input v-model:value="dataForm.docCopyto" placeholder="请输入抄送单位" />
+              <div class="input-with-select">
+                <a-input v-model:value="dataForm.docCopyto" placeholder="请输入抄送单位" class="flex-1" />
+                <zhpt-users-select
+                  v-model:value="copytoSelectedIds"
+                  :multiple="true"
+                  selectType="all"
+                  buttonType="button"
+                  modalTitle="选择抄送"
+                  :disabled="mode === 'view'"
+                  class="select-btn-only"
+                  @change="handleCopytoChange" />
+              </div>
             </a-form-item>
           </a-col>
 
@@ -305,6 +327,10 @@
   const foxitEditorRef = ref();
   const fileManagerRef = ref();
 
+  // 主送/抄送选择相关
+  const sendtoSelectedIds = ref<string[]>([]);
+  const copytoSelectedIds = ref<string[]>([]);
+
   const title = computed(() => {
     if (isNonOAMode.value) {
       if (mode.value === 'add') return '发文登记';
@@ -467,6 +493,26 @@
     dataForm.docDept = value;
     dataForm.docDeptName = option?.label || option?.fullName || '';
     console.log('部门已选择:', { id: value, name: dataForm.docDeptName });
+  }
+
+  // 主送选择变化 - 直接追加到输入框
+  function handleSendtoChange(ids: string[], users: any[]) {
+    const names = (users || []).map((u) => u.realName || u.fullName).filter(Boolean).join(',');
+    if (names) {
+      dataForm.docSendto = dataForm.docSendto ? `${dataForm.docSendto},${names}` : names;
+    }
+    // 清空选择，允许下次继续选择
+    sendtoSelectedIds.value = [];
+  }
+
+  // 抄送选择变化 - 直接追加到输入框
+  function handleCopytoChange(ids: string[], users: any[]) {
+    const names = (users || []).map((u) => u.realName || u.fullName).filter(Boolean).join(',');
+    if (names) {
+      dataForm.docCopyto = dataForm.docCopyto ? `${dataForm.docCopyto},${names}` : names;
+    }
+    // 清空选择，允许下次继续选择
+    copytoSelectedIds.value = [];
   }
 
   // 监听附件列表变化，同步到 dataForm.attachment（逗号分隔的ID字符串）
@@ -777,5 +823,27 @@
     display: flex;
     align-items: center;
     gap: 8px;
+  }
+
+  .input-with-select {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    .flex-1 {
+      flex: 1;
+    }
+
+    // 隐藏选人组件的标签列表，只显示按钮
+    .select-btn-only {
+      .tags {
+        display: none;
+      }
+
+      > button {
+        padding: 0 8px;
+        height: auto;
+      }
+    }
   }
 </style>
