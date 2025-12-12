@@ -20,3 +20,16 @@
 textarea.ant-input {
   resize: none;
 }
+
+// 只读/禁用输入框文字颜色优化 - 增强对比度
+.ant-input[disabled],
+.ant-input-disabled,
+.ant-input-affix-wrapper-disabled .ant-input[disabled],
+.ant-select-disabled .ant-select-selection-item,
+.ant-picker-disabled .ant-picker-input > input,
+.ant-input-number-disabled .ant-input-number-input,
+.ant-radio-wrapper-disabled .ant-radio + span,
+.ant-checkbox-wrapper-disabled .ant-checkbox + span,
+textarea.ant-input[disabled] {
+  color: rgba(0, 0, 0, 0.85) !important;
+}

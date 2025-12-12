@@ -320,6 +320,10 @@
   function initFormOperates(target, isUpdate = false, isSameForm = false) {
     const formOperates = (target.properties && target.properties.formOperates) || [];
     let res: any[] = [];
+    const getValueById = (id, key, defaultVal) => {
+      const arr = formOperates.filter(o => o.id === id);
+      return arr.length && arr[0][key] !== undefined ? arr[0][key] : defaultVal;
+    };
     const getWriteById = id => {
       const arr = formOperates.filter(o => o.id === id);
       return arr.length ? arr[0].write : NodeUtils.isStartNode(target);
@@ -335,16 +339,29 @@
     if (!formOperates.length || isUpdate) {
       for (let i = 0; i < state.formFieldList.length; i++) {
         const data = state.formFieldList[i];
-        res.push({
+        const zhptKey = data.__config__.zhptKey;
+        const isFileUpload = zhptKey === 'uploadFile' || zhptKey === 'uploadImg';
+        const baseItem = {
           id: data.id,
           name: data.fullName,
           required: !isSameForm ? data.__config__.required : data.__config__.required || getRequiredById(data.id),
-          requiredDisabled: requiredDisabled(data.__config__.zhptKey) || data.__config__.required,
-          zhptKey: data.__config__.zhptKey,
+          requiredDisabled: requiredDisabled(zhptKey) || data.__config__.required,
+          zhptKey: zhptKey,
           dataType: getDataType(data),
           read: !isSameForm ? true : getReadById(data.id),
           write: !isSameForm ? NodeUtils.isStartNode(target) : getWriteById(data.id),
-        });
+        };
+        // 为文件上传组件添加额外权限字段
+        if (isFileUpload) {
+          Object.assign(baseItem, {
+            rename: !isSameForm ? true : getValueById(data.id, 'rename', true),
+            edit: !isSameForm ? true : getValueById(data.id, 'edit', true),
+            preview: !isSameForm ? true : getValueById(data.id, 'preview', true),
+            previewWatermark: !isSameForm ? false : getValueById(data.id, 'previewWatermark', false),
+            download: !isSameForm ? true : getValueById(data.id, 'download', true),
+          });
+        }
+        res.push(baseItem);
       }
     } else {
       res = formOperates;

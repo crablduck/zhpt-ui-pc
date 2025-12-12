@@ -138,15 +138,18 @@ export function useFlowForm(data: UseFlowFormContext) {
   }
   async function dataFormSubmit(eventType, flowUrgent) {
     try {
-      const values = await getForm()?.validate();
-      if (!values) {
-        return;
-      }
-      if (!exist()) {
-        return;
-      }
-      if (data.selfExist && typeof data.selfExist === 'function' && !data.selfExist()) {
-        return;
+      // 暂存时不验证必填项，直接提交
+      if (eventType !== 'save') {
+        const values = await getForm()?.validate();
+        if (!values) {
+          return;
+        }
+        if (!exist()) {
+          return;
+        }
+        if (data.selfExist && typeof data.selfExist === 'function' && !data.selfExist()) {
+          return;
+        }
       }
       let formData: any = {};
       if (data.beforeSubmit && typeof data.beforeSubmit === 'function') {
@@ -217,6 +220,41 @@ export function useFlowForm(data: UseFlowFormContext) {
     return !item.write;
   }
 
+  // 获取文件上传组件的扩展权限
+  function getFilePermission(id) {
+    const defaultPermission = {
+      read: true,
+      write: !config.disabled,
+      required: false,
+      rename: false,
+      edit: false,
+      preview: true,
+      previewWatermark: false,
+      download: false,
+    };
+    
+    if (!config.formOperates || !config.formOperates.length) {
+      return defaultPermission;
+    }
+    let arr = config.formOperates.filter(o => o.id === id) || [];
+    
+    if (!arr.length) {
+      return defaultPermission;
+    }
+    let item = arr[0];
+    const permission = {
+      read: item.read !== undefined ? item.read : true,
+      write: config.disabled ? false : (item.write !== undefined ? item.write : true),
+      required: item.required || false,
+      rename: item.rename !== undefined ? item.rename : true,
+      edit: config.disabled ? false : (item.edit !== undefined ? item.edit : true),
+      preview: item.preview !== undefined ? item.preview : true,
+      previewWatermark: item.previewWatermark !== undefined ? item.previewWatermark : false,
+      download: item.download !== undefined ? item.download : true,
+    };
+    return permission;
+  }
+
   return {
     comState: state,
     init,
@@ -224,6 +262,7 @@ export function useFlowForm(data: UseFlowFormContext) {
     judgeRequired,
     judgeShow,
     judgeWrite,
+    getFilePermission,
     getForm,
     dataFormSubmit,
   };

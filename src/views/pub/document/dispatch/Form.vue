@@ -115,12 +115,34 @@
 
             <!-- 主送 -->
             <a-form-item label="主送" name="docSendto">
-              <a-input v-model:value="dataForm.docSendto" placeholder="请输入主送单位" />
+              <div class="input-with-select">
+                <a-input v-model:value="dataForm.docSendto" placeholder="请输入主送单位" class="flex-1" />
+                <zhpt-users-select
+                  v-model:value="sendtoSelectedIds"
+                  :multiple="true"
+                  selectType="all"
+                  buttonType="button"
+                  modalTitle="选择主送"
+                  :disabled="config.disabled"
+                  class="select-btn-only"
+                  @change="handleSendtoChange" />
+              </div>
             </a-form-item>
 
             <!-- 抄送 -->
             <a-form-item label="抄送" name="docCopyto">
-              <a-input v-model:value="dataForm.docCopyto" placeholder="请输入抄送单位" />
+              <div class="input-with-select">
+                <a-input v-model:value="dataForm.docCopyto" placeholder="请输入抄送单位" class="flex-1" />
+                <zhpt-users-select
+                  v-model:value="copytoSelectedIds"
+                  :multiple="true"
+                  selectType="all"
+                  buttonType="button"
+                  modalTitle="选择抄送"
+                  :disabled="config.disabled"
+                  class="select-btn-only"
+                  @change="handleCopytoChange" />
+              </div>
             </a-form-item>
 
             <a-form-item label="正文" name="content">
@@ -144,7 +166,7 @@
         </a-col>
 
         <!-- 附件 -->
-        <a-col :span="24">
+        <a-col :span="24" v-if="attachmentPermission.read">
           <a-form-item label="附件" name="attachment">
             <FileManager
               v-model:value="attachmentFileList"
@@ -153,17 +175,20 @@
               :maxSize="50"
               buttonText="上传附件"
               tipText="支持所有类型文件，单个文件不超过50MB，最多上传10个"
-              :showPreview="true"
-              :showDownload="true"
-              :showDelete="!config.disabled"
-              :showUploadButton="!config.disabled"
+              :showPreview="attachmentPermission.preview"
+              :showDownload="attachmentPermission.download"
+              :showDelete="attachmentPermission.write"
+              :showUploadButton="attachmentPermission.write"
+              :showEdit="attachmentPermission.edit"
               :enableOfficePreview="true"
-              :disabled="config.disabled" />
+              :disabled="!attachmentPermission.write"
+              :showRename="attachmentPermission.rename"
+              :previewWatermark="attachmentPermission.previewWatermark" />
           </a-form-item>
         </a-col>
 
         <!-- 参阅文件 -->
-        <a-col :span="24">
+        <a-col :span="24" v-if="seeMaterialsPermission.read">
           <a-form-item label="参阅文件" name="seeMaterials">
             <FileManager
               v-model:value="referenceFileList"
@@ -172,12 +197,15 @@
               :maxSize="50"
               buttonText="上传参阅文件"
               tipText="支持所有类型文件，单个文件不超过50MB，最多上传10个"
-              :showPreview="true"
-              :showDownload="true"
-              :showDelete="!config.disabled"
-              :showUploadButton="!config.disabled"
+              :showPreview="seeMaterialsPermission.preview"
+              :showDownload="seeMaterialsPermission.download"
+              :showDelete="seeMaterialsPermission.write"
+              :showUploadButton="seeMaterialsPermission.write"
+              :showEdit="seeMaterialsPermission.edit"
               :enableOfficePreview="true"
-              :disabled="config.disabled" />
+              :disabled="!seeMaterialsPermission.write"
+              :showRename="seeMaterialsPermission.rename"
+              :previewWatermark="seeMaterialsPermission.previewWatermark" />
           </a-form-item>
         </a-col>
 
@@ -262,11 +290,13 @@
 
     <!-- 文号生成弹窗 -->
     <FileNumberModal @register="registerFileNumberModal" @confirm="handleFileNumberConfirm" />
+
+
   </div>
 </template>
 
 <script lang="ts" setup>
-  import { reactive, toRefs, onMounted, ref, unref, watch } from 'vue';
+  import { reactive, toRefs, onMounted, ref, unref, watch, computed } from 'vue';
   import { message, Upload as AUpload } from 'ant-design-vue';
   import { useFlowForm } from '/@/views/workFlow/workFlowForm/hooks/useFlowForm';
   import type { FormInstance } from 'ant-design-vue';
@@ -279,6 +309,7 @@
   import { getRedTempByTypeApi } from '/@/api/pub/document/redTemp';
   import FileNumberModal from '/@/views/workFlow/components/modal/FileNumberModal.vue';
   import { upload } from '/@/api/common';
+  import { isSideEditorAvailable } from '/@/utils/sideEditorBus';
 
   interface State {
     dataForm: any;
@@ -297,10 +328,14 @@
     },
   });
 
-  const emit = defineEmits(['setPageLoad', 'eventReceiver']);
+  const emit = defineEmits(['setPageLoad', 'eventReceiver', 'openSideEditor', 'closeSideEditor']);
 
   const formRef = ref<FormInstance>();
   const foxitEditorRef = ref();
+
+  // 主送/抄送选择相关
+  const sendtoSelectedIds = ref<string[]>([]);
+  const copytoSelectedIds = ref<string[]>([]);
 
   // 字典选项数据
   const urgencyOptions = ref<any[]>([]); // 缓急程度 - OaDocUrgent
@@ -393,13 +428,22 @@
     { deep: true, immediate: true },
   );
 
-  const { init, getUserInfo, dataFormSubmit } = useFlowForm({
+  const { init, getUserInfo, dataFormSubmit, getFilePermission } = useFlowForm({
     config: props.config,
     selfState: state,
     emit,
     formRef,
     selfInit,
     selfGetInfo,
+  });
+
+  // 附件权限（字段ID为attachment）
+  const attachmentPermission = computed(() => {
+    return getFilePermission('attachment');
+  });
+  // 参阅文件权限（字段ID为seeMaterials）
+  const seeMaterialsPermission = computed(() => {
+    return getFilePermission('seeMaterials');
   });
 
   // 归档目录选择
@@ -449,7 +493,7 @@
     });
   }
 
-  defineExpose({ dataFormSubmit, openFileNumberDialog, dataForm: state.dataForm });
+  defineExpose({ dataFormSubmit, openFileNumberDialog, openDocEditorModal, dataForm: state.dataForm });
 
   function selfInit() {
     const userInfo = unref(getUserInfo);
@@ -478,6 +522,26 @@
     state.dataForm.docDeptName = option?.label || '';
   }
 
+  // 主送选择变化 - 直接追加到输入框
+  function handleSendtoChange(ids: string[], users: any[]) {
+    const names = (users || []).map((u) => u.realName || u.fullName).filter(Boolean).join(',');
+    if (names) {
+      state.dataForm.docSendto = state.dataForm.docSendto ? `${state.dataForm.docSendto},${names}` : names;
+    }
+    // 清空选择，允许下次继续选择
+    sendtoSelectedIds.value = [];
+  }
+
+  // 抄送选择变化 - 直接追加到输入框
+  function handleCopytoChange(ids: string[], users: any[]) {
+    const names = (users || []).map((u) => u.realName || u.fullName).filter(Boolean).join(',');
+    if (names) {
+      state.dataForm.docCopyto = state.dataForm.docCopyto ? `${state.dataForm.docCopyto},${names}` : names;
+    }
+    // 清空选择，允许下次继续选择
+    copytoSelectedIds.value = [];
+  }
+
   // 处理公文类型变化
   function handleDocClassChange(value: string) {
     console.log('[发文表单] 公文类型变化:', value);
@@ -487,7 +551,7 @@
     loadTemplateList(value);
   }
 
-  // 处理正文编辑点击
+  // 处理正文编辑点击 - 简化逻辑：如果右侧编辑器可用则使用右侧，否则使用弹窗
   async function handleContentClick() {
     // 如果没有选择模板，提示用户
     if (!state.dataForm.templateId) {
@@ -502,26 +566,61 @@
       return;
     }
 
-    try {
-      // 确定要编辑的文件路径：优先使用套红后的文件 redheadDocUrl，否则使用原始文件 approveDocUrl
-      const editFilePath = state.dataForm.redheadDocUrl || state.dataForm.approveDocUrl;
-      const isNewDocument = !editFilePath;
+    // 确定要编辑的文件路径：优先使用套红后的文件 redheadDocUrl，否则使用原始文件 approveDocUrl
+    const editFilePath = state.dataForm.redheadDocUrl || state.dataForm.approveDocUrl;
+    const isNewDocument = !editFilePath;
 
-      console.log('正文编辑模式:', isNewDocument ? '新建' : '编辑');
+    // 如果是编辑已有文档且右侧编辑器可用，使用右侧编辑器（一屏双审）
+    if (!isNewDocument && isSideEditorAvailable()) {
+      emit('openSideEditor', editFilePath, { mode: 'edit' });
+      return;
+    }
+
+    // 否则使用弹窗模式
+    openDocEditorModal(editFilePath, selectedTemplate, isNewDocument);
+  }
+
+  // 打开弹窗编辑器（供内部调用和外部全屏切换调用）
+  async function openDocEditorModal(editFilePath?: string, selectedTemplate?: any, isNewDocument?: boolean, editorMode?: 'view' | 'edit') {
+    // 如果没有传入模板，尝试获取
+    if (!selectedTemplate) {
+      selectedTemplate = templateOptions.value.find(t => t.id === state.dataForm.templateId);
+      if (!selectedTemplate) {
+        message.error('未找到选中的模板信息');
+        return;
+      }
+    }
+
+    // 如果没有传入文件路径，尝试获取
+    if (editFilePath === undefined) {
+      editFilePath = state.dataForm.redheadDocUrl || state.dataForm.approveDocUrl || '';
+    }
+
+    // 如果没有传入是否新建，自动判断
+    if (isNewDocument === undefined) {
+      isNewDocument = !editFilePath;
+    }
+
+    // 确定编辑器模式：优先使用传入的 mode，否则根据是否新建判断
+    const foxitMode = editorMode === 'view' ? 'view' : (isNewDocument ? 'editById' : 'edit');
+    const titleText = editorMode === 'view' ? '预览文档' : (isNewDocument ? '创建文档' : '编辑文档');
+
+    try {
+      console.log('正文编辑模式:', isNewDocument ? '新建' : '编辑', 'editorMode:', editorMode);
       console.log('使用文件路径:', editFilePath);
       console.log('是否为套红文件:', !!state.dataForm.redheadDocUrl);
 
       // 使用 FoxitDocEditor 打开编辑器，内部会根据 mode 自动调用对应的 API
       await foxitEditorRef.value?.open(
         {
-          mode: isNewDocument ? 'editById' : 'edit',
+          mode: foxitMode,
           fileId: isNewDocument ? selectedTemplate.attachId : undefined,
           filePath: isNewDocument ? undefined : editFilePath,
           bizType: selectedTemplate.docClassType,
           createNewFile: isNewDocument,
-          disableAutoSave: isNewDocument, // 创建正文时关闭自动保存，编辑时开启
+          disableAutoSave: isNewDocument || editorMode === 'view', // 创建正文或预览时关闭自动保存
           name: state.dataForm.docTitle ? `${state.dataForm.docTitle}.docx` : '发文正文.docx',
-          title: isNewDocument ? '创建正文' : '编辑正文',
+          title: titleText,
         },
         (editor: any) => {
           console.log('Foxit 编辑器已打开', editor);
@@ -812,6 +911,28 @@
       color: rgba(0, 0, 0, 0.45);
       cursor: pointer;
       user-select: none;
+    }
+
+    .input-with-select {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+
+      .flex-1 {
+        flex: 1;
+      }
+
+      // 隐藏选人组件的标签列表，只显示按钮
+      .select-btn-only {
+        .tags {
+          display: none;
+        }
+
+        > button {
+          padding: 0 8px;
+          height: auto;
+        }
+      }
     }
   }
 </style>

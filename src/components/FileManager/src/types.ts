@@ -47,9 +47,12 @@ export interface FileManagerProps {
   showDownload?: boolean; // 是否显示下载按钮
   showDelete?: boolean; // 是否显示删除按钮
   showFileSize?: boolean; // 是否显示文件大小
+  showRename?: boolean; // 是否显示重命名按钮
+  showEdit?: boolean; // 是否显示编辑按钮
   // 预览选项
   previewMode?: PreviewMode; // 预览模式
   enableOfficePreview?: boolean; // 是否启用 Office 文档预览
+  previewWatermark?: boolean; // 预览时是否显示水印
   // 其他
   disabled?: boolean; // 是否禁用
   simple?: boolean; // 简洁模式（点击文件名直接预览）

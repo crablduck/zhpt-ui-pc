@@ -41,6 +41,18 @@
             <a-button type="primary" :loading="redheadLoading" @click="handleRedheadTaohong"> 套红 </a-button>
           </template>
 
+          <!-- 放大缩小按钮 -->
+          <a-tooltip title="放大">
+            <a-button @click="handleZoomIn">
+              <ZoomInOutlined />
+            </a-button>
+          </a-tooltip>
+          <a-tooltip title="缩小">
+            <a-button @click="handleZoomOut">
+              <ZoomOutOutlined />
+            </a-button>
+          </a-tooltip>
+
           <!-- 查看痕迹按钮 -->
           <a-button v-if="showTrackChangeButtons" @click="handleShowAllTrackChanges"> 查看痕迹 </a-button>
 
@@ -56,6 +68,14 @@
           <!-- 自定义按钮插槽 -->
           <slot name="toolbar" :save="handleSave" :download="handleDownload" :cancel="handleCancel" :editor="getEditorInstance()" :docInfo="getDocumentInfo()">
           </slot>
+
+          <!-- 缩小到右侧按钮（一屏双审可用时显示） -->
+          <a-tooltip title="缩小到右侧（一屏双审）" v-if="canMinimizeToSide">
+            <a-button @click="handleMinimizeToSide">
+              <ShrinkOutlined />
+              缩小
+            </a-button>
+          </a-tooltip>
 
           <!-- 取消按钮 -->
           <a-button @click="handleCancel">{{ t('common.cancelText') }}</a-button>
@@ -93,6 +113,7 @@
 <script lang="ts" setup>
   import { computed, ref, unref, onMounted, onBeforeUnmount } from 'vue';
   import { Modal as AModal } from 'ant-design-vue';
+  import { ShrinkOutlined, ZoomInOutlined, ZoomOutOutlined } from '@ant-design/icons-vue';
   import ModalClose from '/@/components/Modal/src/components/ModalClose.vue';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useI18n } from '/@/hooks/web/useI18n';
@@ -105,6 +126,7 @@
   import { useGlobSetting } from '/@/hooks/setting';
   import { getRedTempByTypeApi } from '/@/api/pub/document/redTemp';
   import AIAssistant from '/@/components/AIAssistant/src/AIAssistant.vue';
+  import { isSideEditorAvailable, openSideEditor } from '/@/utils/sideEditorBus';
 
   // Props
   interface Props {
@@ -139,10 +161,11 @@
     error: [error: any];
     taohong: [type: 'client' | 'server', config: TaohongConfig];
     aiContinue: [data: any];
+    minimize: [filePath: string];
   }>();
 
   // Hooks
-  const { createMessage } = useMessage();
+  const { createMessage, createConfirm } = useMessage();
   const { t } = useI18n();
 
   // 使用核心 Hooks
@@ -214,6 +237,11 @@
 
   const showTrackChangeButtons = computed(() => {
     return props.showTrackChange;
+  });
+
+  // 是否可以缩小到右侧（一屏双审模式）
+  const canMinimizeToSide = computed(() => {
+    return isSideEditorAvailable() && unref(filePath);
   });
 
   /**
@@ -572,6 +600,39 @@
     hideAllTrackChanges();
   }
 
+  // 当前缩放比例
+  const currentZoom = ref(100);
+
+  /**
+   * 放大文档
+   */
+  function handleZoomIn(): void {
+    const currentDocId = unref(docId);
+    if (!currentDocId) return;
+    const fxapi = (window as any).getFrameAPI?.(currentDocId);
+    if (fxapi) {
+      // 每次放大 20%，最大 300%
+      const newZoom = Math.min(currentZoom.value + 20, 300);
+      currentZoom.value = newZoom;
+      fxapi.CallFrameAPI('setZoom', { zoom: newZoom });
+    }
+  }
+
+  /**
+   * 缩小文档
+   */
+  function handleZoomOut(): void {
+    const currentDocId = unref(docId);
+    if (!currentDocId) return;
+    const fxapi = (window as any).getFrameAPI?.(currentDocId);
+    if (fxapi) {
+      // 每次缩小 20%，最小 20%
+      const newZoom = Math.max(currentZoom.value - 20, 20);
+      currentZoom.value = newZoom;
+      fxapi.CallFrameAPI('setZoom', { zoom: newZoom });
+    }
+  }
+
   /**
    * 下载文档
    */
@@ -636,6 +697,63 @@
   function handleCancel(): void {
     closeEditor();
     emit('close');
+  }
+
+  /**
+   * 缩小到右侧（一屏双审模式）
+   */
+  function handleMinimizeToSide(): void {
+    const currentFilePath = unref(filePath);
+    if (!currentFilePath) {
+      createMessage.warning('文件路径不存在');
+      return;
+    }
+
+    const currentMode = config.value?.mode;
+    const isEditMode = currentMode && currentMode !== 'view';
+
+    // 如果是编辑模式，提示用户是否保存
+    if (isEditMode) {
+      createConfirm({
+        iconType: 'warning',
+        title: '提示',
+        content: '切换到侧边栏模式前是否保存当前修改？',
+        okText: '保存并切换',
+        cancelText: '不保存',
+        zIndex: 10000, // 确保显示在全屏弹窗之上
+        onOk: async () => {
+          // 先保存
+          await handleSave();
+          // 然后切换到侧边栏
+          doMinimizeToSide(currentFilePath, currentMode);
+        },
+        onCancel: () => {
+          // 不保存，直接切换
+          doMinimizeToSide(currentFilePath, currentMode);
+        },
+      });
+    } else {
+      // 预览模式直接切换
+      doMinimizeToSide(currentFilePath, currentMode);
+    }
+  }
+
+  /**
+   * 执行缩小到右侧的操作
+   */
+  function doMinimizeToSide(currentFilePath: string, currentMode?: string): void {
+    // 关闭弹窗
+    closeEditor();
+    emit('close');
+
+    // 打开右侧编辑器
+    openSideEditor(currentFilePath, {
+      mode: currentMode === 'view' ? 'view' : 'edit',
+      title: config.value?.name || '文档',
+    });
+
+    // 触发 minimize 事件
+    emit('minimize', currentFilePath);
   }
 
   /**

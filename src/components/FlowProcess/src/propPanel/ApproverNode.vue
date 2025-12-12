@@ -1240,9 +1240,23 @@
         </template>
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'write'">
-            <a-checkbox v-model:checked="record.read" @change="handleCheckedChange">查看</a-checkbox>
-            <a-checkbox v-model:checked="record.write" @change="handleCheckedChange">编辑</a-checkbox>
-            <a-checkbox v-model:checked="record.required" :disabled="record.requiredDisabled" @change="handleCheckedChange">必填</a-checkbox>
+            <!-- 文件上传组件的特殊权限控制 -->
+            <template v-if="record.zhptKey === 'uploadFile' || record.zhptKey === 'uploadImg'">
+              <a-checkbox v-model:checked="record.read" @change="handleCheckedChange">查看</a-checkbox>
+              <a-checkbox v-model:checked="record.rename" @change="handleCheckedChange">重命名</a-checkbox>
+              <a-checkbox v-model:checked="record.write" @change="handleCheckedChange">上传删除</a-checkbox>
+              <a-checkbox v-model:checked="record.edit" @change="handleCheckedChange">编辑</a-checkbox>
+              <a-checkbox v-model:checked="record.preview" @change="handleCheckedChange">预览</a-checkbox>
+              <a-checkbox v-model:checked="record.previewWatermark" @change="handleCheckedChange">预览水印</a-checkbox>
+              <a-checkbox v-model:checked="record.download" @change="handleCheckedChange">下载</a-checkbox>
+              <a-checkbox v-model:checked="record.required" :disabled="record.requiredDisabled" @change="handleCheckedChange">必填</a-checkbox>
+            </template>
+            <!-- 其他组件的默认权限控制 -->
+            <template v-else>
+              <a-checkbox v-model:checked="record.read" @change="handleCheckedChange">查看</a-checkbox>
+              <a-checkbox v-model:checked="record.write" @change="handleCheckedChange">编辑</a-checkbox>
+              <a-checkbox v-model:checked="record.required" :disabled="record.requiredDisabled" @change="handleCheckedChange">必填</a-checkbox>
+            </template>
           </template>
         </template>
       </a-table>

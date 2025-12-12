@@ -31,6 +31,45 @@
               </a-form-item-rest>
             </a-row>
           </template>
+          <template #flowTabs="{ model, field }">
+            <a-checkbox-group v-model:value="model[field]" @change="onFlowTabsChange">
+              <a-checkbox value="formInfo">表单信息</a-checkbox>
+              <a-checkbox value="flowInfo">流程信息</a-checkbox>
+              <a-checkbox value="flowRecord">流转记录</a-checkbox>
+              <a-checkbox value="approvalSummary">审批汇总</a-checkbox>
+              <a-checkbox value="processingForm">办理单</a-checkbox>
+              <a-checkbox value="modifyRecord">修改记录</a-checkbox>
+              <a-checkbox value="circulateRecord">传阅记录</a-checkbox>
+              <a-checkbox value="comment">评论</a-checkbox>
+            </a-checkbox-group>
+          </template>
+          <template #flowTabsPreview="{ model }">
+            <div class="flow-tabs-preview">
+              <draggable
+                v-model="model.flowTabsOrder"
+                item-key="element"
+                :animation="200"
+                class="flow-tabs-drag-list">
+                <template #item="{ element }">
+                  <div
+                    class="flow-tab-item"
+                    :class="{ active: element === activePreviewTab, hidden: !model.flowTabs?.includes(element) }"
+                    v-show="model.flowTabs?.includes(element)"
+                    @click="activePreviewTab = element">
+                    {{ getFlowTabLabel(element) }}
+                  </div>
+                </template>
+              </draggable>
+            </div>
+          </template>
+          <template #processingFormTemplate="{ model, field }">
+            <zhpt-tree-select
+              v-model:value="model[field]"
+              placeholder="请选择办理单模板"
+              :options="printTplOptions"
+              lastLevel
+              allowClear />
+          </template>
         </BasicForm>
       </a-col>
     </a-row>
@@ -47,6 +86,8 @@
   import formValidate from '/@/utils/formValidate';
   import { FlowProcess } from '/@/components/FlowProcess';
   import { cloneDeep } from 'lodash-es';
+  import draggable from 'vuedraggable';
+  import { getPrintDevSelector } from '/@/api/system/printDev';
 
   interface State {
     activeStep: number;
@@ -61,7 +102,48 @@
 
   const emit = defineEmits(['register', 'reload']);
   const predefineList = ['#008cff', '#35b8e0', '#00cc88', '#ff9d00', '#ff4d4d', '#5b69bc', '#ff8acc', '#3b3e47', '#282828'];
-  const [registerForm, { setFieldsValue, resetFields, validate, updateSchema }] = useForm({
+  const printTplOptions = ref<any[]>([]);
+  const activePreviewTab = ref('formInfo');
+
+  // 流程页签配置
+  const flowTabsMap: Record<string, string> = {
+    formInfo: '表单信息',
+    flowInfo: '流程信息',
+    flowRecord: '流转记录',
+    approvalSummary: '审批汇总',
+    processingForm: '办理单',
+    modifyRecord: '修改记录',
+    circulateRecord: '传阅记录',
+    comment: '评论',
+  };
+  const defaultFlowTabs = ['formInfo', 'flowInfo', 'flowRecord', 'approvalSummary', 'processingForm'];
+  const defaultFlowTabsOrder = ['formInfo', 'flowInfo', 'flowRecord', 'approvalSummary', 'processingForm', 'modifyRecord', 'circulateRecord', 'comment'];
+
+  function getFlowTabLabel(key: string) {
+    return flowTabsMap[key] || key;
+  }
+
+  function onFlowTabsChange(checkedValues: string[]) {
+    const formModel = getFieldsValue();
+    const currentOrder = formModel.flowTabsOrder || defaultFlowTabsOrder;
+    // 保留已选中的顺序
+    const newOrder = currentOrder.filter((tab: string) => checkedValues.includes(tab));
+    // 添加新选中但不在排序列表中的
+    checkedValues.forEach((tab: string) => {
+      if (!newOrder.includes(tab)) {
+        newOrder.push(tab);
+      }
+    });
+    setFieldsValue({ flowTabsOrder: newOrder });
+  }
+
+  function getPrintTplList() {
+    getPrintDevSelector('1').then(res => {
+      printTplOptions.value = res.data.list.filter((o: any) => o.children && o.children.length).map((o: any) => ({ ...o, hasChildren: true }));
+    });
+  }
+
+  const [registerForm, { setFieldsValue, resetFields, validate, updateSchema, getFieldsValue }] = useForm({
     schemas: [
       {
         field: 'fullName',
@@ -122,6 +204,27 @@
         component: 'Textarea',
         componentProps: { placeholder: '请输入' },
       },
+      {
+        field: 'flowTabs',
+        label: '流程页签',
+        slot: 'flowTabs',
+        component: 'Input',
+        defaultValue: defaultFlowTabs,
+        rules: [{ required: true, trigger: 'change', message: '请选择至少一个页签', type: 'array' }],
+      },
+      {
+        field: 'flowTabsOrder',
+        label: '页签效果(可拖动排序)',
+        slot: 'flowTabsPreview',
+        component: 'Input',
+        defaultValue: defaultFlowTabsOrder,
+      },
+      {
+        field: 'processingFormTemplateId',
+        label: '办理单模板',
+        slot: 'processingFormTemplate',
+        component: 'Input',
+      },
     ],
   });
   const [registerModal, { closeModal, changeLoading }] = useModalInner(init);
@@ -138,6 +241,9 @@
     icon: '',
     iconBackground: '#008cff',
     flowTemplateJson: null,
+    flowTabs: defaultFlowTabs,
+    flowTabsOrder: defaultFlowTabsOrder,
+    processingFormTemplateId: '',
   };
   const state = reactive<State>({
     activeStep: 0,
@@ -160,11 +266,15 @@
     state.dataForm.icon = '';
     state.iconBackground = '#008cff';
     resetFields();
+    getPrintTplList();
     state.dataForm.id = data.id;
     if (state.dataForm.id) {
       getInfo(state.dataForm.id).then(res => {
         state.dataForm = res.data;
         state.iconBackground = state.dataForm.iconBackground || '#008cff';
+        // 处理流程页签配置
+        state.dataForm.flowTabs = state.dataForm.flowTabs || defaultFlowTabs;
+        state.dataForm.flowTabsOrder = state.dataForm.flowTabsOrder || defaultFlowTabsOrder;
         setFieldsValue(state.dataForm);
         state.flowTemplateJson = state.dataForm.flowTemplateJson ? JSON.parse(state.dataForm.flowTemplateJson) : [];
         state.loading = false;
@@ -173,7 +283,7 @@
       });
     } else {
       state.dataForm.type = data.type;
-      setFieldsValue({ type: data.type });
+      setFieldsValue({ type: data.type, flowTabs: defaultFlowTabs, flowTabsOrder: defaultFlowTabsOrder });
       state.loading = false;
       changeLoading(false);
     }
@@ -255,3 +365,41 @@
     });
   }
 </script>
+<style lang="less" scoped>
+  .flow-tabs-preview {
+    border: 1px solid #e8e8e8;
+    border-radius: 4px;
+    padding: 8px;
+    background: #fafafa;
+    min-height: 42px;
+
+    .flow-tabs-drag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0;
+      border-bottom: 1px solid #e8e8e8;
+    }
+
+    .flow-tab-item {
+      padding: 8px 16px;
+      cursor: move;
+      user-select: none;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s;
+      color: #666;
+
+      &:hover {
+        color: #1890ff;
+      }
+
+      &.active {
+        color: #1890ff;
+        border-bottom-color: #1890ff;
+      }
+
+      &.hidden {
+        display: none;
+      }
+    }
+  }
+</style>

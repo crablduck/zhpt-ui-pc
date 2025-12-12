@@ -46,7 +46,12 @@
           </a-tab-pane>
         </a-tabs>
       </div>
-      <FormExtraPanel v-if="config.opType != '-1' && state.isComment" />
+      <FormExtraPanel
+        :taskId="config.id"
+        :showComment="state.isComment"
+        :showSummary="state.isSummary"
+        :summaryType="state.summaryType"
+        v-if="config.opType != '-1' && (state.isComment || state.isSummary)" />
     </div>
   </BasicPopup>
   <NodeFormParser @register="registerNodeFormParser" />
