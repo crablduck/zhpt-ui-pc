@@ -174,7 +174,7 @@
     <!-- 人员变动提示弹窗 -->
     <BasicModal @register="registerDeptChangePromptModal" title="提示" :width="420" :footer="null">
       <div style="padding: 8px 4px; font-size: 14px">本月考勤组成员有人员变动情况</div>
-      <div style="text-align: right; margin-top: 16px">
+      <div style="text-align: right; margin: 16px 0">
         <a-space>
           <a-button @click="handleDeptChangePromptIgnore">忽略</a-button>
           <a-button type="primary" @click="handleDeptChangePromptView">查看</a-button>
@@ -1358,8 +1358,33 @@
       }
 
       const userId = selectedUser.value.userId || selectedUser.value.id;
-      const realStaTotal = calculateSaturdayCount(startDate, endDate);
-      const realWeekendTotal = calculateSundayCount(startDate, endDate);
+      // 计算销假日期范围内的周六和周末数量（而不是请假日期范围）
+      // 获取销假日期列表
+      const cancelLeaveTimeList = currentEditingLeave.value?.cancelLeaveTimeList || [];
+      let realStaTotal = 0;
+      let realWeekendTotal = 0;
+
+      // 如果有销假记录，计算销假日期范围内的周六和周末
+      if (cancelLeaveTimeList.length > 0) {
+        cancelLeaveTimeList.forEach((cancel: any) => {
+          if (cancel.startTime && cancel.endTime) {
+            const cancelStartDate = new Date(cancel.startTime);
+            const cancelEndDate = new Date(cancel.endTime);
+            const cancelStartDateStr = `${cancelStartDate.getFullYear()}-${String(cancelStartDate.getMonth() + 1).padStart(2, '0')}-${String(
+              cancelStartDate.getDate(),
+            ).padStart(2, '0')}`;
+            const cancelEndDateStr = `${cancelEndDate.getFullYear()}-${String(cancelEndDate.getMonth() + 1).padStart(2, '0')}-${String(
+              cancelEndDate.getDate(),
+            ).padStart(2, '0')}`;
+            realStaTotal += calculateSaturdayCount(cancelStartDateStr, cancelEndDateStr);
+            realWeekendTotal += calculateSundayCount(cancelStartDateStr, cancelEndDateStr);
+          }
+        });
+      } else {
+        // 如果没有销假记录，则计算请假日期范围内的周六和周末（保持原有逻辑）
+        realStaTotal = calculateSaturdayCount(startDate, endDate);
+        realWeekendTotal = calculateSundayCount(startDate, endDate);
+      }
 
       // 创建或更新请假记录
       const leaveRecord = {
@@ -2527,24 +2552,11 @@
           } else if (leaveData) {
             leaveList = [leaveData];
           }
-          // 处理销假数据：计算每个请假的实际天数（减去销假天数）
+          // 接口获取的数据：直接使用 realTotal，不重新计算
+          // 注意：接口返回的 realTotal 已经是考虑了销假后的正确值，不需要再减去销假天数
           leaveList = leaveList.map((leave: any) => {
-            const cancelLeaveTimeList = leave.cancelLeaveTimeList || [];
-            let cancelDays = 0;
-
-            // 计算所有销假的总天数
-            cancelLeaveTimeList.forEach((cancel: any) => {
-              if (cancel.startTime && cancel.endTime) {
-                const days = calculateCancelLeaveDays(cancel.startTime, cancel.startType || 1, cancel.endTime, cancel.endType || 1);
-                cancelDays += days;
-              }
-            });
-
-            // 更新 realTotal：原始请假天数减去销假天数
-            const originalRealTotal = parseFloat(leave.realTotal) || 0;
-            const actualRealTotal = Math.max(0, originalRealTotal - cancelDays);
-            leave.realTotal = actualRealTotal.toFixed(1);
-
+            // 接口数据直接使用 realTotal，保持原值不变
+            // 如果 realTotal 不存在，则保持为 undefined 或原值
             return leave;
           });
 
@@ -2717,24 +2729,11 @@
         }
 
         if (newLeaveList.length > 0) {
-          // 处理销假数据：计算每个请假的实际天数（减去销假天数）
+          // 接口获取的数据：直接使用 realTotal，不重新计算
+          // 注意：接口返回的 realTotal 已经是考虑了销假后的正确值，不需要再减去销假天数
           newLeaveList = newLeaveList.map((leave: any) => {
-            const cancelLeaveTimeList = leave.cancelLeaveTimeList || [];
-            let cancelDays = 0;
-
-            // 计算所有销假的总天数
-            cancelLeaveTimeList.forEach((cancel: any) => {
-              if (cancel.startTime && cancel.endTime) {
-                const days = calculateCancelLeaveDays(cancel.startTime, cancel.startType || 1, cancel.endTime, cancel.endType || 1);
-                cancelDays += days;
-              }
-            });
-
-            // 更新 realTotal：原始请假天数减去销假天数
-            const originalRealTotal = parseFloat(leave.realTotal) || 0;
-            const actualRealTotal = Math.max(0, originalRealTotal - cancelDays);
-            leave.realTotal = actualRealTotal.toFixed(1);
-
+            // 接口数据直接使用 realTotal，保持原值不变
+            // 如果 realTotal 不存在，则保持为 undefined 或原值
             return leave;
           });
 
@@ -3022,24 +3021,11 @@
 
     // 处理请假列表
     if (formData.leaveList && Array.isArray(formData.leaveList)) {
-      // 处理销假数据：计算每个请假的实际天数（减去销假天数）
+      // 接口获取的数据：直接使用 realTotal，不重新计算
+      // 注意：接口返回的 realTotal 已经是考虑了销假后的正确值，不需要再减去销假天数
       const processedLeaveList = formData.leaveList.map((leave: any) => {
-        const cancelLeaveTimeList = leave.cancelLeaveTimeList || [];
-        let cancelDays = 0;
-
-        // 计算所有销假的总天数
-        cancelLeaveTimeList.forEach((cancel: any) => {
-          if (cancel.startTime && cancel.endTime) {
-            const days = calculateCancelLeaveDays(cancel.startTime, cancel.startType || 1, cancel.endTime, cancel.endType || 1);
-            cancelDays += days;
-          }
-        });
-
-        // 更新 realTotal：原始请假天数减去销假天数
-        const originalRealTotal = parseFloat(leave.realTotal) || 0;
-        const actualRealTotal = Math.max(0, originalRealTotal - cancelDays);
-        leave.realTotal = actualRealTotal.toFixed(1);
-
+        // 接口数据直接使用 realTotal，保持原值不变
+        // 如果 realTotal 不存在，则保持为 undefined 或原值
         return leave;
       });
       state.dataForm.leaveList = processedLeaveList;
@@ -3067,24 +3053,11 @@
               leaveList = [leaveData];
             }
 
-            // 处理销假数据：计算每个请假的实际天数（减去销假天数）
+            // 接口获取的数据：直接使用 realTotal，不重新计算
+            // 注意：接口返回的 realTotal 已经是考虑了销假后的正确值，不需要再减去销假天数
             leaveList = leaveList.map((leave: any) => {
-              const cancelLeaveTimeList = leave.cancelLeaveTimeList || [];
-              let cancelDays = 0;
-
-              // 计算所有销假的总天数
-              cancelLeaveTimeList.forEach((cancel: any) => {
-                if (cancel.startTime && cancel.endTime) {
-                  const days = calculateCancelLeaveDays(cancel.startTime, cancel.startType || 1, cancel.endTime, cancel.endType || 1);
-                  cancelDays += days;
-                }
-              });
-
-              // 更新 realTotal：原始请假天数减去销假天数
-              const originalRealTotal = parseFloat(leave.realTotal) || 0;
-              const actualRealTotal = Math.max(0, originalRealTotal - cancelDays);
-              leave.realTotal = actualRealTotal.toFixed(1);
-
+              // 接口数据直接使用 realTotal，保持原值不变
+              // 如果 realTotal 不存在，则保持为 undefined 或原值
               return leave;
             });
 

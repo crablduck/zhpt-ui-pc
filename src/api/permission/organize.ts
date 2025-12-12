@@ -82,6 +82,10 @@ export function getDepartmentSelectorByAuth(id = '0') {
 export function getAllDepartmentTree() {
   return defHttp.get({ url: Api.DepartmentPrefix + '/All' });
 }
+// 获取组织/公司树形（带用户数量）
+export function getOrganizeTreeWithUserCount(data) {
+  return defHttp.get({ url: Api.DepartmentPrefix + '/TreeWithUserCount', data });
+}
 // 新建组织/公司
 export function createDepartment(data) {
   return defHttp.post({ url: Api.DepartmentPrefix, data });
