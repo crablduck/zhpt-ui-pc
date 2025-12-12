@@ -247,7 +247,8 @@ export function useFlowForm(data: UseFlowFormContext) {
       write: config.disabled ? false : (item.write !== undefined ? item.write : true),
       required: item.required || false,
       rename: item.rename !== undefined ? item.rename : true,
-      edit: config.disabled ? false : (item.edit !== undefined ? item.edit : true),
+      // edit（编辑文件内容）权限独立于表单禁用状态，由流程配置决定
+      edit: item.edit !== undefined ? item.edit : true,
       preview: item.preview !== undefined ? item.preview : true,
       previewWatermark: item.previewWatermark !== undefined ? item.previewWatermark : false,
       download: item.download !== undefined ? item.download : true,

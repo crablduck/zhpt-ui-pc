@@ -199,13 +199,7 @@
 
   // 判断文件是否可编辑（仅支持 Office 文档）
   function canEditFile(file: FileItem): boolean {
-    // 优先使用 fileExtension，如果没有则从文件名中提取
-    let ext = file.fileExtension;
-    if (!ext) {
-      const fileName = file.name || file.fileName || '';
-      const lastDotIndex = fileName.lastIndexOf('.');
-      ext = lastDotIndex > 0 ? fileName.substring(lastDotIndex + 1) : '';
-    }
+    const ext = getExtension(file);
     if (!ext) return false;
     return isOfficeDocument(ext);
   }
