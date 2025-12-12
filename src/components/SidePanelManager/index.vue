@@ -279,11 +279,13 @@ function clearPanels(): void {
   emit('panelChange', panels.value);
 }
 
-// 打开文档编辑器
+// 打开文档编辑器（文档相关窗口默认宽度更大）
 function openDocEditor(filePath: string, options?: { mode?: 'view' | 'edit'; title?: string }): void {
   addPanel({
     type: 'docEditor',
     title: options?.title || (options?.mode === 'edit' ? '文档编辑' : '文档预览'),
+    width: 500, // 文档编辑器默认宽度更大
+    floatingSize: { width: 600, height: 700 }, // 悬浮时也更大
     data: {
       filePath,
       mode: options?.mode || 'edit',
