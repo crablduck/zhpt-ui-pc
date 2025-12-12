@@ -69,7 +69,7 @@
           size="small"
           v-loading="loading">
           <a-tab-pane key="1" tab="表单信息" v-if="config.opType != '4'">
-            <component :is="state.currentView" ref="formRef" :config="config" @eventReceiver="eventReceiver" @setPageLoad="setPageLoad" />
+            <component :is="state.currentView" ref="formRef" :config="config" @eventReceiver="eventReceiver" @setPageLoad="setPageLoad" @openSideEditor="handleOpenSideEditor" @closeSideEditor="handleCloseSideEditor" />
           </a-tab-pane>
           <a-tab-pane key="2" tab="流程信息" class="!overflow-hidden">
             <FlowProcessMain
@@ -104,7 +104,19 @@
           </a-tab-pane>
         </a-tabs>
       </div>
-      <FormExtraPanel :taskId="config.id" v-if="config.opType != '-1' && state.isComment" />
+      <FormExtraPanel
+        ref="formExtraPanelRef"
+        :taskId="config.id"
+        :showComment="state.isComment"
+        :showSummary="state.isSummary"
+        :summaryType="state.summaryType"
+        :showDocEditor="state.showDocEditor"
+        :docFilePath="state.docFilePath"
+        :docEditorMode="state.docEditorMode"
+        :docEditorDisabled="state.docEditorDisabled"
+        @docSave="handleDocEditorSave"
+        @docFullscreen="handleDocFullscreen"
+        v-if="(config.opType != '-1' && (state.isComment || state.isSummary)) || state.showDocEditor" />
     </div>
   </BasicPopup>
   <ErrorModal @register="registerError" @confirm="errorReceiver" @close="onErrorModalClose" />
@@ -124,7 +136,7 @@
   <FoxitDocEditor ref="foxitRedheadEditorRef" @save="handleRedheadSave" @taohong="handleRedheadTaohong" />
 </template>
 <script lang="ts" setup>
-  import { computed, reactive, toRefs, watch, defineAsyncComponent, markRaw, ref } from 'vue';
+  import { computed, reactive, toRefs, watch, defineAsyncComponent, markRaw, ref, nextTick, onMounted, onUnmounted } from 'vue';
   import { BasicPopup, usePopupInner } from '/@/components/Popup';
   import { useModal } from '/@/components/Modal';
   import { usePopup } from '/@/components/Popup';
@@ -175,6 +187,7 @@
   import { doTaohong, edit } from '/@/api/example/foxit';
   import { archiveDispatchApi, updateDocKey } from '/@/api/pub/document/dispatch';
   import { archiveReceiptApi } from '/@/api/pub/document/receipt';
+  import { registerSideEditor, unregisterSideEditor } from '/@/utils/sideEditorBus';
 
   interface State {
     config: any;
@@ -206,6 +219,10 @@
     resurgenceData: any;
     noOperateAuth: boolean;
     fileNumberData: any; // 文件编号数据
+    showDocEditor: boolean; // 是否显示右侧正文编辑
+    docFilePath: string; // 正文文件路径
+    docEditorMode: 'view' | 'edit'; // 正文编辑模式
+    docEditorDisabled: boolean; // 正文编辑是否禁用
   }
 
   const emit = defineEmits(['register', 'reload']);
@@ -237,6 +254,7 @@
   ];
   const formRef = ref<any>(null);
   const recordSummaryRef = ref<any>(null);
+  const formExtraPanelRef = ref<any>(null);
   const state = reactive<State>({
     config: {},
     properties: {},
@@ -267,6 +285,10 @@
     resurgenceData: {},
     noOperateAuth: false, // 是否没有操作权限
     fileNumberData: null, // 文件编号数据
+    showDocEditor: false, // 是否显示右侧正文编辑
+    docFilePath: '', // 正文文件路径
+    docEditorMode: 'edit', // 正文编辑模式，默认编辑
+    docEditorDisabled: false, // 正文编辑是否禁用，默认不禁用
   });
   const { config, properties, loading, btnLoading, allBtnDisabled, noOperateAuth, flowTemplateInfo, flowTaskOperatorRecordList } = toRefs(state);
 
@@ -343,6 +365,11 @@
         state.isComment = state.flowTemplateJson.properties.isComment;
         state.isSummary = state.flowTemplateJson.properties.isSummary;
         state.summaryType = state.flowTemplateJson.properties.summaryType;
+        // 设置右侧正文编辑（可通过流程配置控制，这里默认根据是否有正文路径来判断）
+        state.showDocEditor = state.flowTemplateJson.properties.showDocEditor || false;
+        // 正文文件路径优先取套红后的，否则取原始正文
+        const formData = res.data.formData || {};
+        state.docFilePath = formData.redheadDocUrl || formData.approveDocUrl || '';
         state.flowTaskOperatorRecordList = (res.data.flowTaskOperatorRecordList || []).reverse();
         state.endTime = state.flowTaskInfo.completion == 100 ? state.flowTaskInfo.endTime : 0;
         // 设置默认审批data
@@ -778,6 +805,57 @@
   function resurgenceReceiver(data) {
     state.resurgenceData = data;
     handleResurgence();
+  }
+  // 打开右侧正文编辑
+  function handleOpenSideEditor(filePath: string, options?: { mode?: 'view' | 'edit'; title?: string }) {
+    console.log('[FlowParser] handleOpenSideEditor called');
+    console.log('[FlowParser] filePath:', filePath);
+    console.log('[FlowParser] options:', options);
+    console.log('[FlowParser] options?.mode:', options?.mode);
+    console.log('[FlowParser] state.config.disabled:', state.config.disabled);
+    
+    state.showDocEditor = true;
+    state.docFilePath = filePath;
+    // 设置编辑模式：优先使用传入的 mode，否则根据 config.disabled 判断
+    state.docEditorMode = options?.mode || (state.config.disabled ? 'view' : 'edit');
+    // 设置禁用状态：如果传入了 mode，则根据 mode 判断；否则使用 config.disabled
+    state.docEditorDisabled = options?.mode ? options.mode === 'view' : state.config.disabled;
+    console.log('[FlowParser] state.docEditorMode set to:', state.docEditorMode);
+    console.log('[FlowParser] state.docEditorDisabled set to:', state.docEditorDisabled);
+    
+    // 切换到正文编辑 tab
+    nextTick(() => {
+      console.log('[FlowParser] formExtraPanelRef:', formExtraPanelRef.value);
+      formExtraPanelRef.value?.openDocEditor();
+    });
+  }
+  // 关闭右侧正文编辑
+  function handleCloseSideEditor() {
+    state.showDocEditor = false;
+    state.docFilePath = '';
+  }
+  // 右侧正文编辑保存回调
+  function handleDocEditorSave(result: any) {
+    // 更新正文路径
+    if (result?.filePath) {
+      state.docFilePath = result.filePath;
+      // 同步到表单数据
+      if (formRef.value?.dataForm) {
+        formRef.value.dataForm.approveDocUrl = result.filePath;
+      }
+      if (state.config.formData) {
+        state.config.formData.approveDocUrl = result.filePath;
+      }
+    }
+  }
+  // 全屏编辑 - 从右侧面板切换到弹窗模式
+  function handleDocFullscreen(filePath: string) {
+    // 保存当前的编辑模式
+    const currentMode = state.docEditorMode;
+    // 先关闭右侧编辑器
+    handleCloseSideEditor();
+    // 通知表单组件打开弹窗编辑器，传递当前模式
+    formRef.value?.openDocEditorModal?.(filePath, undefined, undefined, currentMode);
   }
   // 催办
   function handlePress() {
@@ -1337,6 +1415,15 @@
     state.currentView = null;
     return true;
   }
+
+  // 注册右侧编辑器事件总线
+  onMounted(() => {
+    registerSideEditor(handleOpenSideEditor, handleCloseSideEditor);
+  });
+
+  onUnmounted(() => {
+    unregisterSideEditor();
+  });
 </script>
 <style lang="less">
   @import './style/index.less';

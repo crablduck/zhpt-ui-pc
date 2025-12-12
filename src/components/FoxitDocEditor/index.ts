@@ -7,9 +7,11 @@ import { FoxitOffice } from './src/utils/FoxitOffice';
 import { useFoxitEditor } from './src/hooks/useFoxitEditor';
 import { useFoxitBookmark } from './src/hooks/useFoxitBookmark';
 import { useFoxitTaohong } from './src/hooks/useFoxitTaohong';
+import { useEditorModeSelect } from './src/hooks/useEditorModeSelect';
 
 // 导出类型
 export * from './src/types';
+export type { EditorMode, EditorModeSelectOptions } from './src/hooks/useEditorModeSelect';
 
 // 导出组件
 export { FoxitDocEditor };
@@ -18,7 +20,7 @@ export { FoxitDocEditor };
 export { FoxitOffice };
 
 // 导出 Hooks
-export { useFoxitEditor, useFoxitBookmark, useFoxitTaohong };
+export { useFoxitEditor, useFoxitBookmark, useFoxitTaohong, useEditorModeSelect };
 
 // 默认导出组件
 export default FoxitDocEditor;

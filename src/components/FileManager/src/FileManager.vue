@@ -95,6 +95,7 @@
     formatFileSize,
     getFileIcon as getFileIconUtil,
   } from './utils/fileTypeDetector';
+  import { isSideEditorAvailable, openSideEditor } from '/@/utils/sideEditorBus';
 
   defineOptions({ name: 'FileManager', inheritAttrs: false });
 
@@ -230,6 +231,14 @@
       }
 
       const filePath = file.filePath || file.url || '';
+      
+      // 如果右侧编辑器可用，优先使用右侧编辑器（一屏双审模式）
+      if (isSideEditorAvailable()) {
+        openSideEditor(filePath, { mode: 'view', title: file.name || file.fileName || '文档' });
+        return;
+      }
+      
+      // 否则使用弹窗模式
       foxitEditorRef.value?.open({
         mode: 'view',
         filePath: filePath,
@@ -246,8 +255,15 @@
       }
 
       if (props.enableOfficePreview) {
-        // 使用 Foxit 预览
         const filePath = file.filePath || file.url || '';
+        
+        // 如果右侧编辑器可用，优先使用右侧编辑器（一屏双审模式）
+        if (isSideEditorAvailable()) {
+          openSideEditor(filePath, { mode: 'view', title: file.name || file.fileName || 'PDF文档' });
+          return;
+        }
+        
+        // 使用 Foxit 预览
         foxitEditorRef.value?.open({
           mode: 'view',
           filePath: filePath,

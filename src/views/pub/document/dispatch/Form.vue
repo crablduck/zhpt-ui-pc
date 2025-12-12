@@ -279,6 +279,7 @@
   import { getRedTempByTypeApi } from '/@/api/pub/document/redTemp';
   import FileNumberModal from '/@/views/workFlow/components/modal/FileNumberModal.vue';
   import { upload } from '/@/api/common';
+  import { isSideEditorAvailable } from '/@/utils/sideEditorBus';
 
   interface State {
     dataForm: any;
@@ -297,7 +298,7 @@
     },
   });
 
-  const emit = defineEmits(['setPageLoad', 'eventReceiver']);
+  const emit = defineEmits(['setPageLoad', 'eventReceiver', 'openSideEditor', 'closeSideEditor']);
 
   const formRef = ref<FormInstance>();
   const foxitEditorRef = ref();
@@ -449,7 +450,7 @@
     });
   }
 
-  defineExpose({ dataFormSubmit, openFileNumberDialog, dataForm: state.dataForm });
+  defineExpose({ dataFormSubmit, openFileNumberDialog, openDocEditorModal, dataForm: state.dataForm });
 
   function selfInit() {
     const userInfo = unref(getUserInfo);
@@ -487,7 +488,7 @@
     loadTemplateList(value);
   }
 
-  // 处理正文编辑点击
+  // 处理正文编辑点击 - 简化逻辑：如果右侧编辑器可用则使用右侧，否则使用弹窗
   async function handleContentClick() {
     // 如果没有选择模板，提示用户
     if (!state.dataForm.templateId) {
@@ -502,26 +503,61 @@
       return;
     }
 
-    try {
-      // 确定要编辑的文件路径：优先使用套红后的文件 redheadDocUrl，否则使用原始文件 approveDocUrl
-      const editFilePath = state.dataForm.redheadDocUrl || state.dataForm.approveDocUrl;
-      const isNewDocument = !editFilePath;
+    // 确定要编辑的文件路径：优先使用套红后的文件 redheadDocUrl，否则使用原始文件 approveDocUrl
+    const editFilePath = state.dataForm.redheadDocUrl || state.dataForm.approveDocUrl;
+    const isNewDocument = !editFilePath;
 
-      console.log('正文编辑模式:', isNewDocument ? '新建' : '编辑');
+    // 如果是编辑已有文档且右侧编辑器可用，使用右侧编辑器（一屏双审）
+    if (!isNewDocument && isSideEditorAvailable()) {
+      emit('openSideEditor', editFilePath, { mode: 'edit' });
+      return;
+    }
+
+    // 否则使用弹窗模式
+    openDocEditorModal(editFilePath, selectedTemplate, isNewDocument);
+  }
+
+  // 打开弹窗编辑器（供内部调用和外部全屏切换调用）
+  async function openDocEditorModal(editFilePath?: string, selectedTemplate?: any, isNewDocument?: boolean, editorMode?: 'view' | 'edit') {
+    // 如果没有传入模板，尝试获取
+    if (!selectedTemplate) {
+      selectedTemplate = templateOptions.value.find(t => t.id === state.dataForm.templateId);
+      if (!selectedTemplate) {
+        message.error('未找到选中的模板信息');
+        return;
+      }
+    }
+
+    // 如果没有传入文件路径，尝试获取
+    if (editFilePath === undefined) {
+      editFilePath = state.dataForm.redheadDocUrl || state.dataForm.approveDocUrl || '';
+    }
+
+    // 如果没有传入是否新建，自动判断
+    if (isNewDocument === undefined) {
+      isNewDocument = !editFilePath;
+    }
+
+    // 确定编辑器模式：优先使用传入的 mode，否则根据是否新建判断
+    const foxitMode = editorMode === 'view' ? 'view' : (isNewDocument ? 'editById' : 'edit');
+    const titleText = editorMode === 'view' ? '预览文档' : (isNewDocument ? '创建文档' : '编辑文档');
+
+    try {
+      console.log('正文编辑模式:', isNewDocument ? '新建' : '编辑', 'editorMode:', editorMode);
       console.log('使用文件路径:', editFilePath);
       console.log('是否为套红文件:', !!state.dataForm.redheadDocUrl);
 
       // 使用 FoxitDocEditor 打开编辑器，内部会根据 mode 自动调用对应的 API
       await foxitEditorRef.value?.open(
         {
-          mode: isNewDocument ? 'editById' : 'edit',
+          mode: foxitMode,
           fileId: isNewDocument ? selectedTemplate.attachId : undefined,
           filePath: isNewDocument ? undefined : editFilePath,
           bizType: selectedTemplate.docClassType,
           createNewFile: isNewDocument,
-          disableAutoSave: isNewDocument, // 创建正文时关闭自动保存，编辑时开启
+          disableAutoSave: isNewDocument || editorMode === 'view', // 创建正文或预览时关闭自动保存
           name: state.dataForm.docTitle ? `${state.dataForm.docTitle}.docx` : '发文正文.docx',
-          title: isNewDocument ? '创建正文' : '编辑正文',
+          title: titleText,
         },
         (editor: any) => {
           console.log('Foxit 编辑器已打开', editor);
