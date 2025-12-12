@@ -26,14 +26,14 @@
     </template>
     <template #insertToolbar>
       <div class="header-options">
-        <a-dropdown :disabled="loading || allBtnDisabled" v-if="state.moreBtnList.length">
-          <template #overlay>
-            <a-menu @click="handleBtnClick">
-              <a-menu-item :key="item.id" v-for="item in state.moreBtnList" class="text-center">{{ item.fullName }}</a-menu-item>
-            </a-menu>
-          </template>
-          <a-button>更多<DownOutlined /></a-button>
-        </a-dropdown>
+        <!-- 直接显示所有操作按钮，不使用更多下拉菜单 -->
+        <a-button
+          v-for="item in state.moreBtnList"
+          :key="item.id"
+          :disabled="loading || allBtnDisabled"
+          @click="handleBtnClick({ key: item.id })">
+          {{ item.fullName }}
+        </a-button>
         <a-button type="primary" @click="eventLauncher('submit')" :loading="btnLoading" :disabled="loading || allBtnDisabled" v-if="config.opType == '-1'">
           {{ properties.submitBtnText || '提交' }}
         </a-button>
