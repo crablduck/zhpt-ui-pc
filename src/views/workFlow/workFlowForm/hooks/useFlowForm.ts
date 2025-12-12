@@ -138,15 +138,18 @@ export function useFlowForm(data: UseFlowFormContext) {
   }
   async function dataFormSubmit(eventType, flowUrgent) {
     try {
-      const values = await getForm()?.validate();
-      if (!values) {
-        return;
-      }
-      if (!exist()) {
-        return;
-      }
-      if (data.selfExist && typeof data.selfExist === 'function' && !data.selfExist()) {
-        return;
+      // 暂存时不验证必填项，直接提交
+      if (eventType !== 'save') {
+        const values = await getForm()?.validate();
+        if (!values) {
+          return;
+        }
+        if (!exist()) {
+          return;
+        }
+        if (data.selfExist && typeof data.selfExist === 'function' && !data.selfExist()) {
+          return;
+        }
       }
       let formData: any = {};
       if (data.beforeSubmit && typeof data.beforeSubmit === 'function') {
