@@ -314,14 +314,14 @@
         // 我的发起使用 flowLaunch API
         return getFlowLaunchList({ ...params, templateId: DISPATCH_TEMPLATE_ID });
       case 'pending':
-        // 待办列表使用 flowBefore API (category: 1)
+        // 待办列表：流程到当前用户的单据 (category: 1)
         return getFlowBeforeList({ ...params, category: 1, templateId: DISPATCH_TEMPLATE_ID });
       case 'inProgress':
-        // 在办列表使用 flowBefore API (category: 3)
-        return getFlowBeforeList({ ...params, category: 3, templateId: DISPATCH_TEMPLATE_ID });
+        // 在办列表：当前用户办理过且流程正在办理的单据 (category: 2 + status: 1)
+        return getFlowBeforeList({ ...params, category: 2, status: 1, templateId: DISPATCH_TEMPLATE_ID });
       case 'completed':
-        // 已办列表使用 flowBefore API (category: 2)
-        return getFlowBeforeList({ ...params, category: 2, templateId: DISPATCH_TEMPLATE_ID });
+        // 办结列表：当前用户办理过且流程结束的单据 (category: 2 + status: 2)
+        return getFlowBeforeList({ ...params, category: 2, status: 2, templateId: DISPATCH_TEMPLATE_ID });
       default:
         // 默认使用待办列表
         return getFlowBeforeList({ ...params, category: 1, templateId: DISPATCH_TEMPLATE_ID });
@@ -530,15 +530,15 @@
         searchParams = {};
         break;
       case 'pending':
-        // 待办列表：使用 flowBefore API (category: 1)
+        // 待办列表：流程到当前用户的单据
         searchParams = {};
         break;
       case 'inProgress':
-        // 在办列表：使用 flowBefore API (category: 3)
+        // 在办列表：当前用户办理过且流程正在办理的单据
         searchParams = {};
         break;
       case 'completed':
-        // 已办列表：使用 flowBefore API (category: 2)
+        // 办结列表：当前用户办理过且流程结束的单据
         searchParams = {};
         break;
     }

@@ -15,7 +15,7 @@
                 <a-tab-pane key="myDrafts" tab="我的发起" />
                 <a-tab-pane key="pending" tab="待办列表" />
                 <a-tab-pane key="inProgress" tab="在办列表" />
-                <a-tab-pane key="completed" tab="已办列表" />
+                <a-tab-pane key="completed" tab="办结列表" />
               </a-tabs>
             </div>
           </div>
@@ -222,14 +222,14 @@
   const getApiByTab = params => {
     switch (activeTab.value) {
       case 'pending':
-        // 待办列表使用 flowBefore API (category: 1)
+        // 待办列表：流程到当前用户的单据 (category: 1)
         return getFlowBeforeList({ ...params, category: 1, templateId: RECEIPT_TEMPLATE_ID });
       case 'inProgress':
-        // 在办列表使用 flowBefore API (category: 3)
-        return getFlowBeforeList({ ...params, category: 3, templateId: RECEIPT_TEMPLATE_ID });
+        // 在办列表：当前用户办理过且流程正在办理的单据 (category: 2 + status: 1)
+        return getFlowBeforeList({ ...params, category: 2, status: 1, templateId: RECEIPT_TEMPLATE_ID });
       case 'completed':
-        // 已办列表使用 flowBefore API (category: 2)
-        return getFlowBeforeList({ ...params, category: 2, templateId: RECEIPT_TEMPLATE_ID });
+        // 办结列表：当前用户办理过且流程结束的单据 (category: 2 + status: 2)
+        return getFlowBeforeList({ ...params, category: 2, status: 2, templateId: RECEIPT_TEMPLATE_ID });
       case 'myDrafts':
       default:
         // 我的发起使用 flowLaunch API
@@ -569,18 +569,15 @@
 
     switch (key) {
       case 'pending':
-        // 待办列表：使用 flowBefore API (category: 1)
-        // API 会在 getApiByTab 中自动切换
+        // 待办列表：流程到当前用户的单据
         searchParams = {};
         break;
       case 'inProgress':
-        // 在办列表：使用 flowBefore API (category: 3)
-        // API 会在 getApiByTab 中自动切换
+        // 在办列表：当前用户办理过且流程正在办理的单据
         searchParams = {};
         break;
       case 'completed':
-        // 已办列表：使用 flowBefore API (category: 2)
-        // API 会在 getApiByTab 中自动切换
+        // 办结列表：当前用户办理过且流程结束的单据
         searchParams = {};
         break;
       case 'myDrafts':
