@@ -85,6 +85,26 @@
     &.no-head-margin > .ant-tabs-nav {
       margin-bottom: 0;
     }
+    // Tab 带操作按钮的样式
+    .tab-with-action {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+
+      .tab-action-icon {
+        font-size: 12px;
+        color: #999;
+        cursor: pointer;
+        padding: 2px;
+        border-radius: 2px;
+        transition: all 0.2s;
+
+        &:hover {
+          color: @primary-color;
+          background: rgba(24, 144, 255, 0.1);
+        }
+      }
+    }
     &.ant-tabs-card {
       & > .ant-tabs-nav > .ant-tabs-nav-wrap {
         padding: 0;

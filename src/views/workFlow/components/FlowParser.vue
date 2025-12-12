@@ -79,7 +79,15 @@
               v-if="state.flowTemplateJson.nodeId"
               @viewSubFlow="viewSubFlow" />
           </a-tab-pane>
-          <a-tab-pane key="3" tab="流转记录" class="!p-0" v-if="config.opType != '-1' || (config.opType == '-1' && config.status == 7)">
+          <a-tab-pane key="3" class="!p-0" v-if="config.opType != '-1' || (config.opType == '-1' && config.status == 7)">
+            <template #tab>
+              <div class="tab-with-action">
+                <span>流转记录</span>
+                <a-tooltip title="在右侧打开审批意见" placement="top">
+                  <ExportOutlined class="tab-action-icon" @click.stop="openApprovalPanel" />
+                </a-tooltip>
+              </div>
+            </template>
             <RecordList
               :list="state.flowTaskOperatorRecordList"
               :endTime="state.endTime"
@@ -104,11 +112,10 @@
           </a-tab-pane>
         </a-tabs>
       </div>
-      <FormExtraPanel
-        ref="formExtraPanelRef"
+      <SidePanelManager
+        ref="sidePanelManagerRef"
         :taskId="config.id"
         :showComment="state.isComment"
-        :showSummary="state.isSummary"
         :summaryType="state.summaryType"
         :showDocEditor="state.showDocEditor"
         :docFilePath="state.docFilePath"
@@ -117,7 +124,7 @@
         :docEditorWatermark="state.docEditorWatermark"
         @docSave="handleDocEditorSave"
         @docFullscreen="handleDocFullscreen"
-        v-if="(config.opType != '-1' && (state.isComment || state.isSummary)) || state.showDocEditor" />
+        @panelChange="handlePanelChange" />
     </div>
   </BasicPopup>
   <ErrorModal @register="registerError" @confirm="errorReceiver" @close="onErrorModalClose" />
@@ -179,7 +186,7 @@
   import ProcessingForm from './ProcessingForm.vue';
   import PrintSelect from '/@/components/PrintDesign/printSelect/index.vue';
   import PrintBrowse from '/@/components/PrintDesign/printBrowse/index.vue';
-  import FormExtraPanel from '/@/components/FormExtraPanel/index.vue';
+  import SidePanelManager from '/@/components/SidePanelManager/index.vue';
   import FileNumberModal from './modal/FileNumberModal.vue';
   import CirculationSendModal from './modal/CirculationSendModal.vue';
   import ArchiveModal from './modal/ArchiveModal.vue';
@@ -189,6 +196,7 @@
   import { archiveDispatchApi, updateDocKey } from '/@/api/pub/document/dispatch';
   import { archiveReceiptApi } from '/@/api/pub/document/receipt';
   import { registerSideEditor, unregisterSideEditor } from '/@/utils/sideEditorBus';
+  import { ExportOutlined } from '@ant-design/icons-vue';
 
   interface State {
     config: any;
@@ -256,7 +264,7 @@
   ];
   const formRef = ref<any>(null);
   const recordSummaryRef = ref<any>(null);
-  const formExtraPanelRef = ref<any>(null);
+  const sidePanelManagerRef = ref<any>(null);
   const state = reactive<State>({
     config: {},
     properties: {},
@@ -375,6 +383,12 @@
         state.docFilePath = formData.redheadDocUrl || formData.approveDocUrl || '';
         state.flowTaskOperatorRecordList = (res.data.flowTaskOperatorRecordList || []).reverse();
         state.endTime = state.flowTaskInfo.completion == 100 ? state.flowTaskInfo.endTime : 0;
+        // 如果有审批记录，自动打开右侧审批意见面板
+        if (state.flowTaskOperatorRecordList.length > 0 && config.opType != '-1') {
+          nextTick(() => {
+            sidePanelManagerRef.value?.openApproval(state.flowTaskOperatorRecordList);
+          });
+        }
         // 设置默认审批data
         state.approvalData = {
           branchList: [],
@@ -824,7 +838,7 @@
       state.docFilePath = filePath;
       // 再次 nextTick 确保 filePath 更新后再切换 tab
       nextTick(() => {
-        formExtraPanelRef.value?.openDocEditor();
+        sidePanelManagerRef.value?.openDocEditor(state.docFilePath, { mode: state.docEditorMode });
       });
     });
   }
@@ -855,6 +869,14 @@
     handleCloseSideEditor();
     // 通知表单组件打开弹窗编辑器，传递当前模式
     formRef.value?.openDocEditorModal?.(filePath, undefined, undefined, currentMode);
+  }
+  // 面板变化回调
+  function handlePanelChange(panels: any[]) {
+    console.log('[FlowParser] 面板变化:', panels.length);
+  }
+  // 打开审批意见面板
+  function openApprovalPanel() {
+    sidePanelManagerRef.value?.openApproval(state.flowTaskOperatorRecordList);
   }
   // 催办
   function handlePress() {
