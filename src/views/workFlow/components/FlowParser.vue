@@ -492,6 +492,11 @@
     const opType = config.opType;
     const properties = state.properties;
     const flowTaskInfo = state.flowTaskInfo;
+    // 调试日志：打印 properties 对象，查看是否包含 hasLeaderSignBtn
+    console.log('[FlowParser] initBtnList - opType:', opType);
+    console.log('[FlowParser] initBtnList - properties:', JSON.stringify(properties, null, 2));
+    console.log('[FlowParser] initBtnList - hasLeaderSignBtn:', properties.hasLeaderSignBtn);
+    console.log('[FlowParser] initBtnList - hasFileNumberBtn:', properties.hasFileNumberBtn);
     if (opType == '-1' && !config.hideCancelBtn) list.push({ id: 'save', fullName: properties.saveBtnText || '暂存' });
     if (opType == 0 && config.status == 1 && properties.hasRevokeBtn) list.push({ id: 'revoke', fullName: properties.revokeBtnText || '撤回' });
     if (opType != 4 && config.id && properties.hasPrintBtn && properties.printId?.length) {
@@ -510,8 +515,8 @@
       if (properties.hasRedTemplateBtn) {
         list.push({ id: 'redTemplate', fullName: properties.redTemplateBtnText || '套红' });
       }
-      // 传阅按钮 - 在待办事宜和流程监控时显示
-      if (properties.hasCirculateBtn) {
+      // 传阅按钮 - 在待办事宜和流程监控时显示（兼容两种属性名）
+      if (properties.hasCirculateBtn || properties.hasCirculationBtn) {
         list.push({ id: 'circulation', fullName: properties.circulationBtnText || '传阅' });
       }
       // 归档按钮 - 在待办事宜和流程监控时显示
