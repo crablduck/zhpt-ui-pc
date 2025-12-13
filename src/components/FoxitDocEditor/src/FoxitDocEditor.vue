@@ -85,17 +85,19 @@
 
     <div class="basic-content bg-white" v-loading="loading">
       <iframe v-if="editorUrl" width="100%" height="100%" :src="editorUrl" frameborder="0" :id="iframeId"></iframe>
-      
+
       <!-- 公文助手悬浮按钮 -->
-      <div 
-        v-if="visible" 
-        class="document-assistant-float-btn" 
-        @click="handleDocumentAssistantClick">
+      <div v-if="visible" class="document-assistant-float-btn" @click="handleDocumentAssistantClick">
         <div class="btn-icon">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M14 2H6C5.46957 2 4.96086 2.21071 4.58579 2.58579C4.21071 2.96086 4 3.46957 4 4V20C4 20.5304 4.21071 21.0391 4.58579 21.4142C4.96086 21.7893 5.46957 22 6 22H18C18.5304 22 19.0391 21.7893 19.4142 21.4142C19.7893 21.0391 20 20.5304 20 20V8L14 2Z" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M14 2V8H20" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="18" cy="6" r="2" fill="white"/>
+            <path
+              d="M14 2H6C5.46957 2 4.96086 2.21071 4.58579 2.58579C4.21071 2.96086 4 3.46957 4 4V20C4 20.5304 4.21071 21.0391 4.58579 21.4142C4.96086 21.7893 5.46957 22 6 22H18C18.5304 22 19.0391 21.7893 19.4142 21.4142C19.7893 21.0391 20 20.5304 20 20V8L14 2Z"
+              stroke="white"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round" />
+            <path d="M14 2V8H20" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="18" cy="6" r="2" fill="white" />
           </svg>
         </div>
         <div class="btn-text">
@@ -104,7 +106,7 @@
         </div>
       </div>
     </div>
-    
+
     <!-- 旧版AI助手（文档助手） -->
     <AIAssistant ref="aiAssistantRef" />
   </a-modal>
@@ -270,11 +272,11 @@
       });
 
       // 调用 AddContent API，传入内容和类型
-      fxapi.CallFrameAPI('AddContent', { 
-        content, 
-        type: contentType 
+      fxapi.CallFrameAPI('AddContent', {
+        content,
+        type: contentType,
       });
-      
+
       const modeText = mode === 'replace' ? '替换' : '插入';
       console.log(`[FoxitDocEditor] 正在${modeText}内容（${contentType}格式）...`);
     } catch (error) {
@@ -381,6 +383,10 @@
    */
   async function openEditor(editorConfig: FoxitEditorConfig, onReady?: (editor: any) => void): Promise<void> {
     config.value = editorConfig;
+    
+    config.editor_zone_zoom = 'fit';
+    config.viewer_zone_zoom = 'fit';
+    config.pdf_viewer_zoom = 'page-width';
 
     try {
       await initEditor(editorConfig, instance => {
@@ -875,7 +881,7 @@
       transform: translateY(-50%);
       width: 60px;
       height: 120px;
-      background: linear-gradient(135deg, #1E3A8A 0%, #3B82F6 100%);
+      background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
       border-radius: 12px;
       display: flex;
       flex-direction: column;

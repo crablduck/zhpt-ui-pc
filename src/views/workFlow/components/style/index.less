@@ -145,3 +145,28 @@
     }
   }
 }
+
+// 流程解析器内容区域布局
+.flow-parser-content {
+  height: 100%;
+  overflow: hidden;
+
+  // 当有审批面板时，左侧主内容区需要垂直布局
+  &.has-approval-panel {
+    .zhpt-common-form-wrapper__main {
+      display: flex;
+      flex-direction: column;
+
+      .flow-parser-tabs {
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+      }
+
+      // 底部审批面板样式 - 只在左侧主内容区下方
+      > .approval-panel {
+        flex-shrink: 0;
+      }
+    }
+  }
+}

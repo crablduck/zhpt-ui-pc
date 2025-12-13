@@ -27,24 +27,13 @@
     <template #insertToolbar>
       <div class="header-options">
         <!-- 直接显示所有操作按钮，不使用更多下拉菜单 -->
-        <a-button
-          v-for="item in state.moreBtnList"
-          :key="item.id"
-          :disabled="loading || allBtnDisabled"
-          @click="handleBtnClick({ key: item.id })">
+        <a-button v-for="item in state.moreBtnList" :key="item.id" :disabled="loading || allBtnDisabled" @click="handleBtnClick({ key: item.id })">
           {{ item.fullName }}
         </a-button>
         <a-button type="primary" @click="eventLauncher('submit')" :loading="btnLoading" :disabled="loading || allBtnDisabled" v-if="config.opType == '-1'">
           {{ properties.submitBtnText || '提交' }}
         </a-button>
-        <a-button
-          type="primary"
-          @click="eventLauncher('audit')"
-          :loading="btnLoading"
-          :disabled="loading || allBtnDisabled"
-          v-if="config.opType == 1 && properties.hasAuditBtn">
-          {{ properties.auditBtnText || '通过' }}
-        </a-button>
+        <!-- 通过按钮移到底部审批面板 -->
         <a-button type="primary" @click="handlePress()" v-if="config.opType == 0 && config.status == 1 && properties.hasPressBtn">
           {{ properties.pressBtnText || '催办' }}
         </a-button>
@@ -52,85 +41,109 @@
           {{ properties.revokeBtnText || '撤回' }}
         </a-button>
         <a-button type="error" @click="actionLauncher('cancel')" v-if="config.opType == 4 && config.status == 1 && !noOperateAuth">终止</a-button>
-        <a-button @click="handleClose()" :disabled="allBtnDisabled" v-if="!config.hideCancelBtn">
+        <!-- 取消按钮：非待办审批时显示在顶部，待办审批时显示在底部 -->
+        <a-button @click="handleClose()" :disabled="allBtnDisabled" v-if="!config.hideCancelBtn && config.opType != 1">
           {{ t('common.cancelText') }}
         </a-button>
       </div>
     </template>
-    <div class="zhpt-common-form-wrapper">
-      <div class="zhpt-common-form-wrapper__main">
-        <div class="approve-result" v-if="(config.opType == 0 && state.activeKey === '1') || (config.opType == 4 && state.activeKey === '2')">
-          <div class="approve-result-img" :class="getFlowStatusClass"></div>
+    <div class="flow-parser-content" :class="{ 'has-approval-panel': String(config.opType) === '1' }">
+      <div class="zhpt-common-form-wrapper">
+        <div class="zhpt-common-form-wrapper__main">
+          <div class="approve-result" v-if="(config.opType == 0 && state.activeKey === '1') || (config.opType == 4 && state.activeKey === '2')">
+            <div class="approve-result-img" :class="getFlowStatusClass"></div>
+          </div>
+          <a-tabs
+            v-model:activeKey="state.activeKey"
+            class="flow-parser-tabs"
+            :class="{ 'no-head-margin': state.activeKey == '3' }"
+            size="small"
+            v-loading="loading">
+            <a-tab-pane key="1" tab="表单信息" v-if="config.opType != '4'">
+              <component
+                :is="state.currentView"
+                ref="formRef"
+                :config="config"
+                @eventReceiver="eventReceiver"
+                @setPageLoad="setPageLoad"
+                @openSideEditor="handleOpenSideEditor"
+                @closeSideEditor="handleCloseSideEditor" />
+            </a-tab-pane>
+            <a-tab-pane key="2" tab="流程信息" class="!overflow-hidden">
+              <FlowProcessMain
+                :conf="state.flowTemplateJson"
+                :isPreview="true"
+                :isEnd="state.flowTaskInfo.completion == 100"
+                v-if="state.flowTemplateJson.nodeId"
+                @viewSubFlow="viewSubFlow" />
+            </a-tab-pane>
+            <a-tab-pane key="3" class="!p-0" v-if="config.opType != '-1' || (config.opType == '-1' && config.status == 7)">
+              <template #tab>
+                <div class="tab-with-action">
+                  <span>流转记录</span>
+                  <a-tooltip title="在右侧打开审批意见" placement="top">
+                    <ExportOutlined class="tab-action-icon" @click.stop="openApprovalPanel" />
+                  </a-tooltip>
+                </div>
+              </template>
+              <RecordList
+                :list="state.flowTaskOperatorRecordList"
+                :endTime="state.endTime"
+                :flowId="config.flowId"
+                :opType="config.opType"
+                @viewDetail="viewNodeDetail"
+                @viewLog="viewNodeLog"
+                v-if="state.activeKey == '3'" />
+            </a-tab-pane>
+            <a-tab-pane key="4" tab="审批汇总" forceRender v-if="config.opType != '-1' && state.isSummary">
+              <RecordSummary :id="config.id" :summaryType="state.summaryType" ref="recordSummaryRef" />
+            </a-tab-pane>
+            <a-tab-pane key="5" tab="办理单" v-if="config.opType != '-1' || (config.opType == '-1' && config.status == 7)">
+              <ProcessingForm
+                v-if="state.activeKey == '5'"
+                :config="config"
+                :flowTaskInfo="state.flowTaskInfo"
+                :flowFormInfo="state.flowFormInfo"
+                :flowTemplateInfo="flowTemplateInfo"
+                :flowTaskOperatorRecordList="flowTaskOperatorRecordList"
+                :printTemplateIds="properties.printId || []" />
+            </a-tab-pane>
+          </a-tabs>
+          <!-- 底部审批面板（仅待办审批时显示，opType=1 表示待办事宜） -->
+          <ApprovalPanel
+            ref="approvalPanelRef"
+            :visible="String(config.opType) === '1'"
+            :loading="btnLoading || allBtnDisabled"
+            :showOpinionForm="properties.hasOpinion !== false"
+            :showRejectBtn="properties.hasRejectBtn !== false"
+            :showApproveBtn="properties.hasAuditBtn !== false"
+            :properties="properties"
+            @cancel="handleClose"
+            @reject="handleBottomReject"
+            @approve="handleBottomApprove"
+            @saveOpinion="handleSaveOpinion" />
         </div>
-        <a-tabs
-          v-model:activeKey="state.activeKey"
-          class="flow-parser-tabs"
-          :class="{ 'no-head-margin': state.activeKey == '3' }"
-          size="small"
-          v-loading="loading">
-          <a-tab-pane key="1" tab="表单信息" v-if="config.opType != '4'">
-            <component :is="state.currentView" ref="formRef" :config="config" @eventReceiver="eventReceiver" @setPageLoad="setPageLoad" @openSideEditor="handleOpenSideEditor" @closeSideEditor="handleCloseSideEditor" />
-          </a-tab-pane>
-          <a-tab-pane key="2" tab="流程信息" class="!overflow-hidden">
-            <FlowProcessMain
-              :conf="state.flowTemplateJson"
-              :isPreview="true"
-              :isEnd="state.flowTaskInfo.completion == 100"
-              v-if="state.flowTemplateJson.nodeId"
-              @viewSubFlow="viewSubFlow" />
-          </a-tab-pane>
-          <a-tab-pane key="3" class="!p-0" v-if="config.opType != '-1' || (config.opType == '-1' && config.status == 7)">
-            <template #tab>
-              <div class="tab-with-action">
-                <span>流转记录</span>
-                <a-tooltip title="在右侧打开审批意见" placement="top">
-                  <ExportOutlined class="tab-action-icon" @click.stop="openApprovalPanel" />
-                </a-tooltip>
-              </div>
-            </template>
-            <RecordList
-              :list="state.flowTaskOperatorRecordList"
-              :endTime="state.endTime"
-              :flowId="config.flowId"
-              :opType="config.opType"
-              @viewDetail="viewNodeDetail"
-              @viewLog="viewNodeLog"
-              v-if="state.activeKey == '3'" />
-          </a-tab-pane>
-          <a-tab-pane key="4" tab="审批汇总" forceRender v-if="config.opType != '-1' && state.isSummary">
-            <RecordSummary :id="config.id" :summaryType="state.summaryType" ref="recordSummaryRef" />
-          </a-tab-pane>
-          <a-tab-pane key="5" tab="办理单" v-if="config.opType != '-1' || (config.opType == '-1' && config.status == 7)">
-            <ProcessingForm
-              v-if="state.activeKey == '5'"
-              :config="config"
-              :flowTaskInfo="state.flowTaskInfo"
-              :flowFormInfo="state.flowFormInfo"
-              :flowTemplateInfo="flowTemplateInfo"
-              :flowTaskOperatorRecordList="flowTaskOperatorRecordList"
-              :printTemplateIds="properties.printId || []" />
-          </a-tab-pane>
-        </a-tabs>
+        <SidePanelManager
+          ref="sidePanelManagerRef"
+          :taskId="config.id"
+          :showComment="state.isComment"
+          :summaryType="state.summaryType"
+          :showDocEditor="state.showDocEditor"
+          :docFilePath="state.docFilePath"
+          :docEditorMode="state.docEditorMode"
+          :docEditorDisabled="state.docEditorDisabled"
+          :docEditorWatermark="state.docEditorWatermark"
+          @docSave="handleDocEditorSave"
+          @docFullscreen="handleDocFullscreen"
+          @panelChange="handlePanelChange" />
       </div>
-      <SidePanelManager
-        ref="sidePanelManagerRef"
-        :taskId="config.id"
-        :showComment="state.isComment"
-        :summaryType="state.summaryType"
-        :showDocEditor="state.showDocEditor"
-        :docFilePath="state.docFilePath"
-        :docEditorMode="state.docEditorMode"
-        :docEditorDisabled="state.docEditorDisabled"
-        :docEditorWatermark="state.docEditorWatermark"
-        @docSave="handleDocEditorSave"
-        @docFullscreen="handleDocFullscreen"
-        @panelChange="handlePanelChange" />
     </div>
   </BasicPopup>
   <ErrorModal @register="registerError" @confirm="errorReceiver" @close="onErrorModalClose" />
   <CandidateModal @register="registerCandidate" @confirm="handleRequest" />
   <ActionModal @register="registerAction" @confirm="actionReceiver" />
   <ApprovalModal @register="registerApproval" @confirm="approvalReceiver" />
+  <RejectModal @register="registerReject" @confirm="rejectReceiver" />
   <ResurgenceModal @register="registerResurgence" @confirm="resurgenceReceiver" />
   <NodeFormParser @register="registerNodeFormParser" />
   <LogList @register="registerNodeLog" />
@@ -177,6 +190,7 @@
   import CandidateModal from './modal/CandidateModal.vue';
   import ActionModal from './modal/ActionModal.vue';
   import ApprovalModal from './modal/ApprovalModal.vue';
+  import RejectModal from './modal/RejectModal.vue';
   import ResurgenceModal from './modal/ResurgenceModal.vue';
   import RecordList from './RecordList.vue';
   import RecordSummary from './RecordSummary.vue';
@@ -187,6 +201,7 @@
   import PrintSelect from '/@/components/PrintDesign/printSelect/index.vue';
   import PrintBrowse from '/@/components/PrintDesign/printBrowse/index.vue';
   import SidePanelManager from '/@/components/SidePanelManager/index.vue';
+  import ApprovalPanel from '/@/components/ApprovalPanel/index.vue';
   import FileNumberModal from './modal/FileNumberModal.vue';
   import CirculationSendModal from './modal/CirculationSendModal.vue';
   import ArchiveModal from './modal/ArchiveModal.vue';
@@ -233,6 +248,10 @@
     docEditorMode: 'view' | 'edit'; // 正文编辑模式
     docEditorDisabled: boolean; // 正文编辑是否禁用
     docEditorWatermark: boolean; // 正文编辑是否显示水印
+    rejectData: {
+      showReject: boolean;
+      rejectList: any[];
+    }; // 退回相关数据
   }
 
   const emit = defineEmits(['register', 'reload']);
@@ -243,6 +262,7 @@
   const [registerCandidate, { openModal: openCandidateModal, closeModal: closeCandidateModal, setModalProps: setCandidateModalProps }] = useModal();
   const [registerAction, { openModal: openActionModal, closeModal: closeActionModal, setModalProps: setActionModalProps }] = useModal();
   const [registerApproval, { openModal: openApprovalModal, closeModal: closeApprovalModal, setModalProps: setApprovalModalProps }] = useModal();
+  const [registerReject, { openModal: openRejectModal, closeModal: closeRejectModal, setModalProps: setRejectModalProps }] = useModal();
   const [registerResurgence, { openModal: openResurgenceModal, closeModal: closeResurgenceModal, setModalProps: setResurgenceModalProps }] = useModal();
   const [registerNodeFormParser, { openPopup: openNodeFormParserPopup }] = usePopup();
   const [registerNodeLog, { openPopup: openNodeLogPopup }] = usePopup();
@@ -265,6 +285,7 @@
   const formRef = ref<any>(null);
   const recordSummaryRef = ref<any>(null);
   const sidePanelManagerRef = ref<any>(null);
+  const approvalPanelRef = ref<any>(null);
   const state = reactive<State>({
     config: {},
     properties: {},
@@ -300,6 +321,10 @@
     docEditorMode: 'edit', // 正文编辑模式，默认编辑
     docEditorDisabled: false, // 正文编辑是否禁用，默认不禁用
     docEditorWatermark: false, // 正文编辑是否显示水印
+    rejectData: {
+      showReject: false,
+      rejectList: [],
+    }, // 退回相关数据
   });
   const { config, properties, loading, btnLoading, allBtnDisabled, noOperateAuth, flowTemplateInfo, flowTaskOperatorRecordList } = toRefs(state);
 
@@ -399,6 +424,10 @@
           rejectStep: '',
           rejectType: state.properties.rejectType || 1,
         };
+        // 如果是待办事宜，预先获取退回节点列表
+        if (config.opType == 1 && config.taskId) {
+          fetchRejectList(config.taskId);
+        }
         config.formConf = state.flowFormInfo.propertyJson;
         config.formOperates = res.data.formOperates || [];
         if (config.opType == 0) {
@@ -479,7 +508,7 @@
     if (opType == 1) {
       if (properties.hasTransferBtn) list.push({ id: 'transfer', fullName: properties.transferBtnText || '转审' });
       if (properties.hasSaveBtn) list.push({ id: 'saveAudit', fullName: properties.saveBtnText || '暂存' });
-      if (properties.hasRejectBtn) list.push({ id: 'reject', fullName: properties.rejectBtnText || '退回' });
+      // 退回按钮已移到底部审批面板，不再显示在顶部
       if (properties.hasFreeApproverBtn) list.push({ id: 'freeApprover', fullName: properties.hasFreeApproverBtnText || '加签' });
       if (properties.hasCancelBtn) list.push({ id: 'approvalCancel', fullName: properties.cancelBtnText || '驳回' });
     }
@@ -502,6 +531,20 @@
     state.formData.flowId = state.config.flowId;
     state.formData.id = state.config.id;
     state.eventType = eventType;
+
+    // 从底部审批面板获取意见数据（如果有）
+    if (approvalPanelRef.value && (eventType === 'audit' || eventType === 'reject')) {
+      const panelData = approvalPanelRef.value.getFormData();
+      if (panelData.handleOpinion) {
+        state.approvalData.handleOpinion = panelData.handleOpinion;
+      }
+      if (panelData.fileList?.length) {
+        state.approvalData.fileList = panelData.fileList;
+      }
+      if (panelData.signImg) {
+        state.approvalData.signImg = panelData.signImg;
+      }
+    }
 
     // 尝试从多个位置同步套红文件路径
     let redheadDocUrl = null;
@@ -528,37 +571,9 @@
       return handleSaveAudit();
     }
     if (eventType === 'reject') {
-      state.allBtnDisabled = true;
-      getRejectList(state.config.taskId)
-        .then(res => {
-          state.allBtnDisabled = false;
-          const data = {
-            showReject: res.data.isLastAppro,
-            rejectList: res.data.list || [],
-            branchList: [],
-            candidateList: [],
-            taskId: state.config.taskId,
-            formData: state.formData,
-            eventType: state.eventType,
-            properties: state.properties,
-          };
-          if (!state.properties.hasSign && !state.properties.hasOpinion && !state.properties.isCustomCopy && !data.showReject) {
-            createConfirm({
-              iconType: 'warning',
-              title: '提示',
-              content: '此操作将退回该审批单，是否继续?',
-              onOk: () => {
-                state.approvalData.rejectStep = data.rejectList.length ? data.rejectList[0].nodeCode : '';
-                handleApproval();
-              },
-            });
-            return;
-          }
-          openApprovalModal(true, data);
-        })
-        .catch(error => {
-          state.allBtnDisabled = false;
-        });
+      // 退回节点已在 RejectModal 弹窗中选择，或使用默认值
+      // 直接执行退回操作
+      handleApproval();
       return;
     }
     if (eventType === 'audit' || eventType === 'freeApprover') {
@@ -569,16 +584,20 @@
           eventType === 'freeApprover' ? (state.allBtnDisabled = false) : (state.btnLoading = false);
           state.candidateType = data.type;
           state.countersignOver = !!data.countersignOver;
-          if (eventType === 'audit' && data.type == 3 && !state.properties.hasSign && !state.properties.hasOpinion && !state.properties.isCustomCopy) {
-            createConfirm({
-              iconType: 'warning',
-              title: '提示',
-              content: '此操作将通过该审批单，是否继续?',
-              onOk: () => {
-                handleApproval();
-              },
-            });
-            return;
+          // 如果不需要选择候选人，且意见已在底部面板填写，直接审批
+          if (eventType === 'audit' && data.type == 3) {
+            // 不需要签名和抄送时，直接使用底部面板的意见
+            if (!state.properties.hasSign && !state.properties.isCustomCopy) {
+              createConfirm({
+                iconType: 'warning',
+                title: '提示',
+                content: '此操作将通过该审批单，是否继续?',
+                onOk: () => {
+                  handleApproval();
+                },
+              });
+              return;
+            }
           }
           let branchList = [];
           let candidateList = [];
@@ -877,6 +896,110 @@
   // 打开审批意见面板
   function openApprovalPanel() {
     sidePanelManagerRef.value?.openApproval(state.flowTaskOperatorRecordList);
+  }
+
+  // 预先获取退回节点列表（在页面加载时调用）
+  function fetchRejectList(taskId: string) {
+    getRejectList(taskId)
+      .then(res => {
+        state.rejectData = {
+          showReject: res.data.isLastAppro,
+          rejectList: res.data.list || [],
+        };
+        // 设置默认退回节点
+        if (state.rejectData.rejectList.length) {
+          state.approvalData.rejectStep = state.rejectData.rejectList[0].nodeCode;
+        }
+      })
+      .catch(() => {
+        state.rejectData = { showReject: false, rejectList: [] };
+      });
+  }
+
+  // 底部审批面板 - 退回
+  function handleBottomReject(data: any) {
+    // 先保存底部面板的审批意见数据
+    state.approvalData.handleOpinion = data.handleOpinion || '';
+    state.approvalData.fileList = data.fileList || [];
+
+    // 设置事件类型
+    state.eventType = 'reject';
+
+    // 如果退回数据还没有加载，先获取
+    if (!state.rejectData.rejectList.length && state.rejectData.showReject === undefined) {
+      state.allBtnDisabled = true;
+      getRejectList(state.config.taskId)
+        .then(res => {
+          state.allBtnDisabled = false;
+          state.rejectData = {
+            showReject: res.data.isLastAppro,
+            rejectList: res.data.list || [],
+          };
+          // 递归调用自己，使用新获取的数据
+          handleBottomReject(data);
+        })
+        .catch(() => {
+          state.allBtnDisabled = false;
+          state.rejectData = { showReject: false, rejectList: [] };
+          createMessage.error('获取退回节点失败');
+        });
+      return;
+    }
+
+    // 如果需要选择退回节点（showReject=true）或需要签名/抄送，打开退回弹窗
+    if (state.rejectData.showReject || state.properties.hasSign || state.properties.isCustomCopy) {
+      openRejectModal(true, {
+        rejectList: state.rejectData.rejectList,
+        properties: state.properties,
+      });
+      return;
+    }
+
+    // 否则直接确认退回（使用默认第一个退回节点）
+    state.approvalData.rejectStep = state.rejectData.rejectList.length ? state.rejectData.rejectList[0].nodeCode : '';
+    state.approvalData.rejectType = state.properties.rejectType != 3 ? Number(state.properties.rejectType) : 1;
+
+    createConfirm({
+      iconType: 'warning',
+      title: '提示',
+      content: '此操作将退回该审批单，是否继续?',
+      onOk: () => {
+        // 触发表单验证，验证通过后执行退回
+        eventLauncher('reject');
+      },
+    });
+  }
+
+  // 退回弹窗确认回调
+  function rejectReceiver(data: any) {
+    // 合并退回弹窗的数据到 approvalData
+    state.approvalData.rejectStep = data.rejectStep;
+    state.approvalData.rejectType = data.rejectType;
+    state.approvalData.copyIds = data.copyIds;
+    if (data.signImg) {
+      state.approvalData.signImg = data.signImg;
+    }
+
+    // 关闭弹窗
+    closeRejectModal();
+
+    // 触发表单验证，验证通过后执行退回
+    eventLauncher('reject');
+  }
+
+  // 底部审批面板 - 通过
+  function handleBottomApprove(data: any) {
+    // 合并审批面板的数据到 approvalData
+    state.approvalData.handleOpinion = data.handleOpinion || '';
+    state.approvalData.fileList = data.fileList || [];
+    state.approvalData.signImg = data.signImg || '';
+    // 触发审批通过流程
+    eventLauncher('audit');
+  }
+
+  // 底部审批面板 - 临时保存意见
+  function handleSaveOpinion(opinion: string) {
+    state.approvalData.handleOpinion = opinion;
   }
   // 催办
   function handlePress() {
@@ -1227,18 +1350,17 @@
     // 判断是发文还是收文流程
     const flowType = resolveDocumentFlowType();
     let bizType = 'workflow'; // 默认业务类型
-    
+
     if (flowType === 'DISPATCH') {
       bizType = '发文流程';
     } else if (flowType === 'RECEIVE') {
       bizType = '收文流程';
     }
-    
+
     // 从表单数据中获取标题
     const formData = state.config.formData || {};
-    const bizTitle = formData.title || formData.docTitle || formData.fullName || 
-                     state.config.fullName || state.flowFormInfo.flowTitle || '流程传阅';
-    
+    const bizTitle = formData.title || formData.docTitle || formData.fullName || state.config.fullName || state.flowFormInfo.flowTitle || '流程传阅';
+
     openCirculationModal(true, {
       bizType, // 业务类型：发文流程/收文流程/workflow
       bizId: state.config.id, // 业务ID（任务ID）
