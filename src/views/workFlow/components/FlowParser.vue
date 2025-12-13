@@ -144,6 +144,7 @@
   <ActionModal @register="registerAction" @confirm="actionReceiver" />
   <ApprovalModal @register="registerApproval" @confirm="approvalReceiver" />
   <RejectModal @register="registerReject" @confirm="rejectReceiver" />
+  <BranchSelectModal @register="registerBranchSelect" @confirm="branchSelectReceiver" />
   <ResurgenceModal @register="registerResurgence" @confirm="resurgenceReceiver" />
   <NodeFormParser @register="registerNodeFormParser" />
   <LogList @register="registerNodeLog" />
@@ -151,6 +152,7 @@
   <PrintSelect @register="registerPrintSelect" @change="handleShowBrowse" />
   <PrintBrowse @register="registerPrintBrowse" />
   <FileNumberModal @register="registerFileNumber" @confirm="fileNumberReceiver" />
+  <LeaderSignModal @register="registerLeaderSign" @confirm="leaderSignReceiver" />
   <CirculationSendModal @register="registerCirculation" @confirm="circulationReceiver" @success="circulationSuccess" />
   <ArchiveModal :doc-type="resolveDocumentFlowType() || 'DISPATCH'" @register="registerArchive" @confirm="archiveReceiver" />
   <RedTemplateSelectModal @register="registerRedTemplate" @select="redTemplateReceiver" />
@@ -210,6 +212,8 @@
   import SidePanelManager from '/@/components/SidePanelManager/index.vue';
   import ApprovalPanel from '/@/components/ApprovalPanel/index.vue';
   import FileNumberModal from './modal/FileNumberModal.vue';
+  import LeaderSignModal from './modal/LeaderSignModal.vue';
+  import BranchSelectModal from './modal/BranchSelectModal.vue';
   import CirculationSendModal from './modal/CirculationSendModal.vue';
   import ArchiveModal from './modal/ArchiveModal.vue';
   import RedTemplateSelectModal from './modal/RedTemplateSelectModal.vue';
@@ -250,6 +254,7 @@
     resurgenceData: any;
     noOperateAuth: boolean;
     fileNumberData: any; // 文件编号数据
+    leaderSignData: any; // 院领导签发数据
     showDocEditor: boolean; // 是否显示右侧正文编辑
     docFilePath: string; // 正文文件路径
     docEditorMode: 'view' | 'edit'; // 正文编辑模式
@@ -270,6 +275,7 @@
   const [registerAction, { openModal: openActionModal, closeModal: closeActionModal, setModalProps: setActionModalProps }] = useModal();
   const [registerApproval, { openModal: openApprovalModal, closeModal: closeApprovalModal, setModalProps: setApprovalModalProps }] = useModal();
   const [registerReject, { openModal: openRejectModal, closeModal: closeRejectModal, setModalProps: setRejectModalProps }] = useModal();
+  const [registerBranchSelect, { openModal: openBranchSelectModal, closeModal: closeBranchSelectModal }] = useModal();
   const [registerResurgence, { openModal: openResurgenceModal, closeModal: closeResurgenceModal, setModalProps: setResurgenceModalProps }] = useModal();
   const [registerNodeFormParser, { openPopup: openNodeFormParserPopup }] = usePopup();
   const [registerNodeLog, { openPopup: openNodeLogPopup }] = usePopup();
@@ -277,6 +283,7 @@
   const [registerPrintSelect, { openModal: openPrintSelect }] = useModal();
   const [registerPrintBrowse, { openModal: openPrintBrowse }] = useModal();
   const [registerFileNumber, { openModal: openFileNumberModal, closeModal: closeFileNumberModal, setModalProps: setFileNumberModalProps }] = useModal();
+  const [registerLeaderSign, { openModal: openLeaderSignModal, closeModal: closeLeaderSignModal }] = useModal();
   const [registerCirculation, { openModal: openCirculationModal, closeModal: closeCirculationModal, setModalProps: setCirculationModalProps }] = useModal();
   const [registerArchive, { openModal: openArchiveModal, closeModal: closeArchiveModal, setModalProps: setArchiveModalProps }] = useModal();
   const [registerRedTemplate, { openModal: openRedTemplateModal, closeModal: closeRedTemplateModal, setModalProps: setRedTemplateModalProps }] = useModal();
@@ -323,6 +330,7 @@
     resurgenceData: {},
     noOperateAuth: false, // 是否没有操作权限
     fileNumberData: null, // 文件编号数据
+    leaderSignData: null, // 院领导签发数据
     showDocEditor: false, // 是否显示右侧正文编辑
     docFilePath: '', // 正文文件路径
     docEditorMode: 'edit', // 正文编辑模式，默认编辑
@@ -494,6 +502,10 @@
       if (properties.hasFileNumberBtn) {
         list.push({ id: 'fileNumber', fullName: properties.fileNumberBtnText || '文件编号' });
       }
+      // 院领导签发按钮 - 在待办事宜和流程监控时显示
+      if (properties.hasLeaderSignBtn) {
+        list.push({ id: 'leaderSign', fullName: properties.leaderSignBtnText || '院领导签发' });
+      }
       // 套红按钮 - 在待办事宜和流程监控时显示
       if (properties.hasRedTemplateBtn) {
         list.push({ id: 'redTemplate', fullName: properties.redTemplateBtnText || '套红' });
@@ -610,16 +622,27 @@
           if (data.type == 2) {
             candidateList = res.data.list.filter(o => o.isCandidates);
           }
-          openApprovalModal(true, {
-            branchList,
-            candidateList,
-            showReject: false,
-            rejectList: [],
-            taskId: state.config.taskId,
-            formData: state.formData,
-            eventType: state.eventType,
-            properties: state.properties,
-          });
+          // 如果是审批通过且有分支选择，使用新的分支选择弹窗（不包含审批意见）
+          if (eventType === 'audit' && branchList.length > 0) {
+            openBranchSelectModal(true, {
+              branchList,
+              candidateList,
+              taskId: state.config.taskId,
+              formData: state.formData,
+            });
+          } else {
+            // 其他情况使用原来的审批弹窗
+            openApprovalModal(true, {
+              branchList,
+              candidateList,
+              showReject: false,
+              rejectList: [],
+              taskId: state.config.taskId,
+              formData: state.formData,
+              eventType: state.eventType,
+              properties: state.properties,
+            });
+          }
         })
         .catch(error => {
           eventType === 'freeApprover' ? (state.allBtnDisabled = false) : (state.btnLoading = false);
@@ -800,6 +823,18 @@
     state.approvalData = data;
     handleApproval();
   }
+
+  // 分支选择弹窗提交（仅选择分支，审批意见已在底部面板填写）
+  function branchSelectReceiver(data) {
+    // 合并分支选择数据到 approvalData，保留底部面板已填写的审批意见
+    state.approvalData = {
+      ...state.approvalData,
+      branchList: data.branchList,
+      candidateList: data.candidateList,
+    };
+    handleApproval();
+  }
+
   // 审批暂存
   function handleSaveAudit() {
     state.allBtnDisabled = true;
@@ -1102,6 +1137,7 @@
     if (key == 'restore') return handleRestore();
     if (key == 'print') return handlePrint();
     if (key == 'fileNumber') return handleFileNumber();
+    if (key == 'leaderSign') return handleLeaderSign();
     if (key == 'redTemplate') return handleRedTemplate();
     if (key == 'circulation') return handleCirculation();
     if (key == 'archive') return handleArchive();
@@ -1158,6 +1194,47 @@
       closeFileNumberModal();
     }
   }
+
+  // 院领导签发
+  function handleLeaderSign() {
+    // 打开院领导签发弹窗，传递之前保存的数据或初始数据
+    const initData = state.leaderSignData || {};
+    openLeaderSignModal(true, initData);
+  }
+
+  // 院领导签发弹窗确认
+  function leaderSignReceiver(data) {
+    try {
+      // 保存院领导签发数据到 state，用于回显
+      state.leaderSignData = {
+        signUserId: data.signUserId,
+        signUserName: data.signUserName,
+        proofreadUserId: data.proofreadUserId,
+        proofreadUserName: data.proofreadUserName,
+        signTime: data.signTime,
+        signOpinion: data.signOpinion,
+      };
+
+      // 将签发信息填入表单数据
+      if (state.config.formData) {
+        state.config.formData.signUserId = data.signUserId;
+        state.config.formData.signUserName = data.signUserName;
+        state.config.formData.proofreadUserId = data.proofreadUserId;
+        state.config.formData.proofreadUserName = data.proofreadUserName;
+        state.config.formData.signTime = data.signTime;
+        state.config.formData.signOpinion = data.signOpinion;
+        createMessage.success('院领导签发信息已填入');
+      } else {
+        createMessage.warning('表单加载中，请稍后重试');
+      }
+    } catch (error) {
+      console.error('[FlowParser] 填入院领导签发信息失败:', error);
+      createMessage.error('填入院领导签发信息失败');
+    } finally {
+      closeLeaderSignModal();
+    }
+  }
+
   // 套红
   async function handleRedTemplate() {
     try {
