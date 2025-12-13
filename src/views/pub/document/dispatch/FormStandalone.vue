@@ -286,6 +286,7 @@
       :showDownload="true"
       :showTrackChange="true"
       :showDocAssistant="true"
+      :showMinimize="false"
       @save="handleDocSave"
     />
 

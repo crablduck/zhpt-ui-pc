@@ -288,6 +288,7 @@
       :showDownload="true"
       :showTrackChange="true"
       :showDocAssistant="true"
+      :showMinimize="false"
       @save="handleDocumentSave"
       @error="error => console.error('Foxit 编辑器错误:', error)"
     />

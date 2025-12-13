@@ -144,6 +144,8 @@
     showTrackChange?: boolean;
     /** 是否显示公文助手按钮 */
     showDocAssistant?: boolean;
+    /** 是否显示缩小到一屏双审按钮 */
+    showMinimize?: boolean;
     /** 套红配置 */
     taohongConfig?: TaohongConfig;
   }
@@ -155,6 +157,7 @@
     showTaohong: true,
     showTrackChange: false,
     showDocAssistant: false,
+    showMinimize: true,
   });
 
   // Emits
@@ -246,7 +249,7 @@
 
   // 是否可以缩小到右侧（一屏双审模式）
   const canMinimizeToSide = computed(() => {
-    return isSideEditorAvailable() && unref(filePath);
+    return props.showMinimize && isSideEditorAvailable() && unref(filePath);
   });
 
   /**
