@@ -408,12 +408,7 @@
         state.docFilePath = formData.redheadDocUrl || formData.approveDocUrl || '';
         state.flowTaskOperatorRecordList = (res.data.flowTaskOperatorRecordList || []).reverse();
         state.endTime = state.flowTaskInfo.completion == 100 ? state.flowTaskInfo.endTime : 0;
-        // 如果有审批记录，自动打开右侧审批意见面板
-        if (state.flowTaskOperatorRecordList.length > 0 && config.opType != '-1') {
-          nextTick(() => {
-            sidePanelManagerRef.value?.openApproval(state.flowTaskOperatorRecordList);
-          });
-        }
+        // 审批意见面板不再自动打开，用户可以通过流转记录tab的按钮手动打开
         // 设置默认审批data
         state.approvalData = {
           branchList: [],
