@@ -281,7 +281,13 @@
     </a-spin>
 
     <!-- 福昕编辑器 -->
-    <FoxitDocEditor ref="foxitEditorRef" @save="handleDocSave" />
+    <FoxitDocEditor
+      ref="foxitEditorRef"
+      :showDownload="true"
+      :showTrackChange="true"
+      :showDocAssistant="true"
+      @save="handleDocSave"
+    />
 
     <!-- 归档目录选择弹窗 -->
     <ArchiveDirectorySelectModal doc-type="DISPATCH" @register="registerArchiveDirectoryModal" @select="handleArchiveDirectorySelect" />

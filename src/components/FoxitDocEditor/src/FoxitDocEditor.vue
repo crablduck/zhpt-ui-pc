@@ -41,8 +41,8 @@
             <a-button type="primary" :loading="redheadLoading" @click="handleRedheadTaohong"> 套红 </a-button>
           </template>
 
-          <!-- 放大缩小按钮 -->
-          <a-tooltip title="放大">
+          <!-- 放大缩小按钮（暂时隐藏，功能未实现） -->
+          <!-- <a-tooltip title="放大">
             <a-button @click="handleZoomIn">
               <ZoomInOutlined />
             </a-button>
@@ -51,7 +51,7 @@
             <a-button @click="handleZoomOut">
               <ZoomOutOutlined />
             </a-button>
-          </a-tooltip>
+          </a-tooltip> -->
 
           <!-- 查看痕迹按钮 -->
           <a-button v-if="showTrackChangeButtons" @click="handleShowAllTrackChanges"> 查看痕迹 </a-button>
@@ -87,7 +87,7 @@
       <iframe v-if="editorUrl" width="100%" height="100%" :src="editorUrl" frameborder="0" :id="iframeId"></iframe>
 
       <!-- 公文助手悬浮按钮 -->
-      <div v-if="visible" class="document-assistant-float-btn" @click="handleDocumentAssistantClick">
+      <div v-if="visible && props.showDocAssistant" class="document-assistant-float-btn" @click="handleDocumentAssistantClick">
         <div class="btn-icon">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path
@@ -140,8 +140,10 @@
     showDownload?: boolean;
     /** 是否显示套红按钮 */
     showTaohong?: boolean;
-    /** 是否显示修订追踪按钮 */
+    /** 是否显示修订追踪按钮（查看痕迹/隐藏痕迹） */
     showTrackChange?: boolean;
+    /** 是否显示公文助手按钮 */
+    showDocAssistant?: boolean;
     /** 套红配置 */
     taohongConfig?: TaohongConfig;
   }
@@ -149,9 +151,10 @@
   const props = withDefaults(defineProps<Props>(), {
     modalWidth: '100%',
     showSave: true,
-    showDownload: true,
+    showDownload: false,
     showTaohong: true,
-    showTrackChange: true,
+    showTrackChange: false,
+    showDocAssistant: false,
   });
 
   // Emits
@@ -383,7 +386,7 @@
    */
   async function openEditor(editorConfig: FoxitEditorConfig, onReady?: (editor: any) => void): Promise<void> {
     config.value = editorConfig;
-    
+
     config.editor_zone_zoom = 'fit';
     config.viewer_zone_zoom = 'fit';
     config.pdf_viewer_zoom = 'page-width';

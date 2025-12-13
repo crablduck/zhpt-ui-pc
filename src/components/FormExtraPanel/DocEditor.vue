@@ -4,8 +4,8 @@
       <a-space>
         <!-- 编辑模式显示保存按钮 -->
         <a-button v-if="isEditMode" type="primary" size="small" :loading="isSaving" @click="handleSave">保存</a-button>
-        <!-- 放大缩小按钮 -->
-        <a-tooltip title="放大">
+        <!-- 放大缩小按钮 - 暂时隐藏，功能未实现 -->
+        <!-- <a-tooltip title="放大">
           <a-button size="small" @click="handleZoomIn">
             <ZoomInOutlined />
           </a-button>
@@ -14,10 +14,10 @@
           <a-button size="small" @click="handleZoomOut">
             <ZoomOutOutlined />
           </a-button>
-        </a-tooltip>
-        <!-- 痕迹按钮（编辑和预览都显示） -->
-        <a-button size="small" @click="handleShowTrack">查看痕迹</a-button>
-        <a-button size="small" @click="handleHideTrack">隐藏痕迹</a-button>
+        </a-tooltip> -->
+        <!-- 痕迹按钮 - 暂时隐藏，功能未实现 -->
+        <!-- <a-button size="small" @click="handleShowTrack">查看痕迹</a-button>
+        <a-button size="small" @click="handleHideTrack">隐藏痕迹</a-button> -->
       </a-space>
       <a-tooltip title="全屏">
         <a-button size="small" class="fullscreen-btn" @click="handleFullscreen">
@@ -40,7 +40,8 @@
 
 <script lang="ts" setup>
   import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue';
-  import { FullscreenOutlined, ZoomInOutlined, ZoomOutOutlined } from '@ant-design/icons-vue';
+  import { FullscreenOutlined } from '@ant-design/icons-vue';
+  // ZoomInOutlined, ZoomOutOutlined - 暂时不使用，功能未实现
   import { useMessage } from '/@/hooks/web/useMessage';
   import { edit, preview } from '/@/api/example/foxit';
 

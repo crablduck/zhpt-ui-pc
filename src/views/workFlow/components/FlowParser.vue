@@ -154,7 +154,14 @@
   <CirculationSendModal @register="registerCirculation" @confirm="circulationReceiver" @success="circulationSuccess" />
   <ArchiveModal :doc-type="resolveDocumentFlowType() || 'DISPATCH'" @register="registerArchive" @confirm="archiveReceiver" />
   <RedTemplateSelectModal @register="registerRedTemplate" @select="redTemplateReceiver" />
-  <FoxitDocEditor ref="foxitRedheadEditorRef" @save="handleRedheadSave" @taohong="handleRedheadTaohong" />
+  <FoxitDocEditor
+    ref="foxitRedheadEditorRef"
+    :showDownload="true"
+    :showTrackChange="true"
+    :showDocAssistant="true"
+    @save="handleRedheadSave"
+    @taohong="handleRedheadTaohong"
+  />
 </template>
 <script lang="ts" setup>
   import { computed, reactive, toRefs, watch, defineAsyncComponent, markRaw, ref, nextTick, onMounted, onUnmounted } from 'vue';
