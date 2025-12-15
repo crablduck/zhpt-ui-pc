@@ -212,7 +212,33 @@
         </div>
         <ScrollContainer v-show="activeKey === 'column'">
           <a-form :colon="false" labelAlign="left" :labelCol="{ style: { width: '90px' } }" class="right-board-form">
-            <div class="typeList">
+            <!-- 详情页模式配置 -->
+            <a-form-item>
+              <template #label>详情页模式<BasicHelp text="开启后，进入页面直接显示当前用户对应的单条记录，而非列表" /></template>
+              <a-switch v-model:checked="columnData.detailPageMode" />
+            </a-form-item>
+            <template v-if="columnData.detailPageMode">
+              <a-form-item>
+                <template #label>关联字段<BasicHelp text="表单中用于匹配当前登录用户的字段名，如 createUser、userId 等" /></template>
+                <a-input v-model:value="columnData.detailPageConfig.relationField" placeholder="请输入字段名，如 createUser" />
+              </a-form-item>
+              <a-form-item label="匹配属性">
+                <a-select v-model:value="columnData.detailPageConfig.matchUserAttr" placeholder="请选择">
+                  <a-select-option value="userId">用户ID (userId)</a-select-option>
+                  <a-select-option value="account">用户账号 (account)</a-select-option>
+                  <a-select-option value="departmentId">部门ID (departmentId)</a-select-option>
+                  <a-select-option value="organizeId">组织ID (organizeId)</a-select-option>
+                </a-select>
+              </a-form-item>
+              <a-form-item label="允许编辑">
+                <a-switch v-model:checked="columnData.detailPageConfig.canEdit" />
+              </a-form-item>
+              <a-form-item label="允许创建">
+                <a-switch v-model:checked="columnData.detailPageConfig.canCreate" />
+              </a-form-item>
+              <a-divider />
+            </template>
+            <div class="typeList" v-show="!columnData.detailPageMode">
               <div class="item" :class="{ 'view-item': webType == 4 }" v-for="(item, index) in getTypeList" :key="index" @click="toggleType(item.value)">
                 <div class="item-img" :class="{ checked: columnData.type == item.value }">
                   <img :src="item.url" />

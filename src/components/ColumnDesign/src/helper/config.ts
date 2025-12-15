@@ -51,6 +51,14 @@ const defaultFuncsData = {
 };
 
 const defaultColumnData = {
+  detailPageMode: false, // 详情页模式（单记录模式）
+  detailPageConfig: {
+    relationField: 'createUser', // 关联字段
+    matchUserAttr: 'userId', // 匹配用户属性
+    canEdit: true, // 允许编辑
+    canCreate: true, // 允许创建
+    showHeader: true, // 显示头部
+  },
   ruleList: { matchLogic: 'and', conditionList: [] }, // 过滤规则
   searchList: [], // 查询字段
   hasSuperQuery: true, // 高级查询

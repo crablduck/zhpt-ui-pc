@@ -170,6 +170,7 @@
         },
         rules: [{ required: true, trigger: 'change', message: '必填', type: 'number' }],
       },
+
       {
         field: 'sortCode',
         label: '功能排序',

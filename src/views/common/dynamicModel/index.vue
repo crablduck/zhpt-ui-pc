@@ -10,6 +10,7 @@
   import { useBaseStore } from '/@/store/modules/base';
   import Form from './form/index.vue';
   import List from './list/index.vue';
+  import Detail from './detail/index.vue';
 
   interface State {
     currentView: any;
@@ -51,7 +52,18 @@
         return;
       }
       state.config = res.data;
-      state.currentView = res.data.webType == '1' ? markRaw(Form) : markRaw(List);
+      // webType: 1=表单页, 2=列表页
+      // 如果 columnData 中配置了 detailPageMode=true，则使用详情页模式
+      const columnData = res.data.columnData ? JSON.parse(res.data.columnData) : {};
+      const isDetailMode = columnData.detailPageMode === true;
+      
+      if (res.data.webType == '1') {
+        state.currentView = markRaw(Form);
+      } else if (isDetailMode) {
+        state.currentView = markRaw(Detail);
+      } else {
+        state.currentView = markRaw(List);
+      }
       state.showPage = true;
     });
   }
