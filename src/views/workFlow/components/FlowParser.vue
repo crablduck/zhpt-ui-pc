@@ -137,7 +137,7 @@
         <SidePanelManager
           ref="sidePanelManagerRef"
           :taskId="config.id"
-          :showComment="state.isComment"
+          :showComment="false"
           :summaryType="state.summaryType"
           :showDocEditor="state.showDocEditor"
           :docFilePath="state.docFilePath"
