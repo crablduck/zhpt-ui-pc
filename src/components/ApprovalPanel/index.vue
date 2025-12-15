@@ -5,7 +5,7 @@
       <div class="approval-panel__opinion">
         <div class="opinion-header">
           <span class="opinion-label">审批意见：</span>
-          <a-button size="small" @click="handleSaveOpinion">临时保存意见</a-button>
+          <!-- <a-button size="small" @click="handleSaveOpinion">临时保存意见</a-button> -->
         </div>
         <a-textarea v-model:value="formData.handleOpinion" placeholder="请输入审批意见" :rows="2" class="opinion-textarea" />
       </div>
