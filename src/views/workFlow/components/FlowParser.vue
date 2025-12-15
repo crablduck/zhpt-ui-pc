@@ -1516,6 +1516,9 @@
       docArchiveDirectory: data.archiveDirectoryId || '',
       docKeepperiod: data.docKeepperiod || '',
       bakStatus,
+      archiveYear: data.archiveYear || '',
+      docCatagory: data.docCatagory || '',
+      fileNumber: data.fileNumber || '',
     };
 
     const payload = {

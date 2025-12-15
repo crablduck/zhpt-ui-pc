@@ -365,7 +365,10 @@ export const archiveDispatchApi = (data: {
   archiveDocFrom: { 
     docArchiveDirectory: string; 
     docKeepperiod: string; 
-    bakStatus: number 
+    bakStatus: number;
+    archiveYear?: string;
+    docCatagory?: string;
+    fileNumber?: string;
   } 
 }) => {
   if (USE_MOCK) {
