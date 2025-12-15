@@ -49,3 +49,17 @@ export function docToHtml(file: File) {
     },
   });
 }
+
+// 打包下载多个文件
+export function packageDownload(fileIds: string) {
+  return defHttp.get(
+    {
+      url: `/api/common/upload/packageDownload/${fileIds}`,
+      responseType: 'blob',
+    },
+    {
+      isTransformResponse: false, // 不转换响应数据，直接返回blob
+      isReturnNativeResponse: true, // 返回原生响应对象，以便获取响应头
+    },
+  );
+}
