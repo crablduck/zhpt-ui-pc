@@ -1,32 +1,40 @@
 <template>
   <div class="approval-timeline">
     <div class="approval-timeline__content">
-      <a-timeline mode="left" v-if="props.list.length > 0">
-        <a-timeline-item v-for="(item, index) in props.list" :key="index" :color="getStatusColor(item.handleStatus)">
-          <template #dot>
+      <div class="timeline-list" v-if="props.list.length > 0">
+        <div class="timeline-item" v-for="(item, index) in props.list" :key="index">
+          <!-- 左侧时间线 -->
+          <div class="timeline-item__line">
             <div class="timeline-dot" :class="getStatusClass(item.handleStatus)"></div>
-          </template>
-          <div class="timeline-item">
-            <div class="timeline-item__header">
-              <span class="timeline-item__node">{{ item.nodeName }}</span>
-              <a-tag :color="getTagColor(item.handleStatus)" size="small">
+            <div class="timeline-connector" v-if="index < props.list.length - 1"></div>
+          </div>
+          <!-- 右侧卡片内容 -->
+          <div class="timeline-item__card">
+            <!-- 第一行：节点名称 + 状态标签 -->
+            <div class="card-header">
+              <span class="node-name">{{ item.nodeName }}</span>
+              <span class="status-tag" :class="getTagClass(item.handleStatus)">
                 {{ getStatusText(item.handleStatus) }}
-              </a-tag>
+              </span>
             </div>
-            <div class="timeline-item__user">
+            <!-- 第二行：用户名 + 时间 + 箭头 -->
+            <div class="card-info">
               <span class="user-name">{{ item.userName }}</span>
-              <span class="user-time">{{ formatTime(item.handleTime || item.creatorTime) }}</span>
+              <span class="handle-time">{{ formatTime(item.handleTime || item.creatorTime) }}</span>
+              <span class="arrow-icon">›</span>
             </div>
-            <div class="timeline-item__opinion" v-if="item.handleOpinion">
-              <span class="opinion-label">办理意见：</span>
+            <!-- 第三行：审批意见 -->
+            <div class="card-opinion" v-if="item.handleOpinion">
+              <span class="opinion-label">审批意见:</span>
               <span class="opinion-text">{{ item.handleOpinion }}</span>
             </div>
-            <div class="timeline-item__sign" v-if="item.signImg">
+            <!-- 签名图片 -->
+            <div class="card-sign" v-if="item.signImg">
               <img :src="item.signImg" alt="签名" class="sign-img" @click="handlePreviewSign(item.signImg)" />
             </div>
           </div>
-        </a-timeline-item>
-      </a-timeline>
+        </div>
+      </div>
       <a-empty v-else description="暂无审批记录" />
     </div>
   </div>
@@ -86,36 +94,6 @@
     return statusList[status] || '未知';
   }
 
-  function getStatusColor(status: number): string {
-    // 0-退回, 1-同意, 2-发起, 3-撤回, 4-终止, 5-指派...
-    const colorMap: Record<number, string> = {
-      0: 'red', // 退回
-      1: 'green', // 同意
-      2: 'blue', // 发起
-      3: 'orange', // 撤回
-      4: 'red', // 终止
-      5: 'cyan', // 指派
-      6: 'green', // 后加签
-      7: 'blue', // 转办
-      18: 'processing', // 进行中
-      24: 'red', // 不同意
-    };
-    return colorMap[status] || 'gray';
-  }
-
-  function getTagColor(status: number): string {
-    const colorMap: Record<number, string> = {
-      0: 'error', // 退回
-      1: 'success', // 同意
-      2: 'processing', // 发起
-      3: 'warning', // 撤回
-      4: 'error', // 终止
-      18: 'processing', // 进行中
-      24: 'error', // 不同意
-    };
-    return colorMap[status] || 'default';
-  }
-
   function getStatusClass(status: number): string {
     const classMap: Record<number, string> = {
       0: 'status-reject',
@@ -127,6 +105,19 @@
       24: 'status-reject',
     };
     return classMap[status] || 'status-default';
+  }
+
+  function getTagClass(status: number): string {
+    const classMap: Record<number, string> = {
+      0: 'tag-reject',
+      1: 'tag-approve',
+      2: 'tag-start',
+      3: 'tag-revoke',
+      4: 'tag-cancel',
+      18: 'tag-processing',
+      24: 'tag-reject',
+    };
+    return classMap[status] || 'tag-default';
   }
 
   function formatTime(time: string | undefined): string {
@@ -149,121 +140,191 @@
     &__content {
       flex: 1;
       overflow: auto;
-      padding: 16px;
+      padding: 16px 12px;
     }
   }
 
+  .timeline-list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .timeline-item {
+    display: flex;
+    position: relative;
+
+    &__line {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 20px;
+      flex-shrink: 0;
+      padding-top: 18px;
+    }
+
+    &__card {
+      flex: 1;
+      background: #f0f7ff;
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin-left: 12px;
+      margin-bottom: 12px;
+    }
+  }
+
+  // 时间线圆点
   .timeline-dot {
     width: 10px;
     height: 10px;
     border-radius: 50%;
     border: 2px solid #1890ff;
     background: #fff;
+    flex-shrink: 0;
+    z-index: 1;
 
     &.status-approve {
       border-color: #52c41a;
-      background: #52c41a;
     }
 
     &.status-reject {
       border-color: #ff4d4f;
-      background: #ff4d4f;
     }
 
     &.status-start {
       border-color: #1890ff;
-      background: #1890ff;
     }
 
     &.status-revoke {
       border-color: #faad14;
-      background: #faad14;
     }
 
     &.status-cancel {
       border-color: #ff4d4f;
-      background: #ff4d4f;
     }
 
     &.status-processing {
       border-color: #1890ff;
-      background: #fff;
     }
 
     &.status-default {
       border-color: #d9d9d9;
-      background: #fff;
     }
   }
 
-  .timeline-item {
-    padding-bottom: 8px;
+  // 时间线连接线
+  .timeline-connector {
+    width: 2px;
+    flex: 1;
+    background: #d9e8f5;
+    margin-top: 4px;
+  }
 
-    &__header {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 4px;
-    }
+  // 卡片头部
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
 
-    &__node {
+    .node-name {
+      font-size: 15px;
       font-weight: 500;
-      font-size: 14px;
       color: #333;
     }
 
-    &__user {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      font-size: 12px;
-      color: #666;
-      margin-bottom: 4px;
-
-      .user-name {
-        color: #333;
-      }
-
-      .user-time {
-        color: #999;
-      }
-    }
-
-    &__opinion {
-      font-size: 12px;
-      color: #666;
-      margin-top: 4px;
-      padding: 8px;
-      background: #f5f5f5;
+    .status-tag {
+      display: inline-block;
+      padding: 2px 8px;
       border-radius: 4px;
+      font-size: 12px;
+      font-weight: 500;
 
-      .opinion-label {
-        color: #999;
+      &.tag-start {
+        background: #1890ff;
+        color: #fff;
       }
 
-      .opinion-text {
-        color: #333;
+      &.tag-approve {
+        background: #52c41a;
+        color: #fff;
       }
-    }
 
-    &__sign {
-      margin-top: 8px;
+      &.tag-reject {
+        background: #ff4d4f;
+        color: #fff;
+      }
 
-      .sign-img {
-        max-width: 100px;
-        max-height: 50px;
-        cursor: pointer;
-        border: 1px solid #f0f0f0;
-        border-radius: 4px;
+      &.tag-revoke {
+        background: #faad14;
+        color: #fff;
+      }
+
+      &.tag-cancel {
+        background: #ff4d4f;
+        color: #fff;
+      }
+
+      &.tag-processing {
+        background: #1890ff;
+        color: #fff;
+      }
+
+      &.tag-default {
+        background: #d9d9d9;
+        color: #666;
       }
     }
   }
 
-  :deep(.ant-timeline-item-tail) {
-    border-left: 2px solid #e8e8e8;
+  // 卡片信息行
+  .card-info {
+    display: flex;
+    align-items: center;
+    font-size: 13px;
+    color: #666;
+    margin-bottom: 6px;
+
+    .user-name {
+      color: #333;
+      margin-right: 12px;
+    }
+
+    .handle-time {
+      color: #999;
+      flex: 1;
+    }
+
+    .arrow-icon {
+      font-size: 18px;
+      color: #999;
+      font-weight: 300;
+    }
   }
 
-  :deep(.ant-timeline-item-head) {
-    background: transparent;
+  // 审批意见
+  .card-opinion {
+    font-size: 13px;
+    margin-top: 4px;
+
+    .opinion-label {
+      color: #1890ff;
+    }
+
+    .opinion-text {
+      color: #333;
+    }
+  }
+
+  // 签名图片
+  .card-sign {
+    margin-top: 8px;
+
+    .sign-img {
+      max-width: 100px;
+      max-height: 50px;
+      cursor: pointer;
+      border: 1px solid #e8e8e8;
+      border-radius: 4px;
+    }
   }
 </style>
