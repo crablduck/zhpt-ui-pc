@@ -1512,19 +1512,15 @@
     }
 
     const bakStatus = data.isArchive ? 1 : 2;
-    const archiveDocFrom = {
+    const archivePayload = {
+      docId,
+      directoryName: data.archiveDirectory || '',
       docArchiveDirectory: data.archiveDirectoryId || '',
       docKeepperiod: data.docKeepperiod || '',
       bakStatus,
       archiveYear: data.archiveYear || '',
       docCatagory: data.docCatagory || '',
       fileNumber: data.fileNumber || '',
-    };
-
-    const payload = {
-      docId,
-      directoryName: data.archiveDirectory || '',
-      archiveDocFrom,
     };
 
     const archiveResult = {
@@ -1545,9 +1541,9 @@
 
     try {
       if (docType === 'RECEIVE') {
-        await archiveReceiptApi(payload);
+        await archiveReceiptApi(archivePayload);
       } else if (docType === 'DISPATCH') {
-        await archiveDispatchApi(payload);
+        await archiveDispatchApi(archivePayload);
       } else {
         throw new Error('未能识别当前流程类型，无法归档');
       }

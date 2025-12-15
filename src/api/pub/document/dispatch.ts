@@ -359,17 +359,15 @@ export const deleteDispatchApi = (id: string) => {
   return defHttp.delete({ url: `${Api.DeleteDispatch}/${id}` });
 };
 
-export const archiveDispatchApi = (data: { 
-  docId: string; 
+export const archiveDispatchApi = (data: {
+  docId: string;
   directoryName: string;
-  archiveDocFrom: { 
-    docArchiveDirectory: string; 
-    docKeepperiod: string; 
-    bakStatus: number;
-    archiveYear?: string;
-    docCatagory?: string;
-    fileNumber?: string;
-  } 
+  docArchiveDirectory: string;
+  docKeepperiod: string;
+  bakStatus: number;
+  archiveYear?: string;
+  docCatagory?: string;
+  fileNumber?: string;
 }) => {
   if (USE_MOCK) {
     return mockApiImplementations.archiveDispatch([data.docId]);

@@ -310,16 +310,13 @@ export const deleteReceiptApi = (id: string) => {
 export const archiveReceiptApi = (data: {
   docId: string;
   directoryName: string;
-  archiveDocFrom: {
-    docArchiveDirectory: string;
-    docKeepperiod: string;
-    bakStatus: number;
-    archiveYear?: string;
-    docCatagory?: string;
-    fileNumber?: string;
-  };
+  docArchiveDirectory: string;
+  docKeepperiod: string;
+  bakStatus: number;
+  archiveYear?: string;
+  docCatagory?: string;
+  fileNumber?: string;
 }) => {
-  // 收文归档使用相同格式的归档接口
   return defHttp.post({ url: '/api/oa/doc/receive/archive', data });
 };
 
