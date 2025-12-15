@@ -353,6 +353,8 @@
   const docTypeOptions = ref<any[]>([]); // 文种 - OaDocType
   const docCategoryOptions = ref<any[]>([]); // 公文类型 - OaDocClass
   const archiveCategoryOptions = ref<any[]>([]); // 归档所属分类 - ArchiveCategory
+  const keepPeriodOptions = ref<any[]>([]); // 保管期限 - OaDocKeepperiod
+  const docCatagoryOptions = ref<any[]>([]); // 所属分类 - OaDocCatagory
   const templateOptions = ref<any[]>([]); // 公文模板列表
 
   const state = reactive<State>({
@@ -790,18 +792,29 @@
       if (formData.archiveYear) {
         state.dataForm.archiveYear = formData.archiveYear;
       }
-      if (formData.fileNumber) {
-        state.dataForm.fileNumber = formData.fileNumber;
+      // 件号：优先使用 fondsId，其次 fileNumber
+      if (formData.fondsId || formData.fileNumber) {
+        state.dataForm.fileNumber = formData.fondsId || formData.fileNumber;
       }
 
-      // 保管期限字段已删除
+      // 保管期限：从 docKeepperiod 转换为 fullName
+      const periodValue = formData.docKeepperiod || formData.archivePeriod;
+      if (periodValue && keepPeriodOptions.value.length > 0) {
+        const periodStr = String(periodValue);
+        const periodOption = keepPeriodOptions.value.find(opt => String(opt.enCode) === periodStr || String(opt.id) === periodStr);
+        state.dataForm.archivePeriodText = periodOption ? periodOption.fullName : periodValue;
+      } else if (periodValue) {
+        state.dataForm.archivePeriodText = periodValue;
+      }
 
-      // 所属分类：从 archiveCategory 转换为 fullName
-      if (formData.archiveCategory && archiveCategoryOptions.value.length > 0) {
-        const categoryOption = archiveCategoryOptions.value.find(opt => opt.enCode === formData.archiveCategory);
-        state.dataForm.archiveCategoryText = categoryOption ? categoryOption.fullName : formData.archiveCategory;
-      } else if (formData.archiveCategory) {
-        state.dataForm.archiveCategoryText = formData.archiveCategory;
+      // 所属分类：从 docCatagory 转换为 fullName
+      const categoryValue = formData.docCatagory || formData.archiveCategory;
+      if (categoryValue && docCatagoryOptions.value.length > 0) {
+        const categoryStr = String(categoryValue);
+        const categoryOption = docCatagoryOptions.value.find(opt => String(opt.enCode) === categoryStr || String(opt.id) === categoryStr);
+        state.dataForm.archiveCategoryText = categoryOption ? categoryOption.fullName : categoryValue;
+      } else if (categoryValue) {
+        state.dataForm.archiveCategoryText = categoryValue;
       }
 
       // 若仅返回逗号分隔的字符串且无对象数组，保持现状（无法构建列表项）
@@ -813,7 +826,7 @@
   // 加载字典数据
   async function loadDictData() {
     try {
-      const [urgencyRes, securityRes, publicAttrRes, sendToRes, docTypeRes, docCategoryRes, archiveCategoryRes] = await Promise.all([
+      const [urgencyRes, securityRes, publicAttrRes, sendToRes, docTypeRes, docCategoryRes, archiveCategoryRes, keepPeriodRes, docCatagoryRes] = await Promise.all([
         getDictionaryDataSelector('OADocUrgent'), // 注意：字典编码是 OADocUrgent，不是 OaDocUrgent
         getDictionaryDataSelector('OaDocSecurity'),
         getDictionaryDataSelector('OaDocOpenProperty'),
@@ -821,6 +834,8 @@
         getDictionaryDataSelector('OaDocType'),
         getDictionaryDataSelector('OaDocClass'),
         getDictionaryDataSelector('ArchiveCategory'),
+        getDictionaryDataSelector('OaDocKeepperiod'),
+        getDictionaryDataSelector('OaDocCatagory'),
       ]);
 
       // 缓急程度选项（从字典获取）
@@ -843,6 +858,12 @@
 
       // 归档所属分类选项（从字典获取）
       archiveCategoryOptions.value = archiveCategoryRes?.data?.list || [];
+
+      // 保管期限选项（从字典获取）
+      keepPeriodOptions.value = keepPeriodRes?.data?.list || [];
+
+      // 所属分类选项（从字典获取）
+      docCatagoryOptions.value = docCatagoryRes?.data?.list || [];
     } catch (error) {
       console.error('加载字典数据失败:', error);
     }

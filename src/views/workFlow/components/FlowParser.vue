@@ -1514,10 +1514,15 @@
   }
   // 归档
   function handleArchive() {
+    const formData = state.config?.formData || {};
     openArchiveModal(true, {
-      isArchive: true,
-      archiveDirectory: '',
-      archivePeriod: '',
+      isArchive: formData.bakStatus === 1 || formData.hasArchived === 1,
+      archiveDirectory: formData.categoryName || formData.docArchiveDirectory || '',
+      archiveDirectoryId: formData.categoryId || formData.docArchiveDirectoryId || '',
+      archiveYear: formData.archiveYear || '',
+      docKeepperiod: formData.docKeepperiod || '',
+      docCatagory: formData.docCatagory || '',
+      fileNumber: formData.fondsId || formData.fileNumber || '',
       flowKey: state.config.flowKey || state.config.flowId || '',
     });
   }
