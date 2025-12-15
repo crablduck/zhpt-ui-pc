@@ -108,6 +108,17 @@
                 :flowTaskOperatorRecordList="flowTaskOperatorRecordList"
                 :printTemplateIds="properties.printId || []" />
             </a-tab-pane>
+            <a-tab-pane key="6" v-if="state.isComment">
+              <template #tab>
+                <div class="tab-with-action">
+                  <span>评论</span>
+                  <a-tooltip title="在右侧打开评论" placement="top">
+                    <ExportOutlined class="tab-action-icon" @click.stop="openCommentPanel" />
+                  </a-tooltip>
+                </div>
+              </template>
+              <CommentList :taskId="config.id" v-if="state.activeKey == '6'" />
+            </a-tab-pane>
           </a-tabs>
           <!-- 底部审批面板（仅待办审批时显示，opType=1 表示待办事宜） -->
           <ApprovalPanel
@@ -223,6 +234,7 @@
   import { archiveReceiptApi } from '/@/api/pub/document/receipt';
   import { registerSideEditor, unregisterSideEditor } from '/@/utils/sideEditorBus';
   import { ExportOutlined } from '@ant-design/icons-vue';
+  import CommentList from '/@/components/FormExtraPanel/CommentList.vue';
 
   interface State {
     config: any;
@@ -985,6 +997,11 @@
   // 打开审批意见面板
   function openApprovalPanel() {
     sidePanelManagerRef.value?.openApproval(state.flowTaskOperatorRecordList);
+  }
+
+  // 打开评论面板
+  function openCommentPanel() {
+    sidePanelManagerRef.value?.openComment();
   }
 
   // 预先获取退回节点列表（在页面加载时调用）
