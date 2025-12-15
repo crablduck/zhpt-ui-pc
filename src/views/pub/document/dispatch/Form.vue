@@ -148,7 +148,7 @@
             <a-form-item label="正文" name="content">
               <a-space>
                 <a-button type="primary" @click="handleContentClick">
-                  {{ dataForm.redheadDocUrl || dataForm.approveDocUrl ? '编辑正文' : '创建正文' }}
+                  {{ config.opType == 1 ? '批阅正文' : (dataForm.redheadDocUrl || dataForm.approveDocUrl ? '编辑正文' : '创建正文') }}
                 </a-button>
                 <a-upload :before-upload="handleUploadContent" :show-upload-list="false" accept=".doc,.docx,.pdf,.ofd">
                   <a-button type="default">
