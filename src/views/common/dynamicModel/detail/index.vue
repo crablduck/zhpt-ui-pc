@@ -30,6 +30,8 @@
         </div>
       </div>
     </a-spin>
+    <!-- 流程弹窗 -->
+    <FlowParser @register="registerFlowParser" @reload="init" />
   </div>
 </template>
 
@@ -39,8 +41,10 @@
   import { getModelList, getModelInfo, createModel, updateModel } from '/@/api/onlineDev/visualDev';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useUserStore } from '/@/store/modules/user';
+  import { usePopup } from '/@/components/Popup';
   import dayjs from 'dayjs';
   import { getDateTimeUnit, getScriptFunc, onlineUtils } from '/@/utils/zhpt';
+  import FlowParser from '/@/views/workFlow/components/FlowParser.vue';
 
   interface Props {
     config: any;
@@ -55,6 +59,7 @@
   const { createMessage } = useMessage();
   const userStore = useUserStore();
   const parserRef = ref<any>(null);
+  const [registerFlowParser, { openPopup: openFlowParser }] = usePopup();
 
   const state = reactive({
     loading: true,
@@ -375,6 +380,21 @@
         cancel: () => handleCancel(),
         reload: () => init(),
         getParser: () => parser,
+        // 打开流程发起弹窗
+        // flowId: 流程模板ID（必填）
+        // initData: 初始化表单数据（可选），会传递给流程表单
+        openFlow: (flowId: string, initData?: Record<string, any>) => {
+          if (!flowId) {
+            createMessage.warning('请提供流程ID');
+            return;
+          }
+          openFlowParser(true, {
+            id: '',
+            flowId,
+            opType: '-1',
+            formData: initData || formData,
+          });
+        },
       };
 
       func(parameter);
