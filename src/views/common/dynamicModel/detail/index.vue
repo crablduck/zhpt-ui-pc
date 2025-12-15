@@ -1,14 +1,19 @@
 <template>
   <div class="zhpt-detail-page">
-    <a-spin :spinning="loading">
-      <div class="zhpt-detail-header" v-if="showHeader">
-        <div class="zhpt-detail-title">{{ config.fullName || '详情' }}</div>
-        <div class="zhpt-detail-actions">
-          <a-button v-if="canEdit && !isEditing" type="primary" @click="handleEdit">编辑</a-button>
-          <a-button v-if="isEditing" type="primary" @click="handleSave" :loading="saving">保存</a-button>
-          <a-button v-if="isEditing" @click="handleCancel">取消</a-button>
-        </div>
+    <div class="zhpt-detail-header" v-if="showHeader">
+      <div class="zhpt-detail-title">{{ config.fullName || '详情' }}</div>
+      <div class="zhpt-detail-actions">
+        <!-- 自定义按钮 -->
+        <template v-for="(btn, index) in formConf.customButtons || []" :key="'custom-' + index">
+          <a-button :type="btn.type || 'default'" @click="handleCustomBtnClick(btn, index)">{{ btn.text }}</a-button>
+        </template>
+        <!-- 系统按钮 -->
+        <a-button v-if="canEdit && !isEditing" type="primary" @click="handleEdit">编辑</a-button>
+        <a-button v-if="isEditing" type="primary" @click="handleSave" :loading="saving">保存</a-button>
+        <a-button v-if="isEditing" @click="handleCancel">取消</a-button>
       </div>
+    </div>
+    <a-spin :spinning="loading" class="zhpt-detail-spin">
       <div class="zhpt-detail-content" :class="{ 'no-header': !showHeader }">
         <div class="zhpt-detail-empty" v-if="!loading && !hasData && !isCreating">
           <a-empty description="暂无数据">
@@ -35,7 +40,7 @@
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useUserStore } from '/@/store/modules/user';
   import dayjs from 'dayjs';
-  import { getDateTimeUnit } from '/@/utils/zhpt';
+  import { getDateTimeUnit, getScriptFunc, onlineUtils } from '/@/utils/zhpt';
 
   interface Props {
     config: any;
@@ -336,22 +341,68 @@
       state.saving = false;
     }
   }
+
+  // 处理自定义按钮点击
+  function handleCustomBtnClick(btn: any, _index: number) {
+    if (!btn.onClick) {
+      createMessage.warning('按钮未配置点击事件脚本');
+      return;
+    }
+    try {
+      const func: any = getScriptFunc(btn.onClick);
+      if (!func) {
+        createMessage.error('脚本格式错误，请使用箭头函数格式');
+        return;
+      }
+
+      const parser = parserRef.value;
+      const formData = parser?.getFormData ? parser.getFormData() : state.formData;
+      const setFormData = parser?.setFormData || (() => {});
+      const setShowOrHide = parser?.setShowOrHide || (() => {});
+      const setRequired = parser?.setRequired || (() => {});
+      const setDisabled = parser?.setDisabled || (() => {});
+
+      const parameter = {
+        formData,
+        setFormData,
+        setShowOrHide,
+        setRequired,
+        setDisabled,
+        onlineUtils,
+        message: createMessage,
+        submit: () => handleSave(),
+        edit: () => handleEdit(),
+        cancel: () => handleCancel(),
+        reload: () => init(),
+        getParser: () => parser,
+      };
+
+      func(parameter);
+    } catch (error) {
+      console.error('自定义按钮脚本执行错误:', error);
+      createMessage.error('按钮脚本执行错误: ' + (error as Error).message);
+    }
+  }
 </script>
 
 
 <style lang="less" scoped>
 .zhpt-detail-page {
-  // height: 100%;
+  height: 100%;
   background: #fff;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 
   .zhpt-detail-header {
+    flex-shrink: 0;
     display: flex;
     justify-content: space-between;
     align-items: center;
     padding: 16px 24px;
     border-bottom: 1px solid #f0f0f0;
+    background: #fff;
+    z-index: 10;
 
     .zhpt-detail-title {
       font-size: 18px;
@@ -365,10 +416,25 @@
     }
   }
 
+  .zhpt-detail-spin {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+
+    :deep(.ant-spin-container) {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+  }
+
   .zhpt-detail-content {
     flex: 1;
     padding: 24px;
-    overflow: auto;
+    overflow-y: auto;
+    overflow-x: hidden;
 
     &.no-header {
       padding-top: 16px;
