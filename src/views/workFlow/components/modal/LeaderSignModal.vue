@@ -66,8 +66,10 @@
   import { useMessage } from '/@/hooks/web/useMessage';
   import dayjs from 'dayjs';
   import UserSelectModal from '/@/components/FormExtraPanel/modal/UserSelectModal.vue';
+  import { issuedDispatchApi } from '/@/api/pub/document/dispatch';
 
   interface FormState {
+    docId: string; // 发文表单ID
     signUserId: string;
     signUserName: string;
     proofreadUserId: string;
@@ -76,14 +78,16 @@
     signOpinion: string;
   }
 
-  const emit = defineEmits(['register', 'confirm']);
+  const emit = defineEmits(['register', 'confirm', 'success']);
   const { createMessage } = useMessage();
   const formRef = ref();
+  const submitLoading = ref(false);
 
   // 当前选择的是哪个人员字段
   const currentSelectField = ref<'signUser' | 'proofreadUser'>('signUser');
 
   const formState = reactive<FormState>({
+    docId: '',
     signUserId: '',
     signUserName: '',
     proofreadUserId: '',
@@ -99,8 +103,9 @@
 
   const [registerUserSelect, { openModal: openUserSelectModal }] = useModal();
 
-  const [registerModal, { closeModal }] = useModalInner((data) => {
+  const [registerModal, { closeModal, setModalProps }] = useModalInner((data) => {
     // 重置表单
+    formState.docId = '';
     formState.signUserId = '';
     formState.signUserName = '';
     formState.proofreadUserId = '';
@@ -110,6 +115,7 @@
 
     // 如果有传入数据，使用传入的数据（用于回显）
     if (data) {
+      if (data.docId) formState.docId = data.docId;
       if (data.signUserId) formState.signUserId = data.signUserId;
       if (data.signUserName) formState.signUserName = data.signUserName;
       if (data.proofreadUserId) formState.proofreadUserId = data.proofreadUserId;
@@ -163,21 +169,58 @@
       return;
     }
 
-    // 准备返回数据
-    const result = {
-      signUserId: formState.signUserId,
-      signUserName: formState.signUserName,
-      proofreadUserId: formState.proofreadUserId,
-      proofreadUserName: formState.proofreadUserName,
-      signTime: formState.signTime,
-      signOpinion: formState.signOpinion,
-    };
+    if (!formState.proofreadUserName) {
+      createMessage.warning('请选择校对人');
+      return;
+    }
 
-    // 触发确认事件
-    emit('confirm', result);
-    
-    // 关闭弹窗
-    closeModal();
+    if (!formState.docId) {
+      createMessage.warning('缺少发文表单ID');
+      return;
+    }
+
+    try {
+      submitLoading.value = true;
+      setModalProps({ confirmLoading: true });
+
+      // 调用签发接口
+      const res = await issuedDispatchApi({
+        docId: formState.docId,
+        issuedUser: formState.signUserName,
+        issuedDate: formState.signTime,
+        reviewPerson: formState.proofreadUserName,
+      });
+
+      if (res.code === 200) {
+        createMessage.success('签发成功');
+
+        // 准备返回数据
+        const result = {
+          docId: formState.docId,
+          signUserId: formState.signUserId,
+          signUserName: formState.signUserName,
+          proofreadUserId: formState.proofreadUserId,
+          proofreadUserName: formState.proofreadUserName,
+          signTime: formState.signTime,
+          signOpinion: formState.signOpinion,
+        };
+
+        // 触发确认事件和成功事件
+        emit('confirm', result);
+        emit('success', result);
+
+        // 关闭弹窗
+        closeModal();
+      } else {
+        createMessage.error(res.msg || '签发失败');
+      }
+    } catch (error: any) {
+      console.error('签发失败:', error);
+      createMessage.error(error.message || '签发失败，请重试');
+    } finally {
+      submitLoading.value = false;
+      setModalProps({ confirmLoading: false });
+    }
   }
 
   function handleCancel() {
