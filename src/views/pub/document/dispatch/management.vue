@@ -40,7 +40,7 @@
   import { useMessage } from '/@/hooks/web/useMessage';
   import { getDictionaryDataSelector } from '/@/api/systemData/dictionary';
   import { getDispatchListApi, archiveDispatchApi, getDispatchInfoApi } from '/@/api/pub/document/dispatch';
-  import { downloadByUrl } from '/@/utils/file/download';
+  import { packageDownload } from '/@/api/common';
   import FormStandalone from './FormStandalone.vue';
   import ArchiveModal from '/@/views/workFlow/components/modal/ArchiveModal.vue';
   import FlowParser from '/@/views/workFlow/components/FlowParser.vue';
@@ -384,11 +384,12 @@
       await archiveDispatchApi({
         docId: selectedRowKeys.value[0],
         directoryName: archiveData.archiveDirectory || '',
-        archiveDocFrom: {
-          docArchiveDirectory: archiveData.archiveDirectoryId || '',
-          docKeepperiod: archiveData.docKeepperiod || '',
-          bakStatus: archiveData.isArchive ? 1 : 2,
-        },
+        docArchiveDirectory: archiveData.archiveDirectoryId || '',
+        docKeepperiod: archiveData.docKeepperiod || '',
+        bakStatus: archiveData.isArchive ? 1 : 2,
+        archiveYear: archiveData.archiveYear || '',
+        docCatagory: archiveData.docCatagory || '',
+        fileNumber: archiveData.fileNumber || '',
       } as any);
 
       createMessage.success('归档成功');
@@ -432,26 +433,31 @@
     }
   }
 
-  async function handleDownload(record: any) {
+  // 收集单条记录的所有文件ID
+  async function collectFileIds(record: any): Promise<string[]> {
+    const fileIds: string[] = [];
     try {
       const response: any = await getDispatchInfoApi(record.id);
       if (response.code === 200 && response.data) {
         const detail = response.data;
-        const fileUrl = detail.redheadDocUrl || detail.approveDocUrl;
-        
-        if (!fileUrl) {
-          createMessage.warning('暂无可下载的正文文件');
-          return;
+        // 正文文件
+        if (detail.approveDocFileId) fileIds.push(detail.approveDocFileId);
+        if (detail.redheadDocFileId) fileIds.push(detail.redheadDocFileId);
+        // 附件
+        if (detail.attachment) {
+          const attachmentIds = detail.attachment.split(',').filter(Boolean);
+          fileIds.push(...attachmentIds);
         }
-        
-        downloadByUrl({ url: fileUrl, fileName: `${record.docTitle || '发文'}.docx` });
-      } else {
-        createMessage.error('获取文件信息失败');
+        // 参阅文件
+        if (detail.seeMaterials) {
+          const seeMaterialIds = detail.seeMaterials.split(',').filter(Boolean);
+          fileIds.push(...seeMaterialIds);
+        }
       }
     } catch (error) {
-      console.error('下载失败:', error);
-      createMessage.error('下载失败');
+      console.error('获取文件信息失败:', error);
     }
+    return fileIds;
   }
 
   async function handleBatchDownload() {
@@ -459,9 +465,56 @@
       createMessage.warning('请先选择要下载的数据');
       return;
     }
-    
-    for (const row of selectedRows.value) {
-      await handleDownload(row);
+
+    try {
+      createMessage.loading({ content: '正在打包下载...', key: 'download', duration: 0 });
+
+      // 收集所有选中记录的文件ID
+      const allFileIds: string[] = [];
+      for (const row of selectedRows.value) {
+        const ids = await collectFileIds(row);
+        allFileIds.push(...ids);
+      }
+
+      if (allFileIds.length === 0) {
+        createMessage.destroy('download');
+        createMessage.warning('暂无可下载的文件');
+        return;
+      }
+
+      // 去重
+      const uniqueFileIds = [...new Set(allFileIds)];
+      const fileIdsStr = uniqueFileIds.join(',');
+
+      const response = await packageDownload(fileIdsStr);
+      
+      // 从响应头获取文件名
+      const contentDisposition = response.headers?.['content-disposition'];
+      let fileName = '发文附件.zip';
+      if (contentDisposition) {
+        const match = contentDisposition.match(/filename\*?=(?:UTF-8'')?([^;\n]*)/i);
+        if (match && match[1]) {
+          fileName = decodeURIComponent(match[1].replace(/['"]/g, ''));
+        }
+      }
+
+      // 创建下载链接
+      const blob = new Blob([response.data], { type: 'application/zip' });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      createMessage.destroy('download');
+      createMessage.success('下载成功');
+    } catch (error) {
+      createMessage.destroy('download');
+      console.error('下载失败:', error);
+      createMessage.error('下载失败');
     }
   }
 
