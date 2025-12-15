@@ -792,9 +792,9 @@
       if (formData.archiveYear) {
         state.dataForm.archiveYear = formData.archiveYear;
       }
-      // 件号：优先使用 fondsId，其次 fileNumber
-      if (formData.fondsId || formData.fileNumber) {
-        state.dataForm.fileNumber = formData.fondsId || formData.fileNumber;
+      // 件号：优先使用 fileNo，其次 fileNumber
+      if (formData.fileNo || formData.fileNumber) {
+        state.dataForm.fileNumber = formData.fileNo || formData.fileNumber;
       }
 
       // 保管期限：从 docKeepperiod 转换为 fullName

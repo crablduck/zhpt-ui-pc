@@ -656,9 +656,9 @@
         if (responseData.archiveYear) {
           dataForm.archiveYear = responseData.archiveYear;
         }
-        // 件号：优先使用 fondsId，其次 fileNumber
-        if (responseData.fondsId || responseData.fileNumber) {
-          dataForm.fileNumber = responseData.fondsId || responseData.fileNumber;
+        // 件号：优先使用 fileNo，其次 fileNumber
+        if (responseData.fileNo || responseData.fileNumber) {
+          dataForm.fileNumber = responseData.fileNo || responseData.fileNumber;
         }
 
         // 保管期限：从 docKeepperiod 转换为 fullName

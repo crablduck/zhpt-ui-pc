@@ -37,7 +37,7 @@ export interface DocReceiveListVO {
   bakStatus: number; // 存档状态：1：表示要存档，2表示不要存档
   docCatagory: string; // 公文分类（所属分类）
   bjStatus: number; // 办结状态：1：表示完结，2表示没有完结
-  fondsId: string; // 件号
+  fileNo: string; // 件号
   archiveYear: string; // 归档年度
   docArchiveDirectory: string; // 文档存档目录
 }
@@ -72,7 +72,7 @@ export interface ReceiptItem {
   retentionPeriod?: string; // 保管期限 -> docKeepperiod
   archiveDegree?: string; // 归档年度 -> archiveYear
   category?: string; // 所属分类 -> docCatagory
-  archiveNo?: string; // 件号 -> fondsId
+  archiveNo?: string; // 件号 -> fileNo
   archivePath?: string; // 存档目录 -> docArchiveDirectory
   bjStatus?: number; // 办结状态
   accomplishTiming?: string; // 完成时限
@@ -157,7 +157,7 @@ export interface DocReceiveCrForm {
   bjStatus?: number; // 办结状态
   accomplishTiming?: string; // 完成时限
   docDept?: string; // 登记部门
-  fondsId?: string; // 全宗号
+  fileNo?: string; // 件号
   archiveYear?: string; // 归档年度
   docArchiveDirectory?: string; // 文档存档目录
 }
@@ -224,7 +224,7 @@ function transformBackendToFrontend(data: any): ReceiptItem {
     retentionPeriod: data.docKeepperiod, // 保管期限
     archiveDegree: data.archiveYear, // 归档年度
     category: data.docCatagory, // 所属分类
-    archiveNo: data.fondsId, // 件号
+    archiveNo: data.fileNo, // 件号
     archivePath: data.docArchiveDirectory, // 存档目录
     bjStatus: data.bjStatus, // 办结状态
     accomplishTiming: data.accomplishTiming, // 完成时限
@@ -271,7 +271,7 @@ function transformFrontendToBackend(data: Partial<ReceiptItem>): DocReceiveCrFor
     bjStatus: data.bjStatus, // 办结状态
     accomplishTiming: data.accomplishTiming, // 完成时限
     docDept: data.registrarDept, // 登记部门
-    fondsId: data.archiveNo, // 全宗号
+    fileNo: data.archiveNo, // 件号
     archiveYear: data.archiveDegree, // 归档年度
     docArchiveDirectory: data.archivePath, // 文档存档目录
   };

@@ -1522,7 +1522,7 @@
       archiveYear: formData.archiveYear || '',
       docKeepperiod: formData.docKeepperiod || '',
       docCatagory: formData.docCatagory || '',
-      fileNumber: formData.fondsId || formData.fileNumber || '',
+      fileNumber: formData.fileNo || formData.fileNumber || '',
       flowKey: state.config.flowKey || state.config.flowId || '',
     });
   }
@@ -1619,7 +1619,7 @@
         target.categoryId = archiveResult.archiveDirectoryId;
         target.archiveCategoryText = archiveResult.docCatagoryLabel || archiveResult.docCatagory;
         target.archivePeriodText = archiveResult.docKeepperiodLabel || archiveResult.docKeepperiod;
-        target.fondsId = archiveResult.fileNumber;
+        target.fileNo = archiveResult.fileNumber;
       }
 
       // 通知子表单组件更新显示
@@ -1630,7 +1630,7 @@
           docKeepperiod: archiveResult.docKeepperiod,
           archiveYear: archiveResult.archiveYear,
           docCatagory: archiveResult.docCatagory,
-          fondsId: archiveResult.fileNumber,
+          fileNo: archiveResult.fileNumber,
           fileNumber: archiveResult.fileNumber,
           categoryName: archiveResult.archiveDirectory,
           categoryId: archiveResult.archiveDirectoryId,
