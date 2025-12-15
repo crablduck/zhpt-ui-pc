@@ -330,7 +330,7 @@ function openApproval(list: any[]): void {
   }
   addPanel({
     type: 'approval',
-    title: '审批意见',
+    title: '处理信息',
     data: { list },
     width: 350,
   });
