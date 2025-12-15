@@ -370,6 +370,38 @@
     },
   );
 
+  // 从 flowTemplateJson 中查找指定节点的 properties
+  function findNodeProperties(templateJson: any, nodeId: string): any {
+    if (!templateJson || !nodeId) return null;
+
+    const loop = (data: any): any => {
+      if (!data) return null;
+      if (Array.isArray(data)) {
+        for (const item of data) {
+          const result = loop(item);
+          if (result) return result;
+        }
+        return null;
+      }
+      // 检查当前节点是否匹配
+      if (data.nodeId === nodeId && data.properties) {
+        return data.properties;
+      }
+      // 递归查找子节点
+      if (data.conditionNodes && Array.isArray(data.conditionNodes)) {
+        const result = loop(data.conditionNodes);
+        if (result) return result;
+      }
+      if (data.childNode) {
+        const result = loop(data.childNode);
+        if (result) return result;
+      }
+      return null;
+    };
+
+    return loop(templateJson);
+  }
+
   function init(data) {
     state.isComment = false;
     state.loading = true;
@@ -413,6 +445,7 @@
         config.formEnCode = state.flowFormInfo.enCode;
         state.flowTaskNodeList = res.data.flowTaskNodeList || [];
         state.flowTemplateJson = state.flowTemplateInfo.flowTemplateJson ? JSON.parse(state.flowTemplateInfo.flowTemplateJson) : null;
+        // 先使用后端返回的 approversProperties
         state.properties = res.data.approversProperties || {};
         state.isComment = state.flowTemplateJson.properties.isComment;
         state.isSummary = state.flowTemplateJson.properties.isSummary;
@@ -449,9 +482,14 @@
         config.flowTemplateJson = state.flowTemplateJson;
         if (state.flowTaskNodeList.length) {
           let assignNodeList: any[] = [];
+          let currentNodeCode: string | null = null;
           for (let i = 0; i < state.flowTaskNodeList.length; i++) {
             const nodeItem = state.flowTaskNodeList[i];
             config.opType == 4 && nodeItem.type == 1 && nodeItem.nodeType === 'approver' && assignNodeList.push(nodeItem);
+            // 记录当前节点的 nodeCode（type == 1 表示当前节点）
+            if (nodeItem.type == 1) {
+              currentNodeCode = nodeItem.nodeCode;
+            }
             const loop = data => {
               if (Array.isArray(data)) data.forEach(d => loop(d));
               if (data.nodeId === nodeItem.nodeCode) {
@@ -466,6 +504,14 @@
             loop(state.flowTemplateJson);
           }
           state.assignNodeList = assignNodeList;
+          // 如果找到当前节点，从 flowTemplateJson 中获取该节点的 properties
+          if (currentNodeCode && state.flowTemplateJson) {
+            const currentNodeProps = findNodeProperties(state.flowTemplateJson, currentNodeCode);
+            if (currentNodeProps) {
+              console.log('[FlowParser] 使用当前节点配置:', currentNodeCode, currentNodeProps);
+              state.properties = currentNodeProps;
+            }
+          }
         } else {
           state.flowTemplateJson.state = 'state-curr';
         }
