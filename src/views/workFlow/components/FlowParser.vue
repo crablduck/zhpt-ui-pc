@@ -408,7 +408,8 @@
         config.status = state.flowTaskInfo.status;
         config.type = state.flowTemplateInfo.type;
         config.draftData = res.data.draftData || null;
-        config.formData = res.data.formData || {};
+        // 合并后端返回的formData和传入的initData（initData优先级更高）
+        config.formData = { ...(res.data.formData || {}), ...(config.initData || {}) };
         config.formEnCode = state.flowFormInfo.enCode;
         state.flowTaskNodeList = res.data.flowTaskNodeList || [];
         state.flowTemplateJson = state.flowTemplateInfo.flowTemplateJson ? JSON.parse(state.flowTemplateInfo.flowTemplateJson) : null;

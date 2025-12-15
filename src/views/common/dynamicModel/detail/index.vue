@@ -382,7 +382,7 @@
         getParser: () => parser,
         // 打开流程发起弹窗
         // flowId: 流程模板ID（必填）
-        // initData: 初始化表单数据（可选），会传递给流程表单
+        // initData: 初始化表单数据（可选），会传递给流程表单的onLoad脚本
         openFlow: (flowId: string, initData?: Record<string, any>) => {
           if (!flowId) {
             createMessage.warning('请提供流程ID');
@@ -392,7 +392,7 @@
             id: '',
             flowId,
             opType: '-1',
-            formData: initData || formData,
+            initData: initData || formData, // 传递initData，会在FlowParser中合并到formData
           });
         },
       };
