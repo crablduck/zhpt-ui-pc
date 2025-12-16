@@ -332,6 +332,14 @@
   const recordSummaryRef = ref<any>(null);
   const sidePanelManagerRef = ref<any>(null);
   const approvalPanelRef = ref<any>(null);
+
+  // 辅助函数：获取正确的 ref（处理 v-for 中 ref 变成数组的情况）
+  function getFormRef() {
+    return Array.isArray(formRef.value) ? formRef.value[0] : formRef.value;
+  }
+  function getRecordSummaryRef() {
+    return Array.isArray(recordSummaryRef.value) ? recordSummaryRef.value[0] : recordSummaryRef.value;
+  }
   const state = reactive<State>({
     config: {},
     properties: {},
@@ -414,9 +422,7 @@
     () => state.activeKey,
     val => {
       if (val === 'approvalSummary') {
-        // 在 v-for 中使用 ref 时，value 可能是数组
-        const ref = Array.isArray(recordSummaryRef.value) ? recordSummaryRef.value[0] : recordSummaryRef.value;
-        ref?.init?.();
+        getRecordSummaryRef()?.init?.();
       }
     },
   );
@@ -663,7 +669,7 @@
     state.moreBtnList = list;
   }
   function eventLauncher(eventType) {
-    formRef.value?.dataFormSubmit(eventType, state.flowUrgent);
+    getFormRef()?.dataFormSubmit(eventType, state.flowUrgent);
   }
   function eventReceiver(formData, eventType) {
     state.formData = formData;
@@ -688,9 +694,9 @@
     // 尝试从多个位置同步套红文件路径
     let redheadDocUrl = null;
 
-    // 方法1: 从 formRef.value.dataForm 获取（现在 Form.vue 已暴露 dataForm）
-    if (formRef.value?.dataForm?.redheadDocUrl) {
-      redheadDocUrl = formRef.value.dataForm.redheadDocUrl;
+    // 方法1: 从 formRef.dataForm 获取（现在 Form.vue 已暴露 dataForm）
+    if (getFormRef()?.dataForm?.redheadDocUrl) {
+      redheadDocUrl = getFormRef().dataForm.redheadDocUrl;
     }
 
     // 方法2: 从 state.config.formData 获取（套红时保存到这里）
@@ -828,8 +834,8 @@
     if (!state.formData.id) delete state.formData.id;
 
     // 提交前，从 formRef.dataForm 同步套红文件路径（如果存在）
-    if (formRef.value?.dataForm?.redheadDocUrl) {
-      state.formData.redheadDocUrl = formRef.value.dataForm.redheadDocUrl;
+    if (getFormRef()?.dataForm?.redheadDocUrl) {
+      state.formData.redheadDocUrl = getFormRef().dataForm.redheadDocUrl;
     }
 
     state.allBtnDisabled = true;
@@ -899,8 +905,8 @@
   // 审批通过/审批退回/加签
   async function handleApproval() {
     // 审批前，从 formRef.dataForm 同步套红文件路径（如果存在）
-    if (formRef.value?.dataForm?.redheadDocUrl) {
-      state.formData.redheadDocUrl = formRef.value.dataForm.redheadDocUrl;
+    if (getFormRef()?.dataForm?.redheadDocUrl) {
+      state.formData.redheadDocUrl = getFormRef().dataForm.redheadDocUrl;
     }
 
     const query = {
@@ -1034,8 +1040,8 @@
     if (result?.filePath) {
       state.docFilePath = result.filePath;
       // 同步到表单数据
-      if (formRef.value?.dataForm) {
-        formRef.value.dataForm.approveDocUrl = result.filePath;
+      if (getFormRef()?.dataForm) {
+        getFormRef().dataForm.approveDocUrl = result.filePath;
       }
       if (state.config.formData) {
         state.config.formData.approveDocUrl = result.filePath;
@@ -1049,7 +1055,7 @@
     // 先关闭右侧编辑器
     handleCloseSideEditor();
     // 通知表单组件打开弹窗编辑器，传递当前模式
-    formRef.value?.openDocEditorModal?.(filePath, undefined, undefined, currentMode);
+    getFormRef()?.openDocEditorModal?.(filePath, undefined, undefined, currentMode);
   }
   // 面板变化回调
   function handlePanelChange(panels: any[]) {
@@ -1369,7 +1375,7 @@
   async function handleRedTemplate() {
     try {
       // 获取当前表单数据中的 approveDocUrl
-      const formData = state.config.formData || formRef.value?.dataForm;
+      const formData = state.config.formData || getFormRef()?.dataForm;
       const approveDocUrl = formData?.approveDocUrl;
 
       if (!approveDocUrl) {
@@ -1419,9 +1425,9 @@
   function handleRedheadSave(result: any) {
     // 将套红后的文件路径保存到多个位置，确保提交时能获取到
     if (result.filePath) {
-      // 保存到 formRef.value.dataForm（子表单数据）
-      if (formRef.value?.dataForm) {
-        formRef.value.dataForm.redheadDocUrl = result.filePath;
+      // 保存到 formRef.dataForm（子表单数据）
+      if (getFormRef()?.dataForm) {
+        getFormRef().dataForm.redheadDocUrl = result.filePath;
       }
       // 保存到 state.config.formData（配置数据）
       if (state.config.formData) {
@@ -1438,9 +1444,9 @@
   function handleRedheadTaohong(type: string, config: any) {
     // 更新表单中的套红文件路径
     if (config.resultFilePath) {
-      // 保存到 formRef.value.dataForm（子表单数据）
-      if (formRef.value?.dataForm) {
-        formRef.value.dataForm.redheadDocUrl = config.resultFilePath;
+      // 保存到 formRef.dataForm（子表单数据）
+      if (getFormRef()?.dataForm) {
+        getFormRef().dataForm.redheadDocUrl = config.resultFilePath;
       }
       // 保存到 state.config.formData（配置数据）
       if (state.config.formData) {
@@ -1457,7 +1463,7 @@
       setRedTemplateModalProps({ confirmLoading: true });
 
       // 获取正文文件路径
-      const formData = state.config.formData || formRef.value?.dataForm;
+      const formData = state.config.formData || getFormRef()?.dataForm;
       const approveDocUrl = formData?.approveDocUrl;
 
       if (!approveDocUrl) {
@@ -1523,9 +1529,9 @@
         const taohongFilePath = taohongRes.data?.resultFilePath || taohongRes.data?.taohongFilePath || taohongRes.data?.filePath || newFilePath;
 
         // 4. 将套红后的文件路径保存到多个位置，确保提交时能获取到
-        // 保存到 formRef.value.dataForm（子表单数据）
-        if (formRef.value?.dataForm) {
-          formRef.value.dataForm.redheadDocUrl = taohongFilePath;
+        // 保存到 formRef.dataForm（子表单数据）
+        if (getFormRef()?.dataForm) {
+          getFormRef().dataForm.redheadDocUrl = taohongFilePath;
         }
 
         // 保存到 state.config.formData（配置数据）
@@ -1535,11 +1541,6 @@
 
         // 保存到 state.formData（提交数据）
         state.formData.redheadDocUrl = taohongFilePath;
-
-        // 同时更新 approveDocUrl（如果需要的话）
-        // if (formRef.value?.dataForm) {
-        //   formRef.value.dataForm.approveDocUrl = taohongFilePath;
-        // }
 
         createMessage.success('套红成功！请点击"编辑正文"查看套红后的文件');
       } catch (error: any) {
@@ -1701,8 +1702,8 @@
       }
 
       // 通知子表单组件更新显示
-      if (formRef.value?.dataForm) {
-        Object.assign(formRef.value.dataForm, {
+      if (getFormRef()?.dataForm) {
+        Object.assign(getFormRef().dataForm, {
           bakStatus: archiveResult.bakStatus,
           docArchiveDirectory: archiveResult.archiveDirectory,
           docKeepperiod: archiveResult.docKeepperiod,
@@ -1748,11 +1749,12 @@
     state.loading = !!val;
 
     // 如果表单加载完成且有OCR数据，则自动填充表单
-    if (!val && state.config.ocrData && formRef.value && typeof formRef.value.fillFormWithOcrData === 'function') {
+    const formInstance = getFormRef();
+    if (!val && state.config.ocrData && formInstance && typeof formInstance.fillFormWithOcrData === 'function') {
       // 使用 nextTick 确保表单已完全渲染
       setTimeout(() => {
         try {
-          formRef.value.fillFormWithOcrData(state.config.ocrData, state.config.uploadedFile);
+          formInstance.fillFormWithOcrData(state.config.ocrData, state.config.uploadedFile);
           // 清空OCR数据，避免重复填充
           state.config.ocrData = null;
           state.config.uploadedFile = null;
