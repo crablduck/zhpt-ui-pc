@@ -80,14 +80,7 @@
             </a-button>
           </div>
         </div>
-        <a-table
-          :columns="paperColumns"
-          :data-source="paperList"
-          :pagination="false"
-          bordered
-          size="small"
-          row-key="id"
-          class="custom-table">
+        <a-table :columns="paperColumns" :data-source="paperList" :pagination="false" bordered size="small" row-key="id" class="custom-table">
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'title'">
               <a-input v-model:value="record.title" placeholder="请输入" :bordered="false" :disabled="disabled" />
@@ -120,14 +113,7 @@
             </a-button>
           </div>
         </div>
-        <a-table
-          :columns="awardColumns"
-          :data-source="awardList"
-          :pagination="false"
-          bordered
-          size="small"
-          row-key="id"
-          class="custom-table">
+        <a-table :columns="awardColumns" :data-source="awardList" :pagination="false" bordered size="small" row-key="id" class="custom-table">
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'date'">
               <a-input v-model:value="record.date" placeholder="请输入" :bordered="false" class="text-center" :disabled="disabled" />
@@ -367,7 +353,7 @@
     () => {
       emit('update:data', getFormData());
     },
-    { deep: true }
+    { deep: true },
   );
 
   // 暴露方法
@@ -414,7 +400,7 @@
       .year-info {
         font-size: 14px;
         color: #666;
-        
+
         .year-value {
           font-weight: 600;
           color: #1890ff;
@@ -482,7 +468,7 @@
       justify-content: space-between;
       align-items: center;
       margin-bottom: 8px;
-      
+
       .section-title {
         margin-bottom: 0;
       }
@@ -495,7 +481,7 @@
         color: #333;
         padding: 8px;
       }
-      
+
       :deep(.ant-table-tbody > tr > td) {
         padding: 4px 8px;
       }
@@ -503,14 +489,14 @@
       :deep(.ant-input) {
         text-align: inherit;
         padding: 4px 0;
-        
+
         &:focus {
           box-shadow: none;
           background-color: transparent;
           border-bottom: 1px solid #1890ff;
         }
       }
-      
+
       .text-center {
         text-align: center;
       }

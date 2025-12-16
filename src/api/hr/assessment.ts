@@ -30,6 +30,8 @@ export enum Api {
   AuditCreate = '/api/hr/assessment/audit/create',
   AuditSubmit = '/api/hr/assessment/audit/submit',
   AuditReturn = '/api/hr/assessment/audit/return',
+  // 指标模板相关
+  QuotasTemplateGetByPersonInfo = '/api/hr/assessment/quotas-template/getTemplateTreeByPersonInfo',
 }
 
 export interface AssessmentConfigQuery {
@@ -338,6 +340,16 @@ export function deleteAssessmentMain(id: string) {
 export function withdrawAssessmentMain(id: string) {
   return defHttp.post({
     url: `${Api.AssessmentMainWithdraw}/${id}`,
+  });
+}
+
+/**
+ * 根据人员信息获取指标模板树（包含 templateId）
+ */
+export function getQuotasTemplateTreeByPersonInfo(params: { userPro: any; userType: any; titlesLevel: any }) {
+  return defHttp.get({
+    url: Api.QuotasTemplateGetByPersonInfo,
+    params,
   });
 }
 

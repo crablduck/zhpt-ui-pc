@@ -31,7 +31,7 @@
   import { message } from 'ant-design-vue';
   import { SaveOutlined, CheckOutlined, CloseOutlined } from '@ant-design/icons-vue';
   import { useUserStore } from '/@/store/modules/user';
-  import { saveAssessmentMain, getAssessmentMainDetailByUser } from '/@/api/hr/assessment';
+  import { saveAssessmentMain, getAssessmentMainDetailByUser, getQuotasTemplateTreeByPersonInfo } from '/@/api/hr/assessment';
   import MedicalTechForm from './MedicalTechForm.vue';
   import InstitutionStaffForm from './InstitutionStaffForm.vue';
   import ContractTechForm from './ContractTechForm.vue';
@@ -92,6 +92,16 @@
     // 编辑 / 详情模式：优先根据 userId 调用详情接口，获取完整数据
     if (data?.record) {
       const baseRecord = { ...data.record };
+      console.log(
+        '[ReportFormModal] 进入编辑/详情模式，初始 record:',
+        JSON.parse(JSON.stringify(baseRecord)),
+        'userPro:',
+        baseRecord.userPro,
+        'userType:',
+        baseRecord.userType,
+        'titlesLevel:',
+        baseRecord.titlesLevel,
+      );
       const fromDetail = data?.fromDetail;
       const userId = baseRecord.userId || baseRecord.id || '';
 
@@ -110,6 +120,16 @@
       }
 
       currentRecord.value = detail;
+      console.log(
+        '[ReportFormModal] 详情模式最终 detail:',
+        JSON.parse(JSON.stringify(detail)),
+        'userPro:',
+        detail.userPro,
+        'userType:',
+        detail.userType,
+        'titlesLevel:',
+        detail.titlesLevel,
+      );
       formType.value = determineFormType(detail);
 
       // 如果是卫技人员，需要确定等级
@@ -123,7 +143,7 @@
       // 新增时，从 index.vue 传入的 userDetail 获取完整用户信息
       const userDetail = data?.userDetail;
       const userInfo = userStore.getUserInfo;
-      
+
       // 优先使用传入的用户详情，如果没有则使用 userStore 作为兜底
       const userData = userDetail || {
         userId: userInfo.userId || '',
@@ -143,13 +163,22 @@
         lastDegree: userDetail?.lastDegree,
       };
 
-      console.log('新增表单初始化数据:', userData);
-      
+      console.log(
+        '[ReportFormModal] 新增模式初始 userData:',
+        JSON.parse(JSON.stringify(userData)),
+        'userPro:',
+        userData.userPro,
+        'userType:',
+        userData.userType,
+        'titlesLevel:',
+        userData.titlesLevel,
+      );
+
       currentRecord.value = userData;
-      
+
       // 根据用户详情判断表单类型
       formType.value = determineFormType(userData);
-      
+
       // 如果是卫技人员，需要确定等级
       if (formType.value.startsWith('medical-')) {
         formLevel.value = formType.value.split('-')[1]; // junior/intermediate/senior
@@ -163,12 +192,26 @@
 
   // 根据记录判断表单类型
   function determineFormType(record: any): string {
+    console.log(
+      '[ReportFormModal] determineFormType 入参:',
+      JSON.parse(JSON.stringify(record)),
+      'userPro:',
+      record?.userPro,
+      'userType:',
+      record?.userType,
+      'titlesLevel:',
+      record?.titlesLevel,
+      'formType:',
+      record?.formType,
+    );
+
     // 如果已经有 formType 字段，直接使用
     if (record.formType) {
+      console.log('[ReportFormModal] 使用已有 formType:', record.formType);
       return record.formType;
     }
 
-    console.log('判断表单类型，输入数据:', {
+    console.log('[ReportFormModal] 判断表单类型，输入数据:', {
       userPro: record.userPro,
       userType: record.userType,
       titlesLevel: record.titlesLevel,
@@ -180,7 +223,7 @@
     // 人员性质 userPro：1-在编（编内），2-6 编外
     const userPro = record.userPro;
     const normUserPro = typeof userPro === 'string' ? parseInt(userPro, 10) : userPro;
-    
+
     // 兼容老字段 personnelType
     const personnelType = record.personnelType;
     const isInner = personnelType === '编内' || normUserPro === 1;
@@ -189,7 +232,7 @@
     // 人员类别 userType：1-行政，2-工勤，3-工程，4-医疗，5-医技，6-护理，7-药学，8-检验，9-科研，10-其他专技
     const userType = record.userType;
     const numericUserType = typeof userType === 'string' ? parseInt(userType, 10) : userType;
-    
+
     // 医疗专技类别：医疗(4)、医技(5)、护理(6)、药学(7)、检验(8)
     const medicalTypeCodes = [4, 5, 6, 7, 8];
     // 非医疗专技类别：行政(1)、工勤(2)、工程(3)、科研(9)、其他专技(10)
@@ -197,7 +240,7 @@
 
     // 兼容老字段 personnelCategory
     const personnelCategory = record.personnelCategory as string | undefined;
-    
+
     const isMedicalCategory =
       (numericUserType && medicalTypeCodes.includes(numericUserType)) ||
       personnelCategory === '医疗' ||
@@ -208,13 +251,12 @@
 
     const isNonMedicalCategory =
       (numericUserType && nonMedicalTypeCodes.includes(numericUserType)) ||
-      (personnelCategory && (
-        personnelCategory.includes('行政') || 
-        personnelCategory.includes('工勤') || 
-        personnelCategory.includes('工程') ||
-        personnelCategory.includes('科研') ||
-        personnelCategory.includes('其他专技')
-      ));
+      (personnelCategory &&
+        (personnelCategory.includes('行政') ||
+          personnelCategory.includes('工勤') ||
+          personnelCategory.includes('工程') ||
+          personnelCategory.includes('科研') ||
+          personnelCategory.includes('其他专技')));
 
     // 卫技人员：根据技术职级 titlesLevel 或职称名称精确区分初/中/高级
     let level: 'junior' | 'intermediate' | 'senior' = 'junior';
@@ -238,21 +280,27 @@
     } else if (technicalTitle) {
       const t = technicalTitle;
       // 初级：专技十一级、专技十二级、专技十三级、初级职称关键字
-      if (t.includes('专技十一级') || t.includes('专技十二级') || t.includes('专技十三级') || 
-          t.includes('初级') || t.includes('助理') || t.includes('员级')) {
+      if (t.includes('专技十一级') || t.includes('专技十二级') || t.includes('专技十三级') || t.includes('初级') || t.includes('助理') || t.includes('员级')) {
         level = 'junior';
       }
       // 中级：专技八级、专技九级、专技十级、中级职称关键字
-      else if (t.includes('专技八级') || t.includes('专技九级') || t.includes('专技十级') ||
-               t.includes('中级') || t.includes('主治') || t.includes('主管')) {
+      else if (t.includes('专技八级') || t.includes('专技九级') || t.includes('专技十级') || t.includes('中级') || t.includes('主治') || t.includes('主管')) {
         level = 'intermediate';
       }
       // 高级：专技一级~专技七级、正高/副高关键字
       else if (
-        t.includes('专技一级') || t.includes('专技二级') || t.includes('专技三级') ||
-        t.includes('专技四级') || t.includes('专技五级') || t.includes('专技六级') ||
-        t.includes('专技七级') || t.includes('正高') || t.includes('副高') ||
-        t.includes('主任') || t.includes('教授') || t.includes('研究员')
+        t.includes('专技一级') ||
+        t.includes('专技二级') ||
+        t.includes('专技三级') ||
+        t.includes('专技四级') ||
+        t.includes('专技五级') ||
+        t.includes('专技六级') ||
+        t.includes('专技七级') ||
+        t.includes('正高') ||
+        t.includes('副高') ||
+        t.includes('主任') ||
+        t.includes('教授') ||
+        t.includes('研究员')
       ) {
         level = 'senior';
       }
@@ -286,7 +334,7 @@
       formType = 'contract-staff';
     }
 
-    console.log('判断结果:', {
+    console.log('[ReportFormModal] 判断结果:', {
       isInner,
       isOuter,
       isMedicalCategory,
@@ -305,6 +353,33 @@
   }
 
   /**
+   * 根据人员信息获取指标模板 ID（templateId）
+   * 优先使用表单中的 userPro/userType/titlesLevel，其次使用 currentRecord 中的字段
+   */
+  async function getTemplateIdByPersonInfo(formData: any): Promise<string | undefined> {
+    const userPro = formData?.userPro ?? currentRecord.value?.userPro;
+    const userType = formData?.userType ?? currentRecord.value?.userType;
+    const titlesLevel = formData?.titlesLevel ?? currentRecord.value?.titlesLevel;
+
+    if (!userPro || !userType || !titlesLevel) {
+      console.warn('[ReportFormModal] 获取模板ID失败，缺少人员信息:', { userPro, userType, titlesLevel });
+      return undefined;
+    }
+
+    try {
+      const res: any = await getQuotasTemplateTreeByPersonInfo({ userPro, userType, titlesLevel });
+      const data = res?.data ?? res;
+      // 优先使用 templateId，取不到再降级为 id
+      const templateId = data?.templateId || data?.id;
+      console.log('[ReportFormModal] 根据人员信息获取到模板ID:', templateId, '响应数据:', res);
+      return templateId;
+    } catch (error) {
+      console.error('[ReportFormModal] 获取指标模板失败:', error);
+      return undefined;
+    }
+  }
+
+  /**
    * 根据当前表单类型和表单数据，构造年度考核主表保存所需的请求体
    * 字段名严格按照 年度考评.md 文档（HrYearAssessmentMainCrForm、HrYearAssessmentExtraVo），
    * 页面上 label 和子表单内部字段保持不变，只在这里做字段映射。
@@ -316,6 +391,27 @@
     const payload: any = {
       ...currentRecord.value,
     };
+
+    console.log(
+      '[ReportFormModal] buildMainPayload 当前 currentRecord:',
+      JSON.parse(JSON.stringify(currentRecord.value)),
+      'userPro:',
+      currentRecord.value?.userPro,
+      'userType:',
+      currentRecord.value?.userType,
+      'titlesLevel:',
+      currentRecord.value?.titlesLevel,
+    );
+    console.log(
+      '[ReportFormModal] buildMainPayload 表单 formData:',
+      JSON.parse(JSON.stringify(formData)),
+      'userPro:',
+      formData?.userPro,
+      'userType:',
+      formData?.userType,
+      'titlesLevel(若存在):',
+      formData?.titlesLevel,
+    );
 
     // 基本人员信息
     payload.userId = payload.userId || userInfo.userId || '';
@@ -351,7 +447,12 @@
     // 人员类别（userType）
     if (formData.userType !== undefined && formData.userType !== null && formData.userType !== '') {
       payload.userType = formData.userType;
-    } else if (currentRecord.value && currentRecord.value.userType !== undefined && currentRecord.value.userType !== null && currentRecord.value.userType !== '') {
+    } else if (
+      currentRecord.value &&
+      currentRecord.value.userType !== undefined &&
+      currentRecord.value.userType !== null &&
+      currentRecord.value.userType !== ''
+    ) {
       payload.userType = currentRecord.value.userType;
     }
 
@@ -462,8 +563,14 @@
 
       setModalProps({ confirmLoading: true });
 
+      // 根据人员信息获取指标模板 ID
+      const templateId = await getTemplateIdByPersonInfo(formData);
+
       // 调用保存接口（草稿）：reportStatus 保持为 0
       const payload = buildMainPayload(formData, 'save');
+      if (templateId) {
+        (payload as any).templateId = templateId;
+      }
       await saveAssessmentMain(payload);
 
       message.success('保存成功');
@@ -488,8 +595,14 @@
 
       setModalProps({ confirmLoading: true });
 
+      // 根据人员信息获取指标模板 ID
+      const templateId = await getTemplateIdByPersonInfo(formData);
+
       // 调用提交接口：reportStatus=1，reportTime 为当前时间
       const payload = buildMainPayload(formData, 'submit');
+      if (templateId) {
+        (payload as any).templateId = templateId;
+      }
       await saveAssessmentMain(payload);
 
       message.success('提交成功');
@@ -507,8 +620,7 @@
 <style lang="less" scoped>
   .report-form-modal-content {
     max-height: 70vh;
-    overflow-y: auto;
-    overflow-x: hidden;
+    overflow: hidden auto;
     padding: 0 24px;
   }
 </style>

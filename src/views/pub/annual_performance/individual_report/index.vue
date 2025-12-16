@@ -16,6 +16,8 @@
 
     <!-- 表单弹窗 -->
     <ReportFormModal @register="registerFormModal" @success="reload" />
+    <!-- 年度考核上报前置信息弹窗 -->
+    <InitReportInfoModal @register="registerInitModal" @confirm="handleInitConfirm" />
   </div>
 </template>
 
@@ -27,6 +29,7 @@
   import { getAssessmentMainPageList, getAssessmentMainDetailByUser, getAssessmentMainSimpleByUser } from '/@/api/hr/assessment';
   import { getDictionaryDataSelector } from '/@/api/systemData/dictionary';
   import ReportFormModal from './components/ReportFormModal.vue';
+  import InitReportInfoModal from './components/InitReportInfoModal.vue';
   import dayjs from 'dayjs';
 
   defineOptions({ name: 'IndividualReportIndex' });
@@ -47,6 +50,8 @@
 
   // 注册表单弹窗
   const [registerFormModal, { openModal: openFormModal }] = useModal();
+  // 注册年度考核上报前置信息弹窗
+  const [registerInitModal, { openModal: openInitModal }] = useModal();
 
   // 表格列定义
   const columns: BasicColumn[] = [
@@ -201,26 +206,72 @@
 
   // 年度考核上报
   async function handleReport() {
-    console.log('年度考核上报');
+    console.log('年度考核上报', currentUserDetail.value);
 
-    // 若尚未加载到详情，先尝试加载一次
+    const userInfo = userStore.getUserInfo || {};
+    const userId = userInfo.userId;
+    const currentYear = new Date().getFullYear();
+
+    // 若尚未加载到简单详情，先尝试加载一次（兜底用）
     if (!currentUserDetail.value) {
       await loadCurrentUserDetail();
     }
 
-    // 如果已经有详情，则作为 record 传入，方便在弹窗内根据后端数据判断表单类型
-    if (currentUserDetail.value) {
-      // 注意：年度考核上报是新一年的上报，需要将年度改为当前年份
-      const reportData = {
-        ...currentUserDetail.value,
-        assessmentYear: new Date().getFullYear(), // 使用当前年份
-        id: undefined, // 清除 id，表示这是新增，不是编辑
-      };
-      openFormModal(true, { record: reportData, fromDetail: true });
-    } else {
-      // 否则传入 userDetail，让弹窗使用完整的用户信息初始化
-      openFormModal(true, { userDetail: currentUserDetail.value });
+    let baseRecord: any = {};
+
+    // 1. 优先调用年度考核详情接口，获取最新完整信息
+    if (userId) {
+      try {
+        const detailRes = await getAssessmentMainDetailByUser(currentYear, userId);
+        if (detailRes?.data) {
+          baseRecord = { ...detailRes.data };
+        }
+      } catch (error) {
+        console.error('获取当前年度考核详情失败，用本地信息兜底:', error);
+      }
     }
+
+    // 2. 如果接口没有返回数据，再用 simple 接口结果兜底
+    if (!baseRecord || Object.keys(baseRecord).length === 0) {
+      baseRecord = currentUserDetail.value
+        ? { ...currentUserDetail.value }
+        : {
+            userId: userId || '',
+          };
+    }
+
+    // 姓名兜底
+    if (!baseRecord.realName && !baseRecord.name) {
+      baseRecord.realName = userInfo.userName || '';
+    }
+
+    // 科室兜底（与表单页保持一致：使用组织名称或部门名称）
+    if (!baseRecord.deptName && !baseRecord.department) {
+      baseRecord.deptName = userInfo.organizeName || userInfo.departmentName || '';
+    }
+
+    // 年份固定为当前年份，仅展示用
+    baseRecord.assessmentYear = currentYear;
+
+    // 打开前置信息弹窗，手动选择人员性质、人员类别、技术职级
+    openInitModal(true, { record: baseRecord });
+  }
+
+  // 前置信息选择完成后，覆盖对应字段再进入表单页
+  function handleInitConfirm(updatedRecord: any) {
+    if (!updatedRecord) return;
+
+    const reportData: any = {
+      ...updatedRecord,
+      assessmentYear: new Date().getFullYear(),
+      id: undefined, // 确保是新增上报
+    };
+    // 强制重新根据最新的技术职级等信息判断表单类型
+    if (reportData.formType) {
+      delete reportData.formType;
+    }
+
+    openFormModal(true, { record: reportData, fromDetail: true });
   }
 
   // 查看详情

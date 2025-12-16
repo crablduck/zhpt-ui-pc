@@ -287,7 +287,25 @@
       return params;
     },
     beforeFetch: (params: any) => {
-      const { annualLeaveStatStart, annualLeaveStatEnd } = params;
+      const { annualLeaveStatStart, annualLeaveStatEnd, year } = params;
+
+      // 处理年份字段：如果是时间戳，转换为字符串格式 YYYY
+      if (year !== undefined && year !== null) {
+        if (typeof year === 'number') {
+          // 如果是时间戳，转换为 YYYY 格式字符串
+          const date = new Date(year);
+          if (!isNaN(date.getTime())) {
+            params.year = String(date.getFullYear());
+          }
+        } else if (typeof year === 'string' && /^\d{13}$/.test(year)) {
+          // 如果是字符串格式的时间戳，转换为 YYYY 格式字符串
+          const date = new Date(Number(year));
+          if (!isNaN(date.getTime())) {
+            params.year = String(date.getFullYear());
+          }
+        }
+        // 如果已经是 YYYY 格式的字符串，保持不变
+      }
 
       // 验证年度请假统计区间：只有两个值都存在时才进行验证
       if (annualLeaveStatStart !== undefined && annualLeaveStatStart !== null && annualLeaveStatEnd !== undefined && annualLeaveStatEnd !== null) {
