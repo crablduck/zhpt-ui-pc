@@ -114,6 +114,10 @@
                   :flowTaskOperatorRecordList="flowTaskOperatorRecordList"
                   :printTemplateIds="properties.printId || []" />
               </a-tab-pane>
+              <!-- 传阅记录 -->
+              <a-tab-pane key="circulateRecord" tab="传阅记录" v-if="tabKey === 'circulateRecord' && (config.opType != '-1' || (config.opType == '-1' && config.status == 7))">
+                <CirculateRecordList :taskId="config.id" v-if="state.activeKey == 'circulateRecord'" />
+              </a-tab-pane>
               <!-- 评论 -->
               <a-tab-pane key="comment" v-if="tabKey === 'comment' && state.isComment">
                 <template #tab>
@@ -243,6 +247,7 @@
   import { registerSideEditor, unregisterSideEditor } from '/@/utils/sideEditorBus';
   import { ExportOutlined } from '@ant-design/icons-vue';
   import CommentList from '/@/components/FormExtraPanel/CommentList.vue';
+  import CirculateRecordList from './CirculateRecordList.vue';
 
   interface State {
     config: any;
