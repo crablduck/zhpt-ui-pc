@@ -271,9 +271,20 @@
             width: 200,
             customRender: ({ record }) => {
               const startTime = formatTimestampToDate(record.realLeaveStartTime);
+              const startType = mapTimeType(record.startType);
               const endTime = formatTimestampToDate(record.realLeaveEndTime);
+              const endType = mapTimeType(record.endType);
+
               if (startTime === '-' && endTime === '-') return '-';
-              return `${startTime} - ${endTime}`;
+
+              const startPart = startTime !== '-' ? `${startTime}${startType ? ' ' + startType : ''}` : '-';
+              const endPart = endTime !== '-' ? `${endTime}${endType ? ' ' + endType : ''}` : '-';
+
+              if (startPart === '-' && endPart === '-') return '-';
+              if (startPart === '-') return endPart;
+              if (endPart === '-') return startPart;
+
+              return `${startPart} - ${endPart}`;
             },
           },
           {

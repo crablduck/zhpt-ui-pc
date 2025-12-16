@@ -47,7 +47,7 @@
     <FlowParser @register="registerFlowParser" @reload="reload" />
     <!-- 销假记录弹窗 -->
     <BasicModal @register="registerCancelLeaveModal" title="销假记录" :width="1000" :footer="false">
-      <BasicTable @register="registerCancelLeaveTable" />
+      <BasicTable @register="registerCancelLeaveTable" style="margin-bottom: 16px" />
     </BasicModal>
   </div>
 </template>

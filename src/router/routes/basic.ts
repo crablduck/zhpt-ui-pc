@@ -243,5 +243,15 @@ export const COMMON_ROUTE: AppRouteRecordRaw = {
         icon: 'icon-zhpt icon-zhpt-btn-edit',
       },
     },
+    {
+      path: '/pub/attendance/yearLeave',
+      component: () => import('/@/views/pub/attendance/year/index.vue'),
+      name: 'pubAttendanceYearLeave',
+      meta: {
+        title: 'routes.pub.attendance-yearLeave',
+        defaultTitle: '职工休假管理',
+        icon: 'icon-zhpt icon-zhpt-btn-edit',
+      },
+    },
   ],
 };
