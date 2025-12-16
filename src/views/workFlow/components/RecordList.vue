@@ -117,6 +117,7 @@
       { title: '操作时间', dataIndex: 'handleTime', width: 150, format: 'date|YYYY-MM-DD HH:mm:ss' },
       { title: '执行动作', dataIndex: 'handleStatus', width: 200 },
       { title: '下一个节点', dataIndex: 'nextNodeName', width: 200 },
+      { title: '下一节点处理人', dataIndex: 'nextNodeAssigneeName', width: 200 },
       { title: '签名', dataIndex: 'signImg', width: 100, align: 'center', ellipsis: false },
       { title: '附件', dataIndex: 'fileList', width: 200 },
       { title: '备注', dataIndex: 'handleOpinion', width: 200 },
