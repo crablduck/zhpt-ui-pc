@@ -403,7 +403,11 @@
   watch(
     () => state.activeKey,
     val => {
-      if (val === 'approvalSummary') return recordSummaryRef.value?.init();
+      if (val === 'approvalSummary') {
+        // 在 v-for 中使用 ref 时，value 可能是数组
+        const ref = Array.isArray(recordSummaryRef.value) ? recordSummaryRef.value[0] : recordSummaryRef.value;
+        ref?.init?.();
+      }
     },
   );
 
