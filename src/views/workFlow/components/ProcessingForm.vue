@@ -1,26 +1,11 @@
 <template>
   <div class="processing-form">
-    <div class="processing-toolbar">
+    <div class="processing-toolbar" v-if="hasPreview">
       <div class="toolbar-left">
         <a-space :size="12" wrap>
-          <a-select
-            v-if="templateOptions.length"
-            v-model:value="selectedTemplateId"
-            placeholder="请选择打印模板"
-            style="min-width: 220px"
-            :disabled="loading"
-            @change="handleTemplateChange">
-            <a-select-option v-for="item in templateOptions" :key="item.id" :value="item.id">
-              {{ item.fullName }}
-            </a-select-option>
-          </a-select>
-          <a-button v-if="templateOptions.length" type="primary" @click="handleRefresh" :loading="loading">重新加载</a-button>
-          <a-button v-if="hasPreview" @click="handleDownload" :loading="loading">下载</a-button>
-          <a-button v-if="hasPreview" type="primary" ghost @click="handlePrint" :loading="loading">打印</a-button>
+          <a-button @click="handleDownload" :loading="loading">下载</a-button>
+          <a-button type="primary" ghost @click="handlePrint" :loading="loading">打印</a-button>
         </a-space>
-      </div>
-      <div class="toolbar-right" v-if="templateName">
-        <span class="template-name">当前模板：{{ templateName }}</span>
       </div>
     </div>
 
@@ -30,11 +15,8 @@
           <div ref="previewRef" class="preview-body" v-html="previewHtml" />
         </template>
         <template v-else>
-          <div class="empty-wrapper" v-if="!templateOptions.length && !loading">
-            <Empty description="当前流程未配置打印模板" />
-          </div>
-          <div class="empty-wrapper" v-else-if="!loading">
-            <Empty description="请选择打印模板以查看办理单" />
+          <div class="empty-wrapper" v-if="!loading">
+            <Empty description="当前流程未配置办理单模板" />
           </div>
         </template>
       </a-spin>
@@ -46,7 +28,7 @@
   import { computed, nextTick, reactive, ref, watch } from 'vue';
   import { Empty } from 'ant-design-vue';
   import { useMessage } from '/@/hooks/web/useMessage';
-  import { getPrintDevByIds, getData, createPrintLog, getPrintDevSelector } from '/@/api/system/printDev';
+  import { getData, createPrintLog } from '/@/api/system/printDev';
   import { useBaseStore } from '/@/store/modules/base';
   import { useUserStore } from '/@/store/modules/user';
   import { useGlobSetting } from '/@/hooks/setting';
@@ -72,9 +54,7 @@
   const globSetting = useGlobSetting();
 
   const previewRef = ref<HTMLDivElement | null>(null);
-  const templateOptions = ref<any[]>([]);
   const selectedTemplateId = ref<string>('');
-  const templateName = ref('');
   const loading = ref(false);
   const apiUrl = ref(globSetting.apiUrl || '');
 
@@ -91,11 +71,11 @@
   const getUserInfo = computed(() => userStore.getUserInfo || {});
 
   watch(
-    () => props.printTemplateIds,
+    () => props.flowTemplateInfo?.processingFormTemplateId,
     () => {
-      loadTemplateOptions();
+      loadTemplate();
     },
-    { immediate: true, deep: true },
+    { immediate: true },
   );
 
   watch(
@@ -113,119 +93,18 @@
     renderState.barList = [];
   }
 
-  async function loadTemplateOptions() {
-    const ids = normalizeTemplateIds(props.printTemplateIds);
-    if (!ids.length) {
-      await loadDefaultTemplateByEnCode();
-      return;
-    }
-    try {
-      const res = await getPrintDevByIds({ ids });
-      templateOptions.value = Array.isArray(res.data) ? res.data : [];
-      if (!templateOptions.value.length) {
-        await loadDefaultTemplateByEnCode();
-        return;
-      }
-      const exist = templateOptions.value.some(item => item.id === selectedTemplateId.value);
-      if (!exist) {
-        const defaultId = getDefaultTemplateId(templateOptions.value);
-        selectedTemplateId.value = defaultId || templateOptions.value[0].id;
-      }
-      await fetchPreview(selectedTemplateId.value);
-    } catch (error) {
-      console.error('加载打印模板失败:', error);
-      createMessage.error('加载打印模板列表失败');
-      templateOptions.value = [];
-      selectedTemplateId.value = '';
-      templateName.value = '';
-      resetPreview();
-    }
-  }
-
-  function getDefaultTemplateId(list: any[]) {
-    const preferIds = [props.flowTemplateInfo?.printTemplateId, props.flowTemplateInfo?.processingFormTemplateId].filter(Boolean);
-    for (const id of preferIds) {
-      const target = list.find(item => item.id === id);
-      if (target) return target.id;
-    }
-    const defaultTemplate = list.find(item => (item.enCode || '').toLowerCase() === 'fwbld');
-    return defaultTemplate ? defaultTemplate.id : '';
-  }
-
-  function normalizeTemplateIds(source: any): string[] {
-    if (!source) return [];
-    if (Array.isArray(source)) return [...new Set(source.filter(Boolean).map(String))];
-    if (typeof source === 'string') {
-      const trimmed = source.trim();
-      if (!trimmed) return [];
-      if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
-        try {
-          const parsed = JSON.parse(trimmed);
-          if (Array.isArray(parsed)) return [...new Set(parsed.filter(Boolean).map(String))];
-        } catch (error) {
-          // ignore
-        }
-      }
-      if (trimmed.includes(',')) {
-        return [...new Set(trimmed.split(',').map(item => item.trim()).filter(Boolean))];
-      }
-      return [trimmed];
-    }
-    return [String(source)];
-  }
-
-  async function loadDefaultTemplateByEnCode() {
-    selectedTemplateId.value = '';
-    templateName.value = '';
-    resetPreview();
-    try {
-      const res = await getPrintDevSelector('1');
-      const flatList = flattenPrintTemplate(res?.data?.list || []);
-      if (!flatList.length) {
-        templateOptions.value = [];
-        return;
-      }
-      templateOptions.value = flatList;
-      const defaultTemplate = flatList.find(item => (item.enCode || '').toLowerCase() === 'fwbld');
-      if (!defaultTemplate) return;
-      selectedTemplateId.value = defaultTemplate.id;
-      templateName.value = defaultTemplate.fullName || '';
-      await fetchPreview(defaultTemplate.id, true);
-    } catch (error) {
-      console.warn('加载默认打印模板失败:', error);
-      templateOptions.value = [];
-    }
-  }
-
-  function flattenPrintTemplate(list: any[]) {
-    const result: any[] = [];
-    const walk = (nodes: any[]) => {
-      nodes.forEach(node => {
-        if (node.children && node.children.length) {
-          walk(node.children);
-        } else {
-          result.push({ id: node.id, fullName: node.fullName, enCode: node.enCode });
-        }
-      });
-    };
-    walk(list || []);
-    return result;
-  }
-
-  function handleTemplateChange(value: string) {
-    if (!value) {
-      selectedTemplateId.value = '';
-      templateName.value = '';
+  async function loadTemplate() {
+    // 直接使用流程配置中的办理单模板ID
+    const templateId = props.flowTemplateInfo?.processingFormTemplateId;
+    if (!templateId) {
       resetPreview();
       return;
     }
-    fetchPreview(value);
+    selectedTemplateId.value = templateId;
+    await fetchPreview(templateId);
   }
 
-  function handleRefresh() {
-    if (!selectedTemplateId.value) return createMessage.warning('请选择打印模板');
-    fetchPreview(selectedTemplateId.value, true);
-  }
+
 
   async function fetchPreview(id: string, forceReload = false) {
     if (!id || !props.config?.id) return;
@@ -235,7 +114,6 @@
       const res = await getData({ id, formId: props.config.id });
       if (!res.data) {
         resetPreview();
-        templateName.value = '';
         return;
       }
       const printData = res.data.printData || {};
@@ -244,7 +122,6 @@
       wrapper.innerHTML = res.data.printTemplate || '';
       await processTemplate(wrapper, printData, operatorRecords);
       renderState.printTemplate = renderState.printTemplate.replace('<p><!-- pagebreak --></p>', '<p style="page-break-after:always;"></p>');
-      templateName.value = (templateOptions.value.find(item => item.id === id)?.fullName) || '';
       await nextTick();
       replaceQr();
       replaceBar();
@@ -276,8 +153,7 @@
     if (!previewRef.value) return;
     const html = previewRef.value.innerHTML;
     const blob = new Blob([html], { type: '' });
-    const name = templateName.value ? `${templateName.value}.doc` : '办理单.doc';
-    downloadFile(blob, name);
+    downloadFile(blob, '办理单.doc');
   }
 
   function downloadFile(data: BlobPart, name: string, type?: string) {
@@ -304,8 +180,7 @@
     iframe.onload = function () {
       const oldTitle = document.title;
       iframe.contentWindow?.addEventListener('afterprint', () => {
-        const title = templateName.value || oldTitle.split('-')[0];
-        createPrintLog({ printTitle: title, printNum: 1, printId: selectedTemplateId.value });
+        createPrintLog({ printTitle: '办理单', printNum: 1, printId: selectedTemplateId.value });
       });
       document.title = 'ZHPT快速开发平台';
       iframe.contentWindow?.print();

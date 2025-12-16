@@ -273,7 +273,12 @@
         state.dataForm = res.data;
         state.iconBackground = state.dataForm.iconBackground || '#008cff';
         // 处理流程页签配置
-        state.dataForm.flowTabs = state.dataForm.flowTabs || defaultFlowTabs;
+        // 如果flowTabsOrder存在但flowTabs不存在，从flowTabsOrder推导flowTabs
+        if (!state.dataForm.flowTabs && state.dataForm.flowTabsOrder && Array.isArray(state.dataForm.flowTabsOrder)) {
+          state.dataForm.flowTabs = [...state.dataForm.flowTabsOrder];
+        } else {
+          state.dataForm.flowTabs = state.dataForm.flowTabs || defaultFlowTabs;
+        }
         state.dataForm.flowTabsOrder = state.dataForm.flowTabsOrder || defaultFlowTabsOrder;
         setFieldsValue(state.dataForm);
         state.flowTemplateJson = state.dataForm.flowTemplateJson ? JSON.parse(state.dataForm.flowTemplateJson) : [];

@@ -27,8 +27,8 @@
         </a-space>
       </div>
     </template>
-    <div class="basic-content" ref="tsPrint">
-      <div class="print-content" v-html="item" v-for="(item, index) in batchData" :key="index" />
+    <div class="basic-content" ref="tsPrint" :class="{ 'landscape': direction === '横向' }">
+      <div class="print-content" :class="{ 'landscape': direction === '横向' }" v-html="item" v-for="(item, index) in batchData" :key="index" />
     </div>
   </BasicModal>
 </template>
@@ -59,6 +59,9 @@
     qrList: any[];
     barList: any[];
     loading: boolean;
+    direction: string;
+    pageWidth: number;
+    pageHeight: number;
   }
 
   const state = reactive<State>({
@@ -73,8 +76,11 @@
     qrList: [],
     barList: [],
     loading: false,
+    direction: '纵向',
+    pageWidth: 210,
+    pageHeight: 297,
   });
-  const { pageIndex, batchData, isBatchPrint, loading } = toRefs(state);
+  const { pageIndex, batchData, isBatchPrint, loading, direction } = toRefs(state);
   const tsPrint = ref();
   const { t } = useI18n();
   const globSetting = useGlobSetting();
@@ -95,6 +101,9 @@
     state.id = data.id || '';
     state.isBatchPrint = data.batchIds ? true : false;
     state.batchData = [];
+    state.direction = '纵向';
+    state.pageWidth = 210;
+    state.pageHeight = 297;
     //获取打印数据
     let query = { id: data.id, formId: state.isBatchPrint ? data.batchIds : data.formId };
     changeLoading(true);
@@ -105,6 +114,13 @@
       if (!res.data) return changeLoading(false);
       changeLoading(false);
       let list = state.isBatchPrint ? res.data : [res.data];
+      // 获取页面方向和尺寸
+      if (list.length > 0 && list[0].pageParam) {
+        const pageParam = typeof list[0].pageParam === 'string' ? JSON.parse(list[0].pageParam) : list[0].pageParam;
+        state.direction = pageParam.direction || '纵向';
+        state.pageWidth = Number(pageParam.width) || 210;
+        state.pageHeight = Number(pageParam.height) || 297;
+      }
       for (let i = 0; i < list.length; i++) {
         state.batchData.push(list[i].printTemplate);
       }
@@ -717,6 +733,11 @@
       }
       :deep(table) {
         border-color: gray;
+      }
+
+      // 横向打印样式
+      &.landscape {
+        width: 1100px;
       }
     }
   }
