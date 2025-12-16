@@ -114,6 +114,10 @@
                   :flowTaskOperatorRecordList="flowTaskOperatorRecordList"
                   :printTemplateIds="properties.printId || []" />
               </a-tab-pane>
+              <!-- 修改记录 -->
+              <a-tab-pane key="modifyRecord" tab="修改记录" v-if="tabKey === 'modifyRecord' && (config.opType != '-1' || (config.opType == '-1' && config.status == 7))">
+                <ModifyRecordList :taskId="config.id" v-if="state.activeKey == 'modifyRecord'" />
+              </a-tab-pane>
               <!-- 传阅记录 -->
               <a-tab-pane key="circulateRecord" tab="传阅记录" v-if="tabKey === 'circulateRecord' && (config.opType != '-1' || (config.opType == '-1' && config.status == 7))">
                 <CirculateRecordList :taskId="config.id" v-if="state.activeKey == 'circulateRecord'" />
@@ -248,6 +252,7 @@
   import { ExportOutlined } from '@ant-design/icons-vue';
   import CommentList from '/@/components/FormExtraPanel/CommentList.vue';
   import CirculateRecordList from './CirculateRecordList.vue';
+  import ModifyRecordList from './ModifyRecordList.vue';
 
   interface State {
     config: any;
