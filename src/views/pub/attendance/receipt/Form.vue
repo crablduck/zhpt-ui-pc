@@ -183,7 +183,7 @@
     </BasicModal>
     <!-- 人员变动详情弹窗 -->
     <BasicModal @register="registerDeptChangeTableModal" title="人员变动情况" :width="900" :footer="null">
-      <BasicTable @register="registerDeptChangeTable">
+      <BasicTable @register="registerDeptChangeTable" style="margin-bottom: 16px">
         <template #tableTitle>
           <div style="display: flex; gap: 8px; align-items: center">
             <a-button type="primary" size="small" @click="handleDeptChangeBatchCancel">批量取消上报</a-button>
@@ -797,16 +797,9 @@
     if (!year || !month) return '-';
 
     const daysInMonth = new Date(year, month, 0).getDate();
-    const totalDays = daysInMonth;
-
-    // 获取 planDate 中选中的日期数量（应出勤天数）
-    let planDateCount = 0;
-    if (Array.isArray(record.planDate) && record.planDate.length > 0) {
-      planDateCount = record.planDate.length;
-    } else {
-      // 如果 planDate 为空，默认全选
-      planDateCount = daysInMonth;
-    }
+    // 应出勤天数（分母）使用月份总天数，而不是 planDate 的长度
+    // 因为 planDate 可能会因为请假而被移除日期，但应出勤天数应该保持不变
+    const shouldAttendDays = daysInMonth;
 
     // 获取该用户的请假记录（排除 status 为 1 的记录）
     const userId = record.userId || record.id;
@@ -839,12 +832,13 @@
       }
     });
 
-    // 实际出勤天数 = planDate数量 - 请假天数（支持小数）
-    const actualDays = Math.max(0, planDateCount - totalLeaveDays);
+    // 实际出勤天数 = 应出勤天数（月份总天数）- 请假天数（支持小数）
+    // 分母保持不变，只减少分子
+    const actualDays = Math.max(0, shouldAttendDays - totalLeaveDays);
 
     // 写回到 userList 对应成员上，供外部使用
     const realAttend = Number(actualDays.toFixed(1));
-    const shouldAttend = Number(planDateCount.toFixed(1));
+    const shouldAttend = Number(shouldAttendDays.toFixed(1));
     record.realAttend = realAttend;
     record.shouldAttend = shouldAttend;
 
@@ -1483,72 +1477,43 @@
       return String(leaveUserId) === String(userId);
     });
 
-    // 获取请假日期集合（排除销假日期）
+    // 获取请假日期集合（排除完全销假的日期）
     const leaveDaysSet = new Set<number>();
-    const cancelLeaveDaysSet = new Set<number>(); // 销假日期集合
 
-    // 先收集所有销假日期
-    userLeaves.forEach((leave: any) => {
-      const cancelLeaveTimeList = leave.cancelLeaveTimeList || [];
-      cancelLeaveTimeList.forEach((cancel: any) => {
-        if (!cancel.startTime || !cancel.endTime) return;
-        const startDate = new Date(cancel.startTime);
-        const endDate = new Date(cancel.endTime);
-
-        if (startDate.getFullYear() === year && startDate.getMonth() + 1 === month) {
-          const startDay = startDate.getDate();
-          const endDay = endDate.getFullYear() === year && endDate.getMonth() + 1 === month ? endDate.getDate() : daysInMonth;
-          for (let day = startDay; day <= endDay; day++) {
-            cancelLeaveDaysSet.add(day);
-          }
-        } else if (endDate.getFullYear() === year && endDate.getMonth() + 1 === month) {
-          const endDay = endDate.getDate();
-          for (let day = 1; day <= endDay; day++) {
-            cancelLeaveDaysSet.add(day);
-          }
-        } else if (startDate.getFullYear() < year || (startDate.getFullYear() === year && startDate.getMonth() + 1 < month)) {
-          if (endDate.getFullYear() > year || (endDate.getFullYear() === year && endDate.getMonth() + 1 > month)) {
-            for (let day = 1; day <= daysInMonth; day++) {
-              cancelLeaveDaysSet.add(day);
-            }
-          }
-        }
-      });
-    });
-
-    // 收集请假日期，但排除销假日期
+    // 收集请假日期，但排除完全销假的日期
     userLeaves.forEach((leave: any) => {
       if (!leave.startDate || !leave.endDate) return;
       const startDate = new Date(leave.startDate);
       const endDate = new Date(leave.endDate);
 
+      let leaveDays: number[] = [];
       if (startDate.getFullYear() === year && startDate.getMonth() + 1 === month) {
         const startDay = startDate.getDate();
         const endDay = endDate.getFullYear() === year && endDate.getMonth() + 1 === month ? endDate.getDate() : daysInMonth;
+
         for (let day = startDay; day <= endDay; day++) {
-          // 如果日期不在销假范围内，才加入请假日期集合
-          if (!cancelLeaveDaysSet.has(day)) {
-            leaveDaysSet.add(day);
-          }
+          leaveDays.push(day);
         }
       } else if (endDate.getFullYear() === year && endDate.getMonth() + 1 === month) {
         const endDay = endDate.getDate();
         for (let day = 1; day <= endDay; day++) {
-          // 如果日期不在销假范围内，才加入请假日期集合
-          if (!cancelLeaveDaysSet.has(day)) {
-            leaveDaysSet.add(day);
-          }
+          leaveDays.push(day);
         }
       } else if (startDate.getFullYear() < year || (startDate.getFullYear() === year && startDate.getMonth() + 1 < month)) {
         if (endDate.getFullYear() > year || (endDate.getFullYear() === year && endDate.getMonth() + 1 > month)) {
           for (let day = 1; day <= daysInMonth; day++) {
-            // 如果日期不在销假范围内，才加入请假日期集合
-            if (!cancelLeaveDaysSet.has(day)) {
-              leaveDaysSet.add(day);
-            }
+            leaveDays.push(day);
           }
         }
       }
+
+      // 对于每个请假日期，检查是否完全销假
+      leaveDays.forEach(day => {
+        // 如果没有完全销假，则加入请假日期集合（可能是全天请假，也可能是半天请假）
+        if (!isDayFullyCanceled(day, leave)) {
+          leaveDaysSet.add(day);
+        }
+      });
     });
 
     // 获取 planDate 中选中的日期集合（转换为天数）
@@ -1723,6 +1688,229 @@
     });
   }
 
+  // 检查日期是否完全销假（全天销假，或半天销假但完全覆盖了原请假的时间段）
+  // 返回值：true表示完全销假（不再显示请假），false表示还有请假（显示请假，可能是半天）
+  function isDayFullyCanceled(day: number, leave: any): boolean {
+    if (!leave) return false;
+
+    const cancelLeaveTimeList = leave.cancelLeaveTimeList || [];
+    if (!cancelLeaveTimeList || cancelLeaveTimeList.length === 0) return false;
+
+    const attendanceDate = state.dataForm.attendanceDate;
+    if (!attendanceDate) return false;
+
+    const [yearStr, monthStr] = attendanceDate.split('-');
+    const year = Number(yearStr);
+    const month = Number(monthStr);
+
+    // 查找该日期是否有销假记录
+    const dayCancelLeaves = cancelLeaveTimeList.filter((cancel: any) => {
+      if (!cancel.startTime || !cancel.endTime) return false;
+      const cancelStartDate = new Date(cancel.startTime);
+      const cancelEndDate = new Date(cancel.endTime);
+
+      // 检查日期是否在销假范围内
+      if (cancelStartDate.getFullYear() === year && cancelStartDate.getMonth() + 1 === month) {
+        const cancelStartDay = cancelStartDate.getDate();
+        const cancelEndDay =
+          cancelEndDate.getFullYear() === year && cancelEndDate.getMonth() + 1 === month ? cancelEndDate.getDate() : new Date(year, month, 0).getDate();
+        return day >= cancelStartDay && day <= cancelEndDay;
+      } else if (cancelEndDate.getFullYear() === year && cancelEndDate.getMonth() + 1 === month) {
+        const cancelEndDay = cancelEndDate.getDate();
+        return day <= cancelEndDay;
+      } else if (cancelStartDate.getFullYear() < year || (cancelStartDate.getFullYear() === year && cancelStartDate.getMonth() + 1 < month)) {
+        if (cancelEndDate.getFullYear() > year || (cancelEndDate.getFullYear() === year && cancelEndDate.getMonth() + 1 > month)) {
+          return true;
+        }
+      }
+      return false;
+    });
+
+    if (dayCancelLeaves.length === 0) return false;
+
+    // 判断这一天原请假的情况
+    if (!leave.startDate || !leave.endDate) return false;
+    const leaveStartDate = new Date(leave.startDate);
+    const leaveEndDate = new Date(leave.endDate);
+    const leaveStartTime = leave.startTime || 1;
+    const leaveEndTime = leave.endTime || 1;
+
+    let isLeaveStartDay = false;
+    let isLeaveEndDay = false;
+
+    if (leaveStartDate.getFullYear() === year && leaveStartDate.getMonth() + 1 === month) {
+      const leaveStartDay = leaveStartDate.getDate();
+      const leaveEndDay =
+        leaveEndDate.getFullYear() === year && leaveEndDate.getMonth() + 1 === month ? leaveEndDate.getDate() : new Date(year, month, 0).getDate();
+      isLeaveStartDay = day === leaveStartDay;
+      isLeaveEndDay = day === leaveEndDay;
+    } else if (leaveEndDate.getFullYear() === year && leaveEndDate.getMonth() + 1 === month) {
+      const leaveEndDay = leaveEndDate.getDate();
+      isLeaveEndDay = day === leaveEndDay;
+    }
+
+    // 判断原请假这一天是否全天请假
+    let isFullDayLeave = false;
+    if (isLeaveStartDay && isLeaveEndDay) {
+      // 同一天
+      if (leaveStartTime === 1 && leaveEndTime === 1) {
+        isFullDayLeave = true; // 全天到全天
+      } else if (leaveStartTime === 2 && leaveEndTime === 3) {
+        isFullDayLeave = true; // 上午到下午 = 全天
+      }
+    } else if (isLeaveStartDay) {
+      if (leaveStartTime === 1 || leaveStartTime === 2) {
+        isFullDayLeave = true; // 开始是全天或上午，算全天
+      }
+    } else if (isLeaveEndDay) {
+      if (leaveEndTime === 1 || leaveEndTime === 3) {
+        isFullDayLeave = true; // 结束是全天或下午，算全天
+      }
+    } else {
+      // 中间日期，算全天
+      isFullDayLeave = true;
+    }
+
+    // 如果原请假是全天，检查是否有全天销假
+    if (isFullDayLeave) {
+      // 检查是否有全天销假，如果有，则完全销假
+      for (const cancel of dayCancelLeaves) {
+        const cancelStartDate = new Date(cancel.startTime);
+        const cancelEndDate = new Date(cancel.endTime);
+        const cancelStartType = cancel.startType || 1;
+        const cancelEndType = cancel.endType || 1;
+
+        let isCancelStartDay = false;
+        let isCancelEndDay = false;
+
+        if (cancelStartDate.getFullYear() === year && cancelStartDate.getMonth() + 1 === month) {
+          const cancelStartDay = cancelStartDate.getDate();
+          isCancelStartDay = day === cancelStartDay;
+        }
+        if (cancelEndDate.getFullYear() === year && cancelEndDate.getMonth() + 1 === month) {
+          const cancelEndDay = cancelEndDate.getDate();
+          isCancelEndDay = day === cancelEndDay;
+        }
+
+        // 判断销假是否是全天
+        let isFullDayCancel = false;
+        if (isCancelStartDay && isCancelEndDay) {
+          // 同一天销假
+          if (cancelStartType === 1 && cancelEndType === 1) {
+            isFullDayCancel = true; // 全天到全天
+          } else if (cancelStartType === 2 && cancelEndType === 3) {
+            isFullDayCancel = true; // 上午到下午 = 全天
+          }
+        } else if (isCancelStartDay) {
+          if (cancelStartType === 1 || cancelStartType === 2) {
+            isFullDayCancel = true; // 开始是全天或上午，算全天
+          }
+        } else if (isCancelEndDay) {
+          if (cancelEndType === 1 || cancelEndType === 3) {
+            isFullDayCancel = true; // 结束是全天或下午，算全天
+          }
+        } else {
+          // 中间日期，算全天
+          isFullDayCancel = true;
+        }
+
+        if (isFullDayCancel) {
+          return true; // 全天销假，完全销假
+        }
+      }
+      // 原请假是全天，但只有半天销假，不完全销假（还有半天请假）
+      return false;
+    } else {
+      // 原请假是半天，检查销假是否完全覆盖了原请假的时间段
+      // 判断原请假是上午还是下午
+      let originalHalfType = ''; // '上午' 或 '下午'
+      if (isLeaveStartDay && isLeaveEndDay) {
+        // 同一天
+        if (leaveStartTime === 2 && leaveEndTime === 2) {
+          originalHalfType = '上午';
+        } else if (leaveStartTime === 3 && leaveEndTime === 3) {
+          originalHalfType = '下午';
+        }
+      } else if (isLeaveStartDay) {
+        if (leaveStartTime === 3) {
+          originalHalfType = '下午';
+        }
+      } else if (isLeaveEndDay) {
+        if (leaveEndTime === 2) {
+          originalHalfType = '上午';
+        }
+      }
+
+      // 检查销假是否完全覆盖了原请假的时间段
+      for (const cancel of dayCancelLeaves) {
+        const cancelStartDate = new Date(cancel.startTime);
+        const cancelEndDate = new Date(cancel.endTime);
+        const cancelStartType = cancel.startType || 1;
+        const cancelEndType = cancel.endType || 1;
+
+        let isCancelStartDay = false;
+        let isCancelEndDay = false;
+
+        if (cancelStartDate.getFullYear() === year && cancelStartDate.getMonth() + 1 === month) {
+          const cancelStartDay = cancelStartDate.getDate();
+          isCancelStartDay = day === cancelStartDay;
+        }
+        if (cancelEndDate.getFullYear() === year && cancelEndDate.getMonth() + 1 === month) {
+          const cancelEndDay = cancelEndDate.getDate();
+          isCancelEndDay = day === cancelEndDay;
+        }
+
+        // 判断销假是上午还是下午还是全天
+        let cancelHalfType = ''; // '上午' 或 '下午' 或 '全天'
+
+        if (isCancelStartDay && isCancelEndDay) {
+          // 同一天销假
+          if (cancelStartType === 2 && cancelEndType === 2) {
+            cancelHalfType = '上午';
+          } else if (cancelStartType === 3 && cancelEndType === 3) {
+            cancelHalfType = '下午';
+          } else if (cancelStartType === 1 || cancelEndType === 1) {
+            cancelHalfType = '全天';
+          } else if (cancelStartType === 2 && cancelEndType === 3) {
+            cancelHalfType = '全天';
+          }
+        } else if (isCancelStartDay) {
+          if (cancelStartType === 2) {
+            cancelHalfType = '上午';
+          } else if (cancelStartType === 3) {
+            cancelHalfType = '下午';
+          } else if (cancelStartType === 1) {
+            cancelHalfType = '全天';
+          }
+        } else if (isCancelEndDay) {
+          if (cancelEndType === 2) {
+            cancelHalfType = '上午';
+          } else if (cancelEndType === 3) {
+            cancelHalfType = '下午';
+          } else if (cancelEndType === 1) {
+            cancelHalfType = '全天';
+          }
+        } else {
+          // 中间日期，算全天
+          cancelHalfType = '全天';
+        }
+
+        // 如果销假是全天，完全销假
+        if (cancelHalfType === '全天') {
+          return true;
+        }
+
+        // 如果原请假和销假是同一个半天，完全销假
+        if (originalHalfType === cancelHalfType) {
+          return true;
+        }
+      }
+
+      // 原请假是半天，但销假不是同一个半天，不完全销假（还有半天请假）
+      return false;
+    }
+  }
+
   // 检查日期是否在请假范围内（排除销假日期）
   function isDayInLeaveRange(day: number): boolean {
     const user = selectedUser.value;
@@ -1770,11 +1958,10 @@
         }
       }
 
-      // 如果日期在请假范围内，检查是否在销假范围内
+      // 如果日期在请假范围内，检查是否完全销假
       if (isInLeaveRange) {
-        const cancelLeaveTimeList = leave.cancelLeaveTimeList || [];
-        // 如果日期在销假范围内，则不算请假
-        if (isDayInCancelLeaveRange(day, cancelLeaveTimeList)) {
+        // 如果完全销假，则不算请假；否则算请假（可能是半天）
+        if (isDayFullyCanceled(day, leave)) {
           return false;
         }
       }
@@ -1881,16 +2068,16 @@
         }
       }
 
-      // 如果日期在请假范围内，检查是否在销假范围内
+      // 如果日期在请假范围内，检查是否完全销假
       if (isInLeaveRange) {
-        const cancelLeaveTimeList = leave.cancelLeaveTimeList || [];
-        // 如果日期在销假范围内，则不算请假
-        if (isDayInCancelLeaveRange(day, cancelLeaveTimeList)) {
+        // 如果完全销假，则不算请假，跳过
+        if (isDayFullyCanceled(day, leave)) {
           continue;
         }
 
-        // 判断这一天原本是上午还是下午请假
-        let originalHalfType = ''; // '上午' 或 '下午'
+        // 判断这一天原本是上午还是下午请假，或者是全天请假
+        let originalHalfType = ''; // '上午' 或 '下午' 或 '全天'
+        let isFullDayOriginalLeave = false; // 标记原请假是否是全天
 
         // 情况1：是开始日期且startTime=3（下午），只请假下午
         if (isStartDay && startTime === 3) {
@@ -1906,16 +2093,44 @@
             originalHalfType = '上午';
           } else if (startTime === 3 && endTime === 3) {
             originalHalfType = '下午';
+          } else if (startTime === 1 && endTime === 1) {
+            // 全天到全天
+            isFullDayOriginalLeave = true;
+            originalHalfType = '全天';
+          } else if (startTime === 2 && endTime === 3) {
+            // 上午到下午 = 全天
+            isFullDayOriginalLeave = true;
+            originalHalfType = '全天';
           }
         }
+        // 情况4：是开始日期，且startTime=1（全天）或startTime=2（上午），算全天
+        else if (isStartDay) {
+          if (startTime === 1 || startTime === 2) {
+            isFullDayOriginalLeave = true;
+            originalHalfType = '全天';
+          }
+        }
+        // 情况5：是结束日期，且endTime=1（全天）或endTime=3（下午），算全天
+        else if (isEndDay) {
+          if (endTime === 1 || endTime === 3) {
+            isFullDayOriginalLeave = true;
+            originalHalfType = '全天';
+          }
+        }
+        // 情况6：中间日期，算全天
+        else {
+          isFullDayOriginalLeave = true;
+          originalHalfType = '全天';
+        }
 
-        // 如果原本不是半天，跳过
+        // 如果原本不是半天也不是全天，跳过（这种情况不应该发生）
         if (!originalHalfType) {
           continue;
         }
 
         // 检查是否有销假影响
         // 查找该日期是否有销假记录
+        const cancelLeaveTimeList = leave.cancelLeaveTimeList || [];
         const dayCancelLeave = cancelLeaveTimeList.find((cancel: any) => {
           if (!cancel.startTime || !cancel.endTime) return false;
           const cancelStartDate = new Date(cancel.startTime);
@@ -1998,6 +2213,16 @@
             return '';
           }
 
+          // 如果原请假是全天，销假是半天，返回剩余的半天
+          if (isFullDayOriginalLeave || originalHalfType === '全天') {
+            if (cancelHalfType === '上午') {
+              return '下午'; // 销假上午，剩余下午
+            } else if (cancelHalfType === '下午') {
+              return '上午'; // 销假下午，剩余上午
+            }
+            return ''; // 不应该发生
+          }
+
           // 如果原本请假的是上午，销假的是上午，那么实际没有请假
           // 如果原本请假的是上午，销假的是下午，那么实际请假的是上午
           // 如果原本请假的是下午，销假的是下午，那么实际没有请假
@@ -2013,7 +2238,11 @@
           }
         }
 
-        // 如果没有销假，返回原本的半天类型
+        // 如果没有销假，且原请假是全天，不显示半天标签
+        if (isFullDayOriginalLeave || originalHalfType === '全天') {
+          return '';
+        }
+        // 如果没有销假，且原请假是半天，返回原本的半天类型
         return originalHalfType;
       }
     }
@@ -2078,11 +2307,10 @@
         }
       }
 
-      // 如果日期在请假范围内，检查是否在销假范围内
+      // 如果日期在请假范围内，检查是否完全销假
       if (isInLeaveRange) {
-        const cancelLeaveTimeList = leave.cancelLeaveTimeList || [];
-        // 如果日期在销假范围内，则不算请假
-        if (isDayInCancelLeaveRange(day, cancelLeaveTimeList)) {
+        // 如果完全销假，则不算请假，跳过
+        if (isDayFullyCanceled(day, leave)) {
           continue;
         }
 
