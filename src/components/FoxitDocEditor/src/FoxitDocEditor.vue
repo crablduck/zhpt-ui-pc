@@ -65,6 +65,18 @@
           <!-- 测试下载按钮（postMessage方式） -->
           <a-button v-if="showDownloadButton" type="dashed" @click="handleTestDownload"> 测试下载 </a-button>
 
+          <!-- 上传内容按钮 -->
+          <a-upload
+            v-if="showUploadContentButton"
+            :showUploadList="false"
+            :beforeUpload="handleUploadContent"
+            accept=".doc,.docx">
+            <a-button :loading="uploadContentLoading">
+              <UploadOutlined />
+              上传内容
+            </a-button>
+          </a-upload>
+
           <!-- 自定义按钮插槽 -->
           <slot name="toolbar" :save="handleSave" :download="handleDownload" :cancel="handleCancel" :editor="getEditorInstance()" :docInfo="getDocumentInfo()">
           </slot>
@@ -115,11 +127,12 @@
 <script lang="ts" setup>
   import { computed, ref, unref, onMounted, onBeforeUnmount } from 'vue';
   import { Modal as AModal } from 'ant-design-vue';
-  import { ShrinkOutlined, ZoomInOutlined, ZoomOutOutlined } from '@ant-design/icons-vue';
+  import { ShrinkOutlined, ZoomInOutlined, ZoomOutOutlined, UploadOutlined } from '@ant-design/icons-vue';
   import ModalClose from '/@/components/Modal/src/components/ModalClose.vue';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useI18n } from '/@/hooks/web/useI18n';
   import { downloadFileWithWatermark, doTaohong } from '/@/api/example/foxit';
+  import { docToHtml } from '/@/api/common';
   import { downloadByUrl } from '/@/utils/file/download';
   import { useFoxitEditor } from './hooks/useFoxitEditor';
   import { useFoxitBookmark } from './hooks/useFoxitBookmark';
@@ -148,6 +161,10 @@
     showMinimize?: boolean;
     /** 套红配置 */
     taohongConfig?: TaohongConfig;
+    /** 是否显示上传内容按钮 */
+    showUploadContent?: boolean;
+    /** 上传内容的书签名称 */
+    uploadContentBookmark?: string;
   }
 
   const props = withDefaults(defineProps<Props>(), {
@@ -158,6 +175,8 @@
     showTrackChange: false,
     showDocAssistant: false,
     showMinimize: true,
+    showUploadContent: false,
+    uploadContentBookmark: 'Content',
   });
 
   // Emits
@@ -209,6 +228,9 @@
   const redheadTemplateList = ref<any[]>([]);
   const selectedRedheadTemplateId = ref<string>('');
 
+  // 上传内容相关状态
+  const uploadContentLoading = ref(false);
+
   // 套红模板选项
   const redheadTemplateOptions = computed(() => {
     return redheadTemplateList.value.map(item => ({
@@ -250,6 +272,11 @@
   // 是否可以缩小到右侧（一屏双审模式）
   const canMinimizeToSide = computed(() => {
     return props.showMinimize && isSideEditorAvailable() && unref(filePath);
+  });
+
+  // 是否显示上传内容按钮（与查看痕迹按钮相同时机显示）
+  const showUploadContentButton = computed(() => {
+    return props.showTrackChange;
   });
 
   /**
@@ -382,6 +409,7 @@
     addContent,
     setupAIContinueListener,
     getAIAssistant: () => aiAssistantRef.value,
+    uploadContent: handleUploadContent,
   });
 
   /**
@@ -684,6 +712,64 @@
 
     sendMessage('download', null);
     createMessage.info('已发送下载指令到 iframe');
+  }
+
+  /**
+   * 上传Word文档并设置到书签内容
+   */
+  async function handleUploadContent(file: File): Promise<boolean> {
+    // 检查文件类型
+    const isWord = file.name.endsWith('.doc') || file.name.endsWith('.docx');
+    if (!isWord) {
+      createMessage.warning('请上传Word文档（.doc或.docx格式）');
+      return false;
+    }
+
+    const currentDocId = unref(docId);
+    if (!currentDocId) {
+      createMessage.warning('编辑器未初始化');
+      return false;
+    }
+
+    uploadContentLoading.value = true;
+    createMessage.loading({ content: '正在转换文档内容...', key: 'uploadContent', duration: 0 });
+
+    try {
+      // 调用docToHtml接口转换Word文档
+      const response = await docToHtml(file);
+      
+      if (response.code !== 200) {
+        throw new Error(response.msg || '文档转换失败');
+      }
+
+      const htmlContent = response.msg;
+      if (!htmlContent) {
+        throw new Error('转换后的内容为空');
+      }
+
+      console.log('[FoxitDocEditor] Word转换成功，内容长度:', htmlContent.length);
+
+      // 设置书签内容
+      const bookmarkName = props.uploadContentBookmark || 'Content';
+      const success = await setBookmarkValue(bookmarkName, htmlContent);
+
+      createMessage.destroy('uploadContent');
+
+      if (success) {
+        createMessage.success('内容上传成功');
+      } else {
+        createMessage.warning('内容已转换，但设置书签失败，请检查文档是否包含对应书签');
+      }
+    } catch (error: any) {
+      createMessage.destroy('uploadContent');
+      createMessage.error('上传失败：' + (error.message || '未知错误'));
+      console.error('[FoxitDocEditor] 上传内容失败:', error);
+    } finally {
+      uploadContentLoading.value = false;
+    }
+
+    // 返回false阻止默认上传行为
+    return false;
   }
 
   /**
