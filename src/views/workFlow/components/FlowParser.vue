@@ -56,69 +56,77 @@
           <a-tabs
             v-model:activeKey="state.activeKey"
             class="flow-parser-tabs"
-            :class="{ 'no-head-margin': state.activeKey == '3' }"
+            :class="{ 'no-head-margin': state.activeKey == 'flowRecord' }"
             size="small"
             v-loading="loading">
-            <a-tab-pane key="1" tab="表单信息" v-if="config.opType != '4'">
-              <component
-                :is="state.currentView"
-                ref="formRef"
-                :config="config"
-                @eventReceiver="eventReceiver"
-                @setPageLoad="setPageLoad"
-                @openSideEditor="handleOpenSideEditor"
-                @closeSideEditor="handleCloseSideEditor" />
-            </a-tab-pane>
-            <a-tab-pane key="2" tab="流程信息" class="!overflow-hidden">
-              <FlowProcessMain
-                :conf="state.flowTemplateJson"
-                :isPreview="true"
-                :isEnd="state.flowTaskInfo.completion == 100"
-                v-if="state.flowTemplateJson.nodeId"
-                @viewSubFlow="viewSubFlow" />
-            </a-tab-pane>
-            <a-tab-pane key="3" class="!p-0" v-if="config.opType != '-1' || (config.opType == '-1' && config.status == 7)">
-              <template #tab>
-                <div class="tab-with-action">
-                  <span>流转记录</span>
-                  <a-tooltip title="在右侧打开审批意见" placement="top">
-                    <ExportOutlined class="tab-action-icon" @click.stop="openApprovalPanel" />
-                  </a-tooltip>
-                </div>
-              </template>
-              <RecordList
-                :list="state.flowTaskOperatorRecordList"
-                :endTime="state.endTime"
-                :flowId="config.flowId"
-                :opType="config.opType"
-                @viewDetail="viewNodeDetail"
-                @viewLog="viewNodeLog"
-                v-if="state.activeKey == '3'" />
-            </a-tab-pane>
-            <a-tab-pane key="4" tab="审批汇总" forceRender v-if="config.opType != '-1' && state.isSummary">
-              <RecordSummary :id="config.id" :summaryType="state.summaryType" ref="recordSummaryRef" />
-            </a-tab-pane>
-            <a-tab-pane key="5" tab="办理单" v-if="config.opType != '-1' || (config.opType == '-1' && config.status == 7)">
-              <ProcessingForm
-                v-if="state.activeKey == '5'"
-                :config="config"
-                :flowTaskInfo="state.flowTaskInfo"
-                :flowFormInfo="state.flowFormInfo"
-                :flowTemplateInfo="flowTemplateInfo"
-                :flowTaskOperatorRecordList="flowTaskOperatorRecordList"
-                :printTemplateIds="properties.printId || []" />
-            </a-tab-pane>
-            <a-tab-pane key="6" v-if="state.isComment">
-              <template #tab>
-                <div class="tab-with-action">
-                  <span>评论</span>
-                  <a-tooltip title="在右侧打开评论" placement="top">
-                    <ExportOutlined class="tab-action-icon" @click.stop="openCommentPanel" />
-                  </a-tooltip>
-                </div>
-              </template>
-              <CommentList :taskId="config.id" v-if="state.activeKey == '6'" />
-            </a-tab-pane>
+            <template v-for="tabKey in sortedFlowTabs" :key="tabKey">
+              <!-- 表单信息 -->
+              <a-tab-pane key="formInfo" tab="表单信息" v-if="tabKey === 'formInfo' && config.opType != '4'">
+                <component
+                  :is="state.currentView"
+                  ref="formRef"
+                  :config="config"
+                  @eventReceiver="eventReceiver"
+                  @setPageLoad="setPageLoad"
+                  @openSideEditor="handleOpenSideEditor"
+                  @closeSideEditor="handleCloseSideEditor" />
+              </a-tab-pane>
+              <!-- 流程信息 -->
+              <a-tab-pane key="flowInfo" tab="流程信息" class="!overflow-hidden" v-if="tabKey === 'flowInfo'">
+                <FlowProcessMain
+                  :conf="state.flowTemplateJson"
+                  :isPreview="true"
+                  :isEnd="state.flowTaskInfo.completion == 100"
+                  v-if="state.flowTemplateJson.nodeId"
+                  @viewSubFlow="viewSubFlow" />
+              </a-tab-pane>
+              <!-- 流转记录 -->
+              <a-tab-pane key="flowRecord" class="!p-0" v-if="tabKey === 'flowRecord' && (config.opType != '-1' || (config.opType == '-1' && config.status == 7))">
+                <template #tab>
+                  <div class="tab-with-action">
+                    <span>流转记录</span>
+                    <a-tooltip title="在右侧打开审批意见" placement="top">
+                      <ExportOutlined class="tab-action-icon" @click.stop="openApprovalPanel" />
+                    </a-tooltip>
+                  </div>
+                </template>
+                <RecordList
+                  :list="state.flowTaskOperatorRecordList"
+                  :endTime="state.endTime"
+                  :flowId="config.flowId"
+                  :opType="config.opType"
+                  @viewDetail="viewNodeDetail"
+                  @viewLog="viewNodeLog"
+                  v-if="state.activeKey == 'flowRecord'" />
+              </a-tab-pane>
+              <!-- 审批汇总 -->
+              <a-tab-pane key="approvalSummary" tab="审批汇总" forceRender v-if="tabKey === 'approvalSummary' && config.opType != '-1' && state.isSummary">
+                <RecordSummary :id="config.id" :summaryType="state.summaryType" ref="recordSummaryRef" />
+              </a-tab-pane>
+              <!-- 办理单 -->
+              <a-tab-pane key="processingForm" tab="办理单" v-if="tabKey === 'processingForm' && (config.opType != '-1' || (config.opType == '-1' && config.status == 7))">
+                <ProcessingForm
+                  v-if="state.activeKey == 'processingForm'"
+                  :config="config"
+                  :flowTaskInfo="state.flowTaskInfo"
+                  :flowFormInfo="state.flowFormInfo"
+                  :flowTemplateInfo="flowTemplateInfo"
+                  :flowTaskOperatorRecordList="flowTaskOperatorRecordList"
+                  :printTemplateIds="properties.printId || []" />
+              </a-tab-pane>
+              <!-- 评论 -->
+              <a-tab-pane key="comment" v-if="tabKey === 'comment' && state.isComment">
+                <template #tab>
+                  <div class="tab-with-action">
+                    <span>评论</span>
+                    <a-tooltip title="在右侧打开评论" placement="top">
+                      <ExportOutlined class="tab-action-icon" @click.stop="openCommentPanel" />
+                    </a-tooltip>
+                  </div>
+                </template>
+                <CommentList :taskId="config.id" v-if="state.activeKey == 'comment'" />
+              </a-tab-pane>
+            </template>
           </a-tabs>
           <!-- 底部审批面板（仅待办审批时显示，opType=1 表示待办事宜） -->
           <ApprovalPanel
@@ -276,6 +284,8 @@
       showReject: boolean;
       rejectList: any[];
     }; // 退回相关数据
+    flowTabs: string[]; // 流程页签配置
+    flowTabsOrder: string[]; // 流程页签排序
   }
 
   const emit = defineEmits(['register', 'reload']);
@@ -352,8 +362,23 @@
       showReject: false,
       rejectList: [],
     }, // 退回相关数据
+    flowTabs: [], // 流程页签配置
+    flowTabsOrder: [], // 流程页签排序
   });
   const { config, properties, loading, btnLoading, allBtnDisabled, noOperateAuth, flowTemplateInfo, flowTaskOperatorRecordList } = toRefs(state);
+
+  // 默认页签顺序
+  const defaultFlowTabsOrder = ['formInfo', 'flowInfo', 'flowRecord', 'approvalSummary', 'processingForm', 'modifyRecord', 'circulateRecord', 'comment'];
+
+  // 计算排序后的页签列表
+  const sortedFlowTabs = computed(() => {
+    const order = state.flowTabsOrder.length ? state.flowTabsOrder : defaultFlowTabsOrder;
+    const tabs = state.flowTabs.length ? state.flowTabs : order;
+    // 按照 flowTabsOrder 的顺序过滤出 flowTabs 中存在的页签
+    return order.filter(tab => tabs.includes(tab));
+  });
+
+
 
   const getTitle = computed(() => {
     const fullName = state.config.fullName;
@@ -378,7 +403,7 @@
   watch(
     () => state.activeKey,
     val => {
-      if (val === '4') return recordSummaryRef.value?.init();
+      if (val === 'approvalSummary') return recordSummaryRef.value?.init();
     },
   );
 
@@ -421,7 +446,10 @@
     state.config = data;
     state.config.disabled = data.opType != 1 && data.opType != '-1';
     state.flowUrgent = 1;
-    state.activeKey = data.opType == 4 ? '2' : '1';
+    state.flowTabs = [];
+    state.flowTabsOrder = [];
+    // activeKey 会在 getBeforeInfo 中根据 flowTabsOrder 设置
+    state.activeKey = data.opType == 4 ? 'flowInfo' : 'formInfo';
     /**
      * opType
      * -1 - 我发起的新建/编辑
@@ -462,6 +490,25 @@
         state.isComment = state.flowTemplateJson.properties.isComment;
         state.isSummary = state.flowTemplateJson.properties.isSummary;
         state.summaryType = state.flowTemplateJson.properties.summaryType;
+        // 解析流程页签配置
+        try {
+          const flowTabsOrder = state.flowTemplateInfo.flowTabsOrder;
+          if (flowTabsOrder) {
+            state.flowTabsOrder = typeof flowTabsOrder === 'string' ? JSON.parse(flowTabsOrder) : flowTabsOrder;
+            // 如果没有单独的 flowTabs，则使用 flowTabsOrder 作为 flowTabs
+            state.flowTabs = state.flowTabsOrder;
+            // 根据 flowTabsOrder 设置默认激活的 tab
+            if (config.opType == 4) {
+              // 流程监控默认显示流程信息
+              state.activeKey = state.flowTabsOrder.includes('flowInfo') ? 'flowInfo' : state.flowTabsOrder[0] || 'flowInfo';
+            } else {
+              // 其他情况默认显示第一个可用的 tab
+              state.activeKey = state.flowTabsOrder[0] || 'formInfo';
+            }
+          }
+        } catch (e) {
+          console.warn('解析 flowTabsOrder 失败:', e);
+        }
         // 设置右侧正文编辑（可通过流程配置控制，这里默认根据是否有正文路径来判断）
         state.showDocEditor = state.flowTemplateJson.properties.showDocEditor || false;
         // 正文文件路径优先取套红后的，否则取原始正文
