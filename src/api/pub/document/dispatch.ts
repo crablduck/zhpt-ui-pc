@@ -83,6 +83,7 @@ enum Api {
   CheckDocKey = '/api/oa/doc/dispath/checkDocKey',
   UpdateRedDoc = '/api/oa/doc/dispath/updateRedDoc',
   updateDocKey = '/api/oa/doc/dispath/updateDocKey',
+  Issued = '/api/oa/doc/dispath/issued',
 }
 
 // Mock实现的API函数
@@ -359,14 +360,15 @@ export const deleteDispatchApi = (id: string) => {
   return defHttp.delete({ url: `${Api.DeleteDispatch}/${id}` });
 };
 
-export const archiveDispatchApi = (data: { 
-  docId: string; 
+export const archiveDispatchApi = (data: {
+  docId: string;
   directoryName: string;
-  archiveDocFrom: { 
-    docArchiveDirectory: string; 
-    docKeepperiod: string; 
-    bakStatus: number 
-  } 
+  docArchiveDirectory: string;
+  docKeepperiod: string;
+  bakStatus: number;
+  archiveYear?: string;
+  docCatagory?: string;
+  fileNumber?: string;
 }) => {
   if (USE_MOCK) {
     return mockApiImplementations.archiveDispatch([data.docId]);
@@ -397,5 +399,21 @@ export const checkDocKeyApi = (params: { docId: string; keyId: string; docNo: st
  */
 export const updateDocKey = (params: { docId: string; keyId: string; maxYear: string; maxSeq: string; docNo: string }) => {
   return defHttp.post({ url: Api.updateDocKey, params });
+};
+
+/**
+ * 院领导签发
+ * @param params.docId - 发文表单ID（必需）
+ * @param params.issuedUser - 签发人（必需）
+ * @param params.issuedDate - 签发时间（必需）
+ * @param params.reviewPerson - 校对人（必需）
+ */
+export const issuedDispatchApi = (params: {
+  docId: string;
+  issuedUser: string;
+  issuedDate: string;
+  reviewPerson: string;
+}) => {
+  return defHttp.post({ url: Api.Issued, params });
 };
 

@@ -27,11 +27,14 @@
       </a-form-item>
 
       <a-form-item label="归档年度" name="archiveYear">
-        <a-select v-model:value="formState.archiveYear" placeholder="请选择归档年度" @change="generateFileNumber">
-          <a-select-option v-for="year in yearOptions" :key="year.value" :value="year.value">
-            {{ year.label }}
-          </a-select-option>
-        </a-select>
+        <a-input-number
+          v-model:value="formState.archiveYear"
+          :min="2000"
+          :max="2100"
+          :step="1"
+          style="width: 100%"
+          placeholder="请输入归档年度"
+          @change="generateFileNumber" />
       </a-form-item>
 
       <a-form-item label="保管期限" name="docKeepperiod">
@@ -73,7 +76,7 @@
   interface FormState {
     isArchive: boolean;
     archiveDirectory: string;
-    archiveYear: string;
+    archiveYear: number;
     docKeepperiod: string;
     docCatagory: string;
     fileNumber: string;
@@ -82,10 +85,13 @@
   const emit = defineEmits(['register', 'confirm']);
   const { createMessage } = useMessage();
 
+  // 获取当前年份
+  const currentYear = new Date().getFullYear();
+
   const formState = reactive<FormState>({
     isArchive: true,
     archiveDirectory: '',
-    archiveYear: '',
+    archiveYear: currentYear,
     docKeepperiod: '',
     docCatagory: '',
     fileNumber: '',
@@ -101,20 +107,15 @@
 
   const docType = ref<DocType>(props.docType ?? 'DISPATCH'); // 文档类型：发文/收文
 
-  const yearOptions = ref<{ label: string; value: string }[]>([]);
   const keepPeriodOptions = ref<{ label: string; value: string }[]>([]);
   const categoryOptions = ref<{ label: string; value: string }[]>([]);
 
   async function loadDictionaryOptions() {
     try {
-      const [archiveYearRes, keepPeriodRes, categoryRes] = await Promise.all([
-        getDictionaryDataSelector('OaDocArchiveYear'),
+      const [keepPeriodRes, categoryRes] = await Promise.all([
         getDictionaryDataSelector('OaDocKeepperiod'),
         getDictionaryDataSelector('OaDocCatagory'),
       ]);
-
-      yearOptions.value =
-        archiveYearRes?.data?.list?.map((item: any) => ({ label: item.fullName, value: item.enCode })) || [];
 
       keepPeriodOptions.value =
         keepPeriodRes?.data?.list?.map((item: any) => ({ label: item.fullName, value: item.enCode })) || [];
@@ -123,7 +124,6 @@
         categoryRes?.data?.list?.map((item: any) => ({ label: item.fullName, value: item.enCode })) || [];
     } catch (error) {
       console.error('加载归档字典失败:', error);
-      yearOptions.value = [];
       keepPeriodOptions.value = [];
       categoryOptions.value = [
         { label: '党群工作类', value: '01' },
@@ -142,9 +142,8 @@
 
   /**
    * 生成件号
-   * 规则：归档年度enCode-保管期限enCode-所属分类enCode
+   * 规则：归档年度后两位-保管期限enCode-所属分类enCode
    * 例如：25-10-03
-   * 直接使用字典的enCode值拼接
    */
   function generateFileNumber() {
     const year = formState.archiveYear;
@@ -152,7 +151,9 @@
     const category = formState.docCatagory;
 
     if (year && period && category) {
-      formState.fileNumber = `${year}-${period}-${category}`;
+      // 取年份后两位
+      const yearStr = String(year).slice(-2);
+      formState.fileNumber = `${yearStr}-${period}-${category}`;
     } else {
       formState.fileNumber = '';
     }
@@ -167,11 +168,16 @@
     },
   );
 
-  const [registerModal, { closeModal, setModalProps }] = useModalInner((data) => {
-    // 重置表单
+  const [registerModal, { closeModal, setModalProps }] = useModalInner(async (data) => {
+    // 确保字典已加载
+    if (!keepPeriodOptions.value.length || !categoryOptions.value.length) {
+      await loadDictionaryOptions();
+    }
+
+    // 重置表单，归档年度默认为当前年份
     formState.isArchive = true;
     formState.archiveDirectory = '';
-    formState.archiveYear = '';
+    formState.archiveYear = currentYear;
     formState.docKeepperiod = '';
     formState.docCatagory = '';
     formState.fileNumber = '';
@@ -182,12 +188,28 @@
     if (data) {
       formState.isArchive = data.isArchive !== undefined ? data.isArchive : true;
       formState.archiveDirectory = data.archiveDirectory || '';
-      formState.archiveYear = data.archiveYear || '';
-      formState.docKeepperiod = data.docKeepperiod || '';
-      formState.docCatagory = data.docCatagory || '';
+      formState.archiveYear = data.archiveYear ? Number(data.archiveYear) : currentYear;
       formState.fileNumber = data.fileNumber || '';
       selectedDirectoryId.value = data.archiveDirectoryId || '';
       selectedDirectoryParentId.value = data.archiveDirectoryParentId || '';
+
+      // 保管期限匹配：尝试直接匹配或字符串匹配
+      if (data.docKeepperiod) {
+        const periodVal = String(data.docKeepperiod);
+        const matchedPeriod = keepPeriodOptions.value.find(
+          opt => opt.value === periodVal || opt.value === data.docKeepperiod
+        );
+        formState.docKeepperiod = matchedPeriod ? matchedPeriod.value : periodVal;
+      }
+
+      // 所属分类匹配：尝试直接匹配或字符串匹配
+      if (data.docCatagory) {
+        const categoryVal = String(data.docCatagory);
+        const matchedCategory = categoryOptions.value.find(
+          opt => opt.value === categoryVal || opt.value === data.docCatagory
+        );
+        formState.docCatagory = matchedCategory ? matchedCategory.value : categoryVal;
+      }
 
       // 如果有完整数据，生成件号
       if (formState.archiveYear && formState.docKeepperiod && formState.docCatagory) {
@@ -240,7 +262,7 @@
     }
 
     if (formState.isArchive && !formState.archiveYear) {
-      createMessage.warning('请选择归档年度');
+      createMessage.warning('请输入归档年度');
       return;
     }
 
@@ -257,7 +279,6 @@
     setModalProps({ confirmLoading: true });
 
     // 触发确认事件
-    const yearLabel = yearOptions.value.find(item => item.value === formState.archiveYear)?.label || '';
     const keepPeriodLabel = keepPeriodOptions.value.find(item => item.value === formState.docKeepperiod)?.label || '';
     const categoryLabel = categoryOptions.value.find(item => item.value === formState.docCatagory)?.label || '';
 
@@ -266,8 +287,8 @@
       archiveDirectory: formState.archiveDirectory,
       archiveDirectoryId: selectedDirectoryId.value,
       archiveDirectoryParentId: selectedDirectoryParentId.value,
-      archiveYear: formState.archiveYear,
-      archiveYearLabel: yearLabel,
+      archiveYear: String(formState.archiveYear), // 传递完整年份如 "2025"
+      archiveYearLabel: String(formState.archiveYear),
       docKeepperiod: formState.docKeepperiod,
       docKeepperiodLabel: keepPeriodLabel,
       docCatagory: formState.docCatagory,

@@ -143,101 +143,76 @@
     }
   }
 
+  // 渲染紧急程度（标红显示）
+  function renderUrgent({ text }) {
+    const urgentText = text || '';
+    if (urgentText.includes('特提') || urgentText.includes('特急') || urgentText.includes('加急')) {
+      return `<span style="color: #ff4d4f; font-weight: bold;">${urgentText}</span>`;
+    }
+    return urgentText || '-';
+  }
+
   // 动态计算表格列配置
   const columns = computed((): BasicColumn[] => {
     // 根据当前tab返回不同的列配置
     switch (activeTab.value) {
       case 'pending':
-        // 待办列表的列配置（参考 flowTodo）
+        // 待办列表：当前节点、当前办理人、缓急程度、公文标题、起草时间、文号、拟稿部门、拟稿人、上一节点、上一办理人、操作
         return [
-          { title: '流程标题', dataIndex: 'fullName', width: 200 },
-          { title: '所属流程', dataIndex: 'flowName', width: 150 },
-          { title: '发起时间', dataIndex: 'startTime', width: 150, format: 'date|YYYY-MM-DD HH:mm:ss' },
-          { title: '发起人员', dataIndex: 'userName', width: 120 },
-          { title: '当前节点名称', dataIndex: 'nodeName', width: 120 },
-          {
-            title: '当前运行节点',
-            dataIndex: 'thisStep',
-            width: 150,
-            customRender: ({ text, record }) => {
-              // 检查是否有办理期限，如果有则添加【限时办结】标签
-              const hasTimeLimit = record.timeLimit || record.deadline || record.endTime;
-              if (hasTimeLimit) {
-                return `${text || '-'} <span style="color: #ff7f00; font-weight: bold;">【限时办结】</span>`;
-              }
-              return text || '-';
-            },
-          },
-          {
-            title: '紧急程度',
-            dataIndex: 'flowUrgent',
-            width: 100,
-            align: 'center',
-            customRender: ({ text }) => {
-              // 根据紧急程度进行标红显示
-              const urgentText = text || '';
-              if (urgentText.includes('特提') || urgentText.includes('特急') || urgentText.includes('加急')) {
-                return `<span style="color: #ff4d4f; font-weight: bold;">${urgentText}</span>`;
-              }
-              return urgentText;
-            },
-          },
-          { title: '流程状态', dataIndex: 'status', width: 120, align: 'center' },
-          { title: '接收时间', dataIndex: 'creatorTime', width: 150, format: 'date|YYYY-MM-DD HH:mm:ss' },
+          { title: '当前节点', dataIndex: 'thisStep', width: 120 },
+          { title: '当前办理人', dataIndex: 'handleUserName', width: 100 },
+          { title: '缓急程度', dataIndex: 'flowUrgent', width: 80, align: 'center', customRender: renderUrgent },
+          { title: '公文标题', dataIndex: ['variables', 'docTitle'], width: 200 },
+          { title: '起草时间', dataIndex: 'startTime', width: 150, format: 'date|YYYY-MM-DD HH:mm' },
+          { title: '文号', dataIndex: ['variables', 'docNo'], width: 120 },
+          { title: '拟稿部门', dataIndex: ['variables', 'docDeptName'], width: 120 },
+          { title: '拟稿人', dataIndex: ['variables', 'docUser'], width: 100 },
+          { title: '上一节点', dataIndex: 'prevStep', width: 120 },
+          { title: '上一办理人', dataIndex: 'prevUserName', width: 100 },
         ];
 
       case 'inProgress':
-        // 在办列表的列配置（category: 3）
+        // 在办列表：当前节点、当前办理人、缓急程度、公文标题、起草时间、文号、拟稿部门、拟稿人、流程状态、上一办理人、办理时间、操作
         return [
-          { title: '流程标题', dataIndex: 'fullName', width: 200 },
-          { title: '所属流程', dataIndex: 'flowName', width: 150 },
-          { title: '发起时间', dataIndex: 'startTime', width: 150, format: 'date|YYYY-MM-DD HH:mm:ss' },
-          { title: '发起人员', dataIndex: 'userName', width: 120 },
-          { title: '当前节点名称', dataIndex: 'nodeName', width: 120 },
-          { title: '当前运行节点', dataIndex: 'thisStep', width: 150 },
-          { title: '紧急程度', dataIndex: 'flowUrgent', width: 100, align: 'center' },
-          { title: '流程状态', dataIndex: 'status', width: 120, align: 'center' },
-          { title: '接收时间', dataIndex: 'creatorTime', width: 150, format: 'date|YYYY-MM-DD HH:mm:ss' },
+          { title: '当前节点', dataIndex: 'thisStep', width: 120 },
+          { title: '当前办理人', dataIndex: 'handleUserName', width: 100 },
+          { title: '缓急程度', dataIndex: 'flowUrgent', width: 80, align: 'center', customRender: renderUrgent },
+          { title: '公文标题', dataIndex: ['variables', 'docTitle'], width: 200 },
+          { title: '起草时间', dataIndex: 'startTime', width: 150, format: 'date|YYYY-MM-DD HH:mm' },
+          { title: '文号', dataIndex: ['variables', 'docNo'], width: 120 },
+          { title: '拟稿部门', dataIndex: ['variables', 'docDeptName'], width: 120 },
+          { title: '拟稿人', dataIndex: ['variables', 'docUser'], width: 100 },
+          { title: '流程状态', dataIndex: 'status', width: 100, align: 'center' },
+          { title: '上一办理人', dataIndex: 'prevUserName', width: 100 },
+          { title: '办理时间', dataIndex: 'creatorTime', width: 150, format: 'date|YYYY-MM-DD HH:mm' },
         ];
 
       case 'completed':
-        // 已办列表的列配置（参考 flowDone）
+        // 办结列表：缓急程度、公文标题、起草时间、文号、拟稿部门、拟稿人、流程状态、上一办理人、办理时间、任务用时、操作
         return [
-          { title: '流程标题', dataIndex: 'fullName', width: 200 },
-          { title: '所属流程', dataIndex: 'flowName', width: 150 },
-          { title: '发起时间', dataIndex: 'startTime', width: 150, format: 'date|YYYY-MM-DD HH:mm:ss' },
-          { title: '发起人员', dataIndex: 'userName', width: 120 },
-          { title: '审批节点', dataIndex: 'thisStep', width: 150 },
-          { title: '紧急程度', dataIndex: 'flowUrgent', width: 100, align: 'center' },
-          { title: '流程状态', dataIndex: 'status', width: 120, align: 'center' },
-          { title: '任务状态', dataIndex: 'taskStatus', width: 120, align: 'center' },
-          { title: '办理时间', dataIndex: 'creatorTime', width: 150, format: 'date|YYYY-MM-DD HH:mm:ss' },
+          { title: '缓急程度', dataIndex: 'flowUrgent', width: 80, align: 'center', customRender: renderUrgent },
+          { title: '公文标题', dataIndex: ['variables', 'docTitle'], width: 200 },
+          { title: '起草时间', dataIndex: 'startTime', width: 150, format: 'date|YYYY-MM-DD HH:mm' },
+          { title: '文号', dataIndex: ['variables', 'docNo'], width: 120 },
+          { title: '拟稿部门', dataIndex: ['variables', 'docDeptName'], width: 120 },
+          { title: '拟稿人', dataIndex: ['variables', 'docUser'], width: 100 },
+          { title: '流程状态', dataIndex: 'status', width: 100, align: 'center' },
+          { title: '上一办理人', dataIndex: 'prevUserName', width: 100 },
+          { title: '办理时间', dataIndex: 'creatorTime', width: 150, format: 'date|YYYY-MM-DD HH:mm' },
+          { title: '任务用时', dataIndex: 'duration', width: 100 },
         ];
 
       case 'myDrafts':
-        // 我的发起列表的列配置（参考 flowLaunch）
-        return [
-          { title: '流程标题', dataIndex: 'fullName', key: 'fullName', width: 200 },
-          { title: '所属流程', dataIndex: 'flowName', key: 'flowName', width: 150 },
-          { title: '发起时间', dataIndex: 'startTime', key: 'startTime', width: 150, format: 'date|YYYY-MM-DD HH:mm:ss' },
-          { title: '审批节点', dataIndex: 'thisStep', key: 'thisStep', width: 150 },
-          { title: '紧急程度', dataIndex: 'flowUrgent', key: 'flowUrgent', width: 100, align: 'center' },
-          { title: '流程状态', dataIndex: 'status', key: 'status', width: 120, align: 'center' },
-          { title: '流程进度', dataIndex: 'completion', key: 'completion', width: 150 },
-        ];
-
       default:
-        // 默认使用待办列表的列配置
+        // 我的发起：缓急程度、公文标题、起草时间、文号、当前节点、当前办理人、流程状态、操作
         return [
-          { title: '流程标题', dataIndex: 'fullName', width: 200 },
-          { title: '所属流程', dataIndex: 'flowName', width: 150 },
-          { title: '发起时间', dataIndex: 'startTime', width: 150, format: 'date|YYYY-MM-DD HH:mm:ss' },
-          { title: '发起人员', dataIndex: 'userName', width: 120 },
-          { title: '当前节点名称', dataIndex: 'nodeName', width: 120 },
-          { title: '当前运行节点', dataIndex: 'thisStep', width: 150 },
-          { title: '紧急程度', dataIndex: 'flowUrgent', width: 100, align: 'center' },
-          { title: '流程状态', dataIndex: 'status', width: 120, align: 'center' },
-          { title: '接收时间', dataIndex: 'creatorTime', width: 150, format: 'date|YYYY-MM-DD HH:mm:ss' },
+          { title: '缓急程度', dataIndex: 'flowUrgent', width: 80, align: 'center', customRender: renderUrgent },
+          { title: '公文标题', dataIndex: ['variables', 'docTitle'], width: 200 },
+          { title: '起草时间', dataIndex: 'startTime', width: 150, format: 'date|YYYY-MM-DD HH:mm' },
+          { title: '文号', dataIndex: ['variables', 'docNo'], width: 120 },
+          { title: '当前节点', dataIndex: 'thisStep', width: 120 },
+          { title: '当前办理人', dataIndex: 'handleUserName', width: 100 },
+          { title: '流程状态', dataIndex: 'status', key: 'status', width: 100, align: 'center' },
         ];
     }
   });
@@ -314,14 +289,14 @@
         // 我的发起使用 flowLaunch API
         return getFlowLaunchList({ ...params, templateId: DISPATCH_TEMPLATE_ID });
       case 'pending':
-        // 待办列表使用 flowBefore API (category: 1)
+        // 待办列表：流程到当前用户的单据 (category: 1)
         return getFlowBeforeList({ ...params, category: 1, templateId: DISPATCH_TEMPLATE_ID });
       case 'inProgress':
-        // 在办列表使用 flowBefore API (category: 3)
-        return getFlowBeforeList({ ...params, category: 3, templateId: DISPATCH_TEMPLATE_ID });
+        // 在办列表：当前用户办理过且流程正在办理的单据 (category: 2 + status: 1)
+        return getFlowBeforeList({ ...params, category: 2, status: 1, templateId: DISPATCH_TEMPLATE_ID });
       case 'completed':
-        // 已办列表使用 flowBefore API (category: 2)
-        return getFlowBeforeList({ ...params, category: 2, templateId: DISPATCH_TEMPLATE_ID });
+        // 办结列表：当前用户办理过且流程结束的单据 (category: 2 + status: 2)
+        return getFlowBeforeList({ ...params, category: 2, status: 2, templateId: DISPATCH_TEMPLATE_ID });
       default:
         // 默认使用待办列表
         return getFlowBeforeList({ ...params, category: 1, templateId: DISPATCH_TEMPLATE_ID });
@@ -530,15 +505,15 @@
         searchParams = {};
         break;
       case 'pending':
-        // 待办列表：使用 flowBefore API (category: 1)
+        // 待办列表：流程到当前用户的单据
         searchParams = {};
         break;
       case 'inProgress':
-        // 在办列表：使用 flowBefore API (category: 3)
+        // 在办列表：当前用户办理过且流程正在办理的单据
         searchParams = {};
         break;
       case 'completed':
-        // 已办列表：使用 flowBefore API (category: 2)
+        // 办结列表：当前用户办理过且流程结束的单据
         searchParams = {};
         break;
     }

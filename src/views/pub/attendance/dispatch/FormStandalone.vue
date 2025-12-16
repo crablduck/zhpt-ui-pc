@@ -350,8 +350,10 @@
   const sendToOptions = ref([]);
   const docTypeOptions = ref([]);
   const docCategoryOptions = ref([]);
-  const archiveCategoryOptions = ref([]); // 归档所属分类
-  const templateOptions = ref([]); // 公文模板列表
+  const archiveCategoryOptions = ref<any[]>([]); // 归档所属分类
+  const keepPeriodOptions = ref<any[]>([]); // 保管期限 - OaDocKeepperiod
+  const docCatagoryOptions = ref<any[]>([]); // 所属分类 - OaDocCatagory
+  const templateOptions = ref<any[]>([]); // 公文模板列表
 
   // 附件和参阅文件列表（用于 FileManager 组件显示）
   const attachmentFileList = ref<any[]>([]);
@@ -363,7 +365,7 @@
   // 加载字典数据
   async function loadDictionaries() {
     try {
-      const [urgentRes, securityRes, publicAttrRes, sendToRes, docTypeRes, docCategoryRes, archiveCategoryRes] = await Promise.all([
+      const [urgentRes, securityRes, publicAttrRes, sendToRes, docTypeRes, docCategoryRes, archiveCategoryRes, keepPeriodRes, docCatagoryRes] = await Promise.all([
         getDictionaryDataSelector('OADocUrgent'),
         getDictionaryDataSelector('OaDocSecurity'),
         getDictionaryDataSelector('OaDocOpenProperty'),
@@ -371,6 +373,8 @@
         getDictionaryDataSelector('OaDocType'),
         getDictionaryDataSelector('OaDocClass'),
         getDictionaryDataSelector('ArchiveCategory'),
+        getDictionaryDataSelector('OaDocKeepperiod'),
+        getDictionaryDataSelector('OaDocCatagory'),
       ]);
 
       urgencyOptions.value =
@@ -409,10 +413,20 @@
           value: item.enCode,
         })) || [];
 
-      // archivePeriodOptions 已删除
-
       archiveCategoryOptions.value =
         archiveCategoryRes?.data?.list?.map((item: any) => ({
+          label: item.fullName,
+          value: item.enCode,
+        })) || [];
+
+      keepPeriodOptions.value =
+        keepPeriodRes?.data?.list?.map((item: any) => ({
+          label: item.fullName,
+          value: item.enCode,
+        })) || [];
+
+      docCatagoryOptions.value =
+        docCatagoryRes?.data?.list?.map((item: any) => ({
           label: item.fullName,
           value: item.enCode,
         })) || [];
@@ -556,18 +570,29 @@
         if (responseData.archiveYear) {
           dataForm.archiveYear = responseData.archiveYear;
         }
-        if (responseData.fileNumber) {
-          dataForm.fileNumber = responseData.fileNumber;
+        // 件号：优先使用 fileNo，其次 fileNumber
+        if (responseData.fileNo || responseData.fileNumber) {
+          dataForm.fileNumber = responseData.fileNo || responseData.fileNumber;
         }
 
-        // 保管期限字段已删除
+        // 保管期限：从 docKeepperiod 转换为 fullName
+        const periodValue = responseData.docKeepperiod || responseData.archivePeriod;
+        if (periodValue && keepPeriodOptions.value.length > 0) {
+          const periodStr = String(periodValue);
+          const periodOption = keepPeriodOptions.value.find((opt: any) => String(opt.value) === periodStr);
+          dataForm.archivePeriodText = periodOption ? periodOption.label : periodValue;
+        } else if (periodValue) {
+          dataForm.archivePeriodText = periodValue;
+        }
 
-        // 所属分类：从 archiveCategory 转换为 fullName
-        if (responseData.archiveCategory && archiveCategoryOptions.value.length > 0) {
-          const categoryOption = archiveCategoryOptions.value.find((opt: any) => opt.value === responseData.archiveCategory);
-          dataForm.archiveCategoryText = categoryOption ? categoryOption.label : responseData.archiveCategory;
-        } else if (responseData.archiveCategory) {
-          dataForm.archiveCategoryText = responseData.archiveCategory;
+        // 所属分类：从 docCatagory 转换为 fullName
+        const categoryValue = responseData.docCatagory || responseData.archiveCategory;
+        if (categoryValue && docCatagoryOptions.value.length > 0) {
+          const categoryStr = String(categoryValue);
+          const categoryOption = docCatagoryOptions.value.find((opt: any) => String(opt.value) === categoryStr);
+          dataForm.archiveCategoryText = categoryOption ? categoryOption.label : categoryValue;
+        } else if (categoryValue) {
+          dataForm.archiveCategoryText = categoryValue;
         }
       }
     } catch (error: any) {

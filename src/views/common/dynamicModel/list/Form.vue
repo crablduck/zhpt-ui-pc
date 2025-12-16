@@ -17,6 +17,10 @@
         <a-button :loading="state.prevBtnLoading" :disabled="getPrevDisabled" @click="handlePrev">上一条</a-button>
         <a-button :loading="state.nextBtnLoading" :disabled="getNextDisabled" @click="handleNext">下一条</a-button>
       </a-space>
+      <!-- 自定义按钮 -->
+      <template v-for="(btn, index) in formConf.customButtons || []" :key="index">
+        <a-button :type="btn.type || 'default'" @click="handleCustomBtnClick(btn, index)">{{ btn.text }}</a-button>
+      </template>
     </template>
     <div class="p-10px" :style="{ margin: '0 auto', width: formConf.fullScreenWidth || '100%' }">
       <Parser ref="parserRef" :formConf="formConf" @submit="submitForm" :key="key" v-if="!loading" />
@@ -40,6 +44,10 @@
         <a-button :loading="state.prevBtnLoading" :disabled="getPrevDisabled" @click="handlePrev">上一条</a-button>
         <a-button :loading="state.nextBtnLoading" :disabled="getNextDisabled" @click="handleNext">下一条</a-button>
       </a-space>
+      <!-- 自定义按钮 -->
+      <template v-for="(btn, index) in formConf.customButtons || []" :key="index">
+        <a-button :type="btn.type || 'default'" @click="handleCustomBtnClick(btn, index)">{{ btn.text }}</a-button>
+      </template>
     </template>
     <Parser ref="parserRef" :formConf="formConf" @submit="submitForm" :key="key" v-if="!loading" />
   </BasicModal>
@@ -61,6 +69,10 @@
         <a-button :loading="state.prevBtnLoading" :disabled="getPrevDisabled" @click="handlePrev">上一条</a-button>
         <a-button :loading="state.nextBtnLoading" :disabled="getNextDisabled" @click="handleNext">下一条</a-button>
       </a-space>
+      <!-- 自定义按钮 -->
+      <template v-for="(btn, index) in formConf.customButtons || []" :key="index">
+        <a-button :type="btn.type || 'default'" @click="handleCustomBtnClick(btn, index)">{{ btn.text }}</a-button>
+      </template>
     </template>
     <div class="p-10px">
       <Parser ref="parserRef" :formConf="formConf" @submit="submitForm" :key="key" v-if="!loading" />
@@ -79,7 +91,7 @@
   import { useGeneratorStore } from '/@/store/modules/generator';
   import { cloneDeep } from 'lodash-es';
   import dayjs from 'dayjs';
-  import { getDateTimeUnit } from '/@/utils/zhpt';
+  import { getDateTimeUnit, getScriptFunc, onlineUtils } from '/@/utils/zhpt';
 
   interface State {
     formConf: any;
@@ -355,5 +367,54 @@
   function showMoreBtn() {
     if (state.config.id && state.config.showMoreBtn && state.formConf.hasConfirmAndAddBtn) return true;
     return false;
+  }
+
+  // 处理自定义按钮点击
+  function handleCustomBtnClick(btn: any, _index: number) {
+    if (!btn.onClick) {
+      createMessage.warning('按钮未配置点击事件脚本');
+      return;
+    }
+    try {
+      // 使用 getScriptFunc 解析脚本（箭头函数形式）
+      const func: any = getScriptFunc(btn.onClick);
+      if (!func) {
+        createMessage.error('脚本格式错误，请使用箭头函数格式');
+        return;
+      }
+
+      // 获取表单解析器
+      const parser = getParser();
+
+      // 获取表单数据和方法（与 Parser.vue 中的 getParameter 保持一致）
+      const formData = parser.getFormData ? parser.getFormData() : state.formData;
+      const setFormData = parser.setFormData || (() => {});
+      const setShowOrHide = parser.setShowOrHide || (() => {});
+      const setRequired = parser.setRequired || (() => {});
+      const setDisabled = parser.setDisabled || (() => {});
+
+      // 构建参数对象（与表单脚本事件参数一致）
+      const parameter = {
+        formData,
+        setFormData,
+        setShowOrHide,
+        setRequired,
+        setDisabled,
+        onlineUtils,
+        // 额外提供的方法
+        message: createMessage,
+        submit: () => handleSubmit(0),
+        reset: () => handleReset(),
+        close: () => setFormProps({ visible: false }),
+        reload: () => emit('reload'),
+        getParser: () => parser,
+      };
+
+      // 执行脚本
+      func(parameter);
+    } catch (error) {
+      console.error('自定义按钮脚本执行错误:', error);
+      createMessage.error('按钮脚本执行错误: ' + (error as Error).message);
+    }
   }
 </script>

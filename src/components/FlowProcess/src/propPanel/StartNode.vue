@@ -104,6 +104,10 @@
               <a-input v-model:value="formConf.fileNumberBtnText" placeholder="请输入" />
             </div>
             <div class="btn-cell">
+              <a-checkbox v-model:checked="formConf.hasLeaderSignBtn">院领导签发</a-checkbox>
+              <a-input v-model:value="formConf.leaderSignBtnText" placeholder="请输入" />
+            </div>
+            <div class="btn-cell">
               <a-checkbox v-model:checked="formConf.hasRedTemplateBtn">套红</a-checkbox>
               <a-input v-model:value="formConf.redTemplateBtnText" placeholder="请输入" />
             </div>

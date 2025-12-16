@@ -1361,11 +1361,10 @@
       // 单个归档：调用收文归档API
       await archiveReceiptApi({
         docId: selectedRowKeys.value[0],
-        directoryName: archiveData.archiveDirectory || '', // 归档目录名称
+        directoryName: archiveData.archiveDirectory || '',
         docArchiveDirectory: archiveData.archiveDirectoryId || '',
         docKeepperiod: archiveData.docKeepperiod || '',
         bakStatus: archiveData.isArchive ? 1 : 2,
-        // 新增归档字段
         archiveYear: archiveData.archiveYear || '',
         docCatagory: archiveData.docCatagory || '',
         fileNumber: archiveData.fileNumber || '',

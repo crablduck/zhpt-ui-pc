@@ -214,8 +214,8 @@
         </a-col>
 
         <a-col :span="8">
-          <a-form-item label="件号" name="fondsId">
-            <a-input v-model:value="dataForm.fondsId" placeholder="自动生成" disabled />
+          <a-form-item label="件号" name="fileNo">
+            <a-input v-model:value="dataForm.fileNo" placeholder="自动生成" disabled />
           </a-form-item>
         </a-col>
 
@@ -309,7 +309,7 @@
       docKeepperiod: undefined,
       archiveYear: undefined,
       docCatagory: undefined,
-      fondsId: '',
+      fileNo: '',
       docArchiveDirectory: '',
       flowStatus: 0,
     },
@@ -662,13 +662,13 @@
 
     // 如果任一必需字段为空，则不生成
     if (!archiveYear || !docKeepperiod || !docCatagory) {
-      state.dataForm.fondsId = '';
+      state.dataForm.fileNo = '';
       return;
     }
 
     // 直接使用 enCode 值拼接件号
     // archiveYear, docKeepperiod, docCatagory 都已经是 enCode 值了
-    state.dataForm.fondsId = `${archiveYear}-${docKeepperiod}-${docCatagory}`;
+    state.dataForm.fileNo = `${archiveYear}-${docKeepperiod}-${docCatagory}`;
   }
 
   // 监听归档相关字段变化，自动生成件号

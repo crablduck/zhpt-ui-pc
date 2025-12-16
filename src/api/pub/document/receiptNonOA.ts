@@ -39,7 +39,7 @@ export interface NonOAReceiptItem {
   docArchiveDirectory?: string; // 归档目录ID
   docKeepperiod?: string;       // 保管期限
   docCatagory?: string;         // 所属分类
-  fondsId?: string;             // 件号
+  fileNo?: string;              // 件号
   // 非OA标识
   isNonOA: boolean;             // 是否为非OA收文（始终为true）
 }

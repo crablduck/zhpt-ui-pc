@@ -90,7 +90,7 @@
   import { useMessage } from '/@/hooks/web/useMessage';
   import { useGlobSetting } from '/@/hooks/setting';
   import { createImgPreview } from '/@/components/Preview/index';
-  import { download as downloadFile } from '/@/api/common';
+  import { download as downloadFile, renameFile } from '/@/api/common';
   import FileUploader from './FileUploader.vue';
   import { FoxitDocEditor } from '/@/components/FoxitDocEditor';
   import type { FileItem, FileManagerProps } from './types';
@@ -199,13 +199,7 @@
 
   // 判断文件是否可编辑（仅支持 Office 文档）
   function canEditFile(file: FileItem): boolean {
-    // 优先使用 fileExtension，如果没有则从文件名中提取
-    let ext = file.fileExtension;
-    if (!ext) {
-      const fileName = file.name || file.fileName || '';
-      const lastDotIndex = fileName.lastIndexOf('.');
-      ext = lastDotIndex > 0 ? fileName.substring(lastDotIndex + 1) : '';
-    }
+    const ext = getExtension(file);
     if (!ext) return false;
     return isOfficeDocument(ext);
   }
@@ -504,8 +498,19 @@
 
         const finalName = inputValue.trim() + ext;
 
-        // TODO: 调用后端重命名接口
-        // await renameFileApi({ fileId: file.fileId, newName: finalName });
+        // 调用后端重命名接口
+        if (file.fileId) {
+          try {
+            const res = await renameFile(file.fileId, finalName);
+            if (res.code !== 200) {
+              createMessage.error(res.msg || '重命名失败');
+              return Promise.reject();
+            }
+          } catch (error: any) {
+            createMessage.error(error.message || '重命名失败');
+            return Promise.reject();
+          }
+        }
 
         // 更新本地数据
         fileList.value[index].name = finalName;
