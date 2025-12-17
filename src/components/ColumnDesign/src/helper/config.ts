@@ -96,6 +96,7 @@ const defaultColumnData = {
   useBtnPermission: false,
   useDataPermission: false,
   customBtnsList: [],
+  topCustomBtnsList: [], // 顶部自定义按钮
   btnsList: [{ value: 'add', icon: 'icon-zhpt icon-zhpt-btn-add', label: '新增' }], // 按钮
   columnBtnsList: [
     { value: 'edit', icon: 'icon-zhpt icon-zhpt-btn-edit', label: '编辑', event: { enableFunc: defaultBtnEnableFunc } },
@@ -128,6 +129,7 @@ const defaultAppColumnData = {
   useBtnPermission: false,
   useDataPermission: false,
   customBtnsList: [],
+  topCustomBtnsList: [], // 顶部自定义按钮
   btnsList: [{ value: 'add', icon: 'icon-zhpt icon-zhpt-btn-add', label: '新增' }], // 按钮
   columnBtnsList: [
     { value: 'edit', icon: 'icon-zhpt icon-zhpt-btn-edit', label: '编辑', event: { enableFunc: defaultBtnEnableFunc } },
