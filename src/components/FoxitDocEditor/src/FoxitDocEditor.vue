@@ -59,11 +59,11 @@
           <!-- 隐藏痕迹按钮 -->
           <a-button v-if="showTrackChangeButtons" @click="handleHideAllTrackChanges"> 隐藏痕迹 </a-button>
 
-          <!-- 下载按钮 -->
-          <a-button v-if="showDownloadButton" @click="handleDownload"> 下载 </a-button>
+          <!-- 下载按钮（已隐藏） -->
+          <!-- <a-button v-if="showDownloadButton" @click="handleDownload"> 下载 </a-button> -->
 
-          <!-- 测试下载按钮（postMessage方式） -->
-          <a-button v-if="showDownloadButton" type="dashed" @click="handleTestDownload"> 测试下载 </a-button>
+          <!-- 测试下载按钮（已隐藏） -->
+          <!-- <a-button v-if="showDownloadButton" type="dashed" @click="handleTestDownload"> 测试下载 </a-button> -->
 
           <!-- 上传内容按钮 -->
           <a-upload
