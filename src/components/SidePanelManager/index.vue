@@ -112,7 +112,7 @@ const props = withDefaults(defineProps<SidePanelManagerProps>(), {
   docEditorMode: 'edit',
   docEditorDisabled: false,
   docEditorWatermark: false,
-  defaultPanelWidth: 320,
+  defaultPanelWidth: Math.floor(window.innerWidth / 2), // 默认占屏幕一半宽度
   minPanelWidth: 280,
   maxPanels: 5,
 });
@@ -284,8 +284,8 @@ function openDocEditor(filePath: string, options?: { mode?: 'view' | 'edit'; tit
   addPanel({
     type: 'docEditor',
     title: options?.title || (options?.mode === 'edit' ? '文档编辑' : '文档预览'),
-    width: 500, // 文档编辑器默认宽度更大
-    floatingSize: { width: 600, height: 700 }, // 悬浮时也更大
+    width: Math.floor(window.innerWidth / 2), // 默认占屏幕一半宽度
+    floatingSize: { width: Math.floor(window.innerWidth / 2), height: 700 }, // 悬浮时也占一半
     data: {
       filePath,
       mode: options?.mode || 'edit',
