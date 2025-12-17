@@ -306,6 +306,7 @@ function openComment(): void {
   addPanel({
     type: 'comment',
     title: '评论',
+    width: 350, // 与审批意见面板宽度一致
   });
 }
 
@@ -314,6 +315,7 @@ function openSummary(): void {
   addPanel({
     type: 'summary',
     title: '审批意见',
+    width: 350, // 与处理信息面板宽度一致
   });
 }
 
