@@ -26,6 +26,7 @@ export enum Api {
   AssessmentMainDelete = '/api/hr/assessment/main/delete',
   AssessmentMainWithdraw = '/api/hr/assessment/main/withdraw',
   AssessmentMainExcludeUser = '/api/hr/assessment/main/excludeUser',
+  AssessmentMainDeptPoolPersonList = '/api/hr/assessment/main/deptPoolPersonList',
   // 科室审核相关
   AuditGetPageList = '/api/hr/assessment/audit/getPageList',
   AuditGetListByAssessment = '/api/hr/assessment/audit/getListByAssessment',
@@ -404,6 +405,64 @@ export function excludeUser(params: ExcludeUserForm) {
   return defHttp.post({
     url: Api.AssessmentMainExcludeUser,
     data: params,
+  });
+}
+
+// 科室参评人员列表项
+export interface DeptPoolPersonListItem {
+  id?: string;
+  userId?: string;
+  deptPoolId?: string;
+  deptName?: string;
+  assessmentYear?: number;
+  staffNumber?: string;
+  realName?: string;
+  userPro?: string;
+  userProName?: string;
+  userType?: string;
+  userTypeName?: string;
+  titlesLevel?: string;
+  titlesLevelName?: string;
+  reportStatus?: number;
+  reportStatusName?: string;
+  reportTime?: string;
+  flowStatus?: number;
+  flowStatusName?: string;
+  assessmentStatusName?: string;
+  scoreLevel?: string;
+  scoreLevelName?: string;
+}
+
+// 科室参评人员列表查询参数
+export interface DeptPoolPersonListQuery {
+  deptPoolId: string;
+  staffNumber?: string;
+  realName?: string;
+  reportStatus?: number;
+  pageSize?: number;
+  currentPage?: number;
+}
+
+// 科室参评人员列表响应
+export interface DeptPoolPersonListResult {
+  list: DeptPoolPersonListItem[];
+  pagination?: {
+    currentPage: number;
+    pageSize: number;
+    total: number;
+  };
+}
+
+/**
+ * 获取科室参评人员列表
+ */
+export function getDeptPoolPersonList(deptPoolId: string, params?: Omit<DeptPoolPersonListQuery, 'deptPoolId'>) {
+  return defHttp.get<{ data: DeptPoolPersonListResult }>({
+    url: Api.AssessmentMainDeptPoolPersonList,
+    params: {
+      deptPoolId,
+      ...params,
+    },
   });
 }
 

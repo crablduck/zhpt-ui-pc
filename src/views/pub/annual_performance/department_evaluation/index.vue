@@ -32,12 +32,15 @@
   import { FormSchema } from '/@/components/Form';
   import { usePopup } from '/@/components/Popup';
   import { useModal } from '/@/components/Modal';
+  import { useUserStore } from '/@/store/modules/user';
   import ParticipantListModal from './components/ParticipantListModal.vue';
   import ReviewOpinionModal from './components/ReviewOpinionModal.vue';
   import FormPopup from './FormPopup.vue';
   import { getAssessmentAuditPageList, getAssessmentConfigPageList, type AssessmentAuditListItem } from '/@/api/hr/assessment';
 
   defineOptions({ name: 'DepartmentEvaluationIndex' });
+
+  const userStore = useUserStore();
 
   // Popup 注册
   const [registerFormPopup, { openPopup: openFormPopup }] = usePopup();
@@ -169,6 +172,7 @@
   // 注册表格
   const [registerTable, { reload }] = useTable({
     api: params => {
+      const userInfo = userStore.getUserInfo || {};
       return getAssessmentAuditPageList({
         keyword: params.keyword,
         assessmentYear: params.assessmentYear ? Number(params.assessmentYear) : undefined,
@@ -176,6 +180,7 @@
         currentPage: params.page,
         sort: params.sortInfo?.order === 'ascend' ? 'ASC' : 'DESC',
         sidx: params.sortInfo?.field,
+        auditUser: userInfo.userId || '',
       });
     },
     afterFetch: dataList => {

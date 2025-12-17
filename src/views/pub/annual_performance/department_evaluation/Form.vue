@@ -610,7 +610,7 @@
         console.log('重新归类后的 detailUserListMap keys:', Object.keys(regroupedMap));
       }
 
-      if (tabList.value.length > 0 && !activeTabKey.value) {
+      if (tabList.value.length > 0 && (!activeTabKey.value || activeTabKey.value === 'default')) {
         const firstKey = tabList.value[0].key;
         activeTabKey.value = firstKey;
         previousTabKey.value = firstKey; // 初始化 previousTabKey

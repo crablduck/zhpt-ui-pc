@@ -273,5 +273,7 @@ export function getQuotasDetailListByParent(parentId: string) {
 export function getQuotasDetailTreeByTemplate(templateId: string) {
   return defHttp.get<{ data: QuotasDetailItem[] }>({
     url: `${QuotasDetailApi.GetTreeByTemplate}/${templateId}`,
+
+    // url: `${QuotasDetailApi.GetTreeByTemplate}/1996087888659386370`,
   });
 }

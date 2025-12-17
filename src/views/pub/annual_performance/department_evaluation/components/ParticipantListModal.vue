@@ -38,15 +38,18 @@
           size="middle"
           @change="handleTableChange">
           <template #bodyCell="{ column, record }">
-            <template v-if="column.key === 'personnelType'">
-              {{ renderPersonnelType(record.personnelType) }}
+            <template v-if="column.key === 'userPro'">
+              {{ record.userProName || renderPersonnelType(record.userPro) }}
             </template>
-            <template v-else-if="column.key === 'personnelCategory'">
-              {{ renderPersonnelCategory(record.personnelCategory) }}
+            <template v-else-if="column.key === 'userType'">
+              {{ record.userTypeName || renderPersonnelCategory(record.userType) }}
+            </template>
+            <template v-else-if="column.key === 'reportStatus'">
+              {{ record.reportStatusName || (record.reportStatus === 0 ? '未上报' : record.reportStatus === 1 ? '已上报' : '') }}
             </template>
             <template v-else-if="column.key === 'action'">
               <a-button
-                v-if="record.reportStatus === '未上报'"
+                v-if="record.reportStatus === 0 || record.reportStatus === '0'"
                 type="link"
                 size="small"
                 @click="handleUrge(record)">
@@ -66,6 +69,7 @@
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { message } from 'ant-design-vue';
   import { getDictionaryDataSelector } from '/@/api/systemData/dictionary';
+  import { getDeptPoolPersonList, type DeptPoolPersonListItem } from '/@/api/hr/assessment';
 
   defineOptions({ name: 'ParticipantListModal' });
 
@@ -75,7 +79,7 @@
   const searchForm = reactive({
     employeeNo: '',
     name: '',
-    reportStatus: undefined,
+    reportStatus: undefined as number | undefined,
   });
 
   // 加载状态
@@ -87,8 +91,8 @@
   // 上报状态选项
   const reportStatusOptions = ref([
     { fullName: '全部', id: undefined },
-    { fullName: '未上报', id: '未上报' },
-    { fullName: '已上报', id: '已上报' },
+    { fullName: '未上报', id: 0 },
+    { fullName: '已上报', id: 1 },
   ]);
 
   const userProOptions = ref<any[]>([]);
@@ -113,50 +117,50 @@
   const columns = [
     {
       title: '年份',
-      dataIndex: 'year',
-      key: 'year',
+      dataIndex: 'assessmentYear',
+      key: 'assessmentYear',
       width: 80,
       align: 'center',
     },
     {
       title: '工号',
-      dataIndex: 'employeeNo',
-      key: 'employeeNo',
+      dataIndex: 'staffNumber',
+      key: 'staffNumber',
       width: 100,
       align: 'center',
     },
     {
       title: '姓名',
-      dataIndex: 'name',
-      key: 'name',
+      dataIndex: 'realName',
+      key: 'realName',
       width: 100,
       align: 'center',
     },
     {
       title: '科室',
-      dataIndex: 'department',
-      key: 'department',
+      dataIndex: 'deptName',
+      key: 'deptName',
       width: 120,
       align: 'center',
     },
     {
       title: '人员性质',
-      dataIndex: 'personnelType',
-      key: 'personnelType',
+      dataIndex: 'userPro',
+      key: 'userPro',
       width: 100,
       align: 'center',
     },
     {
       title: '人员类别',
-      dataIndex: 'personnelCategory',
-      key: 'personnelCategory',
+      dataIndex: 'userType',
+      key: 'userType',
       width: 100,
       align: 'center',
     },
     {
       title: '技术职称',
-      dataIndex: 'technicalTitle',
-      key: 'technicalTitle',
+      dataIndex: 'titlesLevelName',
+      key: 'titlesLevelName',
       width: 150,
       align: 'center',
     },
@@ -183,99 +187,14 @@
     },
   ];
 
-  // 表格数据 - Mock
-  const tableData = ref([
-    {
-      id: 1,
-      year: 2025,
-      employeeNo: 'XXX',
-      name: 'XXX',
-      department: 'XXX',
-      personnelType: '编内',
-      personnelCategory: '医疗',
-      technicalTitle: '专技一级（正高）',
-      reportStatus: '未上报',
-      reportTime: '——',
-    },
-    {
-      id: 2,
-      year: 2025,
-      employeeNo: 'XXX',
-      name: 'XXX',
-      department: 'XXX',
-      personnelType: '编外',
-      personnelCategory: '医疗',
-      technicalTitle: '专技五级（副高）',
-      reportStatus: '未上报',
-      reportTime: '——',
-    },
-    {
-      id: 3,
-      year: 2025,
-      employeeNo: 'XXX',
-      name: 'XXX',
-      department: 'XXX',
-      personnelType: '编外',
-      personnelCategory: '医疗',
-      technicalTitle: '专技六级（副高）',
-      reportStatus: '已上报',
-      reportTime: '2023-01-14 10:09:49',
-    },
-    {
-      id: 4,
-      year: 2025,
-      employeeNo: 'XXX',
-      name: 'XXX',
-      department: 'XXX',
-      personnelType: '编外',
-      personnelCategory: '医疗',
-      technicalTitle: '专技六级（副高）',
-      reportStatus: '已上报',
-      reportTime: '2023-01-14 10:09:49',
-    },
-    {
-      id: 5,
-      year: 2025,
-      employeeNo: 'XXX',
-      name: 'XXX',
-      department: 'XXX',
-      personnelType: '编外',
-      personnelCategory: '医疗',
-      technicalTitle: '专技六级（副高）',
-      reportStatus: '已上报',
-      reportTime: '2023-01-14 10:09:49',
-    },
-    {
-      id: 6,
-      year: 2025,
-      employeeNo: 'XXX',
-      name: 'XXX',
-      department: 'XXX',
-      personnelType: '编外',
-      personnelCategory: '医疗',
-      technicalTitle: '专技六级（副高）',
-      reportStatus: '已上报',
-      reportTime: '2023-01-14 10:09:49',
-    },
-    {
-      id: 7,
-      year: 2025,
-      employeeNo: 'XXX',
-      name: 'XXX',
-      department: 'XXX',
-      personnelType: '编外',
-      personnelCategory: '医疗',
-      technicalTitle: '专技六级（副高）',
-      reportStatus: '已上报',
-      reportTime: '2023-01-14 10:09:49',
-    },
-  ]);
+  // 表格数据
+  const tableData = ref<DeptPoolPersonListItem[]>([]);
 
   // 分页配置
   const pagination = reactive({
     current: 1,
     pageSize: 10,
-    total: 7,
+    total: 0,
     showSizeChanger: true,
     showQuickJumper: true,
     showTotal: (total: number) => `共 ${total} 条`,
@@ -320,18 +239,42 @@
   }
 
   // 加载数据
-  function loadData() {
+  async function loadData() {
+    if (!currentRecord.value?.id) {
+      console.warn('缺少 deptPoolId，无法加载数据');
+      return;
+    }
+
     loading.value = true;
-    // TODO: 调用接口加载数据
-    console.log('加载参评人数数据...', {
-      ...searchForm,
-      recordId: currentRecord.value?.id,
-      page: pagination.current,
-      pageSize: pagination.pageSize,
-    });
-    setTimeout(() => {
+    try {
+      const res = await getDeptPoolPersonList(currentRecord.value.id, {
+        staffNumber: searchForm.employeeNo || undefined,
+        realName: searchForm.name || undefined,
+        reportStatus: searchForm.reportStatus,
+        pageSize: pagination.pageSize,
+        currentPage: pagination.current,
+      });
+
+      const data = res.data;
+      tableData.value = data.list || [];
+      
+      // 更新分页信息
+      if (data.pagination) {
+        pagination.total = data.pagination.total;
+        pagination.current = data.pagination.currentPage;
+        pagination.pageSize = data.pagination.pageSize;
+      } else {
+        // 如果没有分页信息，使用列表长度作为总数
+        pagination.total = tableData.value.length;
+      }
+    } catch (error) {
+      console.error('加载参评人数数据失败:', error);
+      message.error('加载数据失败');
+      tableData.value = [];
+      pagination.total = 0;
+    } finally {
       loading.value = false;
-    }, 300);
+    }
   }
 
   async function loadDictionaries() {

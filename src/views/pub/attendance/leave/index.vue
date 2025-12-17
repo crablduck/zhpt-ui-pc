@@ -686,12 +686,23 @@
     {
       title: '请假日期',
       dataIndex: 'leaveDateRange',
-      width: 200,
+      width: 220,
       customRender: ({ record }) => {
         const startTime = formatTimestampToDate(record.realLeaveStartTime);
+        const startTypeStr = record.startTypeStr || '';
         const endTime = formatTimestampToDate(record.realLeaveEndTime);
+        const endTypeStr = record.endTypeStr || '';
+
         if (startTime === '-' && endTime === '-') return '-';
-        return `${startTime} - ${endTime}`;
+
+        const startPart = startTime !== '-' ? `${startTime}${startTypeStr ? ' ' + startTypeStr : ''}` : '-';
+        const endPart = endTime !== '-' ? `${endTime}${endTypeStr ? ' ' + endTypeStr : ''}` : '-';
+
+        if (startPart === '-' && endPart === '-') return '-';
+        if (startPart === '-') return endPart;
+        if (endPart === '-') return startPart;
+
+        return `${startPart} - ${endPart}`;
       },
     },
     {
