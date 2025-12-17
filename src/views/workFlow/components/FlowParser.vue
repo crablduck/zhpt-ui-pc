@@ -6,7 +6,7 @@
     :showCancelBtn="false"
     destroyOnClose
     :closeFunc="onClose"
-    class="full-popup basic-flow-parser">
+    class="full-popup basic-flow-parser toolbar-wrap-mode">
     <template #title>
       <a-space :size="10">
         <div class="header-title">{{ getTitle }}</div>
