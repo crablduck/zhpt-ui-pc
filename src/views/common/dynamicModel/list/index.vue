@@ -955,10 +955,8 @@
       }
       return editBtnList;
     }
-    return list;
-  }
-  function getDropDownActions(record, index): ActionItem[] {
-    const list = state.customBtnsList.map(o => {
+    // 合并自定义按钮到行操作按钮中，直接显示而不是放到更多下拉
+    const customList = state.customBtnsList.map(o => {
       const item: ActionItem = {
         label: o.label,
         onClick: customBtnsHandle.bind(null, o, record, index),
@@ -970,7 +968,11 @@
       }
       return item;
     });
-    return list;
+    return [...list, ...customList];
+  }
+  function getDropDownActions(_record, _index): ActionItem[] {
+    // 自定义按钮已合并到getTableActions中直接显示，这里返回空数组
+    return [];
   }
   // 获取子流程list
   function getFlowOptions() {
