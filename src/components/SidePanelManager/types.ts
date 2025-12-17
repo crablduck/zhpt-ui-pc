@@ -32,7 +32,7 @@ export interface SidePanelManagerProps {
   taskId?: string;
   /** 是否显示评论 */
   showComment?: boolean;
-  /** 是否显示审批汇总 */
+  /** 是否显示审批意见 */
   showSummary?: boolean;
   /** 汇总类型 */
   summaryType?: number;
@@ -77,7 +77,7 @@ export interface SidePanelManagerExpose {
   closeDocEditor: () => void;
   /** 打开评论面板 */
   openComment: () => void;
-  /** 打开审批汇总面板 */
+  /** 打开审批意见面板 */
   openSummary: () => void;
   /** 打开审批意见面板 */
   openApproval: (list: any[]) => void;

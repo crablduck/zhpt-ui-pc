@@ -80,16 +80,8 @@
                   v-if="state.flowTemplateJson.nodeId"
                   @viewSubFlow="viewSubFlow" />
               </a-tab-pane>
-              <!-- 流转记录 -->
-              <a-tab-pane key="flowRecord" class="!p-0" v-if="tabKey === 'flowRecord' && (config.opType != '-1' || (config.opType == '-1' && config.status == 7))">
-                <template #tab>
-                  <div class="tab-with-action">
-                    <span>流转记录</span>
-                    <a-tooltip title="在右侧打开审批意见" placement="top">
-                      <ExportOutlined class="tab-action-icon" @click.stop="openApprovalPanel" />
-                    </a-tooltip>
-                  </div>
-                </template>
+              <!-- 检视流转 -->
+              <a-tab-pane key="flowRecord" tab="检视流转" class="!p-0" v-if="tabKey === 'flowRecord' && (config.opType != '-1' || (config.opType == '-1' && config.status == 7))">
                 <RecordList
                   :list="state.flowTaskOperatorRecordList"
                   :endTime="state.endTime"
@@ -99,8 +91,16 @@
                   @viewLog="viewNodeLog"
                   v-if="state.activeKey == 'flowRecord'" />
               </a-tab-pane>
-              <!-- 审批汇总 -->
-              <a-tab-pane key="approvalSummary" tab="审批汇总" forceRender v-if="tabKey === 'approvalSummary' && config.opType != '-1' && state.isSummary">
+              <!-- 审批意见 -->
+              <a-tab-pane key="approvalSummary" forceRender v-if="tabKey === 'approvalSummary' && config.opType != '-1' && state.isSummary">
+                <template #tab>
+                  <div class="tab-with-action">
+                    <span>审批意见</span>
+                    <a-tooltip title="在右侧打开审批意见" placement="top">
+                      <ExportOutlined class="tab-action-icon" @click.stop="openApprovalPanel" />
+                    </a-tooltip>
+                  </div>
+                </template>
                 <RecordSummary :id="config.id" :summaryType="state.summaryType" ref="recordSummaryRef" />
               </a-tab-pane>
               <!-- 办理单 -->
@@ -536,7 +536,7 @@
         state.docFilePath = formData.redheadDocUrl || formData.approveDocUrl || '';
         state.flowTaskOperatorRecordList = (res.data.flowTaskOperatorRecordList || []).reverse();
         state.endTime = state.flowTaskInfo.completion == 100 ? state.flowTaskInfo.endTime : 0;
-        // 审批意见面板不再自动打开，用户可以通过流转记录tab的按钮手动打开
+        // 审批意见面板不再自动打开，用户可以通过检视流转tab的按钮手动打开
         // 设置默认审批data
         state.approvalData = {
           branchList: [],

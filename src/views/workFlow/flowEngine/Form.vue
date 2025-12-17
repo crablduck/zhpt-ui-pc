@@ -35,8 +35,8 @@
             <a-checkbox-group v-model:value="model[field]" @change="onFlowTabsChange">
               <a-checkbox value="formInfo">表单信息</a-checkbox>
               <a-checkbox value="flowInfo">流程信息</a-checkbox>
-              <a-checkbox value="flowRecord">流转记录</a-checkbox>
-              <a-checkbox value="approvalSummary">审批汇总</a-checkbox>
+              <a-checkbox value="flowRecord">检视流转</a-checkbox>
+              <a-checkbox value="approvalSummary">审批意见</a-checkbox>
               <a-checkbox value="processingForm">办理单</a-checkbox>
               <a-checkbox value="modifyRecord">修改记录</a-checkbox>
               <a-checkbox value="circulateRecord">传阅记录</a-checkbox>
@@ -109,8 +109,8 @@
   const flowTabsMap: Record<string, string> = {
     formInfo: '表单信息',
     flowInfo: '流程信息',
-    flowRecord: '流转记录',
-    approvalSummary: '审批汇总',
+    flowRecord: '检视流转',
+    approvalSummary: '审批意见',
     processingForm: '办理单',
     modifyRecord: '修改记录',
     circulateRecord: '传阅记录',

@@ -158,14 +158,14 @@
             <a-switch v-model:checked="formConf.hasOpinion" />
           </a-form-item>
           <a-form-item class="normal-item-content">
-            <template #label>审核汇总<BasicHelp text="流程流转记录会按部门及岗位进行汇总展示" /></template>
+            <template #label>审核汇总<BasicHelp text="流程检视流转会按部门及岗位进行汇总展示" /></template>
             <a-switch v-model:checked="formConf.isSummary" />
           </a-form-item>
           <a-form-item class="!-mt-12px" v-if="formConf.isSummary">
             <div class="ant-form-item-label"><label class="ant-form-item-no-colon">汇总设置</label></div>
             <a-select v-model:value="formConf.summaryType" placeholder="请选择">
-              <a-select-option :value="0">汇总全部流转记录</a-select-option>
-              <a-select-option :value="1">汇总通过及退回流转记录</a-select-option>
+              <a-select-option :value="0">汇总全部检视流转</a-select-option>
+              <a-select-option :value="1">汇总通过及退回检视流转</a-select-option>
             </a-select>
           </a-form-item>
           <a-form-item class="normal-item-content">

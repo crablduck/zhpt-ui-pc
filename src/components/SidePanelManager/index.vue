@@ -13,7 +13,7 @@
         <!-- 评论面板 -->
         <CommentList v-if="panel.type === 'comment'" :taskId="taskId" />
 
-        <!-- 审批汇总面板 -->
+        <!-- 审批意见面板 -->
         <RecordSummary
           v-if="panel.type === 'summary'"
           :id="taskId"
@@ -59,7 +59,7 @@
         <!-- 评论面板 -->
         <CommentList v-if="panel.type === 'comment'" :taskId="taskId" />
 
-        <!-- 审批汇总面板 -->
+        <!-- 审批意见面板 -->
         <RecordSummary
           v-if="panel.type === 'summary'"
           :id="taskId"
@@ -240,7 +240,7 @@ function handleUpdateSize(id: string, size: { width: number; height: number }): 
   }
 }
 
-// 设置审批汇总组件引用
+// 设置审批意见组件引用
 function setSummaryRef(id: string, el: any): void {
   if (el) {
     summaryRefs.value[id] = el;
@@ -309,11 +309,11 @@ function openComment(): void {
   });
 }
 
-// 打开审批汇总面板
+// 打开审批意见面板
 function openSummary(): void {
   addPanel({
     type: 'summary',
-    title: '审批汇总',
+    title: '审批意见',
   });
 }
 

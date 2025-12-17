@@ -94,7 +94,7 @@
       tabs.push({ key: 'comment', label: '评论', show: true });
     }
     if (props.showSummary) {
-      tabs.push({ key: 'summary', label: '审批汇总', show: true });
+      tabs.push({ key: 'summary', label: '审批意见', show: true });
     }
     if (props.showDocEditor) {
       // 根据编辑模式显示不同的标签（只根据 docEditorMode 判断）

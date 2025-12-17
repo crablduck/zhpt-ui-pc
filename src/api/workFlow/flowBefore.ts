@@ -48,7 +48,7 @@ export function getResurgenceList(id) {
 export function resurgence(data) {
   return defHttp.post({ url: Api.Prefix + `/Change`, data });
 }
-// 获取审批汇总
+// 获取审批意见
 export function getRecordList(id, data) {
   return defHttp.get({ url: Api.Prefix + `/RecordList/${id}`, data });
 }
@@ -68,7 +68,7 @@ export function batchOperation(data) {
 export function getBatchCandidate(data) {
   return defHttp.get({ url: Api.Prefix + `/BatchCandidate`, data });
 }
-// 获取审批汇总
+// 获取审批意见
 export function getBatchFlowSelector() {
   return defHttp.get({ url: Api.Prefix + `/BatchFlowSelector` });
 }
