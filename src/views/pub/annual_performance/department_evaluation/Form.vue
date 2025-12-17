@@ -54,14 +54,16 @@
                   <template v-if="column.key === 'index'">
                     {{ index + 1 }}
                   </template>
-                  <!-- 等级映射 -->
-                  <template v-else-if="column.key === 'scoreLevel'">
-                    {{ getScoreLevelName(record.scoreLevel) }}
+                  <!-- 上报状态映射 -->
+                  <template v-else-if="column.key === 'reportStatus'">
+                    {{ getReportStatusName(record.reportStatus) }}
                   </template>
                   <!-- 不考评人员设置 -->
                   <template v-else-if="column.key === 'action'">
                     <a-space>
-                      <a-button type="link" size="small" @click="handleExcludeUser(record)">设置</a-button>
+                      <a-button v-if="record.reportStatus === 0 || record.reportStatus === '0'" type="link" size="small" @click="handleExcludeUser(record)"
+                        >设置</a-button
+                      >
                       <!-- <a-button type="link" size="small">清除</a-button> -->
                     </a-space>
                   </template>
@@ -375,8 +377,8 @@
     },
     {
       title: '等级',
-      dataIndex: 'scoreLevel',
-      key: 'scoreLevel',
+      dataIndex: 'reportStatus',
+      key: 'reportStatus',
       width: 100,
       align: 'center',
     },
@@ -549,13 +551,8 @@
         title: item.templateName,
       }));
 
-      // 清空映射
+      // 清空映射（现在不再使用索引映射，直接使用 templateId）
       templateIdToOriginalIndexMap.clear();
-
-      // 保存所有模板的原始索引映射
-      allTabs.forEach((tab, index) => {
-        templateIdToOriginalIndexMap.set(tab.key, index);
-      });
 
       // 加载所有模板的人员数据，检查哪些tab有数据
       const tabsWithData: { key: string; title: string }[] = [];
@@ -565,21 +562,52 @@
         console.warn('auditDetailData 未加载，无法过滤tab');
         tabList.value = allTabs;
       } else {
-        // 遍历所有模板，检查对应的tab索引是否有数据
+        // 重新归类：根据人员数据中的 templateId 匹配模板 id
         const detailUserListMap = auditDetailData.value.detailUserListMap;
-        allTabs.forEach((tab, index) => {
-          const membersForTab = detailUserListMap[String(index)] || [];
+        const regroupedMap: Record<string, any[]> = {};
+
+        // 创建一个模板 id 到模板对象的映射
+        const templateMap = new Map<string, { key: string; title: string }>();
+        allTabs.forEach(tab => {
+          templateMap.set(tab.key, tab);
+        });
+
+        // 遍历所有人员数据，根据 templateId 归类
+        Object.values(detailUserListMap).forEach((members: any[]) => {
+          if (Array.isArray(members)) {
+            members.forEach((member: any) => {
+              const templateId = member.templateId;
+              if (templateId && templateMap.has(templateId)) {
+                // 使用 templateId 作为 key
+                if (!regroupedMap[templateId]) {
+                  regroupedMap[templateId] = [];
+                }
+                regroupedMap[templateId].push(member);
+              } else if (templateId) {
+                console.warn(`人员 ${member.realName || member.userId} 的 templateId ${templateId} 未找到对应的模板`);
+              }
+            });
+          }
+        });
+
+        // 更新 detailUserListMap 为重新归类后的数据（使用 templateId 作为 key）
+        auditDetailData.value.detailUserListMap = regroupedMap;
+
+        // 检查哪些模板有数据
+        allTabs.forEach(tab => {
+          const membersForTab = regroupedMap[tab.key] || [];
           // 如果有数据，则添加到 tabsWithData
           if (membersForTab && membersForTab.length > 0) {
             tabsWithData.push(tab);
           } else {
-            console.log(`Tab "${tab.title}" (索引 ${index}) 没有数据，已过滤`);
+            console.log(`Tab "${tab.title}" (templateId: ${tab.key}) 没有数据，已过滤`);
           }
         });
 
         // 更新 tabList，只包含有数据的tab
         tabList.value = tabsWithData;
         console.log('过滤后的 Tab 列表:', tabsWithData.length, '个有数据的tab');
+        console.log('重新归类后的 detailUserListMap keys:', Object.keys(regroupedMap));
       }
 
       if (tabList.value.length > 0 && !activeTabKey.value) {
@@ -659,23 +687,14 @@
 
     console.log('首次加载模板人员数据:', templateId);
 
-    // 使用原始索引映射来查找对应的数据（因为 detailUserListMap 使用的是原始模板列表的索引）
-    const originalIndex = templateIdToOriginalIndexMap.get(templateId);
-    if (originalIndex === undefined) {
-      console.warn('未找到模板对应的原始索引:', templateId);
-      allTableData.value = [];
-      loadTableData();
-      return;
-    }
-
-    // 从 detailUserListMap 中获取对应原始索引的人员数据
+    // 直接从 detailUserListMap 中使用 templateId 作为 key 获取人员数据
     const detailUserListMap = auditDetailData.value?.detailUserListMap || {};
     console.log('detailUserListMap 的 keys:', Object.keys(detailUserListMap));
-    console.log('当前 templateId:', templateId, ', 原始索引:', originalIndex);
+    console.log('当前 templateId:', templateId);
 
-    const membersForTab = detailUserListMap[String(originalIndex)] || [];
+    const membersForTab = detailUserListMap[templateId] || [];
 
-    console.log(`Tab 原始索引 ${originalIndex} 对应的人员数据:`, membersForTab.length, '人');
+    console.log(`Tab templateId ${templateId} 对应的人员数据:`, membersForTab.length, '人');
 
     // 将后端字段映射为前端字段
     const mappedData = membersForTab.map((member: any) => {
@@ -928,6 +947,17 @@
     }
   }
 
+  // 上报状态映射函数（0-未上报，1-已上报）
+  function getReportStatusName(reportStatus: number | string | null | undefined): string {
+    if (reportStatus === null || reportStatus === undefined) return '';
+    const status = Number(reportStatus);
+    const statusMap: Record<number, string> = {
+      0: '未上报',
+      1: '已上报',
+    };
+    return statusMap[status] || '';
+  }
+
   // 等级映射函数（1-优秀，2-合格，3-基本合格，4-不合格，5-不定等次，6-不参加考核）
   function getScoreLevelName(scoreLevel: number | null | undefined): string {
     if (scoreLevel === null || scoreLevel === undefined) return '';
@@ -1063,14 +1093,10 @@
       tabList.value.forEach(tab => {
         const cachedData = templateDataCache.get(tab.key);
         if (cachedData && cachedData.length > 0) {
-          // 获取原始索引
-          const originalIndex = templateIdToOriginalIndexMap.get(tab.key);
-          if (originalIndex === undefined) {
-            console.warn('未找到模板对应的原始索引:', tab.key);
-            return;
-          }
-          // 将缓存的评分数据更新到 detailUserListMap（使用原始索引）
-          updatedDetailUserListMap[String(originalIndex)] = cachedData.map(record => {
+          // 直接使用 templateId 作为 key（不再使用索引）
+          const templateId = tab.key;
+          // 将缓存的评分数据更新到 detailUserListMap（使用 templateId 作为 key）
+          updatedDetailUserListMap[templateId] = cachedData.map(record => {
             // 提取 quota_ 前缀的字段，转换为 quotascoreList
             const quotascoreList: any[] = [];
             Object.keys(record).forEach(key => {
@@ -1107,6 +1133,7 @@
               scoreLevel: record.businessGrade || null,
               note: record.remark || null,
               quotascoreList,
+              templateId: templateId, // 添加 templateId 字段，确保数据中包含 templateId
             };
           });
         }
@@ -1170,14 +1197,10 @@
       tabList.value.forEach(tab => {
         const cachedData = templateDataCache.get(tab.key);
         if (cachedData && cachedData.length > 0) {
-          // 获取原始索引
-          const originalIndex = templateIdToOriginalIndexMap.get(tab.key);
-          if (originalIndex === undefined) {
-            console.warn('未找到模板对应的原始索引:', tab.key);
-            return;
-          }
-          // 将缓存的评分数据更新到 detailUserListMap（使用原始索引）
-          updatedDetailUserListMap[String(originalIndex)] = cachedData.map(record => {
+          // 直接使用 templateId 作为 key（不再使用索引）
+          const templateId = tab.key;
+          // 将缓存的评分数据更新到 detailUserListMap（使用 templateId 作为 key）
+          updatedDetailUserListMap[templateId] = cachedData.map(record => {
             // 提取 quota_ 前缀的字段，转换为 quotascoreList
             const quotascoreList: any[] = [];
             Object.keys(record).forEach(key => {
@@ -1214,6 +1237,7 @@
               scoreLevel: record.businessGrade || null,
               note: record.remark || null,
               quotascoreList,
+              templateId: templateId, // 添加 templateId 字段，确保数据中包含 templateId
             };
           });
         }
@@ -1275,14 +1299,10 @@
       tabList.value.forEach(tab => {
         const cachedData = templateDataCache.get(tab.key);
         if (cachedData && cachedData.length > 0) {
-          // 获取原始索引
-          const originalIndex = templateIdToOriginalIndexMap.get(tab.key);
-          if (originalIndex === undefined) {
-            console.warn('未找到模板对应的原始索引:', tab.key);
-            return;
-          }
-          // 将缓存的评分数据更新到 detailUserListMap（使用原始索引）
-          updatedDetailUserListMap[String(originalIndex)] = cachedData.map(record => {
+          // 直接使用 templateId 作为 key（不再使用索引）
+          const templateId = tab.key;
+          // 将缓存的评分数据更新到 detailUserListMap（使用 templateId 作为 key）
+          updatedDetailUserListMap[templateId] = cachedData.map(record => {
             // 提取 quota_ 前缀的字段，转换为 quotascoreList
             const quotascoreList: any[] = [];
             Object.keys(record).forEach(key => {
@@ -1319,6 +1339,7 @@
               scoreLevel: record.businessGrade || null,
               note: record.remark || null,
               quotascoreList,
+              templateId: templateId, // 添加 templateId 字段，确保数据中包含 templateId
             };
           });
         }

@@ -434,7 +434,17 @@
       createMessage.warning('请先选择人员');
       return;
     }
-    handleDeptChangeCancelReportBatch(selectedDeptChangeRowKeys.value.map(k => String(k)));
+    // 将选中的 rowKey (id) 转换为 userId
+    const selectedIds = selectedDeptChangeRowKeys.value.map(k => String(k));
+    const userIds = deptChangeList.value
+      .filter(item => selectedIds.includes(String(item.id)))
+      .map(item => item.userId)
+      .filter(userId => userId); // 过滤掉空的 userId
+    if (userIds.length === 0) {
+      createMessage.warning('无法找到选中人员的用户ID');
+      return;
+    }
+    handleDeptChangeCancelReportBatch(userIds);
   }
 
   function handleDeptChangeCancelReportBatch(userIds: string[]) {
@@ -3352,70 +3362,70 @@
     }
 
     // 处理请假列表
-    if (formData.leaveList && Array.isArray(formData.leaveList)) {
-      // 接口获取的数据：直接使用 realTotal，不重新计算
-      // 注意：接口返回的 realTotal 已经是考虑了销假后的正确值，不需要再减去销假天数
+    // 查看模式下，无论 formData.leaveList 是否存在，都应该重新加载请假信息以获取最新数据
+    // 如果有用户列表和考勤日期，尝试加载请假信息
+    if (state.dataForm.userList && state.dataForm.userList.length > 0 && state.dataForm.attendanceDate) {
+      try {
+        const userIds = state.dataForm.userList
+          .map((item: any) => item.userId || item.id)
+          .filter((id: string) => !!id)
+          .join(',');
+
+        if (userIds) {
+          const leaveRes = await getFlowLeave({
+            userIds,
+            queryMonth: state.dataForm.attendanceDate,
+          });
+          const leaveData: any = leaveRes.data;
+          let leaveList: any[] = [];
+          if (Array.isArray(leaveData)) {
+            leaveList = leaveData;
+          } else if (leaveData && Array.isArray(leaveData.list)) {
+            leaveList = leaveData.list;
+          } else if (leaveData) {
+            leaveList = [leaveData];
+          }
+
+          // 接口获取的数据：直接使用 realTotal，不重新计算
+          // 注意：接口返回的 realTotal 已经是考虑了销假后的正确值，不需要再减去销假天数
+          leaveList = leaveList.map((leave: any) => {
+            // 接口数据直接使用 realTotal，保持原值不变
+            // 如果 realTotal 不存在，则保持为 undefined 或原值
+            return leave;
+          });
+
+          state.dataForm.leaveList = leaveList;
+          if (process.env.NODE_ENV !== 'production') {
+            console.log(
+              '[AttendanceReceipt][selfGetInfo][flowLeave]',
+              JSON.stringify(
+                {
+                  attendanceDate: state.dataForm.attendanceDate,
+                  userIds,
+                  leaveCount: leaveList.length,
+                  sampleLeave: leaveList[0] || null,
+                },
+                null,
+                2,
+              ),
+            );
+          }
+          // 同步所有用户的 planDate status（考虑请假情况）
+          syncAllUsersPlanDateStatus();
+        }
+      } catch (error) {
+        console.error('加载请假信息失败:', error);
+        // 如果加载失败，且有 formData.leaveList，则使用原有数据作为兜底
+        if (formData.leaveList && Array.isArray(formData.leaveList)) {
+          state.dataForm.leaveList = formData.leaveList.map((leave: any) => leave);
+        }
+      }
+    } else if (formData.leaveList && Array.isArray(formData.leaveList)) {
+      // 如果没有用户列表或考勤日期，但 formData 中有请假列表，则使用原有数据
       const processedLeaveList = formData.leaveList.map((leave: any) => {
-        // 接口数据直接使用 realTotal，保持原值不变
-        // 如果 realTotal 不存在，则保持为 undefined 或原值
         return leave;
       });
       state.dataForm.leaveList = processedLeaveList;
-    } else {
-      // 如果有用户列表，尝试加载请假信息
-      if (state.dataForm.userList && state.dataForm.userList.length > 0 && state.dataForm.attendanceDate) {
-        try {
-          const userIds = state.dataForm.userList
-            .map((item: any) => item.userId || item.id)
-            .filter((id: string) => !!id)
-            .join(',');
-
-          if (userIds) {
-            const leaveRes = await getFlowLeave({
-              userIds,
-              queryMonth: state.dataForm.attendanceDate,
-            });
-            const leaveData: any = leaveRes.data;
-            let leaveList: any[] = [];
-            if (Array.isArray(leaveData)) {
-              leaveList = leaveData;
-            } else if (leaveData && Array.isArray(leaveData.list)) {
-              leaveList = leaveData.list;
-            } else if (leaveData) {
-              leaveList = [leaveData];
-            }
-
-            // 接口获取的数据：直接使用 realTotal，不重新计算
-            // 注意：接口返回的 realTotal 已经是考虑了销假后的正确值，不需要再减去销假天数
-            leaveList = leaveList.map((leave: any) => {
-              // 接口数据直接使用 realTotal，保持原值不变
-              // 如果 realTotal 不存在，则保持为 undefined 或原值
-              return leave;
-            });
-
-            state.dataForm.leaveList = leaveList;
-            if (process.env.NODE_ENV !== 'production') {
-              console.log(
-                '[AttendanceReceipt][selfGetInfo][flowLeave]',
-                JSON.stringify(
-                  {
-                    attendanceDate: state.dataForm.attendanceDate,
-                    userIds,
-                    leaveCount: leaveList.length,
-                    sampleLeave: leaveList[0] || null,
-                  },
-                  null,
-                  2,
-                ),
-              );
-            }
-            // 同步所有用户的 planDate status（考虑请假情况）
-            syncAllUsersPlanDateStatus();
-          }
-        } catch (error) {
-          console.error('加载请假信息失败:', error);
-        }
-      }
     }
 
     // 初始化日历（需要先有 attendanceDate）

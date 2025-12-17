@@ -3,7 +3,7 @@
     <div class="zhpt-content-wrapper-content">
       <BasicTable @register="registerTable">
         <template #tableTitle>
-          <a-button type="primary" @click="handleReport"> 年度考核上报 </a-button>
+          <a-button v-if="showReportButton" type="primary" @click="handleReport"> 年度考核上报 </a-button>
         </template>
         <template #bodyCell="{ column, record }">
           <!-- 操作列 -->
@@ -22,7 +22,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, onMounted } from 'vue';
+  import { ref, onMounted, computed, nextTick } from 'vue';
   import { BasicTable, useTable, TableAction, BasicColumn, ActionItem } from '/@/components/Table';
   import { useModal } from '/@/components/Modal';
   import { useUserStore } from '/@/store/modules/user';
@@ -127,7 +127,7 @@
   ];
 
   // 注册表格
-  const [registerTable, { reload }] = useTable({
+  const [registerTable, { reload, getDataSource }] = useTable({
     api: params => {
       const userInfo = userStore.getUserInfo || {};
       const query: any = {
@@ -149,6 +149,12 @@
       title: '操作',
       dataIndex: 'action',
       fixed: 'right',
+    },
+    afterFetch: async data => {
+      // 数据加载完成后更新按钮显示状态
+      // 直接使用 afterFetch 返回的数据，确保能获取到最新数据
+      await nextTick();
+      updateShowReportButton(data);
     },
   });
 
@@ -183,6 +189,30 @@
     } catch (error) {
       console.error('加载人员字典失败:', error);
     }
+  }
+
+  // 判断是否显示年度考核上报按钮
+  // 只有当表格第一项的 reportStatus 为 0 时才显示
+  const showReportButton = ref(true);
+
+  // 更新按钮显示状态
+  function updateShowReportButton(data?: any[]) {
+    // 优先使用传入的数据，如果没有则从表格获取
+    let dataSource = data;
+    if (!dataSource) {
+      dataSource = getDataSource();
+    }
+    console.log('dataSource', dataSource);
+    if (!dataSource || dataSource.length === 0) {
+      showReportButton.value = true; // 如果没有数据，默认显示按钮
+      return;
+    }
+    const firstItem = dataSource[0];
+    const currentYear = new Date().getFullYear();
+    // 只有当表格第一项的 assessmentYear 是今年且 reportStatus 为 0 时才显示按钮
+    const isCurrentYear = firstItem.assessmentYear === currentYear || Number(firstItem.assessmentYear) === currentYear;
+    const isStatusZero = firstItem.reportStatus === 0 || firstItem.reportStatus === '0';
+    showReportButton.value = isCurrentYear && isStatusZero;
   }
 
   onMounted(() => {

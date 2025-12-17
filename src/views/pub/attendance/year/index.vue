@@ -50,7 +50,6 @@
         valueFormat: 'YYYY',
         placeholder: '请选择年份',
       },
-      defaultValue: currentYear,
     },
     {
       field: 'staffNumber',
@@ -492,18 +491,13 @@
 
   // 打开年休假管理弹窗
   async function handleOpenAnnualLeaveModal() {
-    // 获取主表格选中的年份
-    const mainForm = getForm();
-    const mainFormValues = await mainForm.getFieldsValue();
-    const selectedYear = mainFormValues.year || currentYear;
-
     // 打开弹窗
     openAnnualLeaveModal();
 
-    // 等待弹窗渲染完成后，设置年休假管理表格的年份搜索值
+    // 等待弹窗渲染完成后，清空年休假管理表格的年份搜索值
     await nextTick();
     const annualLeaveForm = getAnnualLeaveForm();
-    await annualLeaveForm.setFieldsValue({ year: selectedYear });
+    await annualLeaveForm.setFieldsValue({ year: undefined });
 
     // 重新加载年休假管理表格数据
     reloadAnnualLeaveTable();
@@ -557,5 +551,38 @@
 
   :deep(.ant-table-pagination) {
     margin-bottom: 20px;
+  }
+
+  // 弹窗内表格样式调整
+  :deep(.ant-modal-body) {
+    .zhpt-basic-table-form-container {
+      position: relative;
+
+      .ant-form {
+        position: absolute;
+        left: 0;
+        top: 4px;
+        z-index: 1;
+        width: calc(100% - 150px) !important;
+        margin-bottom: 0;
+        padding-bottom: 0;
+      }
+    }
+
+    .ant-table-wrapper {
+      .ant-table-body {
+        height: 0 !important; // 移除固定高度
+      }
+
+      .ant-pagination {
+        margin: 8px 0 0; // 减小上边距，让分页紧贴表格
+        padding: 0 16px;
+      }
+
+      .ant-table-title {
+        min-height: 48px;
+        padding: 8px 16px;
+      }
+    }
   }
 </style>
