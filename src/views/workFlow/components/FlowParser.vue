@@ -1333,9 +1333,12 @@
 
   // 院领导签发
   function handleLeaderSign() {
+    // 获取表单数据中的发文ID
+    const formData = state.config.formData || getFormRef()?.dataForm || {};
+    const docId = formData.id || config.id || '';
     // 打开院领导签发弹窗，传递之前保存的数据或初始数据
     const initData = state.leaderSignData || {};
-    openLeaderSignModal(true, initData);
+    openLeaderSignModal(true, { ...initData, docId });
   }
 
   // 院领导签发弹窗确认
