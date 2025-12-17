@@ -426,8 +426,23 @@
     return option.label.toLowerCase().indexOf(input.toLowerCase()) >= 0;
   }
 
+  // 重新生成收文编号（当提交时发现编号重复时调用）
+  async function regenerateDocNumber() {
+    try {
+      const res = await getReceiptDocNumApi();
+      if (res && res.code === 200 && res.msg) {
+        state.dataForm.docNumber = res.msg;
+        return { success: true, docNumber: res.msg };
+      }
+      return { success: false, message: '获取收文编号失败' };
+    } catch (error) {
+      console.error('重新生成收文编号失败:', error);
+      return { success: false, message: '重新生成收文编号失败' };
+    }
+  }
+
   // 暴露填充方法供外部调用
-  defineExpose({ dataFormSubmit, fillFormWithOcrData });
+  defineExpose({ dataFormSubmit, fillFormWithOcrData, regenerateDocNumber });
 
   // 归档目录选择
   const [registerArchiveDirectoryModal, { openModal: openArchiveDirectoryModal }] = useModal();

@@ -247,7 +247,7 @@
   import { FoxitDocEditor } from '/@/components/FoxitDocEditor';
   import { doTaohong, edit } from '/@/api/example/foxit';
   import { archiveDispatchApi, updateDocKey } from '/@/api/pub/document/dispatch';
-  import { archiveReceiptApi } from '/@/api/pub/document/receipt';
+  import { archiveReceiptApi, getReceiptDocNumApi } from '/@/api/pub/document/receipt';
   import { registerSideEditor, unregisterSideEditor } from '/@/utils/sideEditorBus';
   import { ExportOutlined } from '@ant-design/icons-vue';
   import CommentList from '/@/components/FormExtraPanel/CommentList.vue';
@@ -861,14 +861,63 @@
       // 继续正常的表单提交流程
       const formMethod = state.formData.id ? update : create;
       const res = await formMethod(state.formData);
+      
+      // 处理收文编号重复的错误（服务端返回 code: 400）
+      if (res?.code === 400 && res?.msg?.includes('收文编号已重复')) {
+        await handleDocNumberDuplicate();
+        return;
+      }
+      
       handleError(res);
-    } catch (error) {
+    } catch (error: any) {
       console.error('[FlowParser] 提交流程失败:', error);
+      
+      // 处理收文编号重复的错误（异常形式）
+      // defHttp 会将 code !== 200 的响应转换为 Error，错误消息在 error.message 中
+      const errorMsg = error?.message || error?.msg || '';
+      if (errorMsg.includes('收文编号已重复')) {
+        await handleDocNumberDuplicate();
+        return;
+      }
+      
       setCandidateModalProps({ confirmLoading: false });
       setErrorModalProps({ confirmLoading: false });
       state.allBtnDisabled = false;
-      createMessage.error('提交失败，请重试');
+      createMessage.error(errorMsg || '提交失败，请重试');
     }
+  }
+  
+  // 处理收文编号重复的情况
+  async function handleDocNumberDuplicate() {
+    try {
+      const formRefInstance = getFormRef();
+      if (formRefInstance?.regenerateDocNumber && typeof formRefInstance.regenerateDocNumber === 'function') {
+        const result = await formRefInstance.regenerateDocNumber();
+        if (result?.success) {
+          state.formData.docNumber = result.docNumber;
+          createMessage.success(`已重新生成收文编号: ${result.docNumber}，请重新提交`);
+        } else {
+          createMessage.error(result?.message || '重新生成收文编号失败，请手动修改');
+        }
+      } else {
+        // 兜底：直接调用 API
+        const docNumRes = await getReceiptDocNumApi();
+        if (docNumRes && docNumRes.code === 200 && docNumRes.msg) {
+          state.formData.docNumber = docNumRes.msg;
+          if (formRefInstance?.dataForm) {
+            formRefInstance.dataForm.docNumber = docNumRes.msg;
+          }
+          createMessage.success(`已重新生成收文编号: ${docNumRes.msg}，请重新提交`);
+        } else {
+          createMessage.error('重新生成收文编号失败，请手动修改');
+        }
+      }
+    } catch (error) {
+      createMessage.error('重新生成收文编号失败，请手动修改');
+    }
+    setCandidateModalProps({ confirmLoading: false });
+    setErrorModalProps({ confirmLoading: false });
+    state.allBtnDisabled = false;
   }
   // 异常处理
   function handleError(res) {
