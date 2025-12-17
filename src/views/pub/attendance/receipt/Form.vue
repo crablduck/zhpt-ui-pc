@@ -182,7 +182,7 @@
       </div>
     </BasicModal>
     <!-- 人员变动详情弹窗 -->
-    <BasicModal @register="registerDeptChangeTableModal" title="人员变动情况" :width="900" :footer="null">
+    <BasicModal @register="registerDeptChangeTableModal" title="人员变动情况" :width="900" :footer="null" :bodyStyle="{ minHeight: '500px' }">
       <BasicTable @register="registerDeptChangeTable" style="margin-bottom: 16px">
         <template #tableTitle>
           <div style="display: flex; gap: 8px; align-items: center">

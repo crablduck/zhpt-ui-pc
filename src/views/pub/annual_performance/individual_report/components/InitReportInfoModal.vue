@@ -64,7 +64,6 @@
   import { reactive, ref } from 'vue';
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { getDictionaryDataSelector } from '/@/api/systemData/dictionary';
-  import { message } from 'ant-design-vue';
 
   const emit = defineEmits(['register', 'confirm']);
 
@@ -122,28 +121,6 @@
   });
 
   function handleOk() {
-    // 必填校验
-    if (!formModel.realName) {
-      message.warning('姓名不能为空');
-      return;
-    }
-    if (!formModel.deptName) {
-      message.warning('考评科室不能为空');
-      return;
-    }
-    if (!formModel.userPro) {
-      message.warning('请选择人员性质');
-      return;
-    }
-    if (!formModel.userType) {
-      message.warning('请选择人员类别');
-      return;
-    }
-    if (!formModel.titlesLevel) {
-      message.warning('请选择技术职级');
-      return;
-    }
-
     const result = {
       ...originRecord.value,
       assessmentYear: formModel.assessmentYear,
