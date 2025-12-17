@@ -790,16 +790,24 @@
     const attendanceDate = state.dataForm.attendanceDate;
     if (!attendanceDate) return '-';
 
-    // 计算该月的总天数（应出勤天数）
+    // 计算该月的总天数
     const [yearStr, monthStr] = attendanceDate.split('-');
     const year = Number(yearStr);
     const month = Number(monthStr);
     if (!year || !month) return '-';
 
     const daysInMonth = new Date(year, month, 0).getDate();
-    // 应出勤天数（分母）使用月份总天数，而不是 planDate 的长度
-    // 因为 planDate 可能会因为请假而被移除日期，但应出勤天数应该保持不变
+    // 应出勤天数（分母）使用月份总天数，保持不变
     const shouldAttendDays = daysInMonth;
+
+    // 计算用户手动取消排班的天数（不在 planDate 中，且不在请假范围内）
+    let unscheduledDays = 0;
+    for (let day = 1; day <= daysInMonth; day++) {
+      // 如果该天既没有排班选中，又不在请假范围内，则视为用户手动去掉的非出勤日
+      if (!isDaySelected(day) && !isDayInLeaveRange(day)) {
+        unscheduledDays += 1;
+      }
+    }
 
     // 获取该用户的请假记录（排除 status 为 1 的记录）
     const userId = record.userId || record.id;
@@ -832,9 +840,9 @@
       }
     });
 
-    // 实际出勤天数 = 应出勤天数（月份总天数）- 请假天数（支持小数）
+    // 实际出勤天数 = 应出勤天数（月份总天数）- 请假天数（支持小数）- 用户手动取消排班的天数
     // 分母保持不变，只减少分子
-    const actualDays = Math.max(0, shouldAttendDays - totalLeaveDays);
+    const actualDays = Math.max(0, shouldAttendDays - totalLeaveDays - unscheduledDays);
 
     // 写回到 userList 对应成员上，供外部使用
     const realAttend = Number(actualDays.toFixed(1));
@@ -2033,6 +2041,9 @@
     const year = Number(yearStr);
     const month = Number(monthStr);
 
+    // 收集同一天所有请假记录的有效半天类型（排除完全销假的）
+    const halfDayTypes = new Set<string>(); // '上午' 或 '下午'
+
     // 查找包含该日期的请假记录
     for (const leave of userLeaves) {
       if (!leave.startDate || !leave.endDate) continue;
@@ -2208,19 +2219,21 @@
             cancelHalfType = '全天';
           }
 
-          // 如果销假是全天，那么实际没有请假
+          // 如果销假是全天，那么实际没有请假，不添加到集合
           if (cancelHalfType === '全天') {
-            return '';
+            // 不添加到集合，继续下一个请假记录
+            continue;
           }
 
-          // 如果原请假是全天，销假是半天，返回剩余的半天
+          // 如果原请假是全天，销假是半天，将剩余的半天添加到集合
           if (isFullDayOriginalLeave || originalHalfType === '全天') {
             if (cancelHalfType === '上午') {
-              return '下午'; // 销假上午，剩余下午
+              halfDayTypes.add('下午'); // 销假上午，剩余下午
             } else if (cancelHalfType === '下午') {
-              return '上午'; // 销假下午，剩余上午
+              halfDayTypes.add('上午'); // 销假下午，剩余上午
             }
-            return ''; // 不应该发生
+            // 继续下一个请假记录
+            continue;
           }
 
           // 如果原本请假的是上午，销假的是上午，那么实际没有请假
@@ -2228,25 +2241,39 @@
           // 如果原本请假的是下午，销假的是下午，那么实际没有请假
           // 如果原本请假的是下午，销假的是上午，那么实际请假的是下午
           if (originalHalfType === '上午' && cancelHalfType === '上午') {
-            return ''; // 没有请假了
+            // 没有请假了，不添加到集合
           } else if (originalHalfType === '上午' && cancelHalfType === '下午') {
-            return '上午'; // 实际请假的是上午
+            halfDayTypes.add('上午'); // 实际请假的是上午
           } else if (originalHalfType === '下午' && cancelHalfType === '下午') {
-            return ''; // 没有请假了
+            // 没有请假了，不添加到集合
           } else if (originalHalfType === '下午' && cancelHalfType === '上午') {
-            return '下午'; // 实际请假的是下午
+            halfDayTypes.add('下午'); // 实际请假的是下午
+          }
+        } else {
+          // 如果没有销假，且原请假是全天，不显示半天标签（不添加到集合）
+          if (!isFullDayOriginalLeave && originalHalfType !== '全天') {
+            // 如果没有销假，且原请假是半天，添加到集合
+            if (originalHalfType === '上午' || originalHalfType === '下午') {
+              halfDayTypes.add(originalHalfType);
+            }
           }
         }
-
-        // 如果没有销假，且原请假是全天，不显示半天标签
-        if (isFullDayOriginalLeave || originalHalfType === '全天') {
-          return '';
-        }
-        // 如果没有销假，且原请假是半天，返回原本的半天类型
-        return originalHalfType;
       }
     }
 
+    // 如果同时有"上午"和"下午"，说明是全天请假，不显示半天标签
+    if (halfDayTypes.has('上午') && halfDayTypes.has('下午')) {
+      return '';
+    }
+    // 如果只有"上午"，返回"上午"
+    if (halfDayTypes.has('上午')) {
+      return '上午';
+    }
+    // 如果只有"下午"，返回"下午"
+    if (halfDayTypes.has('下午')) {
+      return '下午';
+    }
+    // 其他情况，不显示半天标签
     return '';
   }
 
