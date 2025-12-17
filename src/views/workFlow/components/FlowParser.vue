@@ -521,6 +521,9 @@
             if (config.opType == 4) {
               // 流程监控默认显示流程信息
               state.activeKey = state.flowTabsOrder.includes('flowInfo') ? 'flowInfo' : state.flowTabsOrder[0] || 'flowInfo';
+            } else if (config.opType == '-1') {
+              // 新建/编辑时默认显示表单信息
+              state.activeKey = state.flowTabsOrder.includes('formInfo') ? 'formInfo' : state.flowTabsOrder[0] || 'formInfo';
             } else {
               // 其他情况默认显示第一个可用的 tab
               state.activeKey = state.flowTabsOrder[0] || 'formInfo';
