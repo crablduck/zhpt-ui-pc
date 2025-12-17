@@ -822,8 +822,8 @@
     { id: 1, fullName: '事件执行失败，终止后续节点。' },
   ];
   const formOperatesColumns = [
-    { title: '表单字段', dataIndex: 'name', key: 'name' },
-    { title: '操作', dataIndex: 'write', key: 'write', align: 'center', width: 250 },
+    { title: '表单字段', dataIndex: 'name', key: 'name', width: 80, ellipsis: true },
+    { title: '操作', dataIndex: 'write', key: 'write', align: 'center' },
   ];
   const keyMap = {
     initFuncConfig: 'initFuncConfig',
