@@ -695,6 +695,25 @@
     { deep: true },
   );
 
+  // 监听正文文件上传，自动填充标题
+  watch(
+    () => state.contentFileList,
+    (newList) => {
+      // 仅当标题为空且有文件时自动填充
+      if (newList && newList.length > 0 && !state.dataForm.docTitle) {
+        const firstFile = newList[0];
+        const fileName = firstFile.fileName || firstFile.name || '';
+        if (fileName) {
+          // 去掉文件扩展名
+          const titleWithoutExt = fileName.replace(/\.[^/.]+$/, '');
+          state.dataForm.docTitle = titleWithoutExt;
+          state.dataForm.flowTitle = titleWithoutExt;
+        }
+      }
+    },
+    { deep: true },
+  );
+
   onMounted(() => {
     // 加载字典数据
     loadDictData();
