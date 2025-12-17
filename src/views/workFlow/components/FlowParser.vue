@@ -1101,13 +1101,30 @@
     }
   }
   // 全屏编辑 - 从右侧面板切换到弹窗模式
-  function handleDocFullscreen(filePath: string) {
+  async function handleDocFullscreen(filePath: string) {
     // 保存当前的编辑模式
     const currentMode = state.docEditorMode;
     // 先关闭右侧编辑器
     handleCloseSideEditor();
-    // 通知表单组件打开弹窗编辑器，传递当前模式
-    getFormRef()?.openDocEditorModal?.(filePath, undefined, undefined, currentMode);
+
+    // 尝试通知表单组件打开弹窗编辑器
+    const formRef = getFormRef();
+    if (formRef?.openDocEditorModal) {
+      formRef.openDocEditorModal(filePath, undefined, undefined, currentMode);
+    } else {
+      // 如果表单没有 openDocEditorModal 方法，使用通用的福昕编辑器打开
+      try {
+        await foxitRedheadEditorRef.value?.open({
+          mode: currentMode === 'view' ? 'view' : 'edit',
+          filePath: filePath,
+          title: currentMode === 'view' ? '文档预览' : '文档编辑',
+          disableAutoSave: currentMode === 'view',
+        });
+      } catch (error) {
+        console.error('[FlowParser] 打开全屏编辑器失败:', error);
+        createMessage.error('打开编辑器失败');
+      }
+    }
   }
   // 面板变化回调
   function handlePanelChange(panels: any[]) {

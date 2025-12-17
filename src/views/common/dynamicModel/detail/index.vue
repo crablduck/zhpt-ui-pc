@@ -45,6 +45,7 @@
   import dayjs from 'dayjs';
   import { getDateTimeUnit, getScriptFunc, onlineUtils } from '/@/utils/zhpt';
   import FlowParser from '/@/views/workFlow/components/FlowParser.vue';
+  import { getFlowIdByCode } from '/@/api/workFlow/flowEngine';
 
   interface Props {
     config: any;
@@ -381,13 +382,36 @@
         reload: () => init(),
         getParser: () => parser,
         // 打开流程发起弹窗
-        // flowId: 流程模板ID（必填）
+        // flowIdOrCode: 流程模板ID或流程编码enCode（必填）
         // initData: 初始化表单数据（可选），会传递给流程表单的onLoad脚本
-        openFlow: (flowId: string, initData?: Record<string, any>) => {
-          if (!flowId) {
-            createMessage.warning('请提供流程ID');
+        openFlow: async (flowIdOrCode: string, initData?: Record<string, any>) => {
+          if (!flowIdOrCode) {
+            createMessage.warning('请提供流程ID或编码');
             return;
           }
+
+          let flowId = flowIdOrCode;
+
+          // 如果传入的不是标准的ID格式（纯数字长度19位），则认为是enCode，需要查询最新flowId
+          const isEnCode = !/^\d{19}$/.test(flowIdOrCode);
+          if (isEnCode) {
+            try {
+              createMessage.loading({ content: '正在获取流程信息...', key: 'getFlowId', duration: 0 });
+              const res = await getFlowIdByCode(flowIdOrCode);
+              createMessage.destroy('getFlowId');
+              if (res.code === 200 && res.data) {
+                flowId = res.data;
+              } else {
+                createMessage.error(res.msg || '获取流程ID失败');
+                return;
+              }
+            } catch (error: any) {
+              createMessage.destroy('getFlowId');
+              createMessage.error(error.message || '获取流程ID失败');
+              return;
+            }
+          }
+
           openFlowParser(true, {
             id: '',
             flowId,
