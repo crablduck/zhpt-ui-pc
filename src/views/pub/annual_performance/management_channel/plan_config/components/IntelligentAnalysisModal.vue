@@ -1,21 +1,10 @@
 <template>
-  <BasicModal
-    v-bind="$attrs"
-    @register="registerModal"
-    title="智能分析结果如下："
-    width="95%"
-    :showOkBtn="false"
-    :showCancelBtn="true"
-    cancelText="关闭">
+  <BasicModal v-bind="$attrs" @register="registerModal" title="智能分析结果如下：" width="95%" :showOkBtn="false" :showCancelBtn="true" cancelText="关闭">
     <div class="intelligent-analysis-modal">
       <div class="action-buttons">
         <a-space>
-          <a-button type="primary" @click="handleBatchAdjust">
-            批量调整
-          </a-button>
-          <a-button @click="handleReanalyze">
-            重新分析
-          </a-button>
+          <a-button type="primary" @click="handleBatchAdjust"> 批量调整 </a-button>
+          <a-button @click="handleReanalyze"> 重新分析 </a-button>
         </a-space>
       </div>
 
@@ -24,6 +13,7 @@
         :data-source="dataSource"
         :pagination="false"
         :row-selection="rowSelection"
+        :loading="loading"
         bordered
         size="middle"
         row-key="id">
@@ -45,6 +35,13 @@
   import { ref, reactive } from 'vue';
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { message } from 'ant-design-vue';
+  import {
+    getAssessmentDeptpoolSmartAnalysis,
+    batchAdjustAssessmentDeptpool,
+    ignoreAnalysisAssessmentDeptpool,
+    excludeUser,
+    type SmartAnalysisItem,
+  } from '/@/api/hr/assessment';
 
   defineOptions({ name: 'IntelligentAnalysisModal' });
 
@@ -54,31 +51,36 @@
   const columns = [
     {
       title: '工号',
-      dataIndex: 'employeeNo',
+      dataIndex: 'staffNumber',
+      key: 'staffNumber',
       width: 100,
       align: 'center',
     },
     {
       title: '姓名',
-      dataIndex: 'name',
+      dataIndex: 'realName',
+      key: 'realName',
       width: 100,
       align: 'center',
     },
     {
       title: '建议考评方式',
       dataIndex: 'suggestedMethod',
+      key: 'suggestedMethod',
       width: 120,
       align: 'center',
     },
     {
       title: '当前考评方式',
       dataIndex: 'currentMethod',
+      key: 'currentMethod',
       width: 120,
       align: 'center',
     },
     {
       title: '智能分析依据',
       dataIndex: 'analysisBasis',
+      key: 'analysisBasis',
       width: 400,
       align: 'left',
     },
@@ -91,44 +93,12 @@
     },
   ];
 
-  // Mock 数据
-  const dataSource = ref([
-    {
-      id: '1',
-      employeeNo: 'XXX',
-      name: 'XXX',
-      suggestedMethod: '不定等次',
-      currentMethod: '正常考评',
-      analysisBasis:
-        '对初次就业的事业单位工作人员，在本单位工作不满考核年度半年的（含试用期），参加年度考核，只写评语，不确定档次。',
-    },
-    {
-      id: '2',
-      employeeNo: 'XXX',
-      name: 'XXX',
-      suggestedMethod: '不定等次',
-      currentMethod: '正常考评',
-      analysisBasis:
-        '对非初次就业的工作人员，当年在其他单位工作时间与本单位工作时间合并计算，不满考核年度半年的（含试用期），参加年度考核，只写评语，不确定档次',
-    },
-    {
-      id: '3',
-      employeeNo: 'XXX',
-      name: 'XXX',
-      suggestedMethod: '不定等次',
-      currentMethod: '正常考评',
-      analysisBasis:
-        '病假、事假、非单位派出外出学习培训累计超过考核年度半年的事业单位工作人员，参加年度考核，不确定档次',
-    },
-    {
-      id: '4',
-      employeeNo: 'XXX',
-      name: 'XXX',
-      suggestedMethod: '正常考评',
-      currentMethod: '不定等次',
-      analysisBasis: '女职工按规定休体产假超过考核年度半年的，参加年度考核，确定档次',
-    },
-  ]);
+  // 表格数据
+  const dataSource = ref<(SmartAnalysisItem & { id: string })[]>([]);
+  const loading = ref(false);
+
+  // 保存参数，用于后续操作
+  const currentParams = ref<{ assessmentYear: number; deptPoolId: string } | null>(null);
 
   // 选中的行
   const selectedRowKeys = ref<string[]>([]);
@@ -139,45 +109,121 @@
     },
   });
 
-  const [registerModal, { closeModal }] = useModalInner((data) => {
+  const [registerModal, { closeModal }] = useModalInner(async data => {
     console.log('智能分析弹窗数据:', data);
-    // TODO: 根据传入的数据进行智能分析
-    // 这里可以调用接口获取分析结果
+    // 调用接口获取智能分析结果
+    if (data?.assessmentYear && data?.deptPoolId) {
+      // 保存参数
+      currentParams.value = {
+        assessmentYear: data.assessmentYear,
+        deptPoolId: data.deptPoolId,
+      };
+      await loadSmartAnalysisData(data.assessmentYear, data.deptPoolId);
+    } else {
+      message.error('缺少必要参数');
+      dataSource.value = [];
+      currentParams.value = null;
+    }
   });
 
+  // 加载智能分析数据
+  async function loadSmartAnalysisData(assessmentYear: number, deptPoolId: string) {
+    loading.value = true;
+    try {
+      const res = await getAssessmentDeptpoolSmartAnalysis(assessmentYear, deptPoolId);
+      const list = res.data || [];
+      // 为每条记录添加唯一 id（使用索引）
+      dataSource.value = list.map((item, index) => ({
+        ...item,
+        id: `${deptPoolId}_${index}_${item.staffNumber}`,
+      }));
+      if (dataSource.value.length === 0) {
+        message.info('暂无智能分析数据');
+      }
+    } catch (error) {
+      console.error('加载智能分析数据失败:', error);
+      message.error('加载智能分析数据失败');
+      dataSource.value = [];
+    } finally {
+      loading.value = false;
+    }
+  }
+
   // 批量调整
-  function handleBatchAdjust() {
-    if (selectedRowKeys.value.length === 0) {
-      message.warning('请先选择要调整的人员');
+  async function handleBatchAdjust() {
+    if (!currentParams.value) {
+      message.error('缺少必要参数');
       return;
     }
-    console.log('批量调整:', selectedRowKeys.value);
-    message.success(`已批量调整 ${selectedRowKeys.value.length} 条记录`);
-    // TODO: 实现批量调整逻辑
+
+    try {
+      await batchAdjustAssessmentDeptpool(currentParams.value.assessmentYear, currentParams.value.deptPoolId);
+      message.success('批量调整成功');
+      // 刷新智能分析表格
+      await loadSmartAnalysisData(currentParams.value.assessmentYear, currentParams.value.deptPoolId);
+    } catch (error) {
+      console.error('批量调整失败:', error);
+      message.error('批量调整失败');
+    }
   }
 
   // 重新分析
-  function handleReanalyze() {
-    console.log('重新分析');
-    message.info('正在重新分析...');
-    // TODO: 调用接口重新分析
+  async function handleReanalyze() {
+    if (!currentParams.value) {
+      message.error('缺少必要参数');
+      return;
+    }
+
+    // 刷新表格
+    await loadSmartAnalysisData(currentParams.value.assessmentYear, currentParams.value.deptPoolId);
+    message.success('已刷新');
   }
 
   // 调整单条
-  function handleAdjust(record: any) {
-    console.log('调整:', record);
-    message.success('已调整');
-    // TODO: 实现单条调整逻辑
+  async function handleAdjust(record: any) {
+    if (!currentParams.value) {
+      message.error('缺少必要参数');
+      return;
+    }
+
+    try {
+      // 直接将表格数据作为参数上传
+      await excludeUser({
+        ...record,
+        assessmentYear: currentParams.value.assessmentYear,
+        deptPoolId: currentParams.value.deptPoolId,
+        // 如果 record 中没有这些字段，使用空字符串或默认值
+        userId: record.userId || '',
+        notJoinType: record.notJoinType || '',
+        notJoinReason: record.notJoinReason || '',
+        assessmentId: record.assessmentId || '',
+      });
+      message.success('调整成功');
+      // 刷新表格
+      await loadSmartAnalysisData(currentParams.value.assessmentYear, currentParams.value.deptPoolId);
+    } catch (error) {
+      console.error('调整失败:', error);
+      message.error('调整失败');
+    }
   }
 
   // 忽略
-  function handleIgnore(record: any) {
-    console.log('忽略:', record);
-    // 从列表中移除该记录
-    const index = dataSource.value.findIndex((item) => item.id === record.id);
-    if (index !== -1) {
-      dataSource.value.splice(index, 1);
+  async function handleIgnore(record: any) {
+    if (!record.deptpoolUserId) {
+      message.error('缺少必要参数 deptpoolUserId');
+      return;
+    }
+
+    try {
+      await ignoreAnalysisAssessmentDeptpool(record.deptpoolUserId);
       message.success('已忽略');
+      // 刷新表格
+      if (currentParams.value) {
+        await loadSmartAnalysisData(currentParams.value.assessmentYear, currentParams.value.deptPoolId);
+      }
+    } catch (error) {
+      console.error('忽略失败:', error);
+      message.error('忽略失败');
     }
   }
 

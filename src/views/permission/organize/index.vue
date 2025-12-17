@@ -185,7 +185,13 @@
       // 缓存表格数据
       setTableIndex(data);
       tableDataCache.value = Array.isArray(data) ? data : [];
-      // 表格视图不需要刷新树形视图
+      // 初始化时同时加载树形数据
+      if (!treeDataCache.value || treeDataCache.value.length === 0) {
+        loadTreeData().catch(error => {
+          console.error('[TreeView] 初始化加载树形数据失败:', error);
+          // 静默失败，不影响表格视图的使用
+        });
+      }
     },
   });
 
@@ -216,7 +222,13 @@
     viewMode.value = mode;
     if (mode === 'tree') {
       await nextTick();
-      await loadTreeData();
+      // 如果树形数据还没有加载，则加载（正常情况下初始化时已加载，这里作为兜底）
+      if (!treeDataCache.value || treeDataCache.value.length === 0) {
+        await loadTreeData();
+      } else {
+        // 数据已存在，直接更新树形图显示
+        updateTreeData();
+      }
     }
   }
 
