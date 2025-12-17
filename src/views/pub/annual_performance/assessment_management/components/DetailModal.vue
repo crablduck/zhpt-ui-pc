@@ -1,15 +1,7 @@
 <template>
-  <BasicModal
-    v-bind="$attrs"
-    @register="registerModal"
-    title="年度业务考核表"
-    width="900px"
-    :footer="null"
-  >
+  <BasicModal v-bind="$attrs" @register="registerModal" title="年度业务考核表" width="900px" :footer="null">
     <div class="toolbar">
-      <a-button type="primary" @click="handlePrint">
-        <PrinterOutlined /> 打印
-      </a-button>
+      <a-button type="primary" @click="handlePrint"> <PrinterOutlined /> 打印 </a-button>
     </div>
 
     <Spin :spinning="loading">
@@ -214,25 +206,20 @@
               <tr>
                 <td class="content-td" style="vertical-align: middle; height: 120px">
                   <div class="rating-line">
-                    优秀（{{ detailData.scoreLevel === '0' ? '√' : '　' }}）　　
-                    合格（{{ detailData.scoreLevel === '1' ? '√' : '　' }}）　　
-                    基本合格（{{ detailData.scoreLevel === '2' ? '√' : '　' }}）　　
-                    不合格（{{ detailData.scoreLevel === '3' ? '√' : '　' }}）
+                    优秀（{{ detailData.scoreLevel === '0' ? '√' : '　' }}）　　 合格（{{ detailData.scoreLevel === '1' ? '√' : '　' }}）　　 基本合格（{{
+                      detailData.scoreLevel === '2' ? '√' : '　'
+                    }}）　　 不合格（{{ detailData.scoreLevel === '3' ? '√' : '　' }}）
                   </div>
                 </td>
               </tr>
               <tr>
                 <td class="content-td" style="height: 60px">
-                  <div class="sign-line" style="text-align: right">
-                    考评组长（签章）_______________
-                  </div>
+                  <div class="sign-line" style="text-align: right"> 考评组长（签章）_______________ </div>
                 </td>
               </tr>
               <tr>
                 <td class="content-td" style="height: 50px">
-                  <div class="sign-line" style="text-align: right">
-                    年　　月　　日
-                  </div>
+                  <div class="sign-line" style="text-align: right"> 年　　月　　日 </div>
                 </td>
               </tr>
             </tbody>
@@ -251,16 +238,12 @@
               </tr>
               <tr>
                 <td class="content-td" style="height: 60px">
-                  <div class="sign-line" style="text-align: right">
-                    单位（签章）_______________
-                  </div>
+                  <div class="sign-line" style="text-align: right"> 单位（签章）_______________ </div>
                 </td>
               </tr>
               <tr>
                 <td class="content-td" style="height: 50px">
-                  <div class="sign-line" style="text-align: right">
-                    年　　月　　日
-                  </div>
+                  <div class="sign-line" style="text-align: right"> 年　　月　　日 </div>
                 </td>
               </tr>
             </tbody>
@@ -286,12 +269,14 @@
   const printRef = ref<HTMLElement | null>(null);
 
   const scoreItems = computed(() => {
-    return detailData.value?.scoreItems || [
-      { name: '专业理论知识', score: 20, excellent: '', good: '', basic: '', poor: '', remark: '' },
-      { name: '学习、应用新知识、新技术能力', score: 25, excellent: '', good: '', basic: '', poor: '', remark: '' },
-      { name: '解决本专业技术问题的能力', score: 25, excellent: '', good: '', basic: '', poor: '', remark: '' },
-      { name: '工作实绩', score: 30, excellent: '', good: '', basic: '', poor: '', remark: '' },
-    ];
+    return (
+      detailData.value?.scoreItems || [
+        { name: '专业理论知识', score: 20, excellent: '', good: '', basic: '', poor: '', remark: '' },
+        { name: '学习、应用新知识、新技术能力', score: 25, excellent: '', good: '', basic: '', poor: '', remark: '' },
+        { name: '解决本专业技术问题的能力', score: 25, excellent: '', good: '', basic: '', poor: '', remark: '' },
+        { name: '工作实绩', score: 30, excellent: '', good: '', basic: '', poor: '', remark: '' },
+      ]
+    );
   });
 
   const paperList = computed(() => {
@@ -317,16 +302,13 @@
     return level || authority;
   }
 
-  const [registerModal] = useModalInner(async (data) => {
+  const [registerModal] = useModalInner(async data => {
     const record = data?.record;
     if (!record) return;
 
     loading.value = true;
     try {
-      const res = await getAssessmentMainDetailByUser(
-        record.assessmentYear || new Date().getFullYear(),
-        record.userId
-      );
+      const res = await getAssessmentMainDetailByUser(record.assessmentYear || new Date().getFullYear(), record.userId);
       detailData.value = res.data || {};
     } catch (error) {
       console.error('加载详情失败:', error);
@@ -410,8 +392,8 @@
     height: 297mm;
     padding: 15mm;
     background: #fff;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-    font-family: 'SimSun', '宋体', serif;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 15%);
+    font-family: SimSun, '宋体', serif;
     font-size: 12px;
     line-height: 1.5;
     display: flex;
@@ -419,9 +401,25 @@
 
     .form-header {
       margin-bottom: 10px;
-      .header-info { text-align: right; font-size: 11px; margin-bottom: 6px; }
-      .form-title { text-align: center; font-size: 16px; font-weight: bold; margin: 10px 0; }
-      .header-year { text-align: right; font-size: 12px; margin-bottom: 6px; }
+
+      .header-info {
+        text-align: right;
+        font-size: 11px;
+        margin-bottom: 6px;
+      }
+
+      .form-title {
+        text-align: center;
+        font-size: 16px;
+        font-weight: bold;
+        margin: 10px 0;
+      }
+
+      .header-year {
+        text-align: right;
+        font-size: 12px;
+        margin-bottom: 6px;
+      }
     }
 
     .form-table {
@@ -435,22 +433,84 @@
         vertical-align: middle;
         font-size: 12px;
       }
-      .label-td { background: #f5f5f5; text-align: center; }
-      .value-td { text-align: left; &.center { text-align: center; } }
-      .content-td { text-align: left; padding: 8px; }
-      .vertical-td { writing-mode: vertical-rl; text-align: center; padding: 8px 4px; .vertical-text { letter-spacing: 2px; } }
-      .section-title { text-align: center; font-weight: bold; background: #f5f5f5; padding: 8px; font-size: 13px; }
+
+      .label-td {
+        background: #f5f5f5;
+        text-align: center;
+      }
+
+      .value-td {
+        text-align: left;
+
+        &.center {
+          text-align: center;
+        }
+      }
+
+      .content-td {
+        text-align: left;
+        padding: 8px;
+      }
+
+      .vertical-td {
+        writing-mode: vertical-rl;
+        text-align: center;
+        padding: 8px 4px;
+
+        .vertical-text {
+          letter-spacing: 2px;
+        }
+      }
+
+      .section-title {
+        text-align: center;
+        font-weight: bold;
+        background: #f5f5f5;
+        padding: 8px;
+        font-size: 13px;
+      }
     }
 
-    .content-text { white-space: pre-wrap; line-height: 1.8; }
-    .rating-line { text-align: center; font-size: 13px; letter-spacing: 2px; }
-    .sign-line { font-size: 12px; line-height: 2; }
-    .sign-bottom { position: absolute; bottom: 8px; left: 8px; right: 8px; }
+    .content-text {
+      white-space: pre-wrap;
+      line-height: 1.8;
+    }
+
+    .rating-line {
+      text-align: center;
+      font-size: 13px;
+      letter-spacing: 2px;
+    }
+
+    .sign-line {
+      font-size: 12px;
+      line-height: 2;
+    }
+
+    .sign-bottom {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      right: 8px;
+    }
   }
 
   @media print {
-    .toolbar { display: none !important; }
-    .print-container { gap: 0; }
-    .a4-page { box-shadow: none; page-break-after: always; &:last-child { page-break-after: auto; } }
+    .toolbar {
+      display: none !important;
+    }
+
+    .print-container {
+      gap: 0;
+    }
+
+    .a4-page {
+      box-shadow: none;
+      page-break-after: always;
+
+      &:last-child {
+        page-break-after: auto;
+      }
+    }
   }
 </style>

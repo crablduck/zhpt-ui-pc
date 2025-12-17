@@ -15,6 +15,9 @@ export enum Api {
   DeptpoolCreate = '/api/hr/assessment/deptpool/create',
   DeptpoolUpdate = '/api/hr/assessment/deptpool/update',
   DeptpoolDelete = '/api/hr/assessment/deptpool/delete',
+  DeptpoolSmartAnalysis = '/api/hr/assessment/deptpool/smartAnalysis',
+  DeptpoolBatchAdjust = '/api/hr/assessment/deptpool/batchAdjust',
+  DeptpoolIgnoreAnalysis = '/api/hr/assessment/deptpool/ignoreAnalysis',
   // 年度考核主表（个人上报）
   AssessmentMainPage = '/api/hr/assessment/main/page',
   AssessmentMainDetail = '/api/hr/assessment/main/detail',
@@ -22,14 +25,17 @@ export enum Api {
   AssessmentMainSave = '/api/hr/assessment/main/save',
   AssessmentMainDelete = '/api/hr/assessment/main/delete',
   AssessmentMainWithdraw = '/api/hr/assessment/main/withdraw',
+  AssessmentMainExcludeUser = '/api/hr/assessment/main/excludeUser',
   // 科室审核相关
   AuditGetPageList = '/api/hr/assessment/audit/getPageList',
   AuditGetListByAssessment = '/api/hr/assessment/audit/getListByAssessment',
   AuditGetOne = '/api/hr/assessment/audit/one',
   AuditDeptDetail = '/api/hr/assessment/audit/dept-detail',
+  AuditGetDeptPreson = '/api/hr/assessment/audit/getDeptPreson',
   AuditCreate = '/api/hr/assessment/audit/create',
   AuditSubmit = '/api/hr/assessment/audit/submit',
   AuditReturn = '/api/hr/assessment/audit/return',
+  AuditReturnDept = '/api/hr/assessment/audit/return/dept',
   // 配额模板相关
   GetQuotasTemplateTreeByPersonInfo = '/api/hr/assessment/quotas-template/getTemplateTreeByPersonInfo',
 }
@@ -259,6 +265,43 @@ export function deleteAssessmentDeptpool(id: string) {
   });
 }
 
+// 智能分析结果项
+export interface SmartAnalysisItem {
+  deptpoolUserId?: string;
+  staffNumber: string;
+  realName: string;
+  suggestedMethod: string;
+  currentMethod: string;
+  analysisBasis: string;
+}
+
+/**
+ * 获取考评人员智能分析结果
+ */
+export function getAssessmentDeptpoolSmartAnalysis(assessmentYear: number, deptPoolId: string) {
+  return defHttp.get<{ data: SmartAnalysisItem[] }>({
+    url: `${Api.DeptpoolSmartAnalysis}/${assessmentYear}/${deptPoolId}`,
+  });
+}
+
+/**
+ * 批量调整考评方式
+ */
+export function batchAdjustAssessmentDeptpool(assessmentYear: number, deptPoolId: string) {
+  return defHttp.post({
+    url: `${Api.DeptpoolBatchAdjust}/${assessmentYear}/${deptPoolId}`,
+  });
+}
+
+/**
+ * 忽略智能分析结果
+ */
+export function ignoreAnalysisAssessmentDeptpool(deptpoolUserId: string) {
+  return defHttp.post({
+    url: `${Api.DeptpoolIgnoreAnalysis}/${deptpoolUserId}`,
+  });
+}
+
 // ==================== 年度考核主表（个人上报） ====================
 
 // 对应文档 HrYearAssessmentMainQuery
@@ -340,6 +383,27 @@ export function deleteAssessmentMain(id: string) {
 export function withdrawAssessmentMain(id: string) {
   return defHttp.post({
     url: `${Api.AssessmentMainWithdraw}/${id}`,
+  });
+}
+
+// 不考评人员设置表单
+export interface ExcludeUserForm {
+  assessmentYear: number | string;
+  realName: string;
+  userId: string;
+  notJoinType: string;
+  notJoinReason: string;
+  assessmentId: string;
+  deptPoolId: string;
+}
+
+/**
+ * 设置不考评人员
+ */
+export function excludeUser(params: ExcludeUserForm) {
+  return defHttp.post({
+    url: Api.AssessmentMainExcludeUser,
+    data: params,
   });
 }
 
@@ -515,6 +579,15 @@ export interface AuditReturnForm {
   targetFlowStatus: number;
 }
 
+// 部门回退审核表单
+export interface AuditReturnDeptForm {
+  deptPoolId: string;
+  assessmentYear: string;
+  auditRole: string;
+  auditUser: string;
+  auditComment: string;
+}
+
 /**
  * 获取审批记录分页列表
  */
@@ -552,6 +625,35 @@ export function getAssessmentAuditDeptDetail(deptPoolId: string, assessmentYear:
   });
 }
 
+// 科室人员列表项
+export interface DeptPersonListItem {
+  assessmentId?: string;
+  userId?: string;
+  staffNumber: string;
+  realName: string;
+  appointDutyName: string;
+  professionalScore: number | null;
+  professionalLevel: string | null;
+  businessScore: number | null;
+  totalScore: number | null;
+  scoreLevel: number | null;
+  note: string | null;
+}
+
+// 科室人员列表响应
+export interface DeptPersonListResult {
+  deptUserList: DeptPersonListItem[];
+}
+
+/**
+ * 获取科室人员列表
+ */
+export function getAssessmentAuditDeptPreson(deptPoolId: string, assessmentYear: number) {
+  return defHttp.get<{ data: DeptPersonListResult }>({
+    url: `${Api.AuditGetDeptPreson}/${deptPoolId}/${assessmentYear}`,
+  });
+}
+
 /**
  * 创建审批记录
  */
@@ -578,6 +680,16 @@ export function submitAssessmentAudit(params: AuditSubmitForm) {
 export function returnAssessmentAudit(params: AuditReturnForm) {
   return defHttp.post({
     url: Api.AuditReturn,
+    data: params,
+  });
+}
+
+/**
+ * 部门回退审核
+ */
+export function returnAssessmentAuditDept(params: AuditReturnDeptForm) {
+  return defHttp.post({
+    url: Api.AuditReturnDept,
     data: params,
   });
 }

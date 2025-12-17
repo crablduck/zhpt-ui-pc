@@ -1,11 +1,5 @@
 <template>
-  <BasicModal
-    v-bind="$attrs"
-    @register="registerModal"
-    title="修改考评分数"
-    width="900px"
-    :showOkBtn="false"
-    :showCancelBtn="false">
+  <BasicModal v-bind="$attrs" @register="registerModal" title="修改考评分数" width="900px" :showOkBtn="false" :showCancelBtn="false">
     <div class="assessment-table-wrapper">
       <table class="assessment-table">
         <thead>
@@ -211,13 +205,13 @@
     return businessScore.value + (formData.addScore || 0);
   });
 
-  const [registerModal, { closeModal, setModalProps }] = useModalInner(async (data) => {
+  const [registerModal, { closeModal, setModalProps }] = useModalInner(async data => {
     // 重置数据
     formData.id = '';
     formData.addScore = undefined;
     formData.professionalScore = undefined;
     formData.scoreLevel = undefined;
-    scoreItems.value.forEach((item) => {
+    scoreItems.value.forEach(item => {
       item.score = undefined;
     });
     currentRecord.value = {};

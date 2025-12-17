@@ -35,11 +35,7 @@
   import ParticipantListModal from './components/ParticipantListModal.vue';
   import ReviewOpinionModal from './components/ReviewOpinionModal.vue';
   import FormPopup from './FormPopup.vue';
-  import {
-    getAssessmentAuditPageList,
-    getAssessmentConfigPageList,
-    type AssessmentAuditListItem,
-  } from '/@/api/hr/assessment';
+  import { getAssessmentAuditPageList, getAssessmentConfigPageList, type AssessmentAuditListItem } from '/@/api/hr/assessment';
 
   defineOptions({ name: 'DepartmentEvaluationIndex' });
 
@@ -172,7 +168,7 @@
 
   // 注册表格
   const [registerTable, { reload }] = useTable({
-    api: (params) => {
+    api: params => {
       return getAssessmentAuditPageList({
         keyword: params.keyword,
         assessmentYear: params.assessmentYear ? Number(params.assessmentYear) : undefined,
@@ -182,7 +178,7 @@
         sidx: params.sortInfo?.field,
       });
     },
-    afterFetch: (dataList) => {
+    afterFetch: dataList => {
       // 将后端字段映射为前端字段
       return dataList.map((item: AssessmentAuditListItem) => ({
         id: item.deptPoolId, // 文档字段：deptPoolId

@@ -5,11 +5,7 @@
         <!-- 第一行 -->
         <a-col :span="8">
           <a-form-item label="年度" name="assessmentYear">
-            <a-select 
-              v-model:value="dataForm.assessmentYear" 
-              placeholder="请选择年度"
-              :options="yearOptions"
-              :field-names="{ label: 'fullName', value: 'id' }">
+            <a-select v-model:value="dataForm.assessmentYear" placeholder="请选择年度" :options="yearOptions" :field-names="{ label: 'fullName', value: 'id' }">
             </a-select>
           </a-form-item>
         </a-col>
@@ -22,11 +18,7 @@
 
         <a-col v-if="showHasCheckGroup" :span="8">
           <a-form-item label="设立考评小组" name="hasCheckGroup">
-            <a-select 
-              v-model:value="dataForm.hasCheckGroup" 
-              placeholder="请选择"
-              :options="yesNoOptions"
-              :field-names="{ label: 'fullName', value: 'id' }">
+            <a-select v-model:value="dataForm.hasCheckGroup" placeholder="请选择" :options="yesNoOptions" :field-names="{ label: 'fullName', value: 'id' }">
             </a-select>
           </a-form-item>
         </a-col>
@@ -83,19 +75,11 @@
               buttonType="button"
               modalTitle="新增人员"
               @change="handleUserSelectChange" />
-            <a-button type="primary" @click="handleIntelligentAnalysis">
-              考评人员智能分析
-            </a-button>
+            <a-button type="primary" @click="handleIntelligentAnalysis"> 考评人员智能分析 </a-button>
           </a-space>
         </div>
 
-        <a-table
-          :columns="memberColumns"
-          :data-source="memberList"
-          :pagination="false"
-          bordered
-          size="middle"
-          row-key="id">
+        <a-table :columns="memberColumns" :data-source="memberList" :pagination="false" bordered size="middle" row-key="id">
           <template #bodyCell="{ column, record, index }">
             <!-- 是否考评 -->
             <template v-if="column.key === 'isAssessment'">
@@ -104,8 +88,7 @@
                 style="width: 100%"
                 :options="yesNoTextOptions"
                 :field-names="{ label: 'fullName', value: 'id' }"
-                @change="(val) => handleIsAssessmentChange(record, val)"
-              >
+                @change="val => handleIsAssessmentChange(record, val)">
               </a-select>
             </template>
             <!-- 不考评类型 -->
@@ -115,8 +98,7 @@
                 style="width: 100%"
                 :disabled="record.isAssessment === '是'"
                 :options="record.isAssessment === '是' ? notAssessTypeAllOptions : notAssessTypeOptions"
-                :field-names="{ label: 'fullName', value: 'id' }"
-              >
+                :field-names="{ label: 'fullName', value: 'id' }">
               </a-select>
             </template>
             <!-- 不考评原因 -->
@@ -136,13 +118,7 @@
       </a-tab-pane>
 
       <a-tab-pane key="assessmentGroup" tab="考评小组">
-        <a-table
-          :columns="assessmentGroupColumns"
-          :data-source="assessmentGroupList"
-          :pagination="false"
-          bordered
-          size="middle"
-          row-key="id">
+        <a-table :columns="assessmentGroupColumns" :data-source="assessmentGroupList" :pagination="false" bordered size="middle" row-key="id">
           <template #bodyCell="{ column, index }">
             <template v-if="column.key === 'action'">
               <a @click="handleRemoveFromAssessmentGroup(index)" style="color: #ff4d4f">移出</a>
@@ -152,23 +128,11 @@
       </a-tab-pane>
 
       <a-tab-pane key="uncertainLevel" tab="不定等次">
-        <a-table
-          :columns="uncertainLevelColumns"
-          :data-source="uncertainLevelList"
-          :pagination="false"
-          bordered
-          size="middle"
-          row-key="id" />
+        <a-table :columns="uncertainLevelColumns" :data-source="uncertainLevelList" :pagination="false" bordered size="middle" row-key="id" />
       </a-tab-pane>
 
       <a-tab-pane key="notParticipate" tab="不参与评价">
-        <a-table
-          :columns="notParticipateColumns"
-          :data-source="notParticipateList"
-          :pagination="false"
-          bordered
-          size="middle"
-          row-key="id" />
+        <a-table :columns="notParticipateColumns" :data-source="notParticipateList" :pagination="false" bordered size="middle" row-key="id" />
       </a-tab-pane>
     </a-tabs>
 
@@ -305,7 +269,7 @@
 
   // 考评小组列表（从科室成员中筛选）
   const assessmentGroupList = computed(() => {
-    return memberList.value.filter((item) => item.inAssessmentGroup);
+    return memberList.value.filter(item => item.inAssessmentGroup);
   });
 
   // 考评小组表格列
@@ -319,7 +283,7 @@
 
   // 不定等次列表（从科室成员中筛选）
   const uncertainLevelList = computed(() => {
-    return memberList.value.filter((item) => item.notAssessType === '不定等次');
+    return memberList.value.filter(item => item.notAssessType === '不定等次');
   });
 
   // 不定等次表格列
@@ -333,7 +297,7 @@
 
   // 不参与评价列表（从科室成员中筛选）
   const notParticipateList = computed(() => {
-    return memberList.value.filter((item) => item.notAssessType === '不参加评价');
+    return memberList.value.filter(item => item.notAssessType === '不参加评价');
   });
 
   // 不参与评价表格列
@@ -351,12 +315,12 @@
     () => {
       dataForm.deptMemberCount = memberList.value.length;
       dataForm.checkGroupMemberCount = assessmentGroupList.value.length;
-      dataForm.participantCount = memberList.value.filter((item) => item.isAssessment === '是').length;
-      dataForm.nonParticipantCount = memberList.value.filter((item) => item.isAssessment === '否').length;
+      dataForm.participantCount = memberList.value.filter(item => item.isAssessment === '是').length;
+      dataForm.nonParticipantCount = memberList.value.filter(item => item.isAssessment === '否').length;
       dataForm.undeterminedGradeCount = uncertainLevelList.value.length;
       dataForm.notParticipatingCount = notParticipateList.value.length;
     },
-    { deep: true, immediate: true }
+    { deep: true, immediate: true },
   );
 
   // 选人组件相关
@@ -407,7 +371,7 @@
 
     memberList.value.push(...newMembers);
     message.success(`成功添加 ${newMembers.length} 个成员`);
-    
+
     // 清空选中状态
     selectedUserIds.value = [];
   }
@@ -415,7 +379,14 @@
   // 考评人员智能分析
   function handleIntelligentAnalysis() {
     console.log('考评人员智能分析');
-    openAnalysisModal(true, { departmentId: dataForm.id });
+    if (!dataForm.assessmentYear || !dataForm.id) {
+      message.warning('请先选择年度并保存科室信息');
+      return;
+    }
+    openAnalysisModal(true, {
+      assessmentYear: dataForm.assessmentYear,
+      deptPoolId: dataForm.id,
+    });
   }
 
   // 智能分析成功回调
@@ -448,7 +419,7 @@
   // 从考评小组标签页移出
   function handleRemoveFromAssessmentGroup(index: number) {
     const member = assessmentGroupList.value[index];
-    const memberIndex = memberList.value.findIndex((item) => item.id === member.id);
+    const memberIndex = memberList.value.findIndex(item => item.id === member.id);
     if (memberIndex !== -1) {
       memberList.value[memberIndex].inAssessmentGroup = false;
       message.success('已移出考评组');
@@ -482,7 +453,7 @@
         undeterminedGradeCount: data.undeterminedGradeCount || 0,
         notParticipatingCount: data.notParticipatingCount || 0,
       });
-      
+
       // 加载科室成员列表（从详情接口返回的 deptUserMember）
       if (data.deptUserMember && Array.isArray(data.deptUserMember)) {
         memberList.value = data.deptUserMember.map(member => ({
@@ -494,14 +465,12 @@
           gender: member.gender === '1' ? '男' : '女',
           mobile: member.mobilePhone,
           isAssessment: member.isJoin === 1 ? '是' : '否',
-          notAssessType: member.notJoinType === 0 ? '无' : (
-            member.notJoinType === 1 ? '不定等次' : '不参加评价'
-          ),
+          notAssessType: member.notJoinType === 0 ? '无' : member.notJoinType === 1 ? '不定等次' : '不参加评价',
           notAssessReason: member.notJoinReason || '',
           inAssessmentGroup: false, // 默认不在考评组
         }));
       }
-      
+
       // 如果有考评小组成员，标记在考评组中
       if (data.checkGroupMember?.checkUserList && Array.isArray(data.checkGroupMember.checkUserList)) {
         const checkGroupUserIds = data.checkGroupMember.checkUserList.map(u => u.userId);

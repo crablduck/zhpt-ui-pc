@@ -785,6 +785,82 @@
     return parts.join('，') || '-';
   }
 
+  // 检查指定用户的日期是否在 planDate 中选中
+  function isDaySelectedForUser(day: number, user: any): boolean {
+    if (!user || !Array.isArray(user.planDate)) return false;
+    const attendanceDate = state.dataForm.attendanceDate;
+    if (!attendanceDate) return false;
+
+    return user.planDate.some((p: any) => {
+      if (!p || !p.planDate) return false;
+      // 如果 planDate 是时间戳，转换为天数比较
+      if (typeof p.planDate === 'number' || (typeof p.planDate === 'string' && /^\d+$/.test(p.planDate))) {
+        const dayFromTimestamp = timestampToDay(p.planDate, attendanceDate);
+        return dayFromTimestamp === day;
+      }
+      // 如果 planDate 是字符串格式的天数（如 "1", "2"）
+      return String(p.planDate) === String(day);
+    });
+  }
+
+  // 检查指定用户的日期是否在请假范围内（排除销假日期）
+  function isDayInLeaveRangeForUser(day: number, user: any): boolean {
+    if (!user) return false;
+    const attendanceDate = state.dataForm.attendanceDate;
+    if (!attendanceDate) return false;
+
+    const userId = user.userId || user.id;
+    const userLeaves = (state.dataForm.leaveList || []).filter((leave: any) => {
+      const leaveUserId = leave.userId || leave.kqUserId || leave.id;
+      const status = leave.status;
+      // status 为 1 的记录不计入应出勤/日历禁用
+      if (status === 1 || status === '1') return false;
+      return String(leaveUserId) === String(userId);
+    });
+
+    if (userLeaves.length === 0) return false;
+
+    const [yearStr, monthStr] = attendanceDate.split('-');
+    const year = Number(yearStr);
+    const month = Number(monthStr);
+
+    return userLeaves.some((leave: any) => {
+      if (!leave.startDate || !leave.endDate) return false;
+
+      const startDate = new Date(leave.startDate);
+      const endDate = new Date(leave.endDate);
+
+      let isInLeaveRange = false;
+
+      // 检查日期是否在请假范围内
+      if (startDate.getFullYear() === year && startDate.getMonth() + 1 === month) {
+        const startDay = startDate.getDate();
+        const endDay = endDate.getFullYear() === year && endDate.getMonth() + 1 === month ? endDate.getDate() : new Date(year, month, 0).getDate();
+
+        isInLeaveRange = day >= startDay && day <= endDay;
+      } else if (endDate.getFullYear() === year && endDate.getMonth() + 1 === month) {
+        // 如果请假跨月，只处理当前月的部分
+        const endDay = endDate.getDate();
+        isInLeaveRange = day <= endDay;
+      } else if (startDate.getFullYear() < year || (startDate.getFullYear() === year && startDate.getMonth() + 1 < month)) {
+        if (endDate.getFullYear() > year || (endDate.getFullYear() === year && endDate.getMonth() + 1 > month)) {
+          // 请假完全覆盖当前月份
+          isInLeaveRange = true;
+        }
+      }
+
+      // 如果日期在请假范围内，检查是否完全销假
+      if (isInLeaveRange) {
+        // 如果完全销假，则不算请假；否则算请假（可能是半天）
+        if (isDayFullyCanceled(day, leave)) {
+          return false;
+        }
+      }
+
+      return isInLeaveRange;
+    });
+  }
+
   // 获取出勤天数文本
   function getAttendanceDaysText(record: any): string {
     const attendanceDate = state.dataForm.attendanceDate;
@@ -801,10 +877,11 @@
     const shouldAttendDays = daysInMonth;
 
     // 计算用户手动取消排班的天数（不在 planDate 中，且不在请假范围内）
+    // 注意：这里需要使用当前行的用户（record），而不是选中的用户
     let unscheduledDays = 0;
     for (let day = 1; day <= daysInMonth; day++) {
       // 如果该天既没有排班选中，又不在请假范围内，则视为用户手动去掉的非出勤日
-      if (!isDaySelected(day) && !isDayInLeaveRange(day)) {
+      if (!isDaySelectedForUser(day, record) && !isDayInLeaveRangeForUser(day, record)) {
         unscheduledDays += 1;
       }
     }

@@ -47,7 +47,14 @@
     <FlowParser @register="registerFlowParser" @reload="reload" />
     <!-- 销假记录弹窗 -->
     <BasicModal @register="registerCancelLeaveModal" title="销假记录" :width="1000" :footer="false">
-      <BasicTable @register="registerCancelLeaveTable" style="margin-bottom: 16px" />
+      <BasicTable @register="registerCancelLeaveTable" style="margin-bottom: 16px">
+        <template #bodyCell="{ column, record }">
+          <!-- 实际请假天数输入框 -->
+          <template v-if="column.dataIndex === 'realDayCount'">
+            <a-input-number v-model:value="record.realDayCount" :min="0" :step="0.5" style="width: 100%" size="small" placeholder="请输入" />
+          </template>
+        </template>
+      </BasicTable>
     </BasicModal>
   </div>
 </template>
@@ -740,9 +747,6 @@
       dataIndex: 'realDayCount',
       width: 120,
       align: 'center',
-      customRender: ({ text }) => {
-        return text !== undefined && text !== null ? `${text}天` : '-';
-      },
     },
   ];
 
