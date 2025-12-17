@@ -150,7 +150,7 @@
                 <a-button type="primary" @click="handleContentClick">
                   {{ config.opType == 1 ? '批阅正文' : (dataForm.redheadDocUrl || dataForm.approveDocUrl ? '编辑正文' : '创建正文') }}
                 </a-button>
-                <a-upload :before-upload="handleUploadContent" :show-upload-list="false" accept=".doc,.docx,.pdf,.ofd">
+                <a-upload v-if="config.opType != 1" :before-upload="handleUploadContent" :show-upload-list="false" accept=".doc,.docx,.pdf,.ofd">
                   <a-button type="default">
                     <Icon icon="ant-design:upload-outlined" />
                     上传正文
