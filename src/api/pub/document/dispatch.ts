@@ -78,6 +78,7 @@ enum Api {
   UpdateDispatch = '/api/oa/doc/dispath',
   DeleteDispatch = '/api/oa/doc/dispath',
   ArchiveDispatch = '/api/oa/doc/dispath/archive',
+  InvalidDispatch = '/api/oa/doc/dispath/invalid',
   GetFlowInfo = '/api/dispatch/flow',
   GetDocKeyList = '/api/oa/doc/dispath/docKeyList',
   CheckDocKey = '/api/oa/doc/dispath/checkDocKey',
@@ -415,5 +416,13 @@ export const issuedDispatchApi = (params: {
   reviewPerson: string;
 }) => {
   return defHttp.post({ url: Api.Issued, params });
+};
+
+/**
+ * 作废发文
+ * @param id - 发文ID
+ */
+export const invalidDispatchApi = (id: string) => {
+  return defHttp.post({ url: `${Api.InvalidDispatch}/${id}` });
 };
 

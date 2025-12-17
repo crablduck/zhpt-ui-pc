@@ -39,7 +39,7 @@
   import { useModal } from '/@/components/Modal';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { getDictionaryDataSelector } from '/@/api/systemData/dictionary';
-  import { getReceiptListApi, archiveReceiptApi, getReceiptInfoApi } from '/@/api/pub/document/receipt';
+  import { getReceiptListApi, archiveReceiptApi, getReceiptInfoApi, invalidReceiptApi, deleteReceiptApi } from '/@/api/pub/document/receipt';
   import { packageDownload } from '/@/api/common';
   import FormStandalone from './FormStandalone.vue';
   import ArchiveModal from '/@/views/workFlow/components/modal/ArchiveModal.vue';
@@ -302,8 +302,48 @@
         label: '编辑',
         onClick: () => handleEdit(record),
       },
+      {
+        label: '作废',
+        color: 'error',
+        popConfirm: {
+          title: '确定要作废该收文吗？',
+          confirm: () => handleInvalid(record),
+        },
+        ifShow: record.flowStatus !== 0 && record.flowStatus !== 9, // 非草稿且非已作废可作废（审批中、已办结都可以）
+      },
+      {
+        label: '删除',
+        color: 'error',
+        popConfirm: {
+          title: '确定要删除该收文吗？',
+          confirm: () => handleDelete(record),
+        },
+        ifShow: record.flowStatus === 0 || record.flowStatus === 9, // 草稿或已作废可删除
+      },
     ];
     return actions;
+  }
+
+  async function handleInvalid(record: any) {
+    try {
+      await invalidReceiptApi(record.id);
+      createMessage.success('作废成功');
+      reload();
+    } catch (error) {
+      console.error('作废失败:', error);
+      createMessage.error('作废失败');
+    }
+  }
+
+  async function handleDelete(record: any) {
+    try {
+      await deleteReceiptApi(record.id);
+      createMessage.success('删除成功');
+      reload();
+    } catch (error) {
+      console.error('删除失败:', error);
+      createMessage.error('删除失败');
+    }
   }
 
   function handleFlowInfo(record: any) {
