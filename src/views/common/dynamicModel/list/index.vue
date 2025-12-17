@@ -34,6 +34,10 @@
               @click="headBtnsHandle(item.value)">
               {{ item.label }}
             </a-button>
+            <!-- 表单属性自定义按钮 -->
+            <template v-for="(btn, index) in state.formConf.customButtons || []" :key="'formCustomBtn-' + index">
+              <a-button :type="btn.type || 'default'" @click="handleFormCustomBtnClick(btn, index)">{{ btn.text }}</a-button>
+            </template>
           </template>
           <template #toolbar v-if="columnData.hasSuperQuery && config.webType != '4'">
             <a-tooltip placement="top">
@@ -1099,6 +1103,40 @@
     if (key === 'batchRemove') handleBatchRemove();
     // 批量打印
     if (key === 'batchPrint') handleBatchPrint();
+  }
+  // 表单属性自定义按钮点击事件
+  function handleFormCustomBtnClick(btn: any, _index: number) {
+    if (!btn.onClick) {
+      createMessage.warning('按钮未配置点击事件脚本');
+      return;
+    }
+    try {
+      const func: any = getScriptFunc(btn.onClick);
+      if (!func) {
+        createMessage.error('脚本格式错误，请使用箭头函数格式');
+        return;
+      }
+      // 构建参数对象
+      const parameter = {
+        // 列表相关
+        getTableData: () => state.cacheList,
+        getSelectedRowKeys: () => getSelectRowKeys(),
+        reload: () => reload(),
+        clearSelection: () => clearSelectedRowKeys(),
+        // 工具方法
+        onlineUtils,
+        message: createMessage,
+        // 配置信息
+        modelId: props.modelId,
+        menuId: searchInfo.menuId,
+        config: state.config,
+        columnData: state.columnData,
+      };
+      func(parameter);
+    } catch (error) {
+      console.error('表单属性自定义按钮脚本执行错误:', error);
+      createMessage.error('按钮脚本执行错误: ' + (error as Error).message);
+    }
   }
   // 导出
   function handleDownload(data) {
