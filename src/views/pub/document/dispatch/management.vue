@@ -39,7 +39,7 @@
   import { useModal } from '/@/components/Modal';
   import { useMessage } from '/@/hooks/web/useMessage';
   import { getDictionaryDataSelector } from '/@/api/systemData/dictionary';
-  import { getDispatchListApi, archiveDispatchApi, getDispatchInfoApi } from '/@/api/pub/document/dispatch';
+  import { getDispatchListApi, archiveDispatchApi, getDispatchInfoApi, invalidDispatchApi, deleteDispatchApi } from '/@/api/pub/document/dispatch';
   import { packageDownload } from '/@/api/common';
   import FormStandalone from './FormStandalone.vue';
   import ArchiveModal from '/@/views/workFlow/components/modal/ArchiveModal.vue';
@@ -146,13 +146,10 @@
       dataIndex: 'flowStatus',
       width: 90,
       customRender: ({ text }) => {
-        const flowStatusMap: Record<number, string> = {
-          0: '待办',
-          1: '在办',
-          2: '已办结',
-          3: '已退回',
-        };
-        return flowStatusMap[text] || text || '-';
+        if (text === 0) return '草稿';
+        if (text === 2) return '已办结';
+        if (text === 9) return '已作废';
+        return '审批中';
       },
     },
     {
@@ -299,11 +296,12 @@
       },
       {
         label: '作废',
+        color: 'error',
         popConfirm: {
           title: '确定要作废该公文吗？',
           confirm: () => handleInvalid(record),
         },
-        ifShow: record.docStatus !== 0 && record.flowStatus === 2, // 非草稿且已办结可作废
+        ifShow: record.flowStatus !== 0 && record.flowStatus !== 9, // 非草稿且非已作废可作废（审批中、已办结都可以）
       },
       {
         label: '删除',
@@ -312,7 +310,7 @@
           title: '确定要删除该公文吗？',
           confirm: () => handleDelete(record),
         },
-        ifShow: record.docStatus === 0, // 草稿可删除
+        ifShow: record.docStatus === 0 || record.flowStatus === 9, // 草稿或已作废可删除
       },
     ];
     return actions;
@@ -337,14 +335,26 @@
     });
   }
 
-  async function handleInvalid(_record: any) {
-    // TODO: 调用作废接口
-    createMessage.info('作废功能待实现');
+  async function handleInvalid(record: any) {
+    try {
+      await invalidDispatchApi(record.id);
+      createMessage.success('作废成功');
+      reload();
+    } catch (error) {
+      console.error('作废失败:', error);
+      createMessage.error('作废失败');
+    }
   }
 
-  async function handleDelete(_record: any) {
-    // TODO: 调用删除接口
-    createMessage.info('删除功能待实现');
+  async function handleDelete(record: any) {
+    try {
+      await deleteDispatchApi(record.id);
+      createMessage.success('删除成功');
+      reload();
+    } catch (error) {
+      console.error('删除失败:', error);
+      createMessage.error('删除失败');
+    }
   }
 
   function handleView(record: any) {

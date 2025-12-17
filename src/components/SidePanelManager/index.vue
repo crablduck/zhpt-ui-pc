@@ -13,7 +13,7 @@
         <!-- 评论面板 -->
         <CommentList v-if="panel.type === 'comment'" :taskId="taskId" />
 
-        <!-- 审批汇总面板 -->
+        <!-- 审批意见面板 -->
         <RecordSummary
           v-if="panel.type === 'summary'"
           :id="taskId"
@@ -59,7 +59,7 @@
         <!-- 评论面板 -->
         <CommentList v-if="panel.type === 'comment'" :taskId="taskId" />
 
-        <!-- 审批汇总面板 -->
+        <!-- 审批意见面板 -->
         <RecordSummary
           v-if="panel.type === 'summary'"
           :id="taskId"
@@ -112,7 +112,7 @@ const props = withDefaults(defineProps<SidePanelManagerProps>(), {
   docEditorMode: 'edit',
   docEditorDisabled: false,
   docEditorWatermark: false,
-  defaultPanelWidth: 320,
+  defaultPanelWidth: Math.floor(window.innerWidth / 2), // 默认占屏幕一半宽度
   minPanelWidth: 280,
   maxPanels: 5,
 });
@@ -240,7 +240,7 @@ function handleUpdateSize(id: string, size: { width: number; height: number }): 
   }
 }
 
-// 设置审批汇总组件引用
+// 设置审批意见组件引用
 function setSummaryRef(id: string, el: any): void {
   if (el) {
     summaryRefs.value[id] = el;
@@ -284,8 +284,8 @@ function openDocEditor(filePath: string, options?: { mode?: 'view' | 'edit'; tit
   addPanel({
     type: 'docEditor',
     title: options?.title || (options?.mode === 'edit' ? '文档编辑' : '文档预览'),
-    width: 500, // 文档编辑器默认宽度更大
-    floatingSize: { width: 600, height: 700 }, // 悬浮时也更大
+    width: Math.floor(window.innerWidth / 2), // 默认占屏幕一半宽度
+    floatingSize: { width: Math.floor(window.innerWidth / 2), height: 700 }, // 悬浮时也占一半
     data: {
       filePath,
       mode: options?.mode || 'edit',
@@ -306,14 +306,16 @@ function openComment(): void {
   addPanel({
     type: 'comment',
     title: '评论',
+    width: 350, // 与审批意见面板宽度一致
   });
 }
 
-// 打开审批汇总面板
+// 打开审批意见面板
 function openSummary(): void {
   addPanel({
     type: 'summary',
-    title: '审批汇总',
+    title: '审批意见',
+    width: 350, // 与处理信息面板宽度一致
   });
 }
 

@@ -6,7 +6,7 @@
     :showCancelBtn="false"
     destroyOnClose
     :closeFunc="onClose"
-    class="full-popup basic-flow-parser">
+    class="full-popup basic-flow-parser toolbar-wrap-mode">
     <template #title>
       <a-space :size="10">
         <div class="header-title">{{ getTitle }}</div>
@@ -80,16 +80,8 @@
                   v-if="state.flowTemplateJson.nodeId"
                   @viewSubFlow="viewSubFlow" />
               </a-tab-pane>
-              <!-- 流转记录 -->
-              <a-tab-pane key="flowRecord" class="!p-0" v-if="tabKey === 'flowRecord' && (config.opType != '-1' || (config.opType == '-1' && config.status == 7))">
-                <template #tab>
-                  <div class="tab-with-action">
-                    <span>流转记录</span>
-                    <a-tooltip title="在右侧打开审批意见" placement="top">
-                      <ExportOutlined class="tab-action-icon" @click.stop="openApprovalPanel" />
-                    </a-tooltip>
-                  </div>
-                </template>
+              <!-- 检视流转 -->
+              <a-tab-pane key="flowRecord" tab="检视流转" class="!p-0" v-if="tabKey === 'flowRecord' && (config.opType != '-1' || (config.opType == '-1' && config.status == 7))">
                 <RecordList
                   :list="state.flowTaskOperatorRecordList"
                   :endTime="state.endTime"
@@ -99,8 +91,16 @@
                   @viewLog="viewNodeLog"
                   v-if="state.activeKey == 'flowRecord'" />
               </a-tab-pane>
-              <!-- 审批汇总 -->
-              <a-tab-pane key="approvalSummary" tab="审批汇总" forceRender v-if="tabKey === 'approvalSummary' && config.opType != '-1' && state.isSummary">
+              <!-- 审批意见 -->
+              <a-tab-pane key="approvalSummary" forceRender v-if="tabKey === 'approvalSummary' && config.opType != '-1' && state.isSummary">
+                <template #tab>
+                  <div class="tab-with-action">
+                    <span>审批意见</span>
+                    <a-tooltip title="在右侧打开审批意见" placement="top">
+                      <ExportOutlined class="tab-action-icon" @click.stop="openApprovalPanel" />
+                    </a-tooltip>
+                  </div>
+                </template>
                 <RecordSummary :id="config.id" :summaryType="state.summaryType" ref="recordSummaryRef" />
               </a-tab-pane>
               <!-- 办理单 -->
@@ -247,7 +247,7 @@
   import { FoxitDocEditor } from '/@/components/FoxitDocEditor';
   import { doTaohong, edit } from '/@/api/example/foxit';
   import { archiveDispatchApi, updateDocKey } from '/@/api/pub/document/dispatch';
-  import { archiveReceiptApi } from '/@/api/pub/document/receipt';
+  import { archiveReceiptApi, getReceiptDocNumApi } from '/@/api/pub/document/receipt';
   import { registerSideEditor, unregisterSideEditor } from '/@/utils/sideEditorBus';
   import { ExportOutlined } from '@ant-design/icons-vue';
   import CommentList from '/@/components/FormExtraPanel/CommentList.vue';
@@ -521,6 +521,9 @@
             if (config.opType == 4) {
               // 流程监控默认显示流程信息
               state.activeKey = state.flowTabsOrder.includes('flowInfo') ? 'flowInfo' : state.flowTabsOrder[0] || 'flowInfo';
+            } else if (config.opType == '-1') {
+              // 新建/编辑时默认显示表单信息
+              state.activeKey = state.flowTabsOrder.includes('formInfo') ? 'formInfo' : state.flowTabsOrder[0] || 'formInfo';
             } else {
               // 其他情况默认显示第一个可用的 tab
               state.activeKey = state.flowTabsOrder[0] || 'formInfo';
@@ -536,7 +539,7 @@
         state.docFilePath = formData.redheadDocUrl || formData.approveDocUrl || '';
         state.flowTaskOperatorRecordList = (res.data.flowTaskOperatorRecordList || []).reverse();
         state.endTime = state.flowTaskInfo.completion == 100 ? state.flowTaskInfo.endTime : 0;
-        // 审批意见面板不再自动打开，用户可以通过流转记录tab的按钮手动打开
+        // 审批意见面板不再自动打开，用户可以通过检视流转tab的按钮手动打开
         // 设置默认审批data
         state.approvalData = {
           branchList: [],
@@ -861,14 +864,63 @@
       // 继续正常的表单提交流程
       const formMethod = state.formData.id ? update : create;
       const res = await formMethod(state.formData);
+      
+      // 处理收文编号重复的错误（服务端返回 code: 400）
+      if (res?.code === 400 && res?.msg?.includes('收文编号已重复')) {
+        await handleDocNumberDuplicate();
+        return;
+      }
+      
       handleError(res);
-    } catch (error) {
+    } catch (error: any) {
       console.error('[FlowParser] 提交流程失败:', error);
+      
+      // 处理收文编号重复的错误（异常形式）
+      // defHttp 会将 code !== 200 的响应转换为 Error，错误消息在 error.message 中
+      const errorMsg = error?.message || error?.msg || '';
+      if (errorMsg.includes('收文编号已重复')) {
+        await handleDocNumberDuplicate();
+        return;
+      }
+      
       setCandidateModalProps({ confirmLoading: false });
       setErrorModalProps({ confirmLoading: false });
       state.allBtnDisabled = false;
-      createMessage.error('提交失败，请重试');
+      createMessage.error(errorMsg || '提交失败，请重试');
     }
+  }
+  
+  // 处理收文编号重复的情况
+  async function handleDocNumberDuplicate() {
+    try {
+      const formRefInstance = getFormRef();
+      if (formRefInstance?.regenerateDocNumber && typeof formRefInstance.regenerateDocNumber === 'function') {
+        const result = await formRefInstance.regenerateDocNumber();
+        if (result?.success) {
+          state.formData.docNumber = result.docNumber;
+          createMessage.success(`已重新生成收文编号: ${result.docNumber}，请重新提交`);
+        } else {
+          createMessage.error(result?.message || '重新生成收文编号失败，请手动修改');
+        }
+      } else {
+        // 兜底：直接调用 API
+        const docNumRes = await getReceiptDocNumApi();
+        if (docNumRes && docNumRes.code === 200 && docNumRes.msg) {
+          state.formData.docNumber = docNumRes.msg;
+          if (formRefInstance?.dataForm) {
+            formRefInstance.dataForm.docNumber = docNumRes.msg;
+          }
+          createMessage.success(`已重新生成收文编号: ${docNumRes.msg}，请重新提交`);
+        } else {
+          createMessage.error('重新生成收文编号失败，请手动修改');
+        }
+      }
+    } catch (error) {
+      createMessage.error('重新生成收文编号失败，请手动修改');
+    }
+    setCandidateModalProps({ confirmLoading: false });
+    setErrorModalProps({ confirmLoading: false });
+    state.allBtnDisabled = false;
   }
   // 异常处理
   function handleError(res) {
@@ -1333,9 +1385,12 @@
 
   // 院领导签发
   function handleLeaderSign() {
+    // 获取表单数据中的发文ID
+    const formData = state.config.formData || getFormRef()?.dataForm || {};
+    const docId = formData.id || config.id || '';
     // 打开院领导签发弹窗，传递之前保存的数据或初始数据
     const initData = state.leaderSignData || {};
-    openLeaderSignModal(true, initData);
+    openLeaderSignModal(true, { ...initData, docId });
   }
 
   // 院领导签发弹窗确认

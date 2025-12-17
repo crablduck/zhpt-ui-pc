@@ -1,49 +1,32 @@
 <template>
   <div class="record-summary-container">
-    <a-tabs v-model:activeKey="category" tab-position="left" class="common-left-tabs" v-loading="loading" @change="init">
-      <a-tab-pane key="1" tab="按部门汇总"></a-tab-pane>
-      <a-tab-pane key="3" tab="按岗位汇总"></a-tab-pane>
-    </a-tabs>
-    <div class="record-summary-list">
-      <template v-if="list.length">
-        <a-card class="recordSummary-item" v-for="item in list" :key="item.id">
-          <div class="recordSummary-item-main">
-            <div class="cap">{{ item.fullName }}意见</div>
-            <div class="content">
-              <div class="child-item" v-for="(child, j) in item.list" :key="j">
-                <a-avatar :src="apiUrl + child.headIcon" :size="40" />
-                <div class="child-item-title">
-                  <div class="child-item-line">
-                    <div class="name">
-                      {{ child.userName }}<span> 于 {{ child.handleTime }}</span>
-                    </div>
-                    <a-tag :color="child.tagType" class="tag">{{ child.statusText }}</a-tag>
-                  </div>
-                  <div class="child-item-opinion" v-if="child.handleOpinion && child.handleStatus != 2">
-                    {{ child.handleOpinion }}
-                  </div>
-                  <div class="file-List" v-if="child.fileList.length && child.handleStatus != 2">
-                    <zhpt-upload-file v-model:value="child.fileList" type="workFlow" detailed disabled simple />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </a-card>
+    <a-table
+      :columns="columns"
+      :data-source="list"
+      :loading="loading"
+      :pagination="false"
+      :scroll="{ y: 'calc(100% - 55px)' }"
+      size="small"
+      bordered
+      row-key="id">
+      <template #bodyCell="{ column, record }">
+        <template v-if="column.key === 'handleStatus'">
+          <a-tag :color="getTagType(record.handleStatus)">{{ record.statusText }}</a-tag>
+        </template>
+        <template v-if="column.key === 'fileList'">
+          <zhpt-upload-file v-if="record.fileList?.length" v-model:value="record.fileList" type="workFlow" detailed disabled simple />
+        </template>
       </template>
-      <zhpt-empty v-else />
-    </div>
+    </a-table>
   </div>
 </template>
 
 <script lang="ts" setup>
   import { ref, reactive, toRefs } from 'vue';
   import { getRecordList } from '/@/api/workFlow/flowBefore';
-  import { useGlobSetting } from '/@/hooks/setting';
   import { formatToDateTime } from '/@/utils/dateUtil';
 
   interface State {
-    category: string;
     loading: boolean;
     list: any[];
   }
@@ -52,161 +35,111 @@
     id: { type: String, default: '' },
     summaryType: { default: 0 },
   });
-  const globSetting = useGlobSetting();
-  const apiUrl = ref(globSetting.apiUrl);
+
+  const columns = [
+    { title: '到达时间', dataIndex: 'creatorTime', key: 'creatorTime', width: 160 },
+    { title: '办理人员', dataIndex: 'userName', key: 'userName', width: 100 },
+    { title: '办理时间', dataIndex: 'handleTime', key: 'handleTime', width: 160 },
+    { title: '办理步骤', dataIndex: 'nodeName', key: 'nodeName', width: 120 },
+    { title: '办理结果', dataIndex: 'statusText', key: 'handleStatus', width: 100 },
+    { title: '办理意见标题', dataIndex: 'opinionTitle', key: 'opinionTitle', width: 140 },
+    { title: '办理意见', dataIndex: 'handleOpinion', key: 'handleOpinion', ellipsis: true },
+    { title: '签名时间', dataIndex: 'signTime', key: 'signTime', width: 160 },
+  ];
+
   const state = reactive<State>({
-    category: '1',
     loading: false,
     list: [],
   });
-  const { category, loading, list } = toRefs(state);
+  const { loading, list } = toRefs(state);
 
   defineExpose({ init });
 
   function init() {
     if (!props.id) return;
     state.loading = true;
-    const query = { category: state.category, type: props.summaryType };
+    const query = { category: '1', type: props.summaryType };
     getRecordList(props.id, query)
       .then(res => {
-        const list = res.data;
-        list.forEach(o => {
-          o.list = o.list.map(i => ({
-            statusText: getStatusText(i.handleStatus),
-            tagType: getTagType(i.handleStatus),
-            ...i,
-            fileList: i.fileList ? JSON.parse(i.fileList) : [],
-            handleTime: formatToDateTime(i.handleTime, 'YYYY-MM-DD HH:mm:ss'),
-          }));
+        const data = res.data || [];
+        // 将分组数据展平为列表
+        const flatList: any[] = [];
+        data.forEach(group => {
+          if (group.list && group.list.length) {
+            group.list.forEach(item => {
+              flatList.push({
+                ...item,
+                statusText: getStatusText(item.handleStatus),
+                fileList: item.fileList ? JSON.parse(item.fileList) : [],
+                creatorTime: item.creatorTime ? formatToDateTime(item.creatorTime, 'YYYY-MM-DD HH:mm') : '',
+                handleTime: item.handleTime ? formatToDateTime(item.handleTime, 'YYYY-MM-DD HH:mm') : '',
+                signTime: item.signTime ? formatToDateTime(item.signTime, 'YYYY-MM-DD HH:mm') : '',
+              });
+            });
+          }
         });
-        state.list = list;
+        state.list = flatList;
         state.loading = false;
       })
       .catch(() => {
         state.loading = false;
       });
   }
+
   function getStatusText(status) {
-    if (status == 0) return '退回';
-    if (status == 1) return '同意';
-    if (status == 2) return '发起';
-    if (status == 3) return '撤回';
-    if (status == 4) return '终止';
-    if (status == 5) return '指派';
-    if (status == 6) return '后加签';
-    if (status == 7) return '转办';
-    if (status == 8) return '变更';
-    if (status == 9) return '复活';
-    if (status == 10) return '前加签';
-    if (status == 11) return '挂起';
-    if (status == 12) return '恢复';
-    if (status == 13) return '审批人为空自动通过';
-    if (status == 14) return '审批人为空自动驳回';
-    if (status == 15) return '审批人和发起人相同自动通过';
-    if (status == 16) return '审批人审批过自动通过';
-    if (status == 17) return '相邻节点审批人相同自动通过';
-    if (status == 18) return '进行中';
-    if (status == 19) return '委派';
-    if (status == 20) return '委派人完成';
-    if (status == 21) return '任务完成';
-    if (status == 22) return '流程结束';
-    if (status == 23) return '节点撤回';
-    if (status == 24) return '不同意';
-    if (status == 25) return '弃权';
-    if (status == 26) return '锁定';
-    if (status == 27) return '协办';
-    return '转审';
+    const statusMap = {
+      0: '退回',
+      1: '同意',
+      2: '发起',
+      3: '撤回',
+      4: '终止',
+      5: '指派',
+      6: '后加签',
+      7: '转办',
+      8: '变更',
+      9: '复活',
+      10: '前加签',
+      11: '挂起',
+      12: '恢复',
+      13: '审批人为空自动通过',
+      14: '审批人为空自动驳回',
+      15: '审批人和发起人相同自动通过',
+      16: '审批人审批过自动通过',
+      17: '相邻节点审批人相同自动通过',
+      18: '进行中',
+      19: '委派',
+      20: '委派人完成',
+      21: '任务完成',
+      22: '流程结束',
+      23: '节点撤回',
+      24: '不同意',
+      25: '弃权',
+      26: '锁定',
+      27: '协办',
+    };
+    return statusMap[status] || '转审';
   }
+
   function getTagType(status) {
-    if (status == 0) return 'error';
+    if (status == 0 || status == 24) return 'error';
     if (status == 1) return 'success';
-    if (status == 3 || status == 4 || status == 8 || status == 13) return 'warning';
+    if ([3, 4, 8, 13].includes(status)) return 'warning';
     return 'processing';
   }
 </script>
+
 <style lang="less" scoped>
   .record-summary-container {
     height: 100%;
     width: 100%;
-    display: flex;
-    .record-summary-list {
-      position: relative;
-      flex: 1;
-      overflow: hidden auto;
-      padding: 50px 100px 0;
-      .recordSummary-item {
-        margin-bottom: 20px;
-        box-shadow: 0 2px 12px 0 rgb(0 0 0 / 10%);
-        :deep(.ant-card-body) {
-          padding: 0;
-        }
-        .recordSummary-item-main {
-          display: flex;
-          align-items: center;
-          .cap {
-            width: 150px;
-            flex-shrink: 0;
-            text-align: center;
-            font-size: 14px;
-          }
-          .content {
-            flex: 1;
-            padding: 0px 36px;
-            border-left: 1px solid @border-color-base1;
-          }
-          .child-item {
-            padding: 20px 0;
-            font-size: 14px;
-            line-height: 22px;
-            display: flex;
-            align-items: flex-start;
-            border-bottom: 1px solid @border-color-base1;
-            &:last-child {
-              margin-bottom: 0;
-              border-bottom: 0;
-            }
-            .ant-avatar {
-              flex-shrink: 0;
-            }
-            .child-item-title {
-              flex: 1;
-              margin-bottom: 2px;
-              display: flex;
-              justify-content: space-between;
-              flex-direction: column;
-              margin-left: 5px;
-              .child-item-line {
-                display: flex;
-                align-items: center;
-                flex-direction: row;
-                justify-content: space-between;
-                padding-left: 4px;
-                .name {
-                  font-weight: 600;
-                  font-size: 16px;
-                  span {
-                    font-weight: 400;
-                    font-size: 12px;
-                  }
-                }
-                .tag {
-                  float: right;
-                }
-              }
-              .child-item-opinion {
-                color: @text-color-secondary;
-                padding-left: 4px;
-                margin-top: 5px;
-              }
-              .file-List {
-                margin-top: 5px;
-                :deep(.upload-file-list__item-name) {
-                  color: @primary-color;
-                }
-              }
-            }
-          }
-        }
+    padding: 16px;
+    :deep(.ant-table-wrapper) {
+      height: 100%;
+      .ant-spin-nested-loading,
+      .ant-spin-container,
+      .ant-table,
+      .ant-table-container {
+        height: 100%;
       }
     }
   }

@@ -189,6 +189,7 @@ enum Api {
   DeleteReceipt = '/api/oa/doc/receive',
   SubmitReceipt = '/api/oa/doc/receive',
   RevokeReceipt = '/api/oa/doc/receive',
+  InvalidReceipt = '/api/oa/doc/receive/invalid',
   UpdateFlowStatus = '/api/oa/doc/receive/updateFlowStatus',
   GetFlowInfo = '/api/oa/doc/receive/flow',
   GetDocNum = '/api/oa/doc/receive/getDocNum',
@@ -342,4 +343,12 @@ export const getReceiptFlowInfoApi = (id: string) => {
 // 获取收文编号
 export const getReceiptDocNumApi = () => {
   return defHttp.get<{ code: number; msg: string }>({ url: Api.GetDocNum });
+};
+
+/**
+ * 作废收文
+ * @param id - 收文ID
+ */
+export const invalidReceiptApi = (id: string) => {
+  return defHttp.post({ url: `${Api.InvalidReceipt}/${id}` });
 };

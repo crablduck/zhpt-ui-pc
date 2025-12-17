@@ -32,7 +32,7 @@
               </a-tab-pane>
             </a-tabs>
           </a-tab-pane>
-          <a-tab-pane key="3" tab="流转记录" class="!p-0" v-if="config.opType != '-1'">
+          <a-tab-pane key="3" tab="检视流转" class="!p-0" v-if="config.opType != '-1'">
             <RecordList
               :list="state.flowTaskOperatorRecordList"
               :endTime="state.endTime"
@@ -41,7 +41,7 @@
               @viewDetail="viewNodeDetail"
               v-if="state.activeKey == '3'" />
           </a-tab-pane>
-          <a-tab-pane key="4" tab="审批汇总" forceRender v-if="config.opType != '-1' && state.isSummary">
+          <a-tab-pane key="4" tab="审批意见" forceRender v-if="config.opType != '-1' && state.isSummary">
             <RecordSummary :id="config.id" :summaryType="state.summaryType" ref="recordSummaryRef" />
           </a-tab-pane>
         </a-tabs>

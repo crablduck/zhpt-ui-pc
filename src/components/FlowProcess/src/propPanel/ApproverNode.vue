@@ -1400,8 +1400,8 @@
   ];
   const rejectTypeOptions = [{ id: 0, fullName: '无' }, ...auditTypeOptions];
   const formOperatesColumns = [
-    { title: '表单字段', dataIndex: 'name', key: 'name' },
-    { title: '操作', dataIndex: 'write', key: 'write', align: 'center', width: 250 },
+    { title: '表单字段', dataIndex: 'name', key: 'name', width: 80, ellipsis: true },
+    { title: '操作', dataIndex: 'write', key: 'write', align: 'center' },
   ];
   const progressOptions = ['10', '20', '30', '40', '50', '60', '70', '80', '90'];
   const keyMap = {

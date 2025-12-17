@@ -34,11 +34,11 @@
       </a-form-item>
 
       <a-form-item label="签发时间" name="signTime" required>
-        <a-date-picker 
-          v-model:value="formState.signTime" 
+        <ADatePicker
+          v-model:value="formState.signTime"
           placeholder="请选择签发时间"
           style="width: 100%"
-          show-time
+          :show-time="{ format: 'HH:mm:ss' }"
           format="YYYY-MM-DD HH:mm:ss"
           value-format="YYYY-MM-DD HH:mm:ss"
         />
@@ -54,12 +54,13 @@
     </a-form>
 
     <!-- 人员选择弹窗 -->
-    <UserSelectModal @register="registerUserSelect" @select="handleUserSelected" />
+    <UserSelectModal @register="registerUserSelect" @confirm="handleUserSelected" />
   </BasicModal>
 </template>
 
 <script lang="ts" setup>
   import { reactive, ref } from 'vue';
+  import { DatePicker } from 'ant-design-vue';
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { useModal } from '/@/components/Modal';
   import { UserOutlined } from '@ant-design/icons-vue';
@@ -67,6 +68,8 @@
   import dayjs from 'dayjs';
   import UserSelectModal from '/@/components/FormExtraPanel/modal/UserSelectModal.vue';
   import { issuedDispatchApi } from '/@/api/pub/document/dispatch';
+
+  const ADatePicker = DatePicker;
 
   interface FormState {
     docId: string; // 发文表单ID

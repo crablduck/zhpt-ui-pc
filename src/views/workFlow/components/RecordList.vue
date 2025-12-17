@@ -111,16 +111,11 @@
   });
   const getColumns = computed(() => {
     const columns: BasicColumn[] = [
-      { title: '节点名称', dataIndex: 'nodeName', width: 200 },
-      { title: '操作人员', dataIndex: 'userName', width: 120 },
-      { title: '接收时间', dataIndex: 'creatorTime', width: 150, format: 'date|YYYY-MM-DD HH:mm:ss' },
-      { title: '操作时间', dataIndex: 'handleTime', width: 150, format: 'date|YYYY-MM-DD HH:mm:ss' },
-      { title: '执行动作', dataIndex: 'handleStatus', width: 200 },
-      { title: '下一个节点', dataIndex: 'nextNodeName', width: 200 },
-      { title: '下一节点处理人', dataIndex: 'nextNodeAssigneeName', width: 200 },
-      { title: '签名', dataIndex: 'signImg', width: 100, align: 'center', ellipsis: false },
-      { title: '附件', dataIndex: 'fileList', width: 200 },
-      { title: '备注', dataIndex: 'handleOpinion', width: 200 },
+      { title: '办理环节', dataIndex: 'nodeName', width: 150 },
+      { title: '办理人', dataIndex: 'userName', width: 100 },
+      { title: '办理时间', dataIndex: 'handleTime', width: 150, format: 'date|YYYY-MM-DD HH:mm' },
+      { title: '办理情况', dataIndex: 'handleStatus', width: 200 },
+      { title: '下一步办理人员', dataIndex: 'nextNodeAssigneeName', width: 150 },
     ];
     const action = { title: '事件日志', dataIndex: 'action', width: 100 };
     return props.opType == '4' ? [...columns, action] : columns;

@@ -34,6 +34,10 @@
               @click="headBtnsHandle(item.value)">
               {{ item.label }}
             </a-button>
+            <!-- 顶部自定义按钮 -->
+            <template v-for="(btn, index) in state.topCustomBtnsList" :key="'topCustomBtn-' + index">
+              <a-button type="link" @click="handleTopCustomBtnClick(btn, index)">{{ btn.label }}</a-button>
+            </template>
           </template>
           <template #toolbar v-if="columnData.hasSuperQuery && config.webType != '4'">
             <a-tooltip placement="top">
@@ -621,6 +625,7 @@
     headerBtnsList: any[];
     columnBtnsList: any[];
     customBtnsList: any[];
+    topCustomBtnsList: any[];
     columnOptions: any[];
     treeFieldNames: any;
     leftTreeData: any[];
@@ -687,6 +692,7 @@
     headerBtnsList: [],
     columnBtnsList: [],
     customBtnsList: [],
+    topCustomBtnsList: [],
     columnOptions: [],
     treeFieldNames: {
       children: 'children',
@@ -951,10 +957,8 @@
       }
       return editBtnList;
     }
-    return list;
-  }
-  function getDropDownActions(record, index): ActionItem[] {
-    const list = state.customBtnsList.map(o => {
+    // 合并自定义按钮到行操作按钮中，直接显示而不是放到更多下拉
+    const customList = state.customBtnsList.map(o => {
       const item: ActionItem = {
         label: o.label,
         onClick: customBtnsHandle.bind(null, o, record, index),
@@ -966,7 +970,11 @@
       }
       return item;
     });
-    return list;
+    return [...list, ...customList];
+  }
+  function getDropDownActions(_record, _index): ActionItem[] {
+    // 自定义按钮已合并到getTableActions中直接显示，这里返回空数组
+    return [];
   }
   // 获取子流程list
   function getFlowOptions() {
@@ -1099,6 +1107,89 @@
     if (key === 'batchRemove') handleBatchRemove();
     // 批量打印
     if (key === 'batchPrint') handleBatchPrint();
+  }
+  // 顶部自定义按钮点击事件
+  function handleTopCustomBtnClick(btn: any, _index: number) {
+    const event = btn.event;
+    if (!event || !event.btnType) {
+      createMessage.warning('按钮未配置点击事件');
+      return;
+    }
+    // 弹窗配置
+    if (event.btnType == 1) {
+      handleTopBtnPopup(event);
+      return;
+    }
+    // JS脚本
+    if (event.btnType == 2) {
+      handleTopBtnScript(event);
+      return;
+    }
+    // 接口配置
+    if (event.btnType == 3) {
+      handleTopBtnInterface(event);
+      return;
+    }
+  }
+  // 顶部按钮-弹窗配置
+  function handleTopBtnPopup(event: any) {
+    const data = {
+      ...event,
+      recordModelId: props.modelId,
+      record: {},
+      isPreview: props.isPreview,
+      webType: state.config.webType,
+    };
+    customFormRef.value?.init(data);
+  }
+  // 顶部按钮-JS脚本
+  function handleTopBtnScript(event: any) {
+    if (!event.func) {
+      createMessage.warning('按钮未配置JS脚本');
+      return;
+    }
+    try {
+      const func: any = getScriptFunc(event.func);
+      if (!func) {
+        createMessage.error('脚本格式错误，请使用箭头函数格式');
+        return;
+      }
+      const parameter = {
+        getTableData: () => state.cacheList,
+        getSelectedRowKeys: () => getSelectRowKeys(),
+        reload: () => reload(),
+        clearSelection: () => clearSelectedRowKeys(),
+        onlineUtils,
+        message: createMessage,
+        modelId: props.modelId,
+        menuId: searchInfo.menuId,
+        config: state.config,
+        columnData: state.columnData,
+      };
+      func(parameter);
+    } catch (error) {
+      console.error('顶部自定义按钮脚本执行错误:', error);
+      createMessage.error('按钮脚本执行错误: ' + (error as Error).message);
+    }
+  }
+  // 顶部按钮-接口配置
+  function handleTopBtnInterface(event: any) {
+    const handleFun = () => {
+      const query = { paramList: getParamList(event.templateJson, {}) || [] };
+      getDataInterfaceRes(event.interfaceId, query).then(res => {
+        createMessage.success(res.msg);
+        if (event.isRefresh) reload();
+      });
+    };
+    if (!event.useConfirm) return handleFun();
+    createConfirm({
+      iconType: 'warning',
+      title: t('common.tipTitle'),
+      content: event.confirmTitle || '确认执行此操作?',
+      onOk: () => {
+        handleFun();
+      },
+    });
   }
   // 导出
   function handleDownload(data) {
@@ -1408,8 +1499,10 @@
     state.formConf = state.config.formData ? JSON.parse(state.config.formData) : {};
     const customBtnsList = state.columnData.customBtnsList || [];
     const columnBtnsList = state.columnData.columnBtnsList || [];
+    const topCustomBtnsList = state.columnData.topCustomBtnsList || [];
     getHeaderBtnsList(state.columnData.btnsList || []);
     getColumnBtnsList(columnBtnsList, customBtnsList);
+    getTopCustomBtnsList(topCustomBtnsList);
     state.columnOptions = state.columnData.columnOptions || [];
     if (!unref(getPagination)) (searchInfo as any).pageSize = 1000000;
     setLoading(true);
@@ -1518,6 +1611,26 @@
       if (hasBtnP('btn_' + btnsList[i].value)) btns.push(btnsList[i]);
     }
     state.headerBtnsList = btns;
+  }
+  function getTopCustomBtnsList(topCustomBtnsList) {
+    if (props.isPreview || !state.columnData.useBtnPermission) {
+      state.topCustomBtnsList = topCustomBtnsList;
+      return;
+    }
+    // 过滤权限
+    let btns: any[] = [];
+    const permissionList = userStore.getPermissionList;
+    const list = permissionList.filter(o => o.modelId === searchInfo.menuId);
+    const perBtnList = list[0] && list[0].button ? list[0].button : [];
+    for (let i = 0; i < topCustomBtnsList.length; i++) {
+      inner: for (let j = 0; j < perBtnList.length; j++) {
+        if (topCustomBtnsList[i].value === perBtnList[j].enCode) {
+          btns.push(topCustomBtnsList[i]);
+          break inner;
+        }
+      }
+    }
+    state.topCustomBtnsList = btns;
   }
   function getColumnBtnsList(columnBtnsList, customBtnsList) {
     if (props.isPreview || !state.columnData.useBtnPermission) {

@@ -102,4 +102,30 @@
       align-items: center;
     }
   }
+
+  // 两行布局模式：标题在第一行，按钮在第二行
+  .toolbar-wrap-mode {
+    .@{prefix-cls} {
+      flex-wrap: wrap;
+      height: auto;
+      min-height: 60px;
+      padding: 10px 10px 14px;
+
+      &-left {
+        flex: 0 0 auto;
+      }
+
+      &__toolbar {
+        flex: 1 1 100%;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+        gap: 16px;
+        margin-top: 12px;
+        .ant-btn {
+          margin-left: 0 !important;
+          margin-right: 0 !important;
+        }
+      }
+    }
+  }
 </style>

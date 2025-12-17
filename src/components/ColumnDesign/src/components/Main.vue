@@ -453,7 +453,31 @@
               </div>
             </a-checkbox-group>
             <div v-if="modelType == 1">
-              <p class="btn-cap">自定义按钮区</p>
+              <p class="btn-cap">顶部自定义按钮</p>
+              <div class="custom-btns-list">
+                <draggable v-model="columnData.topCustomBtnsList" :animation="300" group="topCustomItem" handle=".option-drag" itemKey="value">
+                  <template #item="{ element, index }">
+                    <div class="custom-item">
+                      <div class="custom-line-icon option-drag">
+                        <i class="icon-zhpt icon-zhpt-darg" />
+                      </div>
+                      <p class="custom-line-value">{{ element.value }}</p>
+                      <a-input v-model:value="element.label" placeholder="按钮名称">
+                        <template #addonAfter>
+                          <span class="cursor-pointer" @click="editTopBtnEvent(element, index)">事件</span>
+                        </template>
+                      </a-input>
+                      <div class="close-btn custom-line-icon" @click="columnData.topCustomBtnsList.splice(index, 1)">
+                        <i class="icon-zhpt icon-zhpt-btn-clearn" />
+                      </div>
+                    </div>
+                  </template>
+                </draggable>
+                <div class="add-btn">
+                  <a-button type="link" preIcon="icon-zhpt icon-zhpt-btn-add" @click="addTopCustomBtn">添加按钮</a-button>
+                </div>
+              </div>
+              <p class="btn-cap">行自定义按钮</p>
               <div class="custom-btns-list">
                 <draggable v-model="columnData.customBtnsList" :animation="300" group="selectItem" handle=".option-drag" itemKey="value">
                   <template #item="{ element, index }">
@@ -574,6 +598,7 @@
     columnBtnsList: any[];
     activeFunc: string;
     activeBtn: string;
+    activeBtnType: string;
     searchSelectedRowKeys: string[];
     columnSelectedRowKeys: string[];
     printTplOptions: any[];
@@ -724,6 +749,7 @@
     columnBtnsList: [],
     activeFunc: '',
     activeBtn: '',
+    activeBtnType: 'row',
     searchSelectedRowKeys: [],
     columnSelectedRowKeys: [],
     printTplOptions: [],
@@ -979,8 +1005,27 @@
       event: {},
     });
   }
+  function addTopCustomBtn() {
+    const id = buildBitUUID();
+    if (!state.columnData.topCustomBtnsList) state.columnData.topCustomBtnsList = [];
+    state.columnData.topCustomBtnsList.push({
+      value: 'topBtn_' + id,
+      label: '按钮' + id,
+      event: {},
+    });
+  }
   function editBtnEvent(item, index) {
     state.activeBtn = index;
+    state.activeBtnType = 'row';
+    openBtnEventModal(true, {
+      showType: 'pc',
+      formFieldsOptions: unref(webType) == 4 ? state.columnOptions : unref(formFieldsOptions),
+      dataForm: item.event,
+    });
+  }
+  function editTopBtnEvent(item, index) {
+    state.activeBtn = index;
+    state.activeBtnType = 'top';
     openBtnEventModal(true, {
       showType: 'pc',
       formFieldsOptions: unref(webType) == 4 ? state.columnOptions : unref(formFieldsOptions),
@@ -988,7 +1033,11 @@
     });
   }
   function updateBtnEvent(data) {
-    state.columnData.customBtnsList[state.activeBtn].event = data;
+    if (state.activeBtnType === 'top') {
+      state.columnData.topCustomBtnsList[state.activeBtn].event = data;
+    } else {
+      state.columnData.customBtnsList[state.activeBtn].event = data;
+    }
   }
   function editRuleList() {
     if (!state.columnData.ruleList || !state.columnData.ruleList.matchLogic) state.columnData.ruleList = { matchLogic: 'and', conditionList: [] };
