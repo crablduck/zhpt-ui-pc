@@ -269,7 +269,7 @@
       labelWidth: 80,
     },
     actionColumn: {
-      width: 220,
+      width: 150,
       title: '操作',
       dataIndex: 'action',
     },
