@@ -146,13 +146,10 @@
       dataIndex: 'flowStatus',
       width: 90,
       customRender: ({ text }) => {
-        const flowStatusMap: Record<number, string> = {
-          0: '待办',
-          1: '在办',
-          2: '已办结',
-          3: '已退回',
-        };
-        return flowStatusMap[text] || text || '-';
+        if (text === 0) return '草稿';
+        if (text === 2) return '已办结';
+        if (text === 9) return '已作废';
+        return '审批中';
       },
     },
     {
