@@ -14,7 +14,7 @@
             <!-- Tab栏导航 -->
             <div class="tab-navigation">
               <a-tabs v-model:activeKey="activeTab" @change="handleTabChange" class="receipt-tabs" size="small"
-                >{{ attendanceFlowStatusOptions }}112233
+                >{{ attendanceFlowStatusOptions }}
                 <a-tab-pane v-if="showManagementTab" key="published" tab="月考勤管理" />
                 <a-tab-pane key="pending" tab="待办列表" />
                 <a-tab-pane key="completed" tab="已办列表" />
@@ -126,6 +126,8 @@
 
   // 考勤期限配置缓存（避免重复请求）
   const timeConfigRef = ref<any | null>(null);
+  // 当前日期是否在考勤期内
+  const isInAttendancePeriod = ref(true);
 
   // 收文登记流程模板ID（考勤收文）
   const RECEIPT_TEMPLATE_ID = '762950882445793029';
@@ -761,6 +763,10 @@
         const startTimestamp = startDate.getTime();
         const endTimestamp = endDate.getTime();
 
+        // 判断当前日期是否在考勤期内（包含边界）
+        const isInPeriod = todayTimestamp >= startTimestamp && todayTimestamp <= endTimestamp;
+        isInAttendancePeriod.value = isInPeriod;
+
         // 规则：
         // - 如果今天 <= 本次考勤期开始日，则视为上一考勤月
         // - 否则视为当前月份
@@ -775,16 +781,36 @@
         } else {
           attendanceDefaultMonth = currentMonth;
         }
+
+        // 如果当前日期不在考勤期内
+        if (!isInPeriod) {
+          // 如果是上报模式，将当前月份+1
+          if (!isSupplement.value) {
+            const [defaultYear, defaultMonth] = attendanceDefaultMonth.split('-').map(Number);
+            let nextYear = defaultYear;
+            let nextMonth = defaultMonth + 1;
+            if (nextMonth > 12) {
+              nextMonth = 1;
+              nextYear += 1;
+            }
+            attendanceDefaultMonth = `${nextYear}-${String(nextMonth).padStart(2, '0')}`;
+          }
+          // 如果是补报模式，不修改月份，保持原月份
+        }
       } else {
+        // 未启用考勤期限配置，视为在考勤期内
+        isInAttendancePeriod.value = true;
         attendanceDefaultMonth = currentMonth;
       }
     } catch (error) {
       console.error('[openInitForm] 获取考勤期限配置失败:', error);
+      // 出错时默认视为在考勤期内
+      isInAttendancePeriod.value = true;
       attendanceDefaultMonth = currentMonth;
     }
 
-    // 如果是补报模式，计算上一个月（考勤上报决定的月份的上一个月）
-    if (isSupplement.value) {
+    // 如果是补报模式且当前日期在考勤期内，计算上一个月（考勤上报决定的月份的上一个月）
+    if (isSupplement.value && isInAttendancePeriod.value) {
       const [defaultYear, defaultMonth] = attendanceDefaultMonth.split('-').map(Number);
       let prevYear = defaultYear;
       let prevMonth = defaultMonth - 1;
@@ -931,47 +957,12 @@
 
             // 如果 enable 为 1，继续判断日期范围
             if (timeConfig.enable === 1) {
-              const today = new Date();
-              const currentYear = today.getFullYear();
-              const currentMonth = today.getMonth() + 1; // 月份从 1 开始
-              const currentDay = today.getDate();
-
-              // 计算开始日期
-              let startYear = currentYear;
-              let startMonth = currentMonth;
-              if (timeConfig.startTimeType === 2) {
-                // 下月
-                startMonth = currentMonth + 1;
-                if (startMonth > 12) {
-                  startMonth = 1;
-                  startYear = currentYear + 1;
-                }
+              // 检查当前日期是否在考勤期内（上报模式需要检查）
+              if (!isInAttendancePeriod.value) {
+                createMessage.error('当前不在考勤上报期内');
+                setInitModalProps({ confirmLoading: false });
+                return;
               }
-              const startDate = new Date(startYear, startMonth - 1, timeConfig.startTimeDay);
-              startDate.setHours(0, 0, 0, 0);
-
-              // 计算结束日期
-              let endYear = currentYear;
-              let endMonth = currentMonth;
-              if (timeConfig.endTimeType === 2) {
-                // 下月
-                endMonth = currentMonth + 1;
-                if (endMonth > 12) {
-                  endMonth = 1;
-                  endYear = currentYear + 1;
-                }
-              }
-              const endDate = new Date(endYear, endMonth - 1, timeConfig.endTimeDay);
-              endDate.setHours(0, 0, 0, 0);
-
-              // 判断今天是否在范围内（包含边界）
-              const todayDate = new Date(currentYear, currentMonth - 1, currentDay);
-              todayDate.setHours(0, 0, 0, 0);
-
-              // 比较时间戳（当前未启用具体限制逻辑）
-              // const todayTimestamp = todayDate.getTime();
-              // const startTimestamp = startDate.getTime();
-              // const endTimestamp = endDate.getTime();
             }
           }
 

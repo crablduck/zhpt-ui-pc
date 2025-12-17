@@ -30,8 +30,8 @@ export enum Api {
   AuditCreate = '/api/hr/assessment/audit/create',
   AuditSubmit = '/api/hr/assessment/audit/submit',
   AuditReturn = '/api/hr/assessment/audit/return',
-  // 指标模板相关
-  QuotasTemplateGetByPersonInfo = '/api/hr/assessment/quotas-template/getTemplateTreeByPersonInfo',
+  // 配额模板相关
+  GetQuotasTemplateTreeByPersonInfo = '/api/hr/assessment/quotas-template/getTemplateTreeByPersonInfo',
 }
 
 export interface AssessmentConfigQuery {
@@ -343,16 +343,6 @@ export function withdrawAssessmentMain(id: string) {
   });
 }
 
-/**
- * 根据人员信息获取指标模板树（包含 templateId）
- */
-export function getQuotasTemplateTreeByPersonInfo(params: { userPro: any; userType: any; titlesLevel: any }) {
-  return defHttp.get({
-    url: Api.QuotasTemplateGetByPersonInfo,
-    params,
-  });
-}
-
 // ==================== 科室审核相关 ====================
 
 // 审批记录查询参数
@@ -589,5 +579,23 @@ export function returnAssessmentAudit(params: AuditReturnForm) {
   return defHttp.post({
     url: Api.AuditReturn,
     data: params,
+  });
+}
+
+// ==================== 配额模板相关 ====================
+
+/**
+ * 根据人员信息获取配额模板树
+ */
+export interface GetQuotasTemplateTreeByPersonInfoParams {
+  userPro: number | string;
+  userType: number | string;
+  titlesLevel: number | string;
+}
+
+export function getQuotasTemplateTreeByPersonInfo(params: GetQuotasTemplateTreeByPersonInfoParams) {
+  return defHttp.get({
+    url: Api.GetQuotasTemplateTreeByPersonInfo,
+    params: params,
   });
 }

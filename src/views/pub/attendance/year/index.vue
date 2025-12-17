@@ -8,13 +8,14 @@
       </BasicTable>
     </div>
     <!-- 年休假管理弹窗 -->
-    <BasicModal @register="registerAnnualLeaveModal" title="年休假管理" :width="1400" :footer="false" :minHeight="650">
+    <BasicModal @register="registerAnnualLeaveModal" title="年休假管理" :width="1400" :footer="false" :minHeight="650" :bodyStyle="{ height: '800px' }">
       <BasicTable @register="registerAnnualLeaveTable" />
     </BasicModal>
   </div>
 </template>
 
 <script lang="ts" setup>
+  import { nextTick } from 'vue';
   import { BasicTable, useTable, BasicColumn } from '/@/components/Table';
   import { FormSchema } from '/@/components/Form';
   import { BasicModal, useModal } from '/@/components/Modal';
@@ -33,6 +34,9 @@
     });
   }
 
+  // 获取当前年份
+  const currentYear = String(new Date().getFullYear());
+
   // 搜索表单配置
   const searchFormSchema: FormSchema[] = [
     {
@@ -46,6 +50,7 @@
         valueFormat: 'YYYY',
         placeholder: '请选择年份',
       },
+      defaultValue: currentYear,
     },
     {
       field: 'staffNumber',
@@ -265,7 +270,7 @@
     },
   ];
 
-  const [registerTable] = useTable({
+  const [registerTable, { getForm }] = useTable({
     api: getUserLeaveList,
     columns,
     useSearchForm: true,
@@ -342,6 +347,18 @@
   // 年休假管理搜索表单配置
   const annualLeaveSearchFormSchema: FormSchema[] = [
     {
+      field: 'year',
+      label: '年份',
+      component: 'DatePicker',
+      colProps: { span: 6 },
+      componentProps: {
+        picker: 'year',
+        format: 'YYYY',
+        valueFormat: 'YYYY',
+        placeholder: '请选择年份',
+      },
+    },
+    {
       field: 'keyword',
       label: '姓名',
       component: 'Input',
@@ -367,12 +384,6 @@
       title: '序号',
       dataIndex: 'serialNumber',
       width: 80,
-      align: 'center',
-    },
-    {
-      title: '年份',
-      dataIndex: 'year',
-      width: 100,
       align: 'center',
     },
     {
@@ -439,7 +450,7 @@
   ];
 
   // 年休假管理表格
-  const [registerAnnualLeaveTable] = useTable({
+  const [registerAnnualLeaveTable, { getForm: getAnnualLeaveForm, reload: reloadAnnualLeaveTable }] = useTable({
     api: getUserLeavePublicQuotaList,
     columns: annualLeaveColumns,
     useSearchForm: true,
@@ -447,6 +458,27 @@
       schemas: annualLeaveSearchFormSchema,
       labelWidth: 80,
       submitOnReset: true,
+    },
+    beforeFetch: (params: any) => {
+      const { year } = params;
+      // 处理年份字段：如果是时间戳，转换为字符串格式 YYYY
+      if (year !== undefined && year !== null) {
+        if (typeof year === 'number') {
+          // 如果是时间戳，转换为 YYYY 格式字符串
+          const date = new Date(year);
+          if (!isNaN(date.getTime())) {
+            params.year = String(date.getFullYear());
+          }
+        } else if (typeof year === 'string' && /^\d{13}$/.test(year)) {
+          // 如果是字符串格式的时间戳，转换为 YYYY 格式字符串
+          const date = new Date(Number(year));
+          if (!isNaN(date.getTime())) {
+            params.year = String(date.getFullYear());
+          }
+        }
+        // 如果已经是 YYYY 格式的字符串，保持不变
+      }
+      return params;
     },
     pagination: {
       current: 1,
@@ -459,8 +491,22 @@
   });
 
   // 打开年休假管理弹窗
-  function handleOpenAnnualLeaveModal() {
+  async function handleOpenAnnualLeaveModal() {
+    // 获取主表格选中的年份
+    const mainForm = getForm();
+    const mainFormValues = await mainForm.getFieldsValue();
+    const selectedYear = mainFormValues.year || currentYear;
+
+    // 打开弹窗
     openAnnualLeaveModal();
+
+    // 等待弹窗渲染完成后，设置年休假管理表格的年份搜索值
+    await nextTick();
+    const annualLeaveForm = getAnnualLeaveForm();
+    await annualLeaveForm.setFieldsValue({ year: selectedYear });
+
+    // 重新加载年休假管理表格数据
+    reloadAnnualLeaveTable();
   }
 </script>
 
