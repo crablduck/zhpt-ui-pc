@@ -40,7 +40,7 @@
           style="width: 100%"
           :show-time="{ format: 'HH:mm:ss' }"
           format="YYYY-MM-DD HH:mm:ss"
-          value-format="x"
+          value-format="YYYY-MM-DD HH:mm:ss"
         />
       </a-form-item>
 
@@ -77,7 +77,7 @@
     signUserName: string;
     proofreadUserId: string;
     proofreadUserName: string;
-    signTime: number | string;
+    signTime: string;
     signOpinion: string;
   }
 
@@ -95,7 +95,7 @@
     signUserName: '',
     proofreadUserId: '',
     proofreadUserName: '',
-    signTime: dayjs().valueOf(),
+    signTime: dayjs().format('YYYY-MM-DD HH:mm:ss'),
     signOpinion: '',
   });
 
@@ -113,7 +113,7 @@
     formState.signUserName = '';
     formState.proofreadUserId = '';
     formState.proofreadUserName = '';
-    formState.signTime = dayjs().valueOf();
+    formState.signTime = dayjs().format('YYYY-MM-DD HH:mm:ss');
     formState.signOpinion = '';
 
     // 如果有传入数据，使用传入的数据（用于回显）
