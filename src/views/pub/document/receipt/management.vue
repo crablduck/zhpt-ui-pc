@@ -12,10 +12,10 @@
         </template>
         <template #bodyCell="{ column, record }">
           <template v-if="column.dataIndex === 'docTitle'">
-            <a style="color: #1890ff; cursor: pointer;" @click="handleView(record)">{{ record.docTitle || '-' }}</a>
+            <a style="color: #1890ff; cursor: pointer" @click="handleView(record)">{{ record.docTitle || '-' }}</a>
           </template>
           <template v-if="column.dataIndex === 'isArchive'">
-            <a v-if="record.isArchive === 1" style="color: #1890ff; cursor: pointer;" @click="handleArchiveClick(record)">已归档</a>
+            <a v-if="record.isArchive === 1" style="color: #1890ff; cursor: pointer" @click="handleArchiveClick(record)">已归档</a>
             <span v-else>未归档</span>
           </template>
           <template v-if="column.key === 'action'">
@@ -64,7 +64,6 @@
     if (!row) return false;
     return row.isArchive !== 1;
   });
-
 
   // 字典数据
   const dictOptions = ref<{
@@ -166,6 +165,13 @@
       },
     },
     {
+      title: '流程节点',
+      dataIndex: 'flowNode',
+      width: 110,
+      ellipsis: true,
+      customRender: ({ text }) => text || '—',
+    },
+    {
       title: '是否归档',
       dataIndex: 'isArchive',
       width: 90,
@@ -235,7 +241,6 @@
     },
   ];
 
-
   const [registerTable, { reload, setSelectedRowKeys }] = useTable({
     api: getReceiptListApi,
     columns,
@@ -258,7 +263,7 @@
       dataIndex: 'action',
       fixed: 'right',
     },
-    customRow: (record) => {
+    customRow: record => {
       return {
         onDblclick: () => {
           handleView(record);
@@ -398,12 +403,12 @@
       if (response.code === 200 && response.data) {
         const detail = response.data;
         const archiveDirectoryId = detail.docArchiveDirectory || detail.archiveDirectoryId;
-        
+
         if (!archiveDirectoryId) {
           createMessage.warning('未找到归档目录信息');
           return;
         }
-        
+
         router.push({
           path: '/system/knowledge',
           query: {
@@ -476,7 +481,7 @@
       const fileIdsStr = uniqueFileIds.join(',');
 
       const response = await packageDownload(fileIdsStr);
-      
+
       // 从响应头获取文件名
       const contentDisposition = response.headers?.['content-disposition'];
       let fileName = '收文附件.zip';
