@@ -24,7 +24,7 @@
         <!-- 文档编辑器面板 -->
         <DocEditor
           v-if="panel.type === 'docEditor'"
-          :filePath="panel.data?.filePath || docFilePath"
+          :filePath="panel.data?.filePath"
           :mode="panel.data?.mode || docEditorMode"
           :disabled="docEditorDisabled"
           :watermark="docEditorWatermark"
@@ -70,7 +70,7 @@
         <!-- 文档编辑器面板 -->
         <DocEditor
           v-if="panel.type === 'docEditor'"
-          :filePath="panel.data?.filePath || docFilePath"
+          :filePath="panel.data?.filePath"
           :mode="panel.data?.mode || docEditorMode"
           :disabled="docEditorDisabled"
           :watermark="docEditorWatermark"
@@ -161,9 +161,10 @@ function addPanel(panelConfig: Omit<SidePanel, 'id'> & { id?: string }): string 
     if (existingPanel.isFloating) {
       existingPanel.isFloating = false;
     }
-    // 更新面板数据（如文件路径、模式等）
+    // 更新面板数据（如文件路径、模式等）- 使用完全替换确保响应式更新
     if (panelConfig.data) {
-      existingPanel.data = { ...existingPanel.data, ...panelConfig.data };
+      // 完全替换 data 对象，确保 Vue 能检测到变化
+      existingPanel.data = { ...panelConfig.data };
     }
     // 更新标题
     if (panelConfig.title) {
