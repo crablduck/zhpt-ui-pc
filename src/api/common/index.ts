@@ -70,8 +70,9 @@ export function packageDownload(fileIds: string) {
  * @param newFilename - 新文件名（Query参数）
  */
 export function renameFile(fileId: string, newFilename: string) {
-  return defHttp.put({
-    url: `/api/common/upload/rename/${fileId}`,
-    params: { newFilename },
-  });
+  return defHttp.put(
+    {
+      url: `/api/common/upload/rename/${fileId}?newFilename=${encodeURIComponent(newFilename)}`,
+    },
+  );
 }

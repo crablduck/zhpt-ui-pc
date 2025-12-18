@@ -259,7 +259,7 @@
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { Spin, message } from 'ant-design-vue';
   import { PrinterOutlined } from '@ant-design/icons-vue';
-  import { getAssessmentMainDetailByUser } from '/@/api/hr/assessment';
+  import { getAuditPersonAllInfo } from '/@/api/hr/assessment';
   import dayjs from 'dayjs';
 
   defineOptions({ name: 'DetailModal' });
@@ -308,7 +308,8 @@
 
     loading.value = true;
     try {
-      const res = await getAssessmentMainDetailByUser(record.assessmentYear || new Date().getFullYear(), record.userId);
+      // 使用 assessmentId (即 record.id) 和 assessmentYear 获取详情
+      const res = await getAuditPersonAllInfo(record.assessmentYear || new Date().getFullYear(), record.id);
       detailData.value = res.data || {};
     } catch (error) {
       console.error('加载详情失败:', error);

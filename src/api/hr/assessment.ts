@@ -29,6 +29,8 @@ export enum Api {
   AssessmentMainDeptPoolPersonList = '/api/hr/assessment/main/deptPoolPersonList',
   // 科室审核相关
   AuditGetPageList = '/api/hr/assessment/audit/getPageList',
+  AuditGetPersonPageList = '/api/hr/assessment/audit/getPersonPageList',
+  AuditGetPersonAllInfo = '/api/hr/assessment/audit/getPersonAllInfo',
   AuditGetListByAssessment = '/api/hr/assessment/audit/getListByAssessment',
   AuditGetOne = '/api/hr/assessment/audit/one',
   AuditDeptDetail = '/api/hr/assessment/audit/dept-detail',
@@ -340,6 +342,25 @@ export function getAssessmentMainPageList(params: AssessmentMainQuery) {
   return defHttp.get<{ data: AssessmentMainPageResult }>({
     url: Api.AssessmentMainPage,
     params: params,
+  });
+}
+
+/**
+ * 获取考评管理人员分页列表
+ */
+export function getAuditPersonPageList(params: any) {
+  return defHttp.get({
+    url: Api.AuditGetPersonPageList,
+    params: params,
+  });
+}
+
+/**
+ * 获取考评人员详情（包含所有信息）
+ */
+export function getAuditPersonAllInfo(assessmentYear: number, assessmentId: string) {
+  return defHttp.get({
+    url: `${Api.AuditGetPersonAllInfo}/${assessmentYear}/${assessmentId}`,
   });
 }
 
