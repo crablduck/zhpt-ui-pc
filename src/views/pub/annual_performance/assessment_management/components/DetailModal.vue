@@ -155,13 +155,13 @@
               <tr>
                 <td class="label-td" rowspan="2" style="width: 80px">考核结果</td>
                 <td class="label-td" style="width: 100px">业务考核</td>
-                <td class="value-td" style="width: 150px"></td>
+                <td class="value-td" style="width: 150px">{{ detailData.businessScore || '' }}</td>
                 <td class="label-td" rowspan="2" style="width: 60px">总分</td>
-                <td class="value-td" rowspan="2">{{ detailData.totalScore || '' }}</td>
+                <td class="value-td" rowspan="2">{{ detailData.businessScore + detailData.addScore || '' }}</td>
               </tr>
               <tr>
                 <td class="label-td">职业道德考核</td>
-                <td class="value-td"></td>
+                <td class="value-td">{{ detailData.professionalScore || '' }}</td>
               </tr>
             </tbody>
           </table>
@@ -173,7 +173,7 @@
                 <td class="label-td vertical-td" rowspan="4" style="width: 40px">
                   <div class="vertical-text">科室考评组综合评定意见</div>
                 </td>
-                <td class="content-td" style="vertical-align: top; height: 80px">
+                <td class="content-td" style="vertical-align: top; height: 80px;">
                   <div>等级：</div>
                 </td>
               </tr>
