@@ -350,6 +350,7 @@
       componentProps: {
         placeholder: '请输入请假天数',
         min: 0,
+        step: 0.5,
       },
     },
   ];
@@ -689,14 +690,14 @@
       width: 220,
       customRender: ({ record }) => {
         const startTime = formatTimestampToDate(record.realLeaveStartTime);
-        const startTypeStr = record.startTypeStr || '';
+        const startType = mapTimeType(record.startType);
         const endTime = formatTimestampToDate(record.realLeaveEndTime);
-        const endTypeStr = record.endTypeStr || '';
+        const endType = mapTimeType(record.endType);
 
         if (startTime === '-' && endTime === '-') return '-';
 
-        const startPart = startTime !== '-' ? `${startTime}${startTypeStr ? ' ' + startTypeStr : ''}` : '-';
-        const endPart = endTime !== '-' ? `${endTime}${endTypeStr ? ' ' + endTypeStr : ''}` : '-';
+        const startPart = startTime !== '-' ? `${startTime}${startType ? ' ' + startType : ''}` : '-';
+        const endPart = endTime !== '-' ? `${endTime}${endType ? ' ' + endType : ''}` : '-';
 
         if (startPart === '-' && endPart === '-') return '-';
         if (startPart === '-') return endPart;
