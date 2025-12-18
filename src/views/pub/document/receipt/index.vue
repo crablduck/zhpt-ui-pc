@@ -79,7 +79,7 @@
   async function loadDictData() {
     try {
       const [fromCompanyRes] = await Promise.all([
-        getDictionaryDataSelector('OaDocFromCompany'), // 来文单位字典
+        getDictionaryDataSelector('OaDocFromUnit'), // 来文单位字典
       ]);
 
       dictOptions.value = {
