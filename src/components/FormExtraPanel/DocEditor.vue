@@ -110,8 +110,9 @@
 
     loading.value = true;
     try {
-      // 根据水印设置选择 API：需要水印用 preview，不需要水印用 edit
-      const apiCall = props.watermark ? preview : edit;
+      // 根据模式选择 API：预览模式用 preview，编辑模式用 edit
+      const isViewMode = props.mode === 'view' || props.disabled;
+      const apiCall = isViewMode ? preview : edit;
       const res = await apiCall({
         filePath: path,
         watermark: props.watermark,

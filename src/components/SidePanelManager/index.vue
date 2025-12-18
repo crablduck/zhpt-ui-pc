@@ -161,6 +161,14 @@ function addPanel(panelConfig: Omit<SidePanel, 'id'> & { id?: string }): string 
     if (existingPanel.isFloating) {
       existingPanel.isFloating = false;
     }
+    // 更新面板数据（如文件路径、模式等）
+    if (panelConfig.data) {
+      existingPanel.data = { ...existingPanel.data, ...panelConfig.data };
+    }
+    // 更新标题
+    if (panelConfig.title) {
+      existingPanel.title = panelConfig.title;
+    }
     return existingPanel.id;
   }
 
