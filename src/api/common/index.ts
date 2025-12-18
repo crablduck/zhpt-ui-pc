@@ -67,11 +67,12 @@ export function packageDownload(fileIds: string) {
 /**
  * 文件重命名
  * @param fileId - 文件ID（路径参数）
- * @param newFilename - 新文件名（data参数）
+ * @param newFilename - 新文件名（Query参数）
  */
 export function renameFile(fileId: string, newFilename: string) {
-  return defHttp.put({
-    url: `/api/common/upload/rename/${fileId}`,
-    data: { newFilename },
-  });
+  return defHttp.put(
+    {
+      url: `/api/common/upload/rename/${fileId}?newFilename=${encodeURIComponent(newFilename)}`,
+    },
+  );
 }
