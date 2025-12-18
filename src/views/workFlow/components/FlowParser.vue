@@ -129,7 +129,7 @@
                     </a-tooltip>
                   </div>
                 </template>
-                <CommentList :taskId="config.id" v-if="state.activeKey == 'comment'" />
+                <CommentListEnhanced :taskId="config.id" v-if="state.activeKey == 'comment'" />
               </a-tab-pane>
             </template>
           </a-tabs>
@@ -262,6 +262,7 @@
   import { registerSideEditor, unregisterSideEditor } from '/@/utils/sideEditorBus';
   import { ExportOutlined } from '@ant-design/icons-vue';
   import CommentList from '/@/components/FormExtraPanel/CommentList.vue';
+  import CommentListEnhanced from '/@/components/FormExtraPanel/CommentListEnhanced.vue';
   import CirculateRecordList from './CirculateRecordList.vue';
   import ModifyRecordList from './ModifyRecordList.vue';
 
