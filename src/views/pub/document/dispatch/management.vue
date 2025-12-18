@@ -443,33 +443,6 @@
     }
   }
 
-  // 收集单条记录的所有文件ID
-  async function collectFileIds(record: any): Promise<string[]> {
-    const fileIds: string[] = [];
-    try {
-      const response: any = await getDispatchInfoApi(record.id);
-      if (response.code === 200 && response.data) {
-        const detail = response.data;
-        // 正文文件
-        if (detail.approveDocFileId) fileIds.push(detail.approveDocFileId);
-        if (detail.redheadDocFileId) fileIds.push(detail.redheadDocFileId);
-        // 附件
-        if (detail.attachment) {
-          const attachmentIds = detail.attachment.split(',').filter(Boolean);
-          fileIds.push(...attachmentIds);
-        }
-        // 参阅文件
-        if (detail.seeMaterials) {
-          const seeMaterialIds = detail.seeMaterials.split(',').filter(Boolean);
-          fileIds.push(...seeMaterialIds);
-        }
-      }
-    } catch (error) {
-      console.error('获取文件信息失败:', error);
-    }
-    return fileIds;
-  }
-
   async function handleBatchDownload() {
     if (!hasSelected.value) {
       createMessage.warning('请先选择要下载的数据');
@@ -479,11 +452,12 @@
     try {
       createMessage.loading({ content: '正在打包下载...', key: 'download', duration: 0 });
 
-      // 收集所有选中记录的文件ID
+      // 直接从列表数据中获取 allFileIds
       const allFileIds: string[] = [];
       for (const row of selectedRows.value) {
-        const ids = await collectFileIds(row);
-        allFileIds.push(...ids);
+        if (row.allFileIds && Array.isArray(row.allFileIds)) {
+          allFileIds.push(...row.allFileIds);
+        }
       }
 
       if (allFileIds.length === 0) {
