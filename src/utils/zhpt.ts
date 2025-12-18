@@ -318,8 +318,14 @@ export const onlineUtils = {
     return deviceInfo;
   },
   // 请求
-  request(url: string, method: string, data = {}, headers = {}) {
-    return defHttp[method ? method.toLowerCase() : 'get']({ url, data, headers });
+  request(url: string, method: string, data = {}, headers = {}, options: { responseType?: string } = {}) {
+    const config: any = { url, data, headers };
+    if (options.responseType) {
+      config.responseType = options.responseType;
+    }
+    return defHttp[method ? method.toLowerCase() : 'get'](config, {
+      isReturnNativeResponse: options.responseType === 'blob',
+    });
   },
   // 路由跳转
   route(url: string) {

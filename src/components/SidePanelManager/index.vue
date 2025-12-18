@@ -24,7 +24,7 @@
         <!-- 文档编辑器面板 -->
         <DocEditor
           v-if="panel.type === 'docEditor'"
-          :filePath="panel.data?.filePath || docFilePath"
+          :filePath="panel.data?.filePath"
           :mode="panel.data?.mode || docEditorMode"
           :disabled="docEditorDisabled"
           :watermark="docEditorWatermark"
@@ -70,7 +70,7 @@
         <!-- 文档编辑器面板 -->
         <DocEditor
           v-if="panel.type === 'docEditor'"
-          :filePath="panel.data?.filePath || docFilePath"
+          :filePath="panel.data?.filePath"
           :mode="panel.data?.mode || docEditorMode"
           :disabled="docEditorDisabled"
           :watermark="docEditorWatermark"
@@ -160,6 +160,15 @@ function addPanel(panelConfig: Omit<SidePanel, 'id'> & { id?: string }): string 
     // 如果是悬浮的，将其变为停靠
     if (existingPanel.isFloating) {
       existingPanel.isFloating = false;
+    }
+    // 更新面板数据（如文件路径、模式等）- 使用完全替换确保响应式更新
+    if (panelConfig.data) {
+      // 完全替换 data 对象，确保 Vue 能检测到变化
+      existingPanel.data = { ...panelConfig.data };
+    }
+    // 更新标题
+    if (panelConfig.title) {
+      existingPanel.title = panelConfig.title;
     }
     return existingPanel.id;
   }
@@ -315,7 +324,7 @@ function openSummary(): void {
   addPanel({
     type: 'summary',
     title: '审批意见',
-    width: 350, // 与处理信息面板宽度一致
+    width: 350, // 与审批意见面板宽度一致
   });
 }
 
@@ -332,7 +341,7 @@ function openApproval(list: any[]): void {
   }
   addPanel({
     type: 'approval',
-    title: '处理信息',
+    title: '审批意见',
     data: { list },
     width: 350,
   });

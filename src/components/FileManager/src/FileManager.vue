@@ -275,6 +275,7 @@
           mode: 'view',
           title: file.name || file.fileName || '文档',
           watermark: props.previewWatermark,
+          source: 'attachment', // 标记为附件，避免保存时影响正文
         });
         return;
       }
@@ -305,6 +306,7 @@
             mode: 'view',
             title: file.name || file.fileName || 'PDF文档',
             watermark: props.previewWatermark,
+            source: 'attachment', // 标记为附件，避免保存时影响正文
           });
           return;
         }
@@ -362,6 +364,7 @@
       openSideEditor(filePath, {
         mode: 'edit',
         title: file.name || file.fileName || '文档编辑',
+        source: 'attachment', // 标记为附件，避免保存时影响正文
       });
       return;
     }

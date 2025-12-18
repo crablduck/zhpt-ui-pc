@@ -142,12 +142,15 @@
               accept=".ofd,.pdf,.doc,.docx"
               buttonText="上传正文"
               tipText="支持 PDF、Word、OFD 格式，文件大小不超过50MB，仅支持单个文件"
-              :showPreview="true"
-              :showDownload="true"
-              :showDelete="!config.disabled"
-              :showUploadButton="!config.disabled"
+              :showPreview="mainDocPermission.preview"
+              :showDownload="mainDocPermission.download"
+              :showDelete="mainDocPermission.write"
+              :showUploadButton="mainDocPermission.write"
+              :showRename="mainDocPermission.rename"
+              :showEdit="mainDocPermission.edit"
+              :previewWatermark="mainDocPermission.previewWatermark"
               :enableOfficePreview="true"
-              :disabled="config.disabled" />
+              :disabled="!mainDocPermission.write" />
           </a-form-item>
         </a-col>
 
@@ -161,16 +164,19 @@
               :maxSize="50"
               buttonText="上传附件"
               tipText="支持所有类型文件，单个文件不超过50MB，最多上传10个"
-              :showPreview="true"
-              :showDownload="true"
-              :showDelete="!config.disabled"
-              :showUploadButton="!config.disabled"
+              :showPreview="attachmentPermission.preview"
+              :showDownload="attachmentPermission.download"
+              :showDelete="attachmentPermission.write"
+              :showUploadButton="attachmentPermission.write"
+              :showRename="attachmentPermission.rename"
+              :showEdit="attachmentPermission.edit"
+              :previewWatermark="attachmentPermission.previewWatermark"
               :enableOfficePreview="true"
-              :disabled="config.disabled" />
+              :disabled="!attachmentPermission.write" />
           </a-form-item>
         </a-col>
 
-        <a-col :span="8">
+        <a-col :span="8" v-if="judgeShow('bakStatus')">
           <a-form-item label="是否存档" name="bakStatus">
             <a-radio-group v-model:value="dataForm.bakStatus" disabled>
               <a-radio :value="1">是</a-radio>
@@ -179,7 +185,7 @@
           </a-form-item>
         </a-col>
 
-        <a-col :span="8">
+        <a-col :span="8" v-if="judgeShow('docKeepperiod')">
           <a-form-item label="保管期限" name="docKeepperiod">
             <a-select
               disabled
@@ -190,7 +196,7 @@
           </a-form-item>
         </a-col>
 
-        <a-col :span="8">
+        <a-col :span="8" v-if="judgeShow('archiveYear')">
           <a-form-item label="归档年度" name="archiveYear">
             <a-select
               disabled
@@ -202,7 +208,7 @@
         </a-col>
 
         <!-- 第八行：归档详细信息 -->
-        <a-col :span="8">
+        <a-col :span="8" v-if="judgeShow('docCatagory')">
           <a-form-item label="所属分类" name="docCatagory">
             <a-select
               disabled
@@ -213,13 +219,13 @@
           </a-form-item>
         </a-col>
 
-        <a-col :span="8">
+        <a-col :span="8" v-if="judgeShow('fileNo')">
           <a-form-item label="件号" name="fileNo">
             <a-input v-model:value="dataForm.fileNo" placeholder="自动生成" disabled />
           </a-form-item>
         </a-col>
 
-        <a-col :span="8">
+        <a-col :span="8" v-if="judgeShow('docArchiveDirectory')">
           <a-form-item label="存档目录" name="docArchiveDirectory">
             <a-input v-model:value="dataForm.docArchiveDirectory" placeholder="请选择存档目录" readonly @click="handleSelectArchiveDirectory" disabled>
               <template #suffix>
@@ -237,7 +243,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { reactive, toRefs, onMounted, ref, unref, watch } from 'vue';
+  import { reactive, toRefs, onMounted, ref, unref, watch, computed } from 'vue';
   import { useFlowForm } from '/@/views/workFlow/workFlowForm/hooks/useFlowForm';
   import { getDictionaryDataSelector } from '/@/api/systemData/dictionary';
   import { getReceiptDocNumApi } from '/@/api/pub/document/receipt';
@@ -327,7 +333,7 @@
 
   const { dataForm, dataRule, contentFileList, attachmentFileList } = toRefs(state);
 
-  const { init, getUserInfo, dataFormSubmit } = useFlowForm({
+  const { init, judgeShow: originalJudgeShow, getUserInfo, dataFormSubmit, getFilePermission } = useFlowForm({
     config: props.config,
     selfState: state,
     emit,
@@ -336,6 +342,20 @@
     selfGetInfo,
     beforeSubmit,
   });
+
+  // 获取正文和附件的权限配置
+  const mainDocPermission = computed(() => getFilePermission('mainDoc'));
+  const attachmentPermission = computed(() => getFilePermission('attachment'));
+
+  // 包装 judgeShow 函数，添加日志
+  function judgeShow(fieldName: string): boolean {
+    const result = originalJudgeShow(fieldName);
+    console.log(`[ReceiptForm] judgeShow('${fieldName}') = ${result}`, {
+      config: props.config,
+      formOperates: props.config?.formOperates,
+    });
+    return result;
+  }
 
   // 接收OCR数据并填充表单
   function fillFormWithOcrData(ocrData: any, uploadedFile?: any) {
@@ -698,7 +718,7 @@
   // 监听正文文件上传，自动填充标题
   watch(
     () => state.contentFileList,
-    (newList) => {
+    newList => {
       // 仅当标题为空且有文件时自动填充
       if (newList && newList.length > 0 && !state.dataForm.docTitle) {
         const firstFile = newList[0];
@@ -715,10 +735,22 @@
   );
 
   onMounted(() => {
+    console.log('[ReceiptForm] onMounted, config:', props.config);
     // 加载字典数据
     loadDictData();
     // 初始化表单
     init();
+
+    // 主动测试 judgeShow
+    setTimeout(() => {
+      console.log('[ReceiptForm] 测试 judgeShow 函数:');
+      console.log('  bakStatus:', judgeShow('bakStatus'));
+      console.log('  docKeepperiod:', judgeShow('docKeepperiod'));
+      console.log('  archiveYear:', judgeShow('archiveYear'));
+      console.log('  docCatagory:', judgeShow('docCatagory'));
+      console.log('  fileNo:', judgeShow('fileNo'));
+      console.log('  docArchiveDirectory:', judgeShow('docArchiveDirectory'));
+    }, 500);
   });
 </script>
 

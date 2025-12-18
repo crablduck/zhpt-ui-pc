@@ -521,8 +521,10 @@
         state.flowTemplateJson = state.flowTemplateInfo.flowTemplateJson ? JSON.parse(state.flowTemplateInfo.flowTemplateJson) : null;
         // 先使用后端返回的 approversProperties
         state.properties = res.data.approversProperties || {};
-        state.isComment = state.flowTemplateJson.properties.isComment;
-        state.isSummary = state.flowTemplateJson.properties.isSummary;
+        // 发起流程时（opType 为 0 或 -1）不显示评论和审批意见
+        const isStarting = config.opType == 0 || config.opType == '-1';
+        state.isComment = isStarting ? false : state.flowTemplateJson.properties.isComment;
+        state.isSummary = isStarting ? false : state.flowTemplateJson.properties.isSummary;
         state.summaryType = state.flowTemplateJson.properties.summaryType;
         // 解析流程页签配置
         try {
@@ -1077,32 +1079,42 @@
     state.resurgenceData = data;
     handleResurgence();
   }
+  // 当前右侧编辑器的来源标识：'content' 表示正文，'attachment' 表示附件
+  const docEditorSource = ref<'content' | 'attachment'>('content');
+
   // 打开右侧正文编辑
-  function handleOpenSideEditor(filePath: string, options?: { mode?: 'view' | 'edit'; title?: string; watermark?: boolean }) {
-    // 先设置水印状态（确保在 filePath 之前设置）
+  function handleOpenSideEditor(filePath: string, options?: { mode?: 'view' | 'edit'; title?: string; watermark?: boolean; source?: 'content' | 'attachment' }) {
+    // 先设置水印状态
     state.docEditorWatermark = options?.watermark || false;
     // 设置编辑模式：优先使用传入的 mode，否则根据 config.disabled 判断
     state.docEditorMode = options?.mode || (state.config.disabled ? 'view' : 'edit');
     // 设置禁用状态：如果传入了 mode，则根据 mode 判断；否则使用 config.disabled
     state.docEditorDisabled = options?.mode ? options.mode === 'view' : state.config.disabled;
+    // 保存来源标识，默认为正文
+    docEditorSource.value = options?.source || 'content';
+    // 先设置文件路径，再设置显示状态，避免 watch 使用旧路径
+    state.docFilePath = filePath;
     state.showDocEditor = true;
 
-    // 使用 nextTick 确保上面的状态都已更新到子组件后，再设置 filePath 触发编辑器初始化
+    // 使用 nextTick 确保状态都已更新后，调用 openDocEditor
     nextTick(() => {
-      state.docFilePath = filePath;
-      // 再次 nextTick 确保 filePath 更新后再切换 tab
-      nextTick(() => {
-        sidePanelManagerRef.value?.openDocEditor(state.docFilePath, { mode: state.docEditorMode });
-      });
+      sidePanelManagerRef.value?.openDocEditor(filePath, { mode: state.docEditorMode });
     });
   }
   // 关闭右侧正文编辑
   function handleCloseSideEditor() {
     state.showDocEditor = false;
     state.docFilePath = '';
+    docEditorSource.value = 'content'; // 重置来源标识
   }
   // 右侧正文编辑保存回调
   function handleDocEditorSave(result: any) {
+    // 只有来源为正文时才更新正文路径，附件编辑不影响正文
+    if (docEditorSource.value === 'attachment') {
+      console.log('[FlowParser] 附件编辑保存，不更新正文路径');
+      return;
+    }
+
     // 更新正文路径
     if (result?.filePath) {
       state.docFilePath = result.filePath;

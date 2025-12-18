@@ -9,6 +9,8 @@ export interface SideEditorOptions {
   mode?: 'view' | 'edit';
   title?: string;
   watermark?: boolean;
+  /** 来源标识：'content' 表示正文，'attachment' 表示附件，用于区分保存回调 */
+  source?: 'content' | 'attachment';
 }
 
 let openCallback: SideEditorCallback | null = null;
