@@ -26,8 +26,9 @@
   import { BasicTable, useTable, TableAction, BasicColumn, ActionItem } from '/@/components/Table';
   import { useModal } from '/@/components/Modal';
   import { useUserStore } from '/@/store/modules/user';
-  import { getAssessmentMainPageList, getAssessmentMainDetailByUser, getAssessmentMainSimpleByUser } from '/@/api/hr/assessment';
+  import { getAssessmentMainPageList, getAssessmentMainDetailByUser, getAssessmentMainSimpleByUser, getCurrentYearReportStatus } from '/@/api/hr/assessment';
   import { getDictionaryDataSelector } from '/@/api/systemData/dictionary';
+  import { useMessage } from '/@/hooks/web/useMessage';
   import ReportFormModal from './components/ReportFormModal.vue';
   import InitReportInfoModal from './components/InitReportInfoModal.vue';
   import dayjs from 'dayjs';
@@ -35,6 +36,7 @@
   defineOptions({ name: 'IndividualReportIndex' });
 
   const userStore = useUserStore();
+  const { createMessage } = useMessage();
 
   const currentUserDetail = ref<any | null>(null);
 
@@ -237,6 +239,48 @@
   // 年度考核上报
   async function handleReport() {
     console.log('年度考核上报', currentUserDetail.value);
+
+    // 先请求接口验证年度考核时间
+    try {
+      const statusRes = await getCurrentYearReportStatus();
+      const statusData = statusRes?.data;
+
+      if (!statusData) {
+        createMessage.warning('当前不在年度考核时间');
+        return;
+      }
+
+      // 检查年份：兼容字符串和数字格式
+      const currentYear = new Date().getFullYear();
+      const assessmentYear = statusData.assessmentYear;
+      const yearNum = typeof assessmentYear === 'string' ? Number(assessmentYear) : assessmentYear;
+
+      if (yearNum !== currentYear) {
+        createMessage.warning('当前不在年度考核时间');
+        return;
+      }
+
+      // 检查时间区间：startTime 和 endTime 都是数字时间戳格式
+      const { startTime, endTime } = statusData;
+      if (startTime && endTime) {
+        const nowTimestamp = Date.now();
+        // 处理时间戳：先转换为数字，如果是秒级时间戳（10位），转换为毫秒级（13位）
+        const startNum = typeof startTime === 'string' ? Number(startTime) : startTime;
+        const endNum = typeof endTime === 'string' ? Number(endTime) : endTime;
+        const startTimestamp = startNum < 10000000000 ? startNum * 1000 : startNum;
+        const endTimestamp = endNum < 10000000000 ? endNum * 1000 : endNum;
+
+        // 判断当前时间是否在 [startTime, endTime] 区间内（包含边界）
+        if (nowTimestamp < startTimestamp || nowTimestamp > endTimestamp) {
+          createMessage.warning('当前不在年度考核时间');
+          return;
+        }
+      }
+    } catch (error) {
+      console.error('获取年度考核上报状态失败:', error);
+      createMessage.warning('当前不在年度考核时间');
+      return;
+    }
 
     const userInfo = userStore.getUserInfo || {};
     const userId = userInfo.userId;

@@ -39,6 +39,8 @@ export enum Api {
   AuditReturnDept = '/api/hr/assessment/audit/return/dept',
   // 配额模板相关
   GetQuotasTemplateTreeByPersonInfo = '/api/hr/assessment/quotas-template/getTemplateTreeByPersonInfo',
+  // 年度考核上报状态相关
+  GetCurrentYearReportStatus = '/api/hr/assessment/config/getCurrentYearReportStatus',
 }
 
 export interface AssessmentConfigQuery {
@@ -356,6 +358,21 @@ export function getAssessmentMainDetailByUser(assessmentYear: number, userId: st
 export function getAssessmentMainSimpleByUser(userId: string) {
   return defHttp.get({
     url: `${Api.AssessmentMainSimple}/${userId}`,
+  });
+}
+
+/**
+ * 获取当前年度考核上报状态
+ */
+export function getCurrentYearReportStatus() {
+  return defHttp.get<{
+    data: {
+      assessmentYear: string | number;
+      startTime: string;
+      endTime: string;
+    };
+  }>({
+    url: Api.GetCurrentYearReportStatus,
   });
 }
 
