@@ -1,7 +1,9 @@
 <template>
   <BasicModal v-bind="$attrs" @register="registerModal" title="年度业务考核表" width="900px" :footer="null">
     <div class="toolbar">
-      <a-button type="primary" @click="handlePrint"> <PrinterOutlined /> 打印 </a-button>
+      <a-button type="primary" @click="handlePrint">
+        <PrinterOutlined /> 打印
+      </a-button>
     </div>
 
     <Spin :spinning="loading">
@@ -37,7 +39,7 @@
           <table class="form-table" style="height: 380px">
             <tbody>
               <tr>
-                <td class="label-td vertical-td" :rowSpan="1" style="width: 40px">
+                <td class="label-td vertical-td" rowspan="1" style="width: 40px">
                   <div class="vertical-text">本年度主要工作成绩</div>
                 </td>
                 <td class="content-td" style="vertical-align: top">
@@ -51,14 +53,14 @@
           <table class="form-table" style="height: 200px">
             <tbody>
               <tr>
-                <td class="label-td vertical-td" :rowSpan="5" style="width: 40px">
+                <td class="label-td vertical-td" rowspan="5" style="width: 40px">
                   <div class="vertical-text">本年度发表的主要论文、著作情况</div>
                 </td>
                 <td class="label-td" style="width: 200px">题目</td>
                 <td class="label-td">刊登何刊物及发表出版</td>
                 <td class="label-td" style="width: 80px">第几作者</td>
               </tr>
-              <tr v-for="i in 4" :key="'paper-' + i">
+              <tr v-for="i in 4" :key="'paper-row-' + i">
                 <td class="value-td">{{ paperList[i - 1]?.title || '' }}</td>
                 <td class="value-td">{{ paperList[i - 1]?.publishInfo || '' }}</td>
                 <td class="value-td center">{{ paperList[i - 1]?.authorOrder || '' }}</td>
@@ -70,14 +72,14 @@
           <table class="form-table" style="height: 120px">
             <tbody>
               <tr>
-                <td class="label-td vertical-td" :rowSpan="3" style="width: 40px">
+                <td class="label-td vertical-td" rowspan="3" style="width: 40px">
                   <div class="vertical-text">本年度奖惩情况（含科技奖、综合奖及违章违纪）</div>
                 </td>
                 <td class="label-td" style="width: 200px">项目名称</td>
                 <td class="label-td">获奖等级、批准机关</td>
                 <td class="label-td" style="width: 80px">第几作者</td>
               </tr>
-              <tr v-for="i in 2" :key="'award-' + i">
+              <tr v-for="i in 2" :key="'award-row-' + i">
                 <td class="value-td">{{ awardList[i - 1]?.title || '' }}</td>
                 <td class="value-td">{{ getAwardInfo(awardList[i - 1]) }}</td>
                 <td class="value-td center">{{ awardList[i - 1]?.authorOrder || '' }}</td>
@@ -92,85 +94,57 @@
           <table class="form-table">
             <tbody>
               <tr>
-                <td class="section-title" :colSpan="8">业务考核情况</td>
+                <td class="section-title" colspan="8">业务考核情况</td>
               </tr>
               <tr>
                 <td class="label-td" style="width: 50px">序号</td>
                 <td class="label-td" style="width: 120px">考核指标</td>
                 <td class="label-td" style="width: 50px">分数</td>
-                <td class="label-td" :colSpan="5">考评等级与考评标准</td>
+                <td class="label-td" colspan="5">考评等级与考评标准</td>
               </tr>
-              <!-- 专业理论知识 -->
-              <tr>
-                <td class="value-td center" :rowSpan="2">1</td>
-                <td class="value-td center" :rowSpan="2">专业理论知识</td>
-                <td class="value-td center" :rowSpan="2">20</td>
-                <td class="value-td center">熟悉</td>
-                <td class="value-td center">较系统掌握</td>
-                <td class="value-td center">基本掌握</td>
-                <td class="value-td center">差</td>
-                <td class="value-td center">考评</td>
-              </tr>
-              <tr>
-                <td class="value-td center">{{ scoreItems[0]?.excellent || '20' }}</td>
-                <td class="value-td center">{{ scoreItems[0]?.good || '17' }}</td>
-                <td class="value-td center">{{ scoreItems[0]?.basic || '13' }}</td>
-                <td class="value-td center">{{ scoreItems[0]?.poor || '10' }}</td>
-                <td class="value-td center"></td>
-              </tr>
-              <!-- 学习、应用新技术的能力 -->
-              <tr>
-                <td class="value-td center" :rowSpan="2">2</td>
-                <td class="value-td center" :rowSpan="2">学习、应用新技术的能力</td>
-                <td class="value-td center" :rowSpan="2">25</td>
-                <td class="value-td center">优</td>
-                <td class="value-td center">良</td>
-                <td class="value-td center">中</td>
-                <td class="value-td center">差</td>
-                <td class="value-td center">考评</td>
-              </tr>
-              <tr>
-                <td class="value-td center">{{ scoreItems[1]?.excellent || '25' }}</td>
-                <td class="value-td center">{{ scoreItems[1]?.good || '21' }}</td>
-                <td class="value-td center">{{ scoreItems[1]?.basic || '16' }}</td>
-                <td class="value-td center">{{ scoreItems[1]?.poor || '12' }}</td>
-                <td class="value-td center"></td>
-              </tr>
-              <!-- 解决业务技术问题的能力 -->
-              <tr>
-                <td class="value-td center" :rowSpan="2">3</td>
-                <td class="value-td center" :rowSpan="2">解决业务技术问题的能力</td>
-                <td class="value-td center" :rowSpan="2">25</td>
-                <td class="value-td center">优</td>
-                <td class="value-td center">良</td>
-                <td class="value-td center">中</td>
-                <td class="value-td center">差</td>
-                <td class="value-td center">考评</td>
-              </tr>
-              <tr>
-                <td class="value-td center">{{ scoreItems[2]?.excellent || '25' }}</td>
-                <td class="value-td center">{{ scoreItems[2]?.good || '21' }}</td>
-                <td class="value-td center">{{ scoreItems[2]?.basic || '16' }}</td>
-                <td class="value-td center">{{ scoreItems[2]?.poor || '12' }}</td>
-                <td class="value-td center"></td>
-              </tr>
-              <!-- 工作成绩 -->
-              <tr>
-                <td class="value-td center" :rowSpan="2">4</td>
-                <td class="value-td center" :rowSpan="2">工作成绩</td>
-                <td class="value-td center" :rowSpan="2">30</td>
-                <td class="value-td center">突出</td>
-                <td class="value-td center">较突出</td>
-                <td class="value-td center">一般</td>
-                <td class="value-td center">差</td>
-                <td class="value-td center">考评</td>
-              </tr>
-              <tr>
-                <td class="value-td center">{{ scoreItems[3]?.excellent || '30' }}</td>
-                <td class="value-td center">{{ scoreItems[3]?.good || '26' }}</td>
-                <td class="value-td center">{{ scoreItems[3]?.basic || '20' }}</td>
-                <td class="value-td center">{{ scoreItems[3]?.poor || '11' }}</td>
-                <td class="value-td center"></td>
+              <!-- 动态渲染考核指标 -->
+              <template v-for="(item, index) in quotasItems" :key="'quotas-item-' + index">
+                <!-- 第一行：等级名称 -->
+                <tr>
+                  <td class="value-td center" rowspan="2">{{ item.index }}</td>
+                  <td class="value-td center" rowspan="2">{{ item.title }}</td>
+                  <td class="value-td center" rowspan="2">{{ item.score }}</td>
+                  <td
+                    v-for="(child, childIndex) in item.children.slice(0, 4)"
+                    :key="'level-name-' + index + '-' + childIndex"
+                    class="value-td center"
+                  >
+                    {{ child.title || '' }}
+                  </td>
+                  <!-- 补齐空列 -->
+                  <td
+                    v-for="n in Math.max(0, 4 - item.children.length)"
+                    :key="'empty-level-' + index + '-' + n"
+                    class="value-td center"
+                  ></td>
+                  <td class="value-td center">考评</td>
+                </tr>
+                <!-- 第二行：分数值 -->
+                <tr>
+                  <td
+                    v-for="(child, childIndex) in item.children.slice(0, 4)"
+                    :key="'score-val-' + index + '-' + childIndex"
+                    class="value-td center"
+                  >
+                    {{ child.defaultScore || child.score || '' }}
+                  </td>
+                  <!-- 补齐空列 -->
+                  <td
+                    v-for="n in Math.max(0, 4 - item.children.length)"
+                    :key="'empty-score-' + index + '-' + n"
+                    class="value-td center"
+                  ></td>
+                  <td class="value-td center">{{ getQuotasScore(item) }}</td>
+                </tr>
+              </template>
+              <!-- 如果没有数据，显示空行 -->
+              <tr v-if="quotasItems.length === 0">
+                <td class="value-td center" colspan="8">暂无考核指标数据</td>
               </tr>
             </tbody>
           </table>
@@ -179,11 +153,11 @@
           <table class="form-table">
             <tbody>
               <tr>
-                <td class="label-td" :rowSpan="2" style="width: 80px">考核结果</td>
+                <td class="label-td" rowspan="2" style="width: 80px">考核结果</td>
                 <td class="label-td" style="width: 100px">业务考核</td>
                 <td class="value-td" style="width: 150px"></td>
-                <td class="label-td" :rowSpan="2" style="width: 60px">总分</td>
-                <td class="value-td" :rowSpan="2">{{ detailData.totalScore || '' }}</td>
+                <td class="label-td" rowspan="2" style="width: 60px">总分</td>
+                <td class="value-td" rowspan="2">{{ detailData.totalScore || '' }}</td>
               </tr>
               <tr>
                 <td class="label-td">职业道德考核</td>
@@ -196,7 +170,7 @@
           <table class="form-table" style="height: 350px">
             <tbody>
               <tr>
-                <td class="label-td vertical-td" :rowSpan="4" style="width: 40px">
+                <td class="label-td vertical-td" rowspan="4" style="width: 40px">
                   <div class="vertical-text">科室考评组综合评定意见</div>
                 </td>
                 <td class="content-td" style="vertical-align: top; height: 80px">
@@ -206,20 +180,20 @@
               <tr>
                 <td class="content-td" style="vertical-align: middle; height: 120px">
                   <div class="rating-line">
-                    优秀（{{ detailData.scoreLevel === '0' ? '√' : '　' }}）　　 合格（{{ detailData.scoreLevel === '1' ? '√' : '　' }}）　　 基本合格（{{
-                      detailData.scoreLevel === '2' ? '√' : '　'
-                    }}）　　 不合格（{{ detailData.scoreLevel === '3' ? '√' : '　' }}）
+                    <span v-for="(item, idx) in ratingOptions" :key="'rating-' + idx" class="rating-item">
+                      {{ item.fullName }}（{{ isRatingSelected(item.enCode) ? '√' : '　' }}）
+                    </span>
                   </div>
                 </td>
               </tr>
               <tr>
                 <td class="content-td" style="height: 60px">
-                  <div class="sign-line" style="text-align: right"> 考评组长（签章）_______________ </div>
+                  <div class="sign-line" style="text-align: right">考评组长（签章）_______________</div>
                 </td>
               </tr>
               <tr>
                 <td class="content-td" style="height: 50px">
-                  <div class="sign-line" style="text-align: right"> 年　　月　　日 </div>
+                  <div class="sign-line" style="text-align: right">年　　月　　日</div>
                 </td>
               </tr>
             </tbody>
@@ -229,7 +203,7 @@
           <table class="form-table" style="height: 280px">
             <tbody>
               <tr>
-                <td class="label-td vertical-td" :rowSpan="3" style="width: 40px">
+                <td class="label-td vertical-td" rowspan="3" style="width: 40px">
                   <div class="vertical-text">单位意见</div>
                 </td>
                 <td class="content-td" style="vertical-align: top; height: 150px">
@@ -238,12 +212,12 @@
               </tr>
               <tr>
                 <td class="content-td" style="height: 60px">
-                  <div class="sign-line" style="text-align: right"> 单位（签章）_______________ </div>
+                  <div class="sign-line" style="text-align: right">单位（签章）_______________</div>
                 </td>
               </tr>
               <tr>
                 <td class="content-td" style="height: 50px">
-                  <div class="sign-line" style="text-align: right"> 年　　月　　日 </div>
+                  <div class="sign-line" style="text-align: right">年　　月　　日</div>
                 </td>
               </tr>
             </tbody>
@@ -255,11 +229,12 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, computed } from 'vue';
+  import { ref, computed, onMounted } from 'vue';
   import { BasicModal, useModalInner } from '/@/components/Modal';
   import { Spin, message } from 'ant-design-vue';
   import { PrinterOutlined } from '@ant-design/icons-vue';
   import { getAuditPersonAllInfo } from '/@/api/hr/assessment';
+  import { getDictionaryDataSelector } from '/@/api/systemData/dictionary';
   import dayjs from 'dayjs';
 
   defineOptions({ name: 'DetailModal' });
@@ -267,17 +242,92 @@
   const loading = ref(false);
   const detailData = ref<any>({});
   const printRef = ref<HTMLElement | null>(null);
+  const ratingOptions = ref<any[]>([]);
 
-  const scoreItems = computed(() => {
-    return (
-      detailData.value?.scoreItems || [
-        { name: '专业理论知识', score: 20, excellent: '', good: '', basic: '', poor: '', remark: '' },
-        { name: '学习、应用新知识、新技术能力', score: 25, excellent: '', good: '', basic: '', poor: '', remark: '' },
-        { name: '解决本专业技术问题的能力', score: 25, excellent: '', good: '', basic: '', poor: '', remark: '' },
-        { name: '工作实绩', score: 30, excellent: '', good: '', basic: '', poor: '', remark: '' },
-      ]
-    );
+  // 加载考评等级字典
+  async function loadRatingDict() {
+    try {
+      const res = await getDictionaryDataSelector('PerformanceRating');
+      ratingOptions.value = (res as any)?.data?.list || (res as any)?.data || [];
+    } catch (error) {
+      console.error('加载考评等级字典失败:', error);
+    }
+  }
+
+  onMounted(() => {
+    loadRatingDict();
   });
+
+  // 检查当前等级是否选中
+  function isRatingSelected(enCode: string) {
+    const scoreLevel = detailData.value?.scoreLevel;
+    if (scoreLevel === null || scoreLevel === undefined) return false;
+    return String(scoreLevel) === String(enCode);
+  }
+
+  // 获取等级显示文本
+  function getRatingDisplay(item: any) {
+    const selected = isRatingSelected(item.enCode);
+    return `${item.fullName}（${selected ? '√' : '　'}）`;
+  }
+
+  // 从 templateTree.templateTree 提取考核指标数据
+  // 数据是扁平结构，需要根据 parentId 构建树形
+  const quotasItems = computed(() => {
+    const templateTree = detailData.value?.templateTree?.templateTree || [];
+    if (!templateTree.length) return [];
+
+    const templateId = detailData.value?.templateTree?.id;
+    // 找出一级指标（parentId 等于模板ID的项）
+    const parentItems = templateTree
+      .filter((item: any) => item.parentId === templateId)
+      .sort((a: any, b: any) => (a.sortSeq || 0) - (b.sortSeq || 0));
+
+    return parentItems.map((parent: any, index: number) => {
+      // 找出该指标的子项（等级选项，如 A/B/C/D）
+      const children = templateTree
+        .filter((item: any) => item.parentId === parent.id)
+        .sort((a: any, b: any) => (a.sortSeq || 0) - (b.sortSeq || 0));
+
+      return {
+        index: index + 1,
+        id: parent.id,
+        title: parent.title || '',
+        score: parent.score || 0,
+        children: children,
+      };
+    });
+  });
+
+  // 从 auditMember.quotascoreList 获取实际评分
+  const quotasScoreMap = computed(() => {
+    const scoreList = detailData.value?.auditMember?.quotascoreList || [];
+    const map: Record<string, number> = {};
+    scoreList.forEach((item: any) => {
+      if (item.quotasId) {
+        map[item.quotasId] = item.score;
+      }
+    });
+    return map;
+  });
+
+  // 获取考核指标的评分
+  function getQuotasScore(item: any) {
+    // 优先从 quotasScoreMap 获取（按指标ID）
+    if (item.id && quotasScoreMap.value[item.id] !== undefined) {
+      return quotasScoreMap.value[item.id];
+    }
+    // 尝试从子项ID获取（可能评分是按子项记录的）
+    if (item.children && item.children.length > 0) {
+      for (const child of item.children) {
+        if (child.id && quotasScoreMap.value[child.id] !== undefined) {
+          return quotasScoreMap.value[child.id];
+        }
+      }
+    }
+    // 如果没有评分记录，返回空
+    return '';
+  }
 
   const paperList = computed(() => {
     const list = detailData.value?.paperList || [];
@@ -302,15 +352,16 @@
     return level || authority;
   }
 
-  const [registerModal] = useModalInner(async data => {
+  const [registerModal] = useModalInner(async (data) => {
     const record = data?.record;
     if (!record) return;
 
     loading.value = true;
     try {
-      // 使用 assessmentId (即 record.id) 和 assessmentYear 获取详情
       const res = await getAuditPersonAllInfo(record.assessmentYear || new Date().getFullYear(), record.id);
-      detailData.value = res.data || {};
+      // defHttp 返回的数据可能是 res.data 或直接是 res
+      detailData.value = (res as any)?.data || res || {};
+      console.log('详情数据:', detailData.value);
     } catch (error) {
       console.error('加载详情失败:', error);
       message.error('加载详情失败');
@@ -358,9 +409,9 @@
         .vertical-text { letter-spacing: 2px; }
         .section-title { text-align: center; font-weight: bold; background: #f5f5f5; padding: 8px; font-size: 13px; }
         .content-text { white-space: pre-wrap; line-height: 1.8; }
-        .rating-line { text-align: center; font-size: 13px; letter-spacing: 2px; }
+        .rating-line { text-align: center; font-size: 13px; display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
+        .rating-item { white-space: nowrap; display: inline-block; }
         .sign-line { font-size: 12px; line-height: 2; }
-        .sign-bottom { position: absolute; bottom: 8px; left: 8px; right: 8px; }
         @page { size: A4; margin: 0; }
       </style>
     `;
@@ -375,6 +426,7 @@
     }, 300);
   }
 </script>
+
 
 <style lang="less" scoped>
   .toolbar {
@@ -480,19 +532,20 @@
     .rating-line {
       text-align: center;
       font-size: 13px;
-      letter-spacing: 2px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 16px;
+
+      .rating-item {
+        white-space: nowrap;
+        display: inline-block;
+      }
     }
 
     .sign-line {
       font-size: 12px;
       line-height: 2;
-    }
-
-    .sign-bottom {
-      position: absolute;
-      bottom: 8px;
-      left: 8px;
-      right: 8px;
     }
   }
 
