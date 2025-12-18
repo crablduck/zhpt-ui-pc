@@ -39,6 +39,7 @@ export enum Api {
   AuditSubmit = '/api/hr/assessment/audit/submit',
   AuditReturn = '/api/hr/assessment/audit/return',
   AuditReturnDept = '/api/hr/assessment/audit/return/dept',
+  AuditUpdatePersonScore = '/api/hr/assessment/audit/updatePersonScore',
   // 配额模板相关
   GetQuotasTemplateTreeByPersonInfo = '/api/hr/assessment/quotas-template/getTemplateTreeByPersonInfo',
   // 年度考核上报状态相关
@@ -787,6 +788,16 @@ export function returnAssessmentAudit(params: AuditReturnForm) {
 export function returnAssessmentAuditDept(params: AuditReturnDeptForm) {
   return defHttp.post({
     url: Api.AuditReturnDept,
+    data: params,
+  });
+}
+
+/**
+ * 更新人员考评分数
+ */
+export function updatePersonScore(params: any) {
+  return defHttp.post({
+    url: Api.AuditUpdatePersonScore,
     data: params,
   });
 }

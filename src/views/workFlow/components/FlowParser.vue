@@ -26,12 +26,9 @@
     </template>
     <template #insertToolbar>
       <div class="header-options">
-        <!-- 直接显示所有操作按钮，不使用更多下拉菜单 -->
-        <a-button v-for="item in state.moreBtnList" :key="item.id" :disabled="loading || allBtnDisabled" @click="handleBtnClick({ key: item.id })">
+        <!-- 发起流程时的按钮移到底部，这里只显示其他操作按钮 -->
+        <a-button v-for="item in state.moreBtnList.filter(btn => config.opType != '-1' || (btn.id !== 'save'))" :key="item.id" :disabled="loading || allBtnDisabled" @click="handleBtnClick({ key: item.id })">
           {{ item.fullName }}
-        </a-button>
-        <a-button type="primary" @click="eventLauncher('submit')" :loading="btnLoading" :disabled="loading || allBtnDisabled" v-if="config.opType == '-1'">
-          {{ properties.submitBtnText || '提交' }}
         </a-button>
         <!-- 通过按钮移到底部审批面板 -->
         <a-button type="primary" @click="handlePress()" v-if="config.opType == 0 && config.status == 1 && properties.hasPressBtn">
@@ -41,13 +38,13 @@
           {{ properties.revokeBtnText || '撤回' }}
         </a-button>
         <a-button type="error" @click="actionLauncher('cancel')" v-if="config.opType == 4 && config.status == 1 && !noOperateAuth">终止</a-button>
-        <!-- 取消按钮：非待办审批时显示在顶部，待办审批时显示在底部 -->
-        <a-button @click="handleClose()" :disabled="allBtnDisabled" v-if="!config.hideCancelBtn && config.opType != 1">
+        <!-- 取消按钮：非待办审批和非发起流程时显示在顶部 -->
+        <a-button @click="handleClose()" :disabled="allBtnDisabled" v-if="!config.hideCancelBtn && config.opType != 1 && config.opType != '-1'">
           {{ t('common.cancelText') }}
         </a-button>
       </div>
     </template>
-    <div class="flow-parser-content" :class="{ 'has-approval-panel': String(config.opType) === '1' }">
+    <div class="flow-parser-content" :class="{ 'has-approval-panel': String(config.opType) === '1', 'has-launch-panel': String(config.opType) === '-1' }">
       <div class="zhpt-common-form-wrapper">
         <div class="zhpt-common-form-wrapper__main">
           <div class="approve-result" v-if="(config.opType == 0 && state.activeKey === '1') || (config.opType == 4 && state.activeKey === '2')">
@@ -132,7 +129,7 @@
                     </a-tooltip>
                   </div>
                 </template>
-                <CommentList :taskId="config.id" v-if="state.activeKey == 'comment'" />
+                <CommentListEnhanced :taskId="config.id" v-if="state.activeKey == 'comment'" />
               </a-tab-pane>
             </template>
           </a-tabs>
@@ -149,6 +146,20 @@
             @reject="handleBottomReject"
             @approve="handleBottomApprove"
             @saveOpinion="handleSaveOpinion" />
+          <!-- 发起流程底部面板 -->
+          <div class="launch-panel" v-if="String(config.opType) === '-1'">
+            <div class="launch-panel-btns">
+              <a-button @click="handleClose()" :disabled="allBtnDisabled">
+                {{ t('common.cancelText') }}
+              </a-button>
+              <a-button @click="eventLauncher('save')" :disabled="loading || allBtnDisabled">
+                {{ properties.saveBtnText || '暂存' }}
+              </a-button>
+              <a-button type="primary" @click="eventLauncher('submit')" :loading="btnLoading" :disabled="loading || allBtnDisabled">
+                {{ properties.submitBtnText || '提交' }}
+              </a-button>
+            </div>
+          </div>
         </div>
         <SidePanelManager
           ref="sidePanelManagerRef"
@@ -251,6 +262,7 @@
   import { registerSideEditor, unregisterSideEditor } from '/@/utils/sideEditorBus';
   import { ExportOutlined } from '@ant-design/icons-vue';
   import CommentList from '/@/components/FormExtraPanel/CommentList.vue';
+  import CommentListEnhanced from '/@/components/FormExtraPanel/CommentListEnhanced.vue';
   import CirculateRecordList from './CirculateRecordList.vue';
   import ModifyRecordList from './ModifyRecordList.vue';
 
