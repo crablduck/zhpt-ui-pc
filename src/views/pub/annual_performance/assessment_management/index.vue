@@ -38,7 +38,7 @@
   import { BasicTable, useTable, BasicColumn } from '/@/components/Table';
   import { FormSchema } from '/@/components/Form';
   import { useModal } from '/@/components/Modal';
-  import { getAssessmentMainPageList } from '/@/api/hr/assessment';
+  import { getAuditPersonPageList } from '/@/api/hr/assessment';
   import { getDictionaryDataSelector } from '/@/api/systemData/dictionary';
   import UpdateReportModal from './components/UpdateReportModal.vue';
   import UpdateAssessmentModal from './components/UpdateAssessmentModal.vue';
@@ -268,7 +268,7 @@
   // 注册表格
   const [registerTable, { reload, getSelectRows }] = useTable({
     api: (params) => {
-      return getAssessmentMainPageList({
+      return getAuditPersonPageList({
         currentPage: params.page,
         pageSize: params.pageSize,
         keyword: params.keyword,
@@ -282,6 +282,7 @@
         userPro: params.userPro,
         userType: params.userType,
         appointTitles: params.appointTitles,
+        deptName: params.deptName,
         sort: params.sortInfo?.order === 'ascend' ? 'ASC' : 'DESC',
         sidx: params.sortInfo?.field || 'createTime',
       });
