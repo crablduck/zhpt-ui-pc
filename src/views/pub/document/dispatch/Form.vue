@@ -229,7 +229,7 @@
         </a-col>
 
         <!-- 归档详细信息（只读显示） -->
-        <a-col :span="8" v-if="judgeShow('bakStatus')"></a-col>
+        <a-col :span="8" v-if="judgeShow('bakStatus')">
           <a-form-item label="是否存档" name="bakStatus">
             <a-radio-group v-model:value="dataForm.bakStatus" disabled>
               <a-radio :value="1">是</a-radio>
@@ -237,7 +237,7 @@
             </a-radio-group>
           </a-form-item>
         </a-col>
-        <a-col :span="8" v-if="judgeShow('archivePeriodText')"></a-col>
+        <a-col :span="8" v-if="judgeShow('archivePeriodText')">
           <a-form-item label="保管期限" name="archivePeriodText">
             <a-input v-model:value="dataForm.archivePeriodText" placeholder="-" disabled />
           </a-form-item>
@@ -247,19 +247,17 @@
             <a-input v-model:value="dataForm.archiveYear" placeholder="-" disabled />
           </a-form-item>
         </a-col>
-
         <a-col :span="8" v-if="judgeShow('archiveCategoryText')">
           <a-form-item label="所属分类" name="archiveCategoryText">
             <a-input v-model:value="dataForm.archiveCategoryText" placeholder="-" disabled />
           </a-form-item>
         </a-col>
-
         <a-col :span="8" v-if="judgeShow('fileNumber')">
           <a-form-item label="件号" name="fileNumber">
             <a-input v-model:value="dataForm.fileNumber" placeholder="-" disabled />
           </a-form-item>
         </a-col>
-        <a-col :span="8" v-if="judgeShow('categoryName')"></a-col>
+        <a-col :span="8" v-if="judgeShow('categoryName')">
           <a-form-item label="存档目录" name="categoryName">
             <a-input
               v-model:value="dataForm.categoryName"
