@@ -116,7 +116,7 @@
               </a-tab-pane>
               <!-- 修改记录 -->
               <a-tab-pane key="modifyRecord" tab="修改记录" v-if="tabKey === 'modifyRecord' && (config.opType != '-1' || (config.opType == '-1' && config.status == 7))">
-                <ModifyRecordList :taskId="config.id" v-if="state.activeKey == 'modifyRecord'" />
+                <ModifyRecordList :taskId="config.id" :fieldRecords="state.fieldRecords" v-if="state.activeKey == 'modifyRecord'" />
               </a-tab-pane>
               <!-- 传阅记录 -->
               <a-tab-pane key="circulateRecord" tab="传阅记录" v-if="tabKey === 'circulateRecord' && (config.opType != '-1' || (config.opType == '-1' && config.status == 7))">
@@ -296,6 +296,7 @@
     }; // 退回相关数据
     flowTabs: string[]; // 流程页签配置
     flowTabsOrder: string[]; // 流程页签排序
+    fieldRecords: any[]; // 修改记录数据
   }
 
   const emit = defineEmits(['register', 'reload']);
@@ -382,6 +383,7 @@
     }, // 退回相关数据
     flowTabs: [], // 流程页签配置
     flowTabsOrder: [], // 流程页签排序
+    fieldRecords: [], // 修改记录数据
   });
   const { config, properties, loading, btnLoading, allBtnDisabled, noOperateAuth, flowTemplateInfo, flowTaskOperatorRecordList } = toRefs(state);
 
@@ -538,6 +540,7 @@
         const formData = res.data.formData || {};
         state.docFilePath = formData.redheadDocUrl || formData.approveDocUrl || '';
         state.flowTaskOperatorRecordList = (res.data.flowTaskOperatorRecordList || []).reverse();
+        state.fieldRecords = res.data.fieldRecords || [];
         state.endTime = state.flowTaskInfo.completion == 100 ? state.flowTaskInfo.endTime : 0;
         // 审批意见面板不再自动打开，用户可以通过检视流转tab的按钮手动打开
         // 设置默认审批data
