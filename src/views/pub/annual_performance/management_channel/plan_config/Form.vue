@@ -398,10 +398,10 @@
 
   // 加入考评组
   function handleAddToGroup(record: any, index: number) {
-    if (record.isAssessment === '否') {
-      message.warning('该成员不参与考评，无法加入考评组');
-      return;
-    }
+    // if (record.isAssessment === '否') {
+    //   message.warning('该成员不参与考评，无法加入考评组');
+    //   return;
+    // }
     memberList.value[index].inAssessmentGroup = true;
     // 一旦有成员加入考评组，自动将“设立考评小组”标记为是
     if (dataForm.hasCheckGroup !== '1') {

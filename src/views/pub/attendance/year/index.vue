@@ -15,12 +15,13 @@
 </template>
 
 <script lang="ts" setup>
-  import { nextTick } from 'vue';
+  import { nextTick, onMounted } from 'vue';
   import { BasicTable, useTable, BasicColumn } from '/@/components/Table';
   import { FormSchema } from '/@/components/Form';
   import { BasicModal, useModal } from '/@/components/Modal';
   import { defHttp } from '/@/utils/http/axios';
   import { useMessage } from '/@/hooks/web/useMessage';
+  import dayjs from 'dayjs';
 
   const { createMessage } = useMessage();
 
@@ -34,8 +35,8 @@
     });
   }
 
-  // 获取当前年份
-  const currentYear = String(new Date().getFullYear());
+  // 获取当前年份的时间戳（DatePicker的year picker需要时间戳）
+  const currentYear = dayjs().startOf('year').valueOf();
 
   // 搜索表单配置
   const searchFormSchema: FormSchema[] = [
@@ -494,14 +495,30 @@
     // 打开弹窗
     openAnnualLeaveModal();
 
-    // 等待弹窗渲染完成后，清空年休假管理表格的年份搜索值
+    // 等待弹窗渲染完成后，设置年休假管理表格的年份默认值（使用dayjs对象）
     await nextTick();
     const annualLeaveForm = getAnnualLeaveForm();
-    await annualLeaveForm.setFieldsValue({ year: undefined });
+    if (annualLeaveForm) {
+      await annualLeaveForm.setFieldsValue({ year: currentYear });
+    }
 
     // 重新加载年休假管理表格数据
     reloadAnnualLeaveTable();
   }
+
+  // 组件挂载后设置默认年份值
+  onMounted(async () => {
+    await nextTick();
+    try {
+      // 设置主表格的年份默认值（使用dayjs对象）
+      const form = getForm();
+      if (form) {
+        await form.setFieldsValue({ year: currentYear });
+      }
+    } catch (error) {
+      console.error('设置年份默认值失败:', error);
+    }
+  });
 </script>
 
 <style lang="less" scoped>
