@@ -521,8 +521,10 @@
         state.flowTemplateJson = state.flowTemplateInfo.flowTemplateJson ? JSON.parse(state.flowTemplateInfo.flowTemplateJson) : null;
         // 先使用后端返回的 approversProperties
         state.properties = res.data.approversProperties || {};
-        state.isComment = state.flowTemplateJson.properties.isComment;
-        state.isSummary = state.flowTemplateJson.properties.isSummary;
+        // 发起流程时（opType 为 0 或 -1）不显示评论和审批意见
+        const isStarting = config.opType == 0 || config.opType == '-1';
+        state.isComment = isStarting ? false : state.flowTemplateJson.properties.isComment;
+        state.isSummary = isStarting ? false : state.flowTemplateJson.properties.isSummary;
         state.summaryType = state.flowTemplateJson.properties.summaryType;
         // 解析流程页签配置
         try {
