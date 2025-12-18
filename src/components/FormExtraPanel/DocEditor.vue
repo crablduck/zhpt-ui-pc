@@ -80,11 +80,12 @@
 
   // 保存当前状态，用于检测变化
   const currentWatermark = ref<boolean>(false);
+  const currentMode = ref<'view' | 'edit'>('edit');
 
-  // 监听 filePath 和 watermark 变化
+  // 监听 filePath、watermark 和 mode 变化
   watch(
-    [() => props.filePath, () => props.watermark],
-    async ([newPath, newWatermark]) => {
+    [() => props.filePath, () => props.watermark, () => props.mode],
+    async ([newPath, newWatermark, newMode]) => {
       // 使用 nextTick 确保所有 props 都已更新
       await nextTick();
 
@@ -93,12 +94,14 @@
         return;
       }
 
-      // 如果路径变化或水印设置变化，重新初始化
+      // 如果路径变化、水印设置变化或模式变化，重新初始化
       const pathChanged = newPath !== currentFilePath.value;
       const watermarkChanged = newWatermark !== currentWatermark.value;
+      const modeChanged = newMode !== currentMode.value;
 
-      if (pathChanged || watermarkChanged) {
+      if (pathChanged || watermarkChanged || modeChanged) {
         currentWatermark.value = newWatermark;
+        currentMode.value = newMode || 'edit';
         initEditor(newPath);
       }
     },
