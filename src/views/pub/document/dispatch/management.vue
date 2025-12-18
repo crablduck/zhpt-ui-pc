@@ -154,7 +154,7 @@
     },
     {
       title: '流程节点',
-      dataIndex: 'flowNode',
+      dataIndex: 'flowStepName',
       width: 110,
       ellipsis: true,
       customRender: ({ text }) => text || '—',
