@@ -1,12 +1,5 @@
 <template>
-  <BasicPopup
-    v-bind="$attrs"
-    @register="registerPopup"
-    title="考核办理"
-    width="95%"
-    destroyOnClose
-    :showCancelBtn="false"
-    :showBackIcon="true">
+  <BasicPopup v-bind="$attrs" @register="registerPopup" title="考核办理" width="95%" destroyOnClose :showCancelBtn="false" :showBackIcon="true">
     <Form ref="formRef" @success="handleSuccess" @cancel="handleCancel" />
   </BasicPopup>
 </template>
@@ -22,7 +15,7 @@
 
   const formRef = ref();
 
-  const [registerPopup, { closePopup }] = usePopupInner((data) => {
+  const [registerPopup, { closePopup }] = usePopupInner(data => {
     // 接收传入的数据
     const record = data?.record || null;
     console.log('办理弹窗数据:', data, record);
