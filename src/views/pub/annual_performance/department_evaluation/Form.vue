@@ -197,7 +197,7 @@
             <template v-else>
               <!-- 其他状态，显示保存和提交按钮 -->
               <a-button @click="handleSave" :loading="submitting"> 保存 </a-button>
-              <a-button type="primary" @click="handleSubmit" :loading="submitting"> 提交 </a-button>
+              <a-button type="primary" class="btn-pass" @click="handleSubmit" :loading="submitting"> 通过 </a-button>
             </template>
           </a-space>
         </div>
@@ -212,6 +212,9 @@
 
     <!-- 姓名详情弹窗 -->
     <EmployeeDetailModal @register="registerEmployeeDetailModal" />
+
+    <!-- 审批意见弹窗 -->
+    <ApproveCommentModal @register="registerApproveCommentModal" @success="handleApproveCommentSuccess" />
   </div>
 </template>
 
@@ -222,6 +225,7 @@
   import EmployeeDetailModal from './components/EmployeeDetailModal.vue';
   import DeptRollbackModal from './components/DeptRollbackModal.vue';
   import ExcludeUserModal from './components/ExcludeUserModal.vue';
+  import ApproveCommentModal from './components/ApproveCommentModal.vue';
   import { useUserStore } from '/@/store/modules/user';
   import {
     getAssessmentAuditDeptDetail,
@@ -812,6 +816,9 @@
   // 姓名详情弹窗 - 使用 useModal
   const [registerEmployeeDetailModal, { openModal: openEmployeeDetailModal }] = useModal();
 
+  // 审批意见弹窗 - 使用 useModal
+  const [registerApproveCommentModal, { openModal: openApproveCommentModal }] = useModal();
+
   // Tab切换
   async function handleTabChange(key: string) {
     console.log('Tab切换:', key);
@@ -1166,8 +1173,8 @@
     }
   }
 
-  // 提交
-  async function handleSubmit() {
+  // 实际提交逻辑（带审批意见）
+  async function doSubmit(auditComment: string) {
     try {
       submitting.value = true;
 
@@ -1261,7 +1268,7 @@
         deptPoolId: currentDeptPoolId.value,
         auditRole,
         auditUser: userInfo.userId || '',
-        auditComment: '',
+        auditComment,
       };
 
       await submitAssessmentAudit(params);
@@ -1278,6 +1285,16 @@
     } finally {
       submitting.value = false;
     }
+  }
+
+  // 点击“通过”按钮：先打开审批意见弹窗
+  function handleSubmit() {
+    openApproveCommentModal(true);
+  }
+
+  // 审批意见弹窗回调
+  async function handleApproveCommentSuccess(comment: string) {
+    await doSubmit(comment);
   }
 
   // 归档（人事科审核通过后）
@@ -1618,6 +1635,17 @@
       padding: 16px 0;
       text-align: center;
       border-top: 1px solid #f0f0f0;
+
+      :deep(.btn-pass) {
+        background-color: #fa8c16;
+        border-color: #fa8c16;
+      }
+
+      :deep(.btn-pass:hover),
+      :deep(.btn-pass:focus) {
+        background-color: #ffa940;
+        border-color: #ffa940;
+      }
     }
   }
 </style>

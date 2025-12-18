@@ -202,6 +202,7 @@
   import { getReceiptDocNumApi } from '/@/api/pub/document/receipt';
   import { getMemberList, listUserPlan } from '/@/api/hr/attendance';
   import { getFlowLeave } from '/@/api/workFlow/leaveApply';
+  import { getAttendanceLeaveList } from '/@/api/hr/attendanceLeave';
   import { defHttp } from '/@/utils/http/axios';
   import { FileManager } from '/@/components/FileManager';
   import { ArchiveDirectorySelectModal } from '/@/components/ArchiveDirectorySelect';
@@ -3382,7 +3383,8 @@
     }
 
     // 处理请假列表
-    // 查看模式下，无论 formData.leaveList 是否存在，都应该重新加载请假信息以获取最新数据
+    // 查看 / 编辑 / 审批模式下，无论 formData.leaveList 是否存在，
+    // 都应该重新通过考勤维度接口加载请假信息，以获取最新数据
     // 如果有用户列表和考勤日期，尝试加载请假信息
     if (state.dataForm.userList && state.dataForm.userList.length > 0 && state.dataForm.attendanceDate) {
       try {
@@ -3392,9 +3394,14 @@
           .join(',');
 
         if (userIds) {
-          const leaveRes = await getFlowLeave({
+          // 在查看 / 编辑 / 审批模式下（selfGetInfo 只会在有 config.id 时被调用），
+          // 初始化请假信息改为走考勤维度的新接口 /api/hr/attendance/leave/list
+          const leaveRes = await getAttendanceLeaveList({
             userIds,
+            currentPage: 1,
+            pageSize: -1,
             queryMonth: state.dataForm.attendanceDate,
+            kqId: props.config?.id,
           });
           const leaveData: any = leaveRes.data;
           let leaveList: any[] = [];
@@ -3417,11 +3424,12 @@
           state.dataForm.leaveList = leaveList;
           if (process.env.NODE_ENV !== 'production') {
             console.log(
-              '[AttendanceReceipt][selfGetInfo][flowLeave]',
+              '[AttendanceReceipt][selfGetInfo][attendanceLeave]',
               JSON.stringify(
                 {
                   attendanceDate: state.dataForm.attendanceDate,
                   userIds,
+                  kqId: props.config?.id,
                   leaveCount: leaveList.length,
                   sampleLeave: leaveList[0] || null,
                 },
