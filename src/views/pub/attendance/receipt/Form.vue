@@ -414,14 +414,24 @@
       createMessage.error('缺少考勤组ID，无法移除');
       return;
     }
-    const userIdsStr = userIds.join(',');
+    // 从列表中查找对应的 userId（如果传入的是 id，则转换为 userId）
+    const userIdsStr = deptChangeList.value
+      .filter(item => userIds.includes(String(item.id)) || userIds.includes(String(item.userId)))
+      .map(item => item.userId)
+      .filter(userId => userId)
+      .join(',');
+    if (!userIdsStr) {
+      createMessage.warning('无法找到对应的用户ID');
+      return;
+    }
     try {
       await defHttp.delete({
         url: `/api/hr/attendance/config/group/member/${groupId}/${userIdsStr}`,
       });
-      // 本地移除
-      removeUsersLocally(userIds);
-      removeDeptChangeRows(userIds);
+      // 本地移除（使用实际的 userId）
+      const actualUserIds = userIdsStr.split(',');
+      removeUsersLocally(actualUserIds);
+      removeDeptChangeRows(actualUserIds);
       createMessage.success('已移除考勤组');
     } catch (error) {
       console.error('移除考勤组失败:', error);
@@ -458,7 +468,17 @@
       createMessage.warning('请先选择人员');
       return;
     }
-    handleDeptChangeRemoveFromGroup(selectedDeptChangeRowKeys.value.map(k => String(k)));
+    // 将选中的 rowKey (id) 转换为 userId
+    const selectedIds = selectedDeptChangeRowKeys.value.map(k => String(k));
+    const userIds = deptChangeList.value
+      .filter(item => selectedIds.includes(String(item.id)))
+      .map(item => item.userId)
+      .filter(userId => userId); // 过滤掉空的 userId
+    if (userIds.length === 0) {
+      createMessage.warning('无法找到选中人员的用户ID');
+      return;
+    }
+    handleDeptChangeRemoveFromGroup(userIds);
   }
 
   function handleDeptChangePromptIgnore() {

@@ -34,7 +34,7 @@
           </a-col>
           <a-col :span="8">
             <a-form-item label="职称">
-              <div class="readonly-text">{{ dataForm.title }}</div>
+              <div class="readonly-text">{{ titleDisplayText }}</div>
             </a-form-item>
           </a-col>
         </a-row>
@@ -75,14 +75,7 @@
             </a-button>
           </div>
         </div>
-        <a-table
-          :columns="paperColumns"
-          :data-source="paperList"
-          :pagination="false"
-          bordered
-          size="small"
-          row-key="id"
-          class="custom-table">
+        <a-table :columns="paperColumns" :data-source="paperList" :pagination="false" bordered size="small" row-key="id" class="custom-table">
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'title'">
               <a-input v-model:value="record.title" placeholder="请输入" :bordered="false" :disabled="disabled" />
@@ -115,14 +108,7 @@
             </a-button>
           </div>
         </div>
-        <a-table
-          :columns="awardColumns"
-          :data-source="awardList"
-          :pagination="false"
-          bordered
-          size="small"
-          row-key="id"
-          class="custom-table">
+        <a-table :columns="awardColumns" :data-source="awardList" :pagination="false" bordered size="small" row-key="id" class="custom-table">
           <template #bodyCell="{ column, record }">
             <template v-if="column.key === 'date'">
               <a-input v-model:value="record.date" placeholder="请输入" :bordered="false" class="text-center" :disabled="disabled" />
@@ -150,9 +136,10 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, reactive, watch } from 'vue';
+  import { ref, reactive, watch, computed, onMounted } from 'vue';
   import { PlusOutlined, MinusOutlined } from '@ant-design/icons-vue';
   import dayjs, { Dayjs } from 'dayjs';
+  import { getDictionaryDataSelector } from '/@/api/systemData/dictionary';
 
   defineProps({
     record: {
@@ -189,6 +176,36 @@
 
   // 获奖列表
   const awardList = ref<any[]>([]);
+
+  // 职称字典选项
+  const qualificationOptions = ref<any[]>([]);
+
+  // 加载字典数据
+  async function loadDictData() {
+    try {
+      const qualificationRes = await getDictionaryDataSelector('Qualification');
+      qualificationOptions.value =
+        qualificationRes?.data?.list?.map((item: any) => ({
+          label: item.fullName,
+          value: item.enCode,
+        })) || [];
+    } catch (error) {
+      console.error('加载职称字典数据失败:', error);
+    }
+  }
+
+  // 根据字典值获取显示文本
+  function getDictLabel(value: string, options: any[]) {
+    if (!value) return '-';
+    if (!Array.isArray(options) || options.length === 0) return value;
+    const option = options.find((opt: any) => opt.value === value);
+    return option ? option.label : value;
+  }
+
+  // 职称显示文本（计算属性）
+  const titleDisplayText = computed(() => {
+    return getDictLabel(dataForm.title, qualificationOptions.value);
+  });
 
   // 论文表格列
   const paperColumns = [
@@ -342,8 +359,13 @@
     () => {
       emit('update:data', getFormData());
     },
-    { deep: true }
+    { deep: true },
   );
+
+  // 组件挂载时加载字典数据
+  onMounted(() => {
+    loadDictData();
+  });
 
   // 暴露方法
   defineExpose({
@@ -375,7 +397,7 @@
       .year-info {
         font-size: 14px;
         color: #666;
-        
+
         .year-value {
           font-weight: 600;
           color: #1890ff;
@@ -443,7 +465,7 @@
       justify-content: space-between;
       align-items: center;
       margin-bottom: 8px;
-      
+
       .section-title {
         margin-bottom: 0;
       }
@@ -456,7 +478,7 @@
         color: #333;
         padding: 8px;
       }
-      
+
       :deep(.ant-table-tbody > tr > td) {
         padding: 4px 8px;
       }
@@ -464,14 +486,14 @@
       :deep(.ant-input) {
         text-align: inherit;
         padding: 4px 0;
-        
+
         &:focus {
           box-shadow: none;
           background-color: transparent;
           border-bottom: 1px solid #1890ff;
         }
       }
-      
+
       .text-center {
         text-align: center;
       }
