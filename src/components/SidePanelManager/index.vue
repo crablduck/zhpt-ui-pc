@@ -324,7 +324,7 @@ function openSummary(): void {
   addPanel({
     type: 'summary',
     title: '审批意见',
-    width: 350, // 与处理信息面板宽度一致
+    width: 350, // 与审批意见面板宽度一致
   });
 }
 
@@ -341,7 +341,7 @@ function openApproval(list: any[]): void {
   }
   addPanel({
     type: 'approval',
-    title: '处理信息',
+    title: '审批意见',
     data: { list },
     width: 350,
   });
