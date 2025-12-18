@@ -229,7 +229,7 @@
         </a-col>
 
         <!-- 归档详细信息（只读显示） -->
-        <a-col :span="8">
+        <a-col :span="8" v-if="judgeShow('bakStatus')"></a-col>
           <a-form-item label="是否存档" name="bakStatus">
             <a-radio-group v-model:value="dataForm.bakStatus" disabled>
               <a-radio :value="1">是</a-radio>
@@ -237,29 +237,29 @@
             </a-radio-group>
           </a-form-item>
         </a-col>
-        <a-col :span="8">
+        <a-col :span="8" v-if="judgeShow('archivePeriodText')"></a-col>
           <a-form-item label="保管期限" name="archivePeriodText">
             <a-input v-model:value="dataForm.archivePeriodText" placeholder="-" disabled />
           </a-form-item>
         </a-col>
-        <a-col :span="8">
+        <a-col :span="8" v-if="judgeShow('archiveYear')">
           <a-form-item label="归档年度" name="archiveYear">
             <a-input v-model:value="dataForm.archiveYear" placeholder="-" disabled />
           </a-form-item>
         </a-col>
 
-        <a-col :span="8">
+        <a-col :span="8" v-if="judgeShow('archiveCategoryText')">
           <a-form-item label="所属分类" name="archiveCategoryText">
             <a-input v-model:value="dataForm.archiveCategoryText" placeholder="-" disabled />
           </a-form-item>
         </a-col>
 
-        <a-col :span="8">
+        <a-col :span="8" v-if="judgeShow('fileNumber')">
           <a-form-item label="件号" name="fileNumber">
             <a-input v-model:value="dataForm.fileNumber" placeholder="-" disabled />
           </a-form-item>
         </a-col>
-        <a-col :span="8">
+        <a-col :span="8" v-if="judgeShow('categoryName')"></a-col>
           <a-form-item label="存档目录" name="categoryName">
             <a-input
               v-model:value="dataForm.categoryName"
@@ -438,7 +438,7 @@
     { deep: true, immediate: true },
   );
 
-  const { init, getUserInfo, dataFormSubmit, getFilePermission } = useFlowForm({
+  const { init, getUserInfo, dataFormSubmit, getFilePermission, judgeShow: originalJudgeShow } = useFlowForm({
     config: props.config,
     selfState: state,
     emit,
@@ -446,6 +446,16 @@
     selfInit,
     selfGetInfo,
   });
+
+  // 包装 judgeShow 函数，添加日志
+  function judgeShow(fieldName: string): boolean {
+    const result = originalJudgeShow(fieldName);
+    console.log(`[DispatchForm] judgeShow('${fieldName}') = ${result}`, {
+      config: props.config,
+      formOperates: props.config?.formOperates,
+    });
+    return result;
+  }
 
   // 附件权限（字段ID为attachment）
   const attachmentPermission = computed(() => {
@@ -899,12 +909,24 @@
   }
 
   onMounted(() => {
+    console.log('[DispatchForm] onMounted, config:', props.config);
     // 加载字典数据
     loadDictData();
     // 加载公文模板列表
     loadTemplateList();
     // 初始化表单
     init();
+
+    // 主动测试 judgeShow
+    setTimeout(() => {
+      console.log('[DispatchForm] 测试 judgeShow 函数:');
+      console.log('  bakStatus:', judgeShow('bakStatus'));
+      console.log('  archivePeriodText:', judgeShow('archivePeriodText'));
+      console.log('  archiveYear:', judgeShow('archiveYear'));
+      console.log('  archiveCategoryText:', judgeShow('archiveCategoryText'));
+      console.log('  fileNumber:', judgeShow('fileNumber'));
+      console.log('  categoryName:', judgeShow('categoryName'));
+    }, 500);
   });
 </script>
 
