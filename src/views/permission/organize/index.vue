@@ -398,9 +398,9 @@
 
       // 保存原始名称（不含人数）
       let originalFullName = node.fullName || node.name || '未命名';
-      // 如果包含 "\" 符号，只取最后一个 "\" 后的字符
-      if (originalFullName.includes('\\')) {
-        const parts = originalFullName.split('\\');
+      // 如果包含 "/" 符号，只取最后一个 "/" 后的字符
+      if (originalFullName.includes('/')) {
+        const parts = originalFullName.split('/');
         originalFullName = parts[parts.length - 1];
       }
 

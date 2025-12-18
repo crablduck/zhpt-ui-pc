@@ -39,7 +39,7 @@
           </a-col>
           <a-col :span="8">
             <a-form-item label="职称">
-              <div class="readonly-text">{{ dataForm.title }}</div>
+              <div class="readonly-text">{{ titleDisplayText }}</div>
             </a-form-item>
           </a-col>
         </a-row>
@@ -141,9 +141,10 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, reactive, computed, watch } from 'vue';
+  import { ref, reactive, computed, watch, onMounted } from 'vue';
   import { PlusOutlined, MinusOutlined } from '@ant-design/icons-vue';
   import dayjs, { Dayjs } from 'dayjs';
+  import { getDictionaryDataSelector } from '/@/api/systemData/dictionary';
 
   const props = defineProps({
     level: {
@@ -195,6 +196,36 @@
 
   // 获奖列表
   const awardList = ref<any[]>([]);
+
+  // 职称字典选项
+  const qualificationOptions = ref<any[]>([]);
+
+  // 加载字典数据
+  async function loadDictData() {
+    try {
+      const qualificationRes = await getDictionaryDataSelector('Qualification');
+      qualificationOptions.value =
+        qualificationRes?.data?.list?.map((item: any) => ({
+          label: item.fullName,
+          value: item.enCode,
+        })) || [];
+    } catch (error) {
+      console.error('加载职称字典数据失败:', error);
+    }
+  }
+
+  // 根据字典值获取显示文本
+  function getDictLabel(value: string, options: any[]) {
+    if (!value) return '-';
+    if (!Array.isArray(options) || options.length === 0) return value;
+    const option = options.find((opt: any) => opt.value === value);
+    return option ? option.label : value;
+  }
+
+  // 职称显示文本（计算属性）
+  const titleDisplayText = computed(() => {
+    return getDictLabel(dataForm.title, qualificationOptions.value);
+  });
 
   // 论文表格列
   const paperColumns = [
@@ -355,6 +386,11 @@
     },
     { deep: true },
   );
+
+  // 组件挂载时加载字典数据
+  onMounted(() => {
+    loadDictData();
+  });
 
   // 暴露方法
   defineExpose({
