@@ -54,6 +54,7 @@
   // 字典选项
   const userProOptions = ref<any[]>([]);
   const userTypeOptions = ref<any[]>([]);
+  const scoreLevelOptions = ref<any[]>([]); // 考核结果字典 PerformanceRating
   const assessmentResultOptions = ref([
     { fullName: '全部', id: '' },
     { fullName: '优秀', id: '0' },
@@ -217,10 +218,10 @@
     },
     {
       title: '考核结果',
-      dataIndex: 'finalComment',
+      dataIndex: 'scoreLevel',
       width: 150,
       align: 'center',
-      customRender: ({ text }) => text || '——',
+      customRender: ({ text }) => findDictLabel(scoreLevelOptions.value, text) || '——',
     },
     {
       title: '人员性质',
@@ -239,7 +240,7 @@
     {
       title: '技术职称',
       dataIndex: 'appointTitles',
-      width: 150,
+      width: 100,
       align: 'center',
     },
     {
@@ -261,7 +262,12 @@
       dataIndex: 'totalScore',
       width: 100,
       align: 'center',
-      customRender: ({ text }) => text || '——',
+      customRender: ({ record }) => {
+        const businessScore = Number(record.businessScore) || 0;
+        const addScore = Number(record.addScore) || 0;
+        const total = businessScore + addScore;
+        return total > 0 ? total : '——';
+      },
     },
   ];
 
@@ -348,18 +354,21 @@
   // 加载字典数据
   async function loadDictionaries() {
     try {
-      const [userProRes, userTypeRes] = await Promise.all([
+      const [userProRes, userTypeRes, scoreLevelRes] = await Promise.all([
         getDictionaryDataSelector('PersonnelType').catch(() => ({ data: [] })),
         getDictionaryDataSelector('PersonnelCategory').catch(() => ({ data: [] })),
+        getDictionaryDataSelector('PerformanceRating').catch(() => ({ data: [] })),
       ]);
 
       const proList = (userProRes as any)?.data?.list || (userProRes as any)?.data || [];
       const typeList = (userTypeRes as any)?.data?.list || (userTypeRes as any)?.data || [];
+      const scoreLevelList = (scoreLevelRes as any)?.data?.list || (scoreLevelRes as any)?.data || [];
 
       userProOptions.value = proList;
       userTypeOptions.value = typeList;
+      scoreLevelOptions.value = scoreLevelList;
     } catch (error) {
-      console.error('加载人员字典失败:', error);
+      console.error('加载字典失败:', error);
     }
   }
 
