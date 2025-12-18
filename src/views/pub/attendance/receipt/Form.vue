@@ -1442,8 +1442,8 @@
     });
 
     if (index >= 0) {
-      // 将 status 从 1 改为 0（或空字符串），使其变为正常项目
-      state.dataForm.leaveList[index].status = 0;
+      // 将 status 从 1 改为 '2'，并在其他判断中兼容数字和字符串
+      state.dataForm.leaveList[index].status = '2';
       // 触发响应式更新
       state.dataForm.leaveList = [...state.dataForm.leaveList];
       state.dataForm.userList = [...state.dataForm.userList];

@@ -380,6 +380,29 @@
       componentProps: {
         placeholder: '请输入请假天数',
         min: 0,
+        step: 0.5,
+      },
+    },
+    {
+      field: 'cancelDayCount',
+      label: '销假天数',
+      component: 'InputNumber',
+      colProps: { span: 6 },
+      componentProps: {
+        placeholder: '请输入销假天数',
+        min: 0,
+        step: 0.5,
+      },
+    },
+    {
+      field: 'realDayCount',
+      label: '实际请假天数',
+      component: 'InputNumber',
+      colProps: { span: 6 },
+      componentProps: {
+        placeholder: '请输入实际请假天数',
+        min: 0,
+        step: 0.5,
       },
     },
   ];
