@@ -27,7 +27,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, onMounted } from 'vue';
+  import { ref, onMounted, computed, nextTick } from 'vue';
   import { BasicTable, useTable, TableAction, BasicColumn, ActionItem } from '/@/components/Table';
   import { FormSchema } from '/@/components/Form';
   import { usePopup } from '/@/components/Popup';
@@ -41,6 +41,9 @@
   defineOptions({ name: 'DepartmentEvaluationIndex' });
 
   const userStore = useUserStore();
+
+  // 判断是否显示人事科审核的特殊列
+  const isPersonnelAudit = ref(false);
 
   // Popup 注册
   const [registerFormPopup, { openPopup: openFormPopup }] = usePopup();
@@ -58,8 +61,8 @@
       const res = await getAssessmentConfigPageList({ pageSize: 100, currentPage: 1 });
       const list = res?.data?.list || [];
       yearOptions.value = list.map((item: any) => ({
-        fullName: String(item.assessmentYear),
-        id: item.assessmentYear,
+        label: String(item.assessmentYear),
+        value: item.assessmentYear,
       }));
     } catch (error) {
       console.error('加载年份列表失败:', error);
@@ -87,8 +90,8 @@
     },
   ];
 
-  // 表格列定义
-  const columns: BasicColumn[] = [
+  // 基础列定义
+  const baseColumns: BasicColumn[] = [
     {
       title: '年份',
       dataIndex: 'year',
@@ -110,56 +113,113 @@
       width: 120,
       align: 'center',
     },
-    {
-      title: '参评人数',
-      dataIndex: 'participantCount',
-      key: 'participantCount',
-      width: 100,
-      align: 'center',
-    },
-    {
-      title: '已上报人数',
-      dataIndex: 'reportedCount',
-      key: 'reportedCount',
-      width: 100,
-      align: 'center',
-    },
-    {
-      title: '未上报人数',
-      dataIndex: 'unreportedCount',
-      key: 'unreportedCount',
-      width: 100,
-      align: 'center',
-    },
-    {
-      title: '已评价人数',
-      dataIndex: 'evaluatedCount',
-      key: 'evaluatedCount',
-      width: 100,
-      align: 'center',
-    },
-    {
-      title: '未评价人数',
-      dataIndex: 'unevaluatedCount',
-      key: 'unevaluatedCount',
-      width: 100,
-      align: 'center',
-    },
-    {
+  ];
+
+  // 动态表格列定义
+  const columns = computed<BasicColumn[]>(() => {
+    const cols: BasicColumn[] = [...baseColumns];
+
+    if (isPersonnelAudit.value) {
+      // 人事科审核模式：在参评人数前添加科室人数
+      cols.push({
+        title: '科室人数',
+        dataIndex: 'deptUserNumber',
+        key: 'deptUserNumber',
+        width: 100,
+        align: 'center',
+      });
+      cols.push({
+        title: '参评人数',
+        dataIndex: 'participantCount',
+        key: 'participantCount',
+        width: 100,
+        align: 'center',
+      });
+      // 不定等级人数和不参评人数（替代已上报、未上报、已评价、未评价的位置）
+      cols.push({
+        title: '不定等级人数',
+        dataIndex: 'notEqualUserCount',
+        key: 'notEqualUserCount',
+        width: 120,
+        align: 'center',
+      });
+      cols.push({
+        title: '不参评人数',
+        dataIndex: 'notJoinUserCount',
+        key: 'notJoinUserCount',
+        width: 100,
+        align: 'center',
+      });
+    } else {
+      // 普通模式：原有列
+      cols.push({
+        title: '参评人数',
+        dataIndex: 'participantCount',
+        key: 'participantCount',
+        width: 100,
+        align: 'center',
+      });
+      cols.push({
+        title: '已上报人数',
+        dataIndex: 'reportedCount',
+        key: 'reportedCount',
+        width: 100,
+        align: 'center',
+      });
+      cols.push({
+        title: '未上报人数',
+        dataIndex: 'unreportedCount',
+        key: 'unreportedCount',
+        width: 100,
+        align: 'center',
+      });
+      cols.push({
+        title: '已评价人数',
+        dataIndex: 'evaluatedCount',
+        key: 'evaluatedCount',
+        width: 100,
+        align: 'center',
+      });
+      cols.push({
+        title: '未评价人数',
+        dataIndex: 'unevaluatedCount',
+        key: 'unevaluatedCount',
+        width: 100,
+        align: 'center',
+      });
+    }
+
+    // 计划优秀人数（两种模式都有）
+    cols.push({
       title: '计划优秀人数',
       dataIndex: 'plannedExcellentCount',
       key: 'plannedExcellentCount',
       width: 120,
       align: 'center',
-    },
-    {
+    });
+
+    // 已评优秀人数（两种模式都有）
+    cols.push({
       title: '已评优秀人数',
       dataIndex: 'evaluatedExcellentCount',
       key: 'evaluatedExcellentCount',
       width: 120,
       align: 'center',
-    },
-  ];
+    });
+
+    // 人事科审核模式：在已评优秀人数后添加不合格人数
+    if (isPersonnelAudit.value) {
+      cols.push({
+        title: '不合格人数',
+        dataIndex: 'unqualifiedUserCount',
+        key: 'unqualifiedUserCount',
+        width: 120,
+        align: 'center',
+      });
+    }
+
+    return cols;
+  });
 
   // 处理审批状态映射
   const getAuditStatusText = (auditStatus: number | null | undefined): string => {
@@ -170,7 +230,7 @@
   };
 
   // 注册表格
-  const [registerTable, { reload }] = useTable({
+  const [registerTable, { reload, setColumns: setTableColumns }] = useTable({
     api: params => {
       const userInfo = userStore.getUserInfo || {};
       return getAssessmentAuditPageList({
@@ -184,6 +244,20 @@
       });
     },
     afterFetch: dataList => {
+      // 判断第一项的 currentNode 是否包含 '人事科审核'
+      if (dataList && dataList.length > 0) {
+        const firstItem = dataList[0];
+        const firstCurrentNode = getAuditStatusText(firstItem.auditStatus);
+        isPersonnelAudit.value = firstCurrentNode.includes('人事科审核');
+      } else {
+        isPersonnelAudit.value = false;
+      }
+
+      // 更新表格列（响应式更新）
+      nextTick(() => {
+        setTableColumns(columns.value);
+      });
+
       // 将后端字段映射为前端字段
       return dataList.map((item: AssessmentAuditListItem) => ({
         id: item.deptPoolId, // 文档字段：deptPoolId
@@ -197,6 +271,11 @@
         unevaluatedCount: item.notEvaluateUserCount || 0, // 文档字段：notEvaluateUserCount
         plannedExcellentCount: item.planExcellentUserCount || 0, // 文档字段：planExcellentUserCount
         evaluatedExcellentCount: item.excellentUserCount || 0, // 文档字段：excellentUserCount
+        // 人事科审核模式新增字段
+        deptUserNumber: item.deptUserNumber || 0, // 文档字段：deptUserNumber
+        notEqualUserCount: item.notEqualUserCount || 0, // 文档字段：notEqualUserCount
+        notJoinUserCount: item.notJoinUserCount || 0, // 文档字段：notJoinUserCount
+        unqualifiedUserCount: item.unqualifiedUserCount || 0, // 文档字段：unqualifiedUserCount
         // 保留原始数据供后续使用
         _raw: item,
       }));
